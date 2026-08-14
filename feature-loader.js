@@ -226,17 +226,35 @@
     if (feature) preloadFeature(feature);
   }, true);
 
-  document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  const PROTECTED_ROLES = new Set([
+    "textbox", "searchbox", "combobox", "spinbutton",
+    "button", "link", "listbox", "option", "slider", "tab",
+    "radio", "checkbox", "menuitem", "menuitemcheckbox", "menuitemradio", "switch",
+  ]);
+
+  function isProtectedKeyboardNode(node) {
+    if (!(node instanceof Element)) return false;
+    if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement || node instanceof HTMLButtonElement) return true;
+    if (node instanceof HTMLAnchorElement && node.hasAttribute("href")) return true;
+    if (node.tagName === "SUMMARY") return true;
+    if (node.isContentEditable) return true;
+    const role = node.getAttribute("role");
+    if (role && PROTECTED_ROLES.has(role)) return true;
+    return Boolean(node.closest(
+      "button, a[href], input, textarea, select, summary, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='searchbox'], [role='combobox'], [role='spinbutton'], [role='button'], [role='link'], [role='listbox'], [role='option'], [role='slider'], [role='tab'], [role='radio'], [role='checkbox'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='switch']",
+    ));
+  }
+
+  function hasProtectedKeyboardOwner(event) {
+    if (!event || event.defaultPrevented || event.isComposing || event.keyCode === 229) return true;
     const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
-    const editing = path.some((node) => {
-      if (!(node instanceof Element)) return false;
-      if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) return true;
-      if (node.isContentEditable) return true;
-      const role = node.getAttribute("role");
-      return role === "textbox" || role === "searchbox" || role === "combobox" || role === "spinbutton";
-    });
-    if (editing) return;
+    const candidates = [...path, event.target, global.document?.activeElement];
+    return candidates.some(isProtectedKeyboardNode);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (hasProtectedKeyboardOwner(event)) return;
     const key = event.key.toLowerCase();
     const feature = Object.entries(FEATURES).find(([, definition]) => definition.shortcut === key)?.[0];
     if (!feature) return;
@@ -250,6 +268,7 @@
 
   global.BezierFeatureLoaderCore = Object.freeze({
     retryable,
+    hasProtectedKeyboardOwner,
   });
 
   global.BezierFeatures = Object.freeze({

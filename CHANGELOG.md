@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 2.3.18 — Correctifs stockage, raccourcis et Worker
+
+- la migration IndexedDB n’écrase plus les niveaux après un marqueur posé ; l’ouverture IDB se retente après un échec ou un onglet bloquant ;
+- C/J/L ne volent plus un bouton, un widget ARIA ou une composition IME ; les handlers de secours cours/parcours/académie sont retirés ;
+- l’abort Worker est limité au canal ; un résultat NaN/Infinity est rejeté ;
+- le cours restaure le focus et annule un drag à la fermeture ; l’examen conserve le focus radio ;
+- 187 tests, 25 smokes, 34 références visuelles.
+
 ## 2.3.17 — Code mort retiré, app.js découpé
 
 - la modale `#result-dialog` et les fonctions mortes `_showResultDialog` / `_nearestDetail` sont retirées ; le score reste dans la feuille de scène ;

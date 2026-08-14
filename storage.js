@@ -37,7 +37,11 @@
       };
       request.onblocked = () => {
         fallbackReason = "La base locale est bloquée par un autre onglet";
+        reject(new Error(fallbackReason));
       };
+    }).catch((error) => {
+      databasePromise = null;
+      throw error;
     });
     return databasePromise;
   }
@@ -93,11 +97,17 @@
     replaceLevels: replaceSnapshot,
     writeMarker,
     cleanupLegacy,
+    existingCount = 0,
   }) {
     const safe = Array.isArray(legacyLevels) ? legacyLevels : [];
-    if (marker?.value === true && safe.length === 0) return { migrated: false, count: 0 };
+    if (marker?.value === true) {
+      const recoverEmptyStore = safe.length > 0 && existingCount === 0;
+      if (recoverEmptyStore) await replaceSnapshot(safe);
+      if (safe.length) await cleanupLegacy(safe);
+      return { migrated: recoverEmptyStore, count: recoverEmptyStore ? safe.length : 0 };
+    }
     if (safe.length) await replaceSnapshot(safe);
-    if (marker?.value !== true) await writeMarker();
+    await writeMarker();
     if (safe.length) await cleanupLegacy(safe);
     return { migrated: safe.length > 0, count: safe.length };
   }
@@ -117,13 +127,22 @@
     return safe.length;
   }
 
+  async function countStoredLevels() {
+    const database = await openDatabase();
+    const transaction = database.transaction(LEVEL_STORE, "readonly");
+    const levels = await requestResult(transaction.objectStore(LEVEL_STORE).getAll());
+    return Array.isArray(levels) ? levels.length : 0;
+  }
+
   async function migrateLegacyLevels() {
     try {
       const marker = await readMeta(MIGRATION_KEY);
       const legacyLevels = readLegacyLevels();
+      const existingCount = await countStoredLevels();
       return restoreLegacySnapshot({
         marker,
         legacyLevels,
+        existingCount,
         replaceLevels,
         writeMarker: () => writeMeta(MIGRATION_KEY, true),
         cleanupLegacy: (levels) => {

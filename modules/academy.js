@@ -2978,13 +2978,7 @@
   function handleKeyboard(event) {
     if (event.defaultPrevented || event.isComposing) return;
     const protectedOwner = hasProtectedKeyboardOwner(event);
-    if (!elements.dialog.open) {
-      if (!protectedOwner && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "l") {
-        event.preventDefault();
-        openAcademy();
-      }
-      return;
-    }
+    if (!elements.dialog.open) return;
     if (event.key === "Escape") {
       event.preventDefault();
       closeAcademy();

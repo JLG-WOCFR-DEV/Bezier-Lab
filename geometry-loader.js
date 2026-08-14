@@ -273,6 +273,30 @@
     return error;
   }
 
+  function assertFiniteWorkerValue(value, label = "résultat", seen = new Set()) {
+    if (value == null || typeof value === "boolean" || typeof value === "string") return;
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new Error(`${label} n’est pas fini.`);
+      return;
+    }
+    if (typeof value !== "object") return;
+    if (seen.has(value)) return;
+    seen.add(value);
+    if (ArrayBuffer.isView(value)) {
+      for (let index = 0; index < value.length; index += 1) {
+        if (typeof value[index] === "number" && !Number.isFinite(value[index])) {
+          throw new Error(`${label}[${index}] n’est pas fini.`);
+        }
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => assertFiniteWorkerValue(item, `${label}[${index}]`, seen));
+      return;
+    }
+    Object.entries(value).forEach(([key, item]) => assertFiniteWorkerValue(item, `${label}.${key}`, seen));
+  }
+
   function createWorkerClient(options = {}) {
     if (typeof global.Worker !== "function" && typeof options.workerFactory !== "function") {
       throw new Error("Les Web Workers ne sont pas disponibles dans ce navigateur.");
@@ -342,6 +366,12 @@
           settle(record, "reject", error);
           return;
         }
+        try {
+          assertFiniteWorkerValue(message.result);
+        } catch (error) {
+          settle(record, "reject", error);
+          return;
+        }
         stats.completed += 1;
         settle(record, "resolve", message.result);
       });
@@ -370,7 +400,9 @@
         record.onAbort = () => {
           if (!pending.has(id)) return;
           stats.cancelled += 1;
-          stopWorker(createAbortError());
+          pending.delete(id);
+          settle(record, "reject", createAbortError());
+          if (pending.size === 0) stopWorker();
         };
         pending.set(id, record);
         requestOptions.signal?.addEventListener("abort", record.onAbort, { once: true });

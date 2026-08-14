@@ -218,6 +218,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   await page.keyboard.press("Escape");
 
   for (const [key, selector] of [["c", "#course-dialog"], ["l", "#academy-dialog"], ["j", "#learning-dialog"]]) {
+    await page.locator("#game-stage").focus();
     await page.keyboard.press(key);
     await page.locator(selector).waitFor({ state: "visible" });
     await page.keyboard.press("Escape");
@@ -1526,7 +1527,50 @@ await check("Le dump de debug et les raccourcis n’interceptent pas un champ", 
     return opened;
   });
   assert(nested === false, "C ouvre le cours depuis un descendant contenteditable");
-  await page.evaluate(() => document.getElementById("debug-shortcut-probe")?.remove());
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.id = "debug-shortcut-button";
+    button.textContent = "Probe";
+    const box = document.createElement("div");
+    box.id = "debug-shortcut-textbox";
+    box.setAttribute("role", "textbox");
+    box.tabIndex = 0;
+    document.body.append(button, box);
+    button.focus();
+  });
+  await page.keyboard.press("c");
+  await page.keyboard.press("j");
+  await page.keyboard.press("l");
+  const afterButton = await page.evaluate(() => ({
+    course: Boolean(document.getElementById("course-dialog")?.open),
+    learning: Boolean(document.getElementById("learning-dialog")?.open),
+    academy: Boolean(document.getElementById("academy-dialog")?.open),
+    focused: document.activeElement?.id,
+  }));
+  assert(afterButton.course === false && afterButton.learning === false && afterButton.academy === false, "C, J ou L ouvrent un dialogue depuis un bouton focalisé");
+  assert(afterButton.focused === "debug-shortcut-button", "Le focus quitte le bouton pendant C/J/L");
+  await page.evaluate(() => document.getElementById("debug-shortcut-textbox")?.focus());
+  await page.keyboard.press("c");
+  const afterTextbox = await page.evaluate(() => Boolean(document.getElementById("course-dialog")?.open));
+  assert(afterTextbox === false, "C ouvre le cours depuis un role=textbox");
+  const imeOpened = await page.evaluate(() => {
+    const button = document.getElementById("debug-shortcut-button");
+    button.focus();
+    button.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "c",
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      isComposing: true,
+    }));
+    return Boolean(document.getElementById("course-dialog")?.open);
+  });
+  assert(imeOpened === false, "C ouvre le cours pendant une composition IME");
+  await page.evaluate(() => {
+    document.getElementById("debug-shortcut-probe")?.remove();
+    document.getElementById("debug-shortcut-button")?.remove();
+    document.getElementById("debug-shortcut-textbox")?.remove();
+  });
   await page.locator("#game-stage").focus();
   await page.keyboard.press("Control+Alt+KeyD");
   const toast = await page.locator(".toast").filter({ hasText: "État de debug" }).count();

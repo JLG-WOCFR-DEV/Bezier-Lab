@@ -1037,6 +1037,7 @@
     demoFrame: 0,
     pendingDemoRender: null,
   };
+  let returnFocusElement = null;
 
   function lab(chapterId = state.chapterId) {
     if (!state.labs[chapterId]) state.labs[chapterId] = createDefaultLab(chapterId);
@@ -1229,6 +1230,12 @@
     if (state.demoFrame) cancelAnimationFrame(state.demoFrame);
     state.demoFrame = 0;
     state.pendingDemoRender = null;
+  }
+
+  function cancelCourseInteraction() {
+    elements.stage?.classList.remove("is-panning");
+    state.drag = null;
+    cancelScheduledDemoRender();
   }
 
   function bindPointDrag(svg, update) {
@@ -2172,7 +2179,10 @@
     closeOtherDialogs();
     if (CHAPTER_BY_ID.has(chapterId)) state.chapterId = chapterId;
     renderChapter();
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      returnFocusElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+    }
     document.documentElement.dataset.courseOpen = "true";
     requestAnimationFrame(() => elements.moduleList.querySelector(".is-active")?.focus({ preventScroll: true }));
     return true;
@@ -2180,9 +2190,12 @@
 
   function closeCourse() {
     stopAnimation();
+    cancelCourseInteraction();
     if (dialog.open) dialog.close();
     delete document.documentElement.dataset.courseOpen;
-    elements.openButton?.focus({ preventScroll: true });
+    const target = returnFocusElement;
+    returnFocusElement = null;
+    requestAnimationFrame(() => target?.focus?.({ preventScroll: true }));
   }
 
   function resetProgress() {
@@ -2212,6 +2225,7 @@
   dialog.addEventListener("click", (event) => { if (event.target === dialog) closeCourse(); });
   dialog.addEventListener("close", () => {
     stopAnimation();
+    cancelCourseInteraction();
     delete document.documentElement.dataset.courseOpen;
   });
 
@@ -2338,12 +2352,6 @@
         return;
       }
       if (!typing) event.stopImmediatePropagation();
-      return;
-    }
-    if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "c") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      openCourse();
     }
   }, true);
 

@@ -50,7 +50,8 @@
       updatePenProfileUi,
       updateScorePanel,
       updateSolutionButton,
-      capturePracticeSession
+      capturePracticeSession,
+      appVersion,
     } = host;
 
     function workshopSvgText(markup, viewBox) {
@@ -1392,7 +1393,7 @@
         showToast("Aucun niveau local", "Créez ou importez un niveau avant d’exporter un pack.", "warning");
         return;
       }
-      const pack = createLevelPack(levels, { appVersion: "2.3", title });
+      const pack = createLevelPack(levels, { appVersion: appVersion || "2.3.18", title });
       downloadBlob(levelPackFilename(title), new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" }));
       showToast("Pack exporté", `${levels.length} niveau${levels.length > 1 ? "x" : ""} et leurs solutions ont été inclus.`, "success");
     }

@@ -12228,6 +12228,7 @@ html[data-focus="true"] .stage-status {
 <div><span>Afficher/masquer les niveaux</span><kbd>[</kbd></div>
 <div><span>Afficher/masquer les propriétés</span><kbd>]</kbd></div>
 <div><span>Mesures de performance</span><kbd>Ctrl + Alt + P</kbd></div>
+<div><span>Copier l’état de debug</span><kbd>Ctrl + Alt + D</kbd></div>
 </div>
 <button class="button button-primary button-full" value="close">Compris</button>
 </form>
@@ -20769,13 +20770,7 @@ html[data-theme="light"] .course-paint-center {
   function handleKeyboard(event) {
     if (event.defaultPrevented || event.isComposing) return;
     const protectedOwner = hasProtectedKeyboardOwner(event);
-    if (!elements.dialog.open) {
-      if (!protectedOwner && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "l") {
-        event.preventDefault();
-        openAcademy();
-      }
-      return;
-    }
+    if (!elements.dialog.open) return;
     if (event.key === "Escape") {
       event.preventDefault();
       closeAcademy();
@@ -21910,6 +21905,7 @@ html[data-theme="light"] .course-paint-center {
     demoFrame: 0,
     pendingDemoRender: null,
   };
+  let returnFocusElement = null;
 
   function lab(chapterId = state.chapterId) {
     if (!state.labs[chapterId]) state.labs[chapterId] = createDefaultLab(chapterId);
@@ -22102,6 +22098,12 @@ html[data-theme="light"] .course-paint-center {
     if (state.demoFrame) cancelAnimationFrame(state.demoFrame);
     state.demoFrame = 0;
     state.pendingDemoRender = null;
+  }
+
+  function cancelCourseInteraction() {
+    elements.stage?.classList.remove("is-panning");
+    state.drag = null;
+    cancelScheduledDemoRender();
   }
 
   function bindPointDrag(svg, update) {
@@ -23045,7 +23047,10 @@ html[data-theme="light"] .course-paint-center {
     closeOtherDialogs();
     if (CHAPTER_BY_ID.has(chapterId)) state.chapterId = chapterId;
     renderChapter();
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      returnFocusElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+    }
     document.documentElement.dataset.courseOpen = "true";
     requestAnimationFrame(() => elements.moduleList.querySelector(".is-active")?.focus({ preventScroll: true }));
     return true;
@@ -23053,9 +23058,12 @@ html[data-theme="light"] .course-paint-center {
 
   function closeCourse() {
     stopAnimation();
+    cancelCourseInteraction();
     if (dialog.open) dialog.close();
     delete document.documentElement.dataset.courseOpen;
-    elements.openButton?.focus({ preventScroll: true });
+    const target = returnFocusElement;
+    returnFocusElement = null;
+    requestAnimationFrame(() => target?.focus?.({ preventScroll: true }));
   }
 
   function resetProgress() {
@@ -23085,6 +23093,7 @@ html[data-theme="light"] .course-paint-center {
   dialog.addEventListener("click", (event) => { if (event.target === dialog) closeCourse(); });
   dialog.addEventListener("close", () => {
     stopAnimation();
+    cancelCourseInteraction();
     delete document.documentElement.dataset.courseOpen;
   });
 
@@ -23211,12 +23220,6 @@ html[data-theme="light"] .course-paint-center {
         return;
       }
       if (!typing) event.stopImmediatePropagation();
-      return;
-    }
-    if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "c") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      openCourse();
     }
   }, true);
 
@@ -24127,12 +24130,22 @@ html[data-theme="light"] .course-paint-center {
     } else if (type === "print-report") printReport();
   }
 
+  function updateExamAnswerSelection(input) {
+    const fieldset = input.closest("fieldset");
+    fieldset?.querySelectorAll(".learning-answer").forEach((label) => {
+      const radio = label.querySelector('input[name="learning-answer"]');
+      label.classList.toggle("is-selected", radio === input);
+    });
+    const mapButton = elements.root.querySelector(`[data-learning-question="${state.assessment.active.index}"]`);
+    mapButton?.classList.add("is-answered");
+  }
+
   function handleRootChange(event) {
     if (event.target.matches('input[name="learning-answer"]') && state.assessment.active) {
       const questionId = state.assessment.active.questionIds[state.assessment.active.index];
       state.assessment.active.answers[questionId] = Number(event.target.value);
       writeStoredState();
-      render();
+      updateExamAnswerSelection(event.target);
     }
   }
 
@@ -24173,17 +24186,8 @@ html[data-theme="light"] .course-paint-center {
     returnFocusElement = null;
     requestAnimationFrame(() => target?.focus?.({ preventScroll: true }));
   });
-  document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable;
-    if (!editing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "j") {
-      if (dialog.open) closeLearning(); else openLearning();
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
   window.addEventListener("storage", (event) => {
-    if (dialog.open && event.key !== STORAGE_KEY) render();
+    if (dialog.open && event.key === STORAGE_KEY) render();
   });
 
   window.BezierLearning = Object.freeze({
@@ -24258,12 +24262,22 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
 
   function packPolyline(polyline) {
     const flat = polyline.toFlatArrays();
-    return {
+    const packed = {
       x: flat.x,
       y: flat.y,
       bulge: flat.bulge,
       closed: Boolean(polyline.isClosed),
     };
+    for (const name of ["x", "y", "bulge"]) {
+      const values = packed[name];
+      if (!(values instanceof Float64Array)) throw new Error(`contour.${name} invalide.`);
+      for (let index = 0; index < values.length; index += 1) {
+        if (!Number.isFinite(values[index])) {
+          throw new Error(`contour.${name}[${index}] n’est pas fini.`);
+        }
+      }
+    }
+    return packed;
   }
 
   function packShape(shape) {
@@ -26188,7 +26202,11 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
       };
       request.onblocked = () => {
         fallbackReason = "La base locale est bloquée par un autre onglet";
+        reject(new Error(fallbackReason));
       };
+    }).catch((error) => {
+      databasePromise = null;
+      throw error;
     });
     return databasePromise;
   }
@@ -26244,11 +26262,17 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     replaceLevels: replaceSnapshot,
     writeMarker,
     cleanupLegacy,
+    existingCount = 0,
   }) {
     const safe = Array.isArray(legacyLevels) ? legacyLevels : [];
-    if (marker?.value === true && safe.length === 0) return { migrated: false, count: 0 };
+    if (marker?.value === true) {
+      const recoverEmptyStore = safe.length > 0 && existingCount === 0;
+      if (recoverEmptyStore) await replaceSnapshot(safe);
+      if (safe.length) await cleanupLegacy(safe);
+      return { migrated: recoverEmptyStore, count: recoverEmptyStore ? safe.length : 0 };
+    }
     if (safe.length) await replaceSnapshot(safe);
-    if (marker?.value !== true) await writeMarker();
+    await writeMarker();
     if (safe.length) await cleanupLegacy(safe);
     return { migrated: safe.length > 0, count: safe.length };
   }
@@ -26268,13 +26292,22 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     return safe.length;
   }
 
+  async function countStoredLevels() {
+    const database = await openDatabase();
+    const transaction = database.transaction(LEVEL_STORE, "readonly");
+    const levels = await requestResult(transaction.objectStore(LEVEL_STORE).getAll());
+    return Array.isArray(levels) ? levels.length : 0;
+  }
+
   async function migrateLegacyLevels() {
     try {
       const marker = await readMeta(MIGRATION_KEY);
       const legacyLevels = readLegacyLevels();
+      const existingCount = await countStoredLevels();
       return restoreLegacySnapshot({
         marker,
         legacyLevels,
+        existingCount,
         replaceLevels,
         writeMarker: () => writeMeta(MIGRATION_KEY, true),
         cleanupLegacy: (levels) => {
@@ -27066,7 +27099,8 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
       updatePenProfileUi,
       updateScorePanel,
       updateSolutionButton,
-      capturePracticeSession
+      capturePracticeSession,
+      appVersion,
     } = host;
 
     function workshopSvgText(markup, viewBox) {
@@ -28408,7 +28442,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         showToast("Aucun niveau local", "Créez ou importez un niveau avant d’exporter un pack.", "warning");
         return;
       }
-      const pack = createLevelPack(levels, { appVersion: "2.3", title });
+      const pack = createLevelPack(levels, { appVersion: appVersion || "2.3.18", title });
       downloadBlob(levelPackFilename(title), new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" }));
       showToast("Pack exporté", `${levels.length} niveau${levels.length > 1 ? "x" : ""} et leurs solutions ont été inclus.`, "success");
     }
@@ -28543,7 +28577,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.17";
+  const APP_VERSION = "2.3.18";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -28622,7 +28656,6 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     targetZoneLayer: document.getElementById("target-zone-layer"),
     targetLayer: document.getElementById("target-layer"),
     targetStartLayer: document.getElementById("target-start-layer"),
-    comparisonReplayLayer: document.getElementById("comparison-replay-layer"),
     comparisonReplaySolution: document.getElementById("comparison-replay-solution"),
     comparisonReplayUser: document.getElementById("comparison-replay-user"),
     userPath: document.getElementById("user-path"),
@@ -34930,7 +34963,8 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     updatePenProfileUi,
     updateScorePanel,
     updateSolutionButton,
-    capturePracticeSession
+    capturePracticeSession,
+    appVersion: APP_VERSION,
   });
 
   initialize();
@@ -35211,6 +35245,30 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     return error;
   }
 
+  function assertFiniteWorkerValue(value, label = "résultat", seen = new Set()) {
+    if (value == null || typeof value === "boolean" || typeof value === "string") return;
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new Error(`${label} n’est pas fini.`);
+      return;
+    }
+    if (typeof value !== "object") return;
+    if (seen.has(value)) return;
+    seen.add(value);
+    if (ArrayBuffer.isView(value)) {
+      for (let index = 0; index < value.length; index += 1) {
+        if (typeof value[index] === "number" && !Number.isFinite(value[index])) {
+          throw new Error(`${label}[${index}] n’est pas fini.`);
+        }
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => assertFiniteWorkerValue(item, `${label}[${index}]`, seen));
+      return;
+    }
+    Object.entries(value).forEach(([key, item]) => assertFiniteWorkerValue(item, `${label}.${key}`, seen));
+  }
+
   function createWorkerClient(options = {}) {
     if (typeof global.Worker !== "function" && typeof options.workerFactory !== "function") {
       throw new Error("Les Web Workers ne sont pas disponibles dans ce navigateur.");
@@ -35280,6 +35338,12 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
           settle(record, "reject", error);
           return;
         }
+        try {
+          assertFiniteWorkerValue(message.result);
+        } catch (error) {
+          settle(record, "reject", error);
+          return;
+        }
         stats.completed += 1;
         settle(record, "resolve", message.result);
       });
@@ -35308,7 +35372,9 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         record.onAbort = () => {
           if (!pending.has(id)) return;
           stats.cancelled += 1;
-          stopWorker(createAbortError());
+          pending.delete(id);
+          settle(record, "reject", createAbortError());
+          if (pending.size === 0) stopWorker();
         };
         pending.set(id, record);
         requestOptions.signal?.addEventListener("abort", record.onAbort, { once: true });
@@ -35629,17 +35695,35 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     if (feature) preloadFeature(feature);
   }, true);
 
-  document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+  const PROTECTED_ROLES = new Set([
+    "textbox", "searchbox", "combobox", "spinbutton",
+    "button", "link", "listbox", "option", "slider", "tab",
+    "radio", "checkbox", "menuitem", "menuitemcheckbox", "menuitemradio", "switch",
+  ]);
+
+  function isProtectedKeyboardNode(node) {
+    if (!(node instanceof Element)) return false;
+    if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement || node instanceof HTMLButtonElement) return true;
+    if (node instanceof HTMLAnchorElement && node.hasAttribute("href")) return true;
+    if (node.tagName === "SUMMARY") return true;
+    if (node.isContentEditable) return true;
+    const role = node.getAttribute("role");
+    if (role && PROTECTED_ROLES.has(role)) return true;
+    return Boolean(node.closest(
+      "button, a[href], input, textarea, select, summary, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='searchbox'], [role='combobox'], [role='spinbutton'], [role='button'], [role='link'], [role='listbox'], [role='option'], [role='slider'], [role='tab'], [role='radio'], [role='checkbox'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='switch']",
+    ));
+  }
+
+  function hasProtectedKeyboardOwner(event) {
+    if (!event || event.defaultPrevented || event.isComposing || event.keyCode === 229) return true;
     const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
-    const editing = path.some((node) => {
-      if (!(node instanceof Element)) return false;
-      if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) return true;
-      if (node.isContentEditable) return true;
-      const role = node.getAttribute("role");
-      return role === "textbox" || role === "searchbox" || role === "combobox" || role === "spinbutton";
-    });
-    if (editing) return;
+    const candidates = [...path, event.target, global.document?.activeElement];
+    return candidates.some(isProtectedKeyboardNode);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (hasProtectedKeyboardOwner(event)) return;
     const key = event.key.toLowerCase();
     const feature = Object.entries(FEATURES).find(([, definition]) => definition.shortcut === key)?.[0];
     if (!feature) return;
@@ -35653,6 +35737,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
 
   global.BezierFeatureLoaderCore = Object.freeze({
     retryable,
+    hasProtectedKeyboardOwner,
   });
 
   global.BezierFeatures = Object.freeze({

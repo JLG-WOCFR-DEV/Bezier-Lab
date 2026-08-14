@@ -23,7 +23,7 @@
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.17";
+  const APP_VERSION = "2.3.18";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -102,7 +102,6 @@
     targetZoneLayer: document.getElementById("target-zone-layer"),
     targetLayer: document.getElementById("target-layer"),
     targetStartLayer: document.getElementById("target-start-layer"),
-    comparisonReplayLayer: document.getElementById("comparison-replay-layer"),
     comparisonReplaySolution: document.getElementById("comparison-replay-solution"),
     comparisonReplayUser: document.getElementById("comparison-replay-user"),
     userPath: document.getElementById("user-path"),
@@ -6410,7 +6409,8 @@
     updatePenProfileUi,
     updateScorePanel,
     updateSolutionButton,
-    capturePracticeSession
+    capturePracticeSession,
+    appVersion: APP_VERSION,
   });
 
   initialize();

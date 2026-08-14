@@ -868,12 +868,22 @@
     } else if (type === "print-report") printReport();
   }
 
+  function updateExamAnswerSelection(input) {
+    const fieldset = input.closest("fieldset");
+    fieldset?.querySelectorAll(".learning-answer").forEach((label) => {
+      const radio = label.querySelector('input[name="learning-answer"]');
+      label.classList.toggle("is-selected", radio === input);
+    });
+    const mapButton = elements.root.querySelector(`[data-learning-question="${state.assessment.active.index}"]`);
+    mapButton?.classList.add("is-answered");
+  }
+
   function handleRootChange(event) {
     if (event.target.matches('input[name="learning-answer"]') && state.assessment.active) {
       const questionId = state.assessment.active.questionIds[state.assessment.active.index];
       state.assessment.active.answers[questionId] = Number(event.target.value);
       writeStoredState();
-      render();
+      updateExamAnswerSelection(event.target);
     }
   }
 
@@ -914,17 +924,8 @@
     returnFocusElement = null;
     requestAnimationFrame(() => target?.focus?.({ preventScroll: true }));
   });
-  document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable;
-    if (!editing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "j") {
-      if (dialog.open) closeLearning(); else openLearning();
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
   window.addEventListener("storage", (event) => {
-    if (dialog.open && event.key !== STORAGE_KEY) render();
+    if (dialog.open && event.key === STORAGE_KEY) render();
   });
 
   window.BezierLearning = Object.freeze({

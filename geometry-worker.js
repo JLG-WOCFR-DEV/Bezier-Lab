@@ -49,12 +49,22 @@
 
   function packPolyline(polyline) {
     const flat = polyline.toFlatArrays();
-    return {
+    const packed = {
       x: flat.x,
       y: flat.y,
       bulge: flat.bulge,
       closed: Boolean(polyline.isClosed),
     };
+    for (const name of ["x", "y", "bulge"]) {
+      const values = packed[name];
+      if (!(values instanceof Float64Array)) throw new Error(`contour.${name} invalide.`);
+      for (let index = 0; index < values.length; index += 1) {
+        if (!Number.isFinite(values[index])) {
+          throw new Error(`contour.${name}[${index}] n’est pas fini.`);
+        }
+      }
+    }
+    return packed;
   }
 
   function packShape(shape) {

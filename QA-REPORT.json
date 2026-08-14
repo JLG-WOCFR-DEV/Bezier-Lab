@@ -1,7 +1,7 @@
 {
   "format": "bezier-lab-qa-report",
-  "version": "2.3.17",
-  "generatedAt": "2026-08-14T14:15:54.925Z",
+  "version": "2.3.18",
+  "generatedAt": "2026-08-14T16:22:44.000Z",
   "environment": {
     "browser": "Chromium headless 151",
     "platform": "macOS",
@@ -15,7 +15,7 @@
   "summary": {
     "passed": true,
     "browserTests": {
-      "passed": 181,
+      "passed": 187,
       "failed": 0
     },
     "functionalScenarios": {

@@ -925,7 +925,77 @@
             equal(await first, "AbortError");
             equal((await second).value, "récent");
             const status = client.status();
-            assert(status.cancelled >= 1 && status.restarts >= 1 && status.pending === 0);
+            assert(status.cancelled >= 1 && status.pending === 0);
+          } finally {
+            client.close();
+          }
+        });
+        test("L’abort d’un canal Worker ne rejette pas un autre canal", async () => {
+          class FakeWorker {
+            constructor() {
+              this.listeners = new Map();
+              this.messages = [];
+              this.terminated = false;
+            }
+            addEventListener(type, callback) {
+              if (!this.listeners.has(type)) this.listeners.set(type, []);
+              this.listeners.get(type).push(callback);
+            }
+            postMessage(message) {
+              this.messages.push(message);
+            }
+            respond(id, result) {
+              const message = this.messages.find((item) => item.id === id);
+              for (const callback of this.listeners.get("message") || []) {
+                callback({ data: { id, generation: message.generation, result } });
+              }
+            }
+            terminate() { this.terminated = true; }
+          }
+          const worker = new FakeWorker();
+          const client = window.BezierGeometry.createWorkerClient({ workerFactory: () => worker });
+          try {
+            const channelA = client.runLatest("academy-offset", "ping", { value: "offset" });
+            const channelB = client.runLatest("academy-boolean", "ping", { value: "boolean" });
+            const idB = worker.messages[1].id;
+            const replacedA = client.runLatest("academy-offset", "ping", { value: "offset-2" });
+            equal(await channelA.then(() => "ok", (error) => error.name), "AbortError");
+            assert(!worker.terminated, "L’abort d’un canal a terminé le Worker.");
+            worker.respond(idB, { value: "boolean" });
+            equal((await channelB).value, "boolean");
+            worker.respond(worker.messages[2].id, { value: "offset-2" });
+            equal((await replacedA).value, "offset-2");
+          } finally {
+            client.close();
+          }
+        });
+        test("Un résultat Worker non fini est rejeté", async () => {
+          class FakeWorker {
+            constructor() { this.listeners = new Map(); }
+            addEventListener(type, callback) {
+              if (!this.listeners.has(type)) this.listeners.set(type, []);
+              this.listeners.get(type).push(callback);
+            }
+            postMessage(message) {
+              queueMicrotask(() => {
+                for (const callback of this.listeners.get("message") || []) {
+                  callback({
+                    data: {
+                      id: message.id,
+                      generation: message.generation,
+                      result: { x: new Float64Array([Number.NaN]), y: new Float64Array([0]), bulge: new Float64Array([0]) },
+                    },
+                  });
+                }
+              });
+            }
+            terminate() {}
+          }
+          const client = window.BezierGeometry.createWorkerClient({ workerFactory: () => new FakeWorker() });
+          try {
+            const error = await client.request("ping").then(() => null, (err) => err);
+            assert(error, "Un NaN aurait dû être rejeté.");
+            assert(/fini/i.test(error.message), `Erreur inattendue : ${error.message}`);
           } finally {
             client.close();
           }
@@ -1639,10 +1709,24 @@
           equal(Core.normalizeStoredRecord(null), {});
           equal(Core.normalizeStoredRecord(["invalide"]), {});
         });
-        test("Une sauvegarde locale post-migration est restaurée avant suppression", async () => {
+        test("Un marqueur de migration empêche d’écraser IndexedDB", async () => {
           const calls = [];
           const result = await window.BezierStorageCore.restoreLegacySnapshot({
             marker: { value: true },
+            existingCount: 2,
+            legacyLevels: [{ id: "fallback-only" }],
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
+            writeMarker: async () => calls.push(["marker"]),
+            cleanupLegacy: () => calls.push(["cleanup"]),
+          });
+          equal(result, { migrated: false, count: 0 });
+          equal(calls, [["cleanup"]]);
+        });
+        test("Un leftover est restauré seulement si IndexedDB est vide", async () => {
+          const calls = [];
+          const result = await window.BezierStorageCore.restoreLegacySnapshot({
+            marker: { value: true },
+            existingCount: 0,
             legacyLevels: [{ id: "fallback-only" }],
             replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
             writeMarker: async () => calls.push(["marker"]),
@@ -1650,6 +1734,69 @@
           });
           equal(result, { migrated: true, count: 1 });
           equal(calls, [["replace", ["fallback-only"]], ["cleanup"]]);
+        });
+        test("Sans marqueur, le legacy est migré une seule fois", async () => {
+          const calls = [];
+          const result = await window.BezierStorageCore.restoreLegacySnapshot({
+            marker: null,
+            legacyLevels: [{ id: "legacy-1" }],
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
+            writeMarker: async () => calls.push(["marker"]),
+            cleanupLegacy: () => calls.push(["cleanup"]),
+          });
+          equal(result, { migrated: true, count: 1 });
+          equal(calls, [["replace", ["legacy-1"]], ["marker"], ["cleanup"]]);
+        });
+        test("Un marqueur sans leftover ne relance pas la migration", async () => {
+          const calls = [];
+          const result = await window.BezierStorageCore.restoreLegacySnapshot({
+            marker: { value: true },
+            legacyLevels: [],
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
+            writeMarker: async () => calls.push(["marker"]),
+            cleanupLegacy: () => calls.push(["cleanup"]),
+          });
+          equal(result, { migrated: false, count: 0 });
+          equal(calls, []);
+        });
+        test("Les raccourcis C/J/L n’interceptent pas un bouton, un textbox ou l’IME", () => {
+          const guard = window.BezierFeatureLoaderCore.hasProtectedKeyboardOwner;
+          assert(typeof guard === "function");
+          const button = document.createElement("button");
+          const textbox = document.createElement("div");
+          const plain = document.createElement("div");
+          textbox.setAttribute("role", "textbox");
+          textbox.tabIndex = 0;
+          document.body.append(button, textbox, plain);
+          try {
+            let buttonEvent = null;
+            button.addEventListener("keydown", (event) => { buttonEvent = event; }, true);
+            button.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true, cancelable: true, composed: true }));
+            assert(guard(buttonEvent), "Un bouton focalisé doit être protégé.");
+
+            let boxEvent = null;
+            textbox.addEventListener("keydown", (event) => { boxEvent = event; }, true);
+            textbox.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true, composed: true }));
+            assert(guard(boxEvent), "Un role=textbox doit être protégé.");
+
+            const ime = new KeyboardEvent("keydown", { key: "l", bubbles: true, cancelable: true, composed: true, isComposing: true });
+            assert(guard(ime), "Une composition IME doit être protégée.");
+
+            plain.tabIndex = 0;
+            plain.focus();
+            const plainEvent = {
+              defaultPrevented: false,
+              isComposing: false,
+              keyCode: 0,
+              target: plain,
+              composedPath: () => [plain, document.body, document.documentElement],
+            };
+            assert(!guard(plainEvent), "Un élément neutre ne doit pas bloquer le raccourci.");
+          } finally {
+            button.remove();
+            textbox.remove();
+            plain.remove();
+          }
         });
         test("Une ressource différée en échec peut être retentée", async () => {
           const cache = new Map();
