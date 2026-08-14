@@ -1,3 +1,10 @@
+/**
+ * Noyau géométrique SVG/Bézier : aplatissement, diagnostics, booléens dérivés et score IoU.
+ * API publique : `window.BezierGeometryCore` (contrat) puis `window.BezierGeometry` (chargeur).
+ * @typedef {object} FlattenOptions
+ * @property {number} [tolerance]
+ * @property {number} [maxDepth]
+ */
 (function attachBezierGeometryCore(global) {
   "use strict";
 

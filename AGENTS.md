@@ -1,6 +1,7 @@
 # Local Development
 
 - Always use Portly to start, stop, restart, inspect, or take over persistent local development servers for this repository. Do not launch persistent dev servers directly with `npm`, `pnpm`, `yarn`, `bun`, `vite`, `next`, or similar commands unless Portly itself is unavailable.
+- Run `npm run lint` and `npm run qa:fast` before a full `npm run qa`. Visual baselines are macOS-only; do not expect them to pass on Linux CI.
 
 # Vector Roadmap Skills
 

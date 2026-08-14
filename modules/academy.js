@@ -3,7 +3,7 @@
 
   const SVG_NS = "http://www.w3.org/2000/svg";
   const STORAGE_KEY = "bezier-lab-academy-v1";
-  const VIEWBOX = Object.freeze({ width: 760, height: 520 });
+  const _VIEWBOX = Object.freeze({ width: 760, height: 520 });
   const PHASES = Object.freeze(["understand", "practice", "master"]);
 
   const MODULES = Object.freeze([
@@ -1016,7 +1016,7 @@
     };
   }
 
-  function createReadingsState(phase) {
+  function createReadingsState(_phase) {
     return {
       kept: [],
       selected: "couronne",

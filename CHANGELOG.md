@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 2.3.16 — Outillage QA, lint et debug
+
+- ESLint sur le dépôt ; `npm run lint` et `npm run qa:fast` avant la suite visuelle ;
+- CI GitHub Actions : lint, manifeste, budgets et smokes rapides ; traces et captures si échec ;
+- `BezierLab.dump()`, `?debug=1` et Ctrl+Alt+D ; les erreurs runtime s’annoncent en toast ;
+- les raccourcis n’interceptent plus un champ via `composedPath()` ; 181 tests, 25 smokes.
+
 ## 2.3.15 — QA fill, alignement et Shape Builder
 
 - l’aperçu Shape Builder n’est plus confondu avec Appliquer ; l’alignement intérieur active un clip visible ;

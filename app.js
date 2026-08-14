@@ -11,6 +11,7 @@
   if (!Core || !StateCodecs || !EditorHistory || builtInLevels.length === 0) {
     throw new Error("Bézier Lab n’a pas pu charger son moteur, son état ou ses niveaux.");
   }
+  const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
 
   const {
     SVG_NS,
@@ -26,7 +27,6 @@
     elevateQuadraticSegments,
     distance,
     makeId,
-    nearestInSpatialIndex,
     percentile,
     point,
     reflectHandle,
@@ -4431,7 +4431,7 @@
     return targetDiagonal() * VALIDATION.toleranceRatio * clamp(Number(currentLevel()?.toleranceScale) || 1, 0.5, 2);
   }
 
-  function nearestDetail(sample, candidates) {
+  function _nearestDetail(sample, candidates) {
     let nearest = null;
     let minimumSquared = Number.POSITIVE_INFINITY;
     for (const candidate of candidates) {
@@ -5943,7 +5943,7 @@
     primaryAction?.focus({ preventScroll: true });
   }
 
-  function showResultDialog(score) {
+  function _showResultDialog(score) {
     const level = currentLevel();
     const descriptor = scoreDescriptor(score.final);
     $.resultIcon.classList.toggle("is-warning", !score.passed);
@@ -7447,15 +7447,75 @@
     }
   }
 
+  function isTypingContext(event) {
+    if (event.defaultPrevented || event.isComposing) return true;
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
+    return path.some((node) => {
+      if (!(node instanceof Element)) return false;
+      if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) return true;
+      if (node.isContentEditable) return true;
+      const role = node.getAttribute("role");
+      return role === "textbox" || role === "searchbox" || role === "combobox" || role === "spinbutton";
+    });
+  }
+
+  function dumpLabState() {
+    const level = currentLevel();
+    return clone({
+      generatedAt: new Date().toISOString(),
+      levelId: level?.id || null,
+      penProfile: currentPenProfileId(),
+      mode: state.mode,
+      paths: state.paths,
+      activePathIndex: state.activePathIndex,
+      selected: state.selected,
+      regionPaintPreview: Boolean(state.regionPaintPreview),
+      camera: state.camera,
+      hintLevel: state.hintLevel,
+      features: window.BezierFeatures?.loaded?.() || [],
+      geometryLoaded: Boolean(window.BezierGeometry?.isLoaded?.()),
+      history: {
+        undo: editorHistory.undoCount,
+        redo: editorHistory.redoCount,
+      },
+      settings: state.settings,
+    });
+  }
+
+  function reportRuntimeError(title, message) {
+    const detail = String(message || "Erreur inattendue").slice(0, 220);
+    console.error(`[BezierLab] ${title}: ${detail}`);
+    try { showToast(title, detail, "error"); } catch {}
+  }
+
+  function installRuntimeErrorReporting() {
+    if (window.__bezierLabErrorReporting) return;
+    window.__bezierLabErrorReporting = true;
+    window.addEventListener("error", (event) => {
+      reportRuntimeError("Erreur", event.message || event.error?.message || "Erreur inattendue");
+    });
+    window.addEventListener("unhandledrejection", (event) => {
+      const reason = event.reason;
+      reportRuntimeError("Erreur", reason instanceof Error ? reason.message : String(reason || "Promesse rejetée"));
+    });
+  }
+
   function handleKeyDown(event) {
     if (document.querySelector("dialog[open]")) return;
     const academyDialog = document.getElementById("academy-dialog");
     const courseDialog = document.getElementById("course-dialog");
     const learningDialog = document.getElementById("learning-dialog");
     if (academyDialog?.open || courseDialog?.open || learningDialog?.open) return;
+    if (isTypingContext(event)) return;
+    if ((event.ctrlKey || event.metaKey) && event.altKey && event.code === "KeyD") {
+      event.preventDefault();
+      const snapshot = dumpLabState();
+      console.info("[BezierLab.dump]", snapshot);
+      try { navigator.clipboard?.writeText?.(JSON.stringify(snapshot, null, 2)); } catch {}
+      showToast("État de debug", "L’état est dans la console. Ctrl+Alt+D le recopie.", "info");
+      return;
+    }
     const target = event.target;
-    const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable;
-    if (typing) return;
     if (event.key === "Escape" && isCompactViewport() && state.compactToolsOpen) {
       event.preventDefault();
       state.compactToolsOpen = false;
@@ -7890,7 +7950,11 @@
     setMode("pen");
     loadLevel(getLevelIndexById(state.settings.lastLevelId));
     hydrateCustomLevels();
+    installRuntimeErrorReporting();
+    if (debugRequested) showToast("Debug", "Ctrl+Alt+D copie l’état dans la console.", "info");
+    /** API de test et de debug. `dump()` est le résumé unique à inspecter. */
     window.BezierLab = Object.freeze({
+      dump: dumpLabState,
       getState: () => clone({
         levelId: currentLevel().id,
         paths: state.paths,

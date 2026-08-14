@@ -1973,6 +1973,31 @@
           }
         });
 
+        test("L’API de debug expose un dump sans alourdir le DOM initial", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Smoke debug";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:390px;height:844px;border:0;visibility:hidden";
+          frame.src = "index.html?test=1&testState=clean";
+          document.body.append(frame);
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = window.setTimeout(() => reject(new Error("Chargement debug trop long")), 8000);
+              frame.addEventListener("load", () => {
+                window.clearTimeout(timeout);
+                resolve();
+              }, { once: true });
+            });
+            const lab = frame.contentWindow.BezierLab;
+            const dump = lab.dump();
+            assert(dump.levelId && dump.penProfile, "dump() n’expose pas le niveau ou le profil");
+            assert(Number.isInteger(dump.history?.undo) && Number.isInteger(dump.history?.redo), "dump() n’expose pas l’historique");
+            assert(Array.isArray(dump.features), "dump() n’expose pas les modules chargés");
+            assert(!frame.contentDocument.getElementById("debug-hud"), "Un HUD de debug ne doit pas entrer dans le DOM initial");
+          } finally {
+            frame.remove();
+          }
+        });
+
         function publishReport() {
           const total = passed + failed;
           window.BezierTestReport = { passed, failed, total };

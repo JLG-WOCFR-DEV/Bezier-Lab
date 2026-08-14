@@ -111,11 +111,17 @@ Le même Atelier propose désormais les marges signées : `+` agrandit un contou
 Commandes de maintenance :
 
 ```text
+npm run lint
+npm run qa:fast
 npm run build:geometry
 npm run check:geometry
 npm run build:standalone
 npm run qa
 ```
+
+`qa:fast` enchaîne lint, manifeste, budgets et les smokes critiques (tests navigateur, éditeur, Affinity, Académie, dump/raccourcis, standalone). `qa` ajoute le reste des smokes et les 34 références visuelles, à lancer localement sous macOS. En CI, les visuels sont ignorés : les baselines sont capturées sous Chrome macOS.
+
+`?debug=1` active l’annonce de debug. **Ctrl+Alt+D** copie `BezierLab.dump()` (niveau, profil, tracés, historique, modules) dans la console. Une erreur JavaScript non gérée s’affiche en toast.
 
 Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`. Les tickets Luna utilisent `$bezier-vector-delivery` ; appliquer les deux lorsqu’une évolution numérique est également livrée dans l’interface. `AGENTS.md` conserve ce routage pour les prochaines sessions.
 
@@ -223,8 +229,8 @@ Mesures obtenues sous Chromium headless 151, viewport 1440 × 1000, dans l’env
 
 | Mesure | Résultat observé |
 |---|---:|
-| Tests navigateur | 180 / 180 |
-| Smokes Playwright automatisés | 24 / 24 |
+| Tests navigateur | 181 / 181 |
+| Smokes Playwright automatisés | 25 / 25 |
 | Références visuelles | 34 / 34 |
 | DOM initial structuré | 1 085 éléments |
 | Réduction du DOM initial face à la 2.1 contrôlée | 25,9 % |

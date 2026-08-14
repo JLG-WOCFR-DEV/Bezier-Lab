@@ -1,6 +1,6 @@
 {
   "format": "bezier-lab-qa-report",
-  "version": "2.3.15",
+  "version": "2.3.16",
   "generatedAt": "2026-08-14T01:06:40.751Z",
   "environment": {
     "browser": "Chromium headless 151",
@@ -15,11 +15,11 @@
   "summary": {
     "passed": true,
     "browserTests": {
-      "passed": 180,
+      "passed": 181,
       "failed": 0
     },
     "functionalScenarios": {
-      "passed": 24,
+      "passed": 25,
       "failed": 0
     },
     "visualReferences": {

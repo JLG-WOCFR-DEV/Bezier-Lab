@@ -1,6 +1,6 @@
 {
   "name": "bezier-lab",
-  "version": "2.3.0",
+  "version": "2.3.16",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,16 +8,22 @@
     "check:geometry": "node scripts/build-cavalier.mjs --check",
     "build:standalone": "npm run build:geometry && node scripts/build-standalone.mjs",
     "check:standalone": "npm run check:geometry && node scripts/build-standalone.mjs --check",
+    "lint": "eslint .",
     "test": "node qa/smoke.mjs && node qa/visual-regression.mjs",
     "test:functional": "node qa/smoke.mjs",
+    "test:fast": "node qa/smoke.mjs --fast",
     "test:visual": "node qa/visual-regression.mjs",
     "test:performance": "node qa/performance-budget.mjs",
     "update:performance": "node qa/performance-budget.mjs --update",
     "update:visual": "node qa/visual-regression.mjs --update",
-    "qa": "npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs && node qa/visual-regression.mjs"
+    "qa:fast": "npm run lint && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs --fast",
+    "qa": "npm run lint && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs && node qa/visual-regression.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "9.32.0",
     "esbuild": "0.28.2",
+    "eslint": "9.32.0",
+    "globals": "16.3.0",
     "playwright": "1.57.0"
   },
   "dependencies": {

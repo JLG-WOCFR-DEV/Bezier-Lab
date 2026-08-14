@@ -362,9 +362,9 @@
   };
 
   const courseCatalog = Array.from(window.BezierCourseCatalog?.chapters || []);
-  const courseById = new Map(courseCatalog.map((chapter) => [chapter.id, chapter]));
+  const _courseById = new Map(courseCatalog.map((chapter) => [chapter.id, chapter]));
   const levels = Array.from(window.BEZIER_BUILTIN_LEVELS || []);
-  const levelById = new Map(levels.map((level) => [level.id, level]));
+  const _levelById = new Map(levels.map((level) => [level.id, level]));
   const categories = ["all", ...Array.from(new Set(GLOSSARY.map((entry) => entry.category))).sort((a, b) => a.localeCompare(b, "fr"))];
 
   function defaultStoredState() {

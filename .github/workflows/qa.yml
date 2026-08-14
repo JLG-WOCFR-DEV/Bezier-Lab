@@ -1,0 +1,26 @@
+name: QA
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fast:
+    name: Lint, manifeste, budgets et smokes rapides
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run qa:fast
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-artifacts
+          path: qa/artifacts
+          if-no-files-found: ignore

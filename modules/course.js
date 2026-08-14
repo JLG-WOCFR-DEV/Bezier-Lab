@@ -1,7 +1,7 @@
 (function startBezierGeneralCourse() {
   "use strict";
 
-  const SVG_NS = "http://www.w3.org/2000/svg";
+  const _SVG_NS = "http://www.w3.org/2000/svg";
   const STORAGE_KEY = "bezier-lab-course-v1";
   const VIEWBOX = Object.freeze({ width: 820, height: 520 });
   const CHAPTER_ORDER = Object.freeze(["anatomy", "casteljau", "parameter", "zoom", "svg", "paint", "mirrors", "software", "beyond"]);

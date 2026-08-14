@@ -77,7 +77,7 @@ async function listFiles(directory = root) {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
-    if (entry.name === ".git" || entry.name === "node_modules") continue;
+    if (entry.name === ".git" || entry.name === "node_modules" || entry.name === "artifacts" || entry.name === "visual-failures" || entry.name === "playwright-report" || entry.name === "test-results") continue;
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await listFiles(absolute));
     else if (absolute !== manifestPath) files.push(absolute);

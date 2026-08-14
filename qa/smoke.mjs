@@ -1,17 +1,30 @@
-import { access, readFile } from "node:fs/promises";
+import { access, mkdir, readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const artifactDirectory = path.join(root, "qa", "artifacts");
+const fast = process.argv.includes("--fast");
+const FAST_CHECKS = new Set([
+  "Suite navigateur intégrée",
+  "Flux éditeur, historique, score et modules différés",
+  "Le profil Affinity expose Sharp, Smooth et Smart sans lissage inventé",
+  "Académie vectorielle : intersections, booléens, offsets et recommandations",
+  "Le dump de debug et les raccourcis n’interceptent pas un champ",
+  "Version autonome HTTP et file",
+]);
 const results = [];
+let currentCheckName = "";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
 async function check(name, callback) {
+  if (fast && !FAST_CHECKS.has(name)) return;
+  currentCheckName = name;
   const startedAt = performance.now();
   try {
     const detail = await callback();
@@ -84,11 +97,40 @@ const executablePath = await firstExisting([
 
 const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
 
+function artifactSlug(name) {
+  return String(name || "smoke").normalize("NFKD").replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "smoke";
+}
+
+async function captureFailureArtifacts(context) {
+  await mkdir(artifactDirectory, { recursive: true });
+  const slug = artifactSlug(currentCheckName);
+  try {
+    await context.tracing.stop({ path: path.join(artifactDirectory, `${slug}.zip`) });
+  } catch {}
+  for (const [index, page] of context.pages().entries()) {
+    try {
+      await page.screenshot({ path: path.join(artifactDirectory, `${slug}-${index}.png`), fullPage: true });
+    } catch {}
+  }
+}
+
 async function withContext(options, callback) {
   const context = await browser.newContext(options);
+  let tracingActive = false;
   try {
+    await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
+    tracingActive = true;
     return await callback(context);
+  } catch (error) {
+    if (tracingActive) {
+      tracingActive = false;
+      await captureFailureArtifacts(context);
+    }
+    throw error;
   } finally {
+    if (tracingActive) {
+      try { await context.tracing.stop(); } catch {}
+    }
     await context.close();
   }
 }
@@ -1426,6 +1468,56 @@ await check("Le profil Affinity expose Sharp, Smooth et Smart sans lissage inven
   assert(switched.current === "affinity", "Le profil Affinity n’est plus actif");
   assert(errors.length === 0, errors.join("\n"));
   return switched;
+}));
+
+await check("Le dump de debug et les raccourcis n’interceptent pas un champ", async () => withContext({
+  viewport: { width: 1440, height: 900 },
+}, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  await page.goto(`${origin}/index.html?test=1&testState=clean&debug=1`, { waitUntil: "networkidle" });
+  const dump = await page.evaluate(() => window.BezierLab.dump());
+  assert(dump?.levelId && dump.penProfile && Number.isInteger(dump.history?.undo), "dump() ne décrit pas l’état éditeur");
+  assert(Array.isArray(dump.features), "dump() n’expose pas les modules chargés");
+  await showAdvancedTools(page);
+  await page.evaluate(() => {
+    const field = document.createElement("input");
+    field.id = "debug-shortcut-probe";
+    field.value = "abc";
+    document.body.append(field);
+    field.focus();
+    field.setSelectionRange(3, 3);
+  });
+  const before = await page.evaluate(() => ({
+    value: document.getElementById("debug-shortcut-probe").value,
+    profile: window.BezierLab.getState().settings.penProfile,
+    dialogs: {
+      course: Boolean(document.getElementById("course-dialog")?.open),
+      learning: Boolean(document.getElementById("learning-dialog")?.open),
+    },
+  }));
+  await page.keyboard.press("c");
+  await page.keyboard.press("j");
+  await page.keyboard.press("1");
+  const afterTyping = await page.evaluate(() => ({
+    value: document.getElementById("debug-shortcut-probe").value,
+    profile: window.BezierLab.getState().settings.penProfile,
+    dialogs: {
+      course: Boolean(document.getElementById("course-dialog")?.open),
+      learning: Boolean(document.getElementById("learning-dialog")?.open),
+    },
+    focused: document.activeElement?.id,
+  }));
+  assert(afterTyping.value === `${before.value}cj1`, `Le champ a reçu ${afterTyping.value} au lieu de ${before.value}cj1`);
+  assert(afterTyping.dialogs.course === false && afterTyping.dialogs.learning === false, "C ou J ouvrent un dialogue pendant la saisie");
+  assert(afterTyping.focused === "debug-shortcut-probe", "Le focus quitte le champ pendant la saisie");
+  await page.evaluate(() => document.getElementById("debug-shortcut-probe")?.remove());
+  await page.locator("#game-stage").focus();
+  await page.keyboard.press("Control+Alt+KeyD");
+  const toast = await page.locator(".toast").filter({ hasText: "État de debug" }).count();
+  assert(toast > 0, "Ctrl+Alt+D n’annonce pas le dump");
+  assert(errors.length === 0, errors.join("\n"));
+  return { levelId: dump.levelId, penProfile: dump.penProfile, typed: afterTyping.value };
 }));
 
 await check("Version autonome HTTP et file", async () => {
