@@ -1509,6 +1509,19 @@
           const fraction = Course.arcFractionAtT(points, 0.25, Course.arcLengthTable(points, 1000));
           assert(Math.abs(fraction - 0.25) > 0.02);
         });
+        test("Le cache de mouvement du paramètre se réutilise tant que les points restent identiques", () => {
+          const points = [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 0 }];
+          const item = { points };
+          const first = Course.parameterMotionCache(item, 80);
+          const second = Course.parameterMotionCache(item, 80);
+          assert(first === second);
+          equal(first.lookup.table.length, 81);
+          equal(first.speedSamples.length, 81);
+          item.points = points.map((point) => ({ x: point.x + 1, y: point.y }));
+          const third = Course.parameterMotionCache(item, 80);
+          assert(third !== first);
+          assert(third.signature !== first.signature);
+        });
         test("Une Bézier rationnelle de poids 1 égale la quadratique", () => {
           const points = [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }];
           const a = Course.quadraticPoint(points, 0.37);
@@ -1729,6 +1742,25 @@
           assert(window.BezierPerf && typeof window.BezierPerf.measure === "function");
           window.BezierPerf.measure("test.measure", () => 42);
           equal(window.BezierPerf.getSnapshot().measures["test.measure"].count, 1);
+        });
+        test("La boucle de frames s’arrête hors HUD, hors auto et sans listener", () => {
+          const Perf = window.BezierPerf;
+          const previous = Perf.getSnapshot().mode;
+          Perf.hideHud();
+          Perf.setMode("precise");
+          assert(!Perf.isFrameLoopActive());
+          Perf.showHud();
+          assert(Perf.isFrameLoopActive());
+          Perf.hideHud();
+          assert(!Perf.isFrameLoopActive());
+          const unsubscribe = Perf.subscribe(() => {});
+          assert(Perf.isFrameLoopActive());
+          unsubscribe();
+          assert(!Perf.isFrameLoopActive());
+          Perf.setMode("auto");
+          assert(Perf.isFrameLoopActive());
+          Perf.setMode(previous);
+          if (previous !== "auto") Perf.hideHud();
         });
         test("Le stockage asynchrone expose IndexedDB avec repli local", () => {
           assert(window.BezierStorage && typeof window.BezierStorage.loadCustomLevels === "function");

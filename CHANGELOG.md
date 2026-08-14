@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 2.3.20 — Cache d’arc-length, HUD calmé, toast quota
+
+- la démo « paramètre » réutilise table d’arc et échantillons de vitesse tant que les points ne bougent pas ;
+- la boucle rAF du HUD ne tourne plus en mode précis/économie sans overlay ni listener ;
+- un quota de stockage plein est annoncé clairement à l’atelier ;
+- 191 tests, 25 smokes, 34 références visuelles.
+
 ## 2.3.19 — Robustesse des imports et lecture G0
 
 - `formatNumber` refuse NaN/Infinity au lieu de les masquer en « 0 » ; SVG et packs trop volumineux sont rejetés avant le parse ;

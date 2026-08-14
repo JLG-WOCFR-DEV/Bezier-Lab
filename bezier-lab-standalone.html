@@ -21174,6 +21174,27 @@ html[data-theme="light"] .course-paint-center {
     return lookup.total > 0 ? length / lookup.total : 0;
   }
 
+  function pointsSignature(points) {
+    return (points || []).map((point) => `${point.x},${point.y}`).join("|");
+  }
+
+  function parameterMotionCache(item, count = 360) {
+    const signature = `${count}:${pointsSignature(item.points)}`;
+    if (item.motionCache?.signature === signature) return item.motionCache;
+    const lookup = arcLengthTable(item.points, count);
+    const speedSamples = Array.from({ length: 81 }, (_, index) => {
+      const velocity = cubicDerivative(item.points, index / 80);
+      return Math.hypot(velocity.x, velocity.y);
+    });
+    item.motionCache = {
+      signature,
+      lookup,
+      speedSamples,
+      maxSpeed: Math.max(...speedSamples),
+    };
+    return item.motionCache;
+  }
+
   function rationalQuadraticPoint(points, weight, t) {
     const [p0, p1, p2] = points;
     const parameter = clamp(t, 0, 1);
@@ -21466,6 +21487,7 @@ html[data-theme="light"] .course-paint-center {
     sampleCubic,
     polylineLength,
     arcLengthTable,
+    parameterMotionCache,
     pointAtArcFraction,
     arcFractionAtT,
     rationalQuadraticPoint,
@@ -22343,7 +22365,8 @@ html[data-theme="light"] .course-paint-center {
 
   function renderParameter({ controls = true } = {}) {
     const item = lab();
-    const lookup = arcLengthTable(item.points, 360);
+    const motion = parameterMotionCache(item, 360);
+    const lookup = motion.lookup;
     const tPoint = cubicPoint(item.points, item.phase);
     const distancePoint = pointAtArcFraction(item.points, item.phase, lookup);
     const distanceAtT = arcFractionAtT(item.points, item.phase, lookup);
@@ -22351,12 +22374,8 @@ html[data-theme="light"] .course-paint-center {
     const derivativeLength = Math.max(1e-9, Math.hypot(derivative.x, derivative.y));
     const tangentEnd = { x: tPoint.x + derivative.x / derivativeLength * 72, y: tPoint.y + derivative.y / derivativeLength * 72 };
     const curve = pathForDegree(item.points, 3);
-    const speedSamples = Array.from({ length: 81 }, (_, index) => {
-      const t = index / 80;
-      const velocity = cubicDerivative(item.points, t);
-      return Math.hypot(velocity.x, velocity.y);
-    });
-    const maxSpeed = Math.max(...speedSamples);
+    const speedSamples = motion.speedSamples;
+    const maxSpeed = motion.maxSpeed;
     const speedPoints = speedSamples.map((speed, index) => ({ x: 70 + index / 80 * 680, y: 485 - speed / maxSpeed * 62 }));
     const speedCursor = { x: 70 + item.phase * 680, y: 485 - speedSamples[Math.round(item.phase * 80)] / maxSpeed * 62 };
     elements.stage.innerHTML = `<svg class="course-demo-svg" role="application" aria-label="Comparaison paramètre et longueur d’arc" viewBox="0 0 ${VIEWBOX.width} ${VIEWBOX.height}">${gridDefs("course-parameter-grid")}<path d="${pointsToPath(item.points)}" class="course-control-polygon"></path><path d="${curve}" class="course-main-curve"></path>${item.showTangent ? `<path d="M ${tPoint.x} ${tPoint.y} L ${tangentEnd.x} ${tangentEnd.y}" class="course-tangent-vector" marker-end="url(#course-parameter-grid-arrow)"></path>` : ""}<circle cx="${tPoint.x}" cy="${tPoint.y}" r="8" class="course-time-point"></circle><circle cx="${distancePoint.point.x}" cy="${distancePoint.point.y}" r="7" class="course-distance-point"></circle>${item.points.map((candidate, index) => pointMarkup(candidate, index, { className: index === 0 || index === 3 ? "course-anchor-point" : "course-handle-point" })).join("")}<g class="course-speed-chart"><path d="M70 485H750M70 423V485" class="course-chart-axis"></path><path d="${pointsToPath(speedPoints)}" class="course-speed-line"></path><circle cx="${speedCursor.x}" cy="${speedCursor.y}" r="4" class="course-speed-cursor"></circle><text x="70" y="414" class="course-chart-label">‖B′(t)‖</text><text x="744" y="503" class="course-chart-label">t</text></g></svg>`;
@@ -26716,6 +26735,27 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     }
   }
 
+  function loopNeeded() {
+    return hudVisible || mode === "auto" || listeners.size > 0;
+  }
+
+  function stopFrameLoop() {
+    if (!frameHandle) return;
+    cancelAnimationFrame(frameHandle);
+    frameHandle = 0;
+  }
+
+  function ensureFrameLoop() {
+    if (frameHandle || !loopNeeded()) return;
+    lastFrameTime = performance.now();
+    frameHandle = requestAnimationFrame(frameLoop);
+  }
+
+  function syncFrameLoop() {
+    if (loopNeeded()) ensureFrameLoop();
+    else stopFrameLoop();
+  }
+
   function frameLoop(now) {
     const interval = now - lastFrameTime;
     lastFrameTime = now;
@@ -26726,6 +26766,10 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     updateAutomaticQuality(now);
     updateHud(now);
     emitSnapshot(now);
+    if (!loopNeeded()) {
+      frameHandle = 0;
+      return;
+    }
     frameHandle = requestAnimationFrame(frameLoop);
   }
 
@@ -26740,6 +26784,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     document.documentElement.dataset.performanceEffective = quality();
     updateHud(0);
     emitSnapshot(0);
+    syncFrameLoop();
     return mode;
   }
 
@@ -26755,6 +26800,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     try { localStorage.setItem("bezier-lab-perf-hud", "1"); } catch (_error) {}
     updateHud(0);
     syncHudToggle();
+    syncFrameLoop();
   }
 
   function hideHud() {
@@ -26763,6 +26809,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     const hud = document.getElementById("perf-hud");
     if (hud) hud.hidden = true;
     syncHudToggle();
+    syncFrameLoop();
   }
 
   function toggleOverlay() {
@@ -26794,7 +26841,11 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
   function subscribe(listener) {
     if (typeof listener !== "function") return () => {};
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    syncFrameLoop();
+    return () => {
+      listeners.delete(listener);
+      syncFrameLoop();
+    };
   }
 
   function reset() {
@@ -26833,7 +26884,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
   document.documentElement.dataset.performanceEffective = quality();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindHud, { once: true });
   else bindHud();
-  frameHandle = requestAnimationFrame(frameLoop);
+  syncFrameLoop();
 
   global.BezierPerf = Object.freeze({
     measure,
@@ -26853,8 +26904,9 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     hideHud,
     toggleOverlay,
     isHudVisible: () => hudVisible,
+    isFrameLoopActive: () => frameHandle !== 0,
     reset,
-    stop: () => cancelAnimationFrame(frameHandle),
+    stop: stopFrameLoop,
   });
 })(window);
 </script><script data-bundle="pen-catalog">
@@ -27176,6 +27228,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
       updateScorePanel,
       updateSolutionButton,
       capturePracticeSession,
+      persistFailureDetail: persistErrorDetail = (fallback) => fallback,
       appVersion,
     } = host;
 
@@ -28324,7 +28377,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
         state.workshop.saving = false;
-        showToast("Enregistrement impossible", "Le niveau n’a pas pu être enregistré. Vérifiez l’espace de stockage disponible, puis réessayez.", "error");
+        showToast("Enregistrement impossible", persistErrorDetail("Le niveau n’a pas pu être enregistré. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
         updateWorkshopValidity();
         return null;
       }
@@ -28469,7 +28522,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
         state.authoring.saving = false;
-        showToast("Enregistrement impossible", "La solution experte n’a pas pu être enregistrée. Vérifiez l’espace de stockage disponible, puis réessayez.", "error");
+        showToast("Enregistrement impossible", persistErrorDetail("La solution experte n’a pas pu être enregistrée. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
         updateAuthoringUi();
         return null;
       }
@@ -28497,7 +28550,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
       if (!saved) {
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
-        showToast("Suppression impossible", "Le niveau n’a pas pu être supprimé du stockage local.", "error");
+        showToast("Suppression impossible", persistErrorDetail("Le niveau n’a pas pu être supprimé du stockage local."), "error");
         return false;
       }
       delete state.progress.levels[level.id];
@@ -28555,7 +28608,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         if (!saved) {
           state.customLevels = previousCustomLevels;
           state.levels = builtInLevels.concat(state.customLevels);
-          showToast("Import non enregistré", "Les niveaux du pack n’ont pas pu être enregistrés. Vérifiez l’espace de stockage disponible, puis réessayez.", "error");
+          showToast("Import non enregistré", persistErrorDetail("Les niveaux du pack n’ont pas pu être enregistrés. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
           return;
         }
         loadLevel(getLevelIndexById(imported[0].id));
@@ -28653,7 +28706,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.19";
+  const APP_VERSION = "2.3.20";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -29055,6 +29108,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     targetFillRaster: null,
     targetBounds: null,
     autoPerformance: { effective: "precise", slowVotes: 0, fastVotes: 0 },
+    persistFailure: { quotaExceeded: false },
     validationTimer: null,
     validationReport: null,
     finishState: null,
@@ -30088,19 +30142,42 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
   }
 
 
+  function isQuotaError(error) {
+    return error?.name === "QuotaExceededError" || error?.code === 22;
+  }
+
+  function persistFailureDetail(fallback) {
+    return state.persistFailure?.quotaExceeded
+      ? "Le stockage du navigateur est plein. Libérez de l’espace, puis réessayez."
+      : fallback;
+  }
+
+  function writeCustomLevelsFallback() {
+    try {
+      localStorage.setItem(STORAGE.customLevels, JSON.stringify(state.customLevels));
+      return true;
+    } catch (error) {
+      console.warn(`Écriture impossible pour ${STORAGE.customLevels}`, error);
+      state.persistFailure = { quotaExceeded: isQuotaError(error) };
+      return false;
+    }
+  }
+
   async function saveCustomLevels() {
+    state.persistFailure = { quotaExceeded: false };
     if (!PersistentStorage?.saveCustomLevels) {
-      return writeStorage(STORAGE.customLevels, state.customLevels);
+      return writeCustomLevelsFallback();
     }
     try {
       const result = await PersistentStorage.saveCustomLevels(state.customLevels);
+      state.persistFailure = { quotaExceeded: Boolean(result?.quotaExceeded) };
       if (result?.backend === "indexeddb") {
         try { localStorage.removeItem(STORAGE.customLevels); } catch (_error) {}
       }
       return result?.persisted !== false && (result?.count || 0) === state.customLevels.length;
     } catch (error) {
       console.warn("IndexedDB indisponible, repli vers localStorage", error);
-      return writeStorage(STORAGE.customLevels, state.customLevels);
+      return writeCustomLevelsFallback();
     }
   }
 
@@ -35030,6 +35107,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     sanitizeSolution,
     sanitizeSvg,
     saveCustomLevels,
+    persistFailureDetail,
     saveProgress,
     saveSettings,
     setMode,

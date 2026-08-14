@@ -234,6 +234,27 @@
     }
   }
 
+  function loopNeeded() {
+    return hudVisible || mode === "auto" || listeners.size > 0;
+  }
+
+  function stopFrameLoop() {
+    if (!frameHandle) return;
+    cancelAnimationFrame(frameHandle);
+    frameHandle = 0;
+  }
+
+  function ensureFrameLoop() {
+    if (frameHandle || !loopNeeded()) return;
+    lastFrameTime = performance.now();
+    frameHandle = requestAnimationFrame(frameLoop);
+  }
+
+  function syncFrameLoop() {
+    if (loopNeeded()) ensureFrameLoop();
+    else stopFrameLoop();
+  }
+
   function frameLoop(now) {
     const interval = now - lastFrameTime;
     lastFrameTime = now;
@@ -244,6 +265,10 @@
     updateAutomaticQuality(now);
     updateHud(now);
     emitSnapshot(now);
+    if (!loopNeeded()) {
+      frameHandle = 0;
+      return;
+    }
     frameHandle = requestAnimationFrame(frameLoop);
   }
 
@@ -258,6 +283,7 @@
     document.documentElement.dataset.performanceEffective = quality();
     updateHud(0);
     emitSnapshot(0);
+    syncFrameLoop();
     return mode;
   }
 
@@ -273,6 +299,7 @@
     try { localStorage.setItem("bezier-lab-perf-hud", "1"); } catch (_error) {}
     updateHud(0);
     syncHudToggle();
+    syncFrameLoop();
   }
 
   function hideHud() {
@@ -281,6 +308,7 @@
     const hud = document.getElementById("perf-hud");
     if (hud) hud.hidden = true;
     syncHudToggle();
+    syncFrameLoop();
   }
 
   function toggleOverlay() {
@@ -312,7 +340,11 @@
   function subscribe(listener) {
     if (typeof listener !== "function") return () => {};
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    syncFrameLoop();
+    return () => {
+      listeners.delete(listener);
+      syncFrameLoop();
+    };
   }
 
   function reset() {
@@ -351,7 +383,7 @@
   document.documentElement.dataset.performanceEffective = quality();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindHud, { once: true });
   else bindHud();
-  frameHandle = requestAnimationFrame(frameLoop);
+  syncFrameLoop();
 
   global.BezierPerf = Object.freeze({
     measure,
@@ -371,7 +403,8 @@
     hideHud,
     toggleOverlay,
     isHudVisible: () => hudVisible,
+    isFrameLoopActive: () => frameHandle !== 0,
     reset,
-    stop: () => cancelAnimationFrame(frameHandle),
+    stop: stopFrameLoop,
   });
 })(window);

@@ -23,7 +23,7 @@
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.19";
+  const APP_VERSION = "2.3.20";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -425,6 +425,7 @@
     targetFillRaster: null,
     targetBounds: null,
     autoPerformance: { effective: "precise", slowVotes: 0, fastVotes: 0 },
+    persistFailure: { quotaExceeded: false },
     validationTimer: null,
     validationReport: null,
     finishState: null,
@@ -1458,19 +1459,42 @@
   }
 
 
+  function isQuotaError(error) {
+    return error?.name === "QuotaExceededError" || error?.code === 22;
+  }
+
+  function persistFailureDetail(fallback) {
+    return state.persistFailure?.quotaExceeded
+      ? "Le stockage du navigateur est plein. Libérez de l’espace, puis réessayez."
+      : fallback;
+  }
+
+  function writeCustomLevelsFallback() {
+    try {
+      localStorage.setItem(STORAGE.customLevels, JSON.stringify(state.customLevels));
+      return true;
+    } catch (error) {
+      console.warn(`Écriture impossible pour ${STORAGE.customLevels}`, error);
+      state.persistFailure = { quotaExceeded: isQuotaError(error) };
+      return false;
+    }
+  }
+
   async function saveCustomLevels() {
+    state.persistFailure = { quotaExceeded: false };
     if (!PersistentStorage?.saveCustomLevels) {
-      return writeStorage(STORAGE.customLevels, state.customLevels);
+      return writeCustomLevelsFallback();
     }
     try {
       const result = await PersistentStorage.saveCustomLevels(state.customLevels);
+      state.persistFailure = { quotaExceeded: Boolean(result?.quotaExceeded) };
       if (result?.backend === "indexeddb") {
         try { localStorage.removeItem(STORAGE.customLevels); } catch (_error) {}
       }
       return result?.persisted !== false && (result?.count || 0) === state.customLevels.length;
     } catch (error) {
       console.warn("IndexedDB indisponible, repli vers localStorage", error);
-      return writeStorage(STORAGE.customLevels, state.customLevels);
+      return writeCustomLevelsFallback();
     }
   }
 
@@ -6400,6 +6424,7 @@
     sanitizeSolution,
     sanitizeSvg,
     saveCustomLevels,
+    persistFailureDetail,
     saveProgress,
     saveSettings,
     setMode,

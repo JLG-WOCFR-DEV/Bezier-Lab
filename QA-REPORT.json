@@ -1,7 +1,7 @@
 {
   "format": "bezier-lab-qa-report",
-  "version": "2.3.19",
-  "generatedAt": "2026-08-14T16:22:44.000Z",
+  "version": "2.3.20",
+  "generatedAt": "2026-08-14T22:53:00.000Z",
   "environment": {
     "browser": "Chromium headless 151",
     "platform": "macOS",
@@ -15,7 +15,7 @@
   "summary": {
     "passed": true,
     "browserTests": {
-      "passed": 189,
+      "passed": 191,
       "failed": 0
     },
     "functionalScenarios": {
@@ -99,13 +99,13 @@
     "initialDom": 1059,
     "initialModules": 0,
     "renderP95Ms": 0.1,
-    "compareP95Ms": 0.7,
+    "compareP95Ms": 0.8,
     "booleanP95Ms": 0.1,
     "offsetP95Ms": 0.1,
-    "vectorScoreP95Ms": 0.2,
-    "initialBrotliKiB": 143.6,
+    "vectorScoreP95Ms": 0.1,
+    "initialBrotliKiB": 143.9,
     "workerAndEngineBrotliKiB": 20.1,
-    "standaloneBrotliKiB": 228.0,
+    "standaloneBrotliKiB": 228.4,
     "source": "QA-PERFORMANCE.json"
   },
   "distribution": {

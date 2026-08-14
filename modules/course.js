@@ -282,6 +282,27 @@
     return lookup.total > 0 ? length / lookup.total : 0;
   }
 
+  function pointsSignature(points) {
+    return (points || []).map((point) => `${point.x},${point.y}`).join("|");
+  }
+
+  function parameterMotionCache(item, count = 360) {
+    const signature = `${count}:${pointsSignature(item.points)}`;
+    if (item.motionCache?.signature === signature) return item.motionCache;
+    const lookup = arcLengthTable(item.points, count);
+    const speedSamples = Array.from({ length: 81 }, (_, index) => {
+      const velocity = cubicDerivative(item.points, index / 80);
+      return Math.hypot(velocity.x, velocity.y);
+    });
+    item.motionCache = {
+      signature,
+      lookup,
+      speedSamples,
+      maxSpeed: Math.max(...speedSamples),
+    };
+    return item.motionCache;
+  }
+
   function rationalQuadraticPoint(points, weight, t) {
     const [p0, p1, p2] = points;
     const parameter = clamp(t, 0, 1);
@@ -574,6 +595,7 @@
     sampleCubic,
     polylineLength,
     arcLengthTable,
+    parameterMotionCache,
     pointAtArcFraction,
     arcFractionAtT,
     rationalQuadraticPoint,
@@ -1451,7 +1473,8 @@
 
   function renderParameter({ controls = true } = {}) {
     const item = lab();
-    const lookup = arcLengthTable(item.points, 360);
+    const motion = parameterMotionCache(item, 360);
+    const lookup = motion.lookup;
     const tPoint = cubicPoint(item.points, item.phase);
     const distancePoint = pointAtArcFraction(item.points, item.phase, lookup);
     const distanceAtT = arcFractionAtT(item.points, item.phase, lookup);
@@ -1459,12 +1482,8 @@
     const derivativeLength = Math.max(1e-9, Math.hypot(derivative.x, derivative.y));
     const tangentEnd = { x: tPoint.x + derivative.x / derivativeLength * 72, y: tPoint.y + derivative.y / derivativeLength * 72 };
     const curve = pathForDegree(item.points, 3);
-    const speedSamples = Array.from({ length: 81 }, (_, index) => {
-      const t = index / 80;
-      const velocity = cubicDerivative(item.points, t);
-      return Math.hypot(velocity.x, velocity.y);
-    });
-    const maxSpeed = Math.max(...speedSamples);
+    const speedSamples = motion.speedSamples;
+    const maxSpeed = motion.maxSpeed;
     const speedPoints = speedSamples.map((speed, index) => ({ x: 70 + index / 80 * 680, y: 485 - speed / maxSpeed * 62 }));
     const speedCursor = { x: 70 + item.phase * 680, y: 485 - speedSamples[Math.round(item.phase * 80)] / maxSpeed * 62 };
     elements.stage.innerHTML = `<svg class="course-demo-svg" role="application" aria-label="Comparaison paramètre et longueur d’arc" viewBox="0 0 ${VIEWBOX.width} ${VIEWBOX.height}">${gridDefs("course-parameter-grid")}<path d="${pointsToPath(item.points)}" class="course-control-polygon"></path><path d="${curve}" class="course-main-curve"></path>${item.showTangent ? `<path d="M ${tPoint.x} ${tPoint.y} L ${tangentEnd.x} ${tangentEnd.y}" class="course-tangent-vector" marker-end="url(#course-parameter-grid-arrow)"></path>` : ""}<circle cx="${tPoint.x}" cy="${tPoint.y}" r="8" class="course-time-point"></circle><circle cx="${distancePoint.point.x}" cy="${distancePoint.point.y}" r="7" class="course-distance-point"></circle>${item.points.map((candidate, index) => pointMarkup(candidate, index, { className: index === 0 || index === 3 ? "course-anchor-point" : "course-handle-point" })).join("")}<g class="course-speed-chart"><path d="M70 485H750M70 423V485" class="course-chart-axis"></path><path d="${pointsToPath(speedPoints)}" class="course-speed-line"></path><circle cx="${speedCursor.x}" cy="${speedCursor.y}" r="4" class="course-speed-cursor"></circle><text x="70" y="414" class="course-chart-label">‖B′(t)‖</text><text x="744" y="503" class="course-chart-label">t</text></g></svg>`;

@@ -51,6 +51,7 @@
       updateScorePanel,
       updateSolutionButton,
       capturePracticeSession,
+      persistFailureDetail: persistErrorDetail = (fallback) => fallback,
       appVersion,
     } = host;
 
@@ -1199,7 +1200,7 @@
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
         state.workshop.saving = false;
-        showToast("Enregistrement impossible", "Le niveau n’a pas pu être enregistré. Vérifiez l’espace de stockage disponible, puis réessayez.", "error");
+        showToast("Enregistrement impossible", persistErrorDetail("Le niveau n’a pas pu être enregistré. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
         updateWorkshopValidity();
         return null;
       }
@@ -1344,7 +1345,7 @@
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
         state.authoring.saving = false;
-        showToast("Enregistrement impossible", "La solution experte n’a pas pu être enregistrée. Vérifiez l’espace de stockage disponible, puis réessayez.", "error");
+        showToast("Enregistrement impossible", persistErrorDetail("La solution experte n’a pas pu être enregistrée. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
         updateAuthoringUi();
         return null;
       }
@@ -1372,7 +1373,7 @@
       if (!saved) {
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
-        showToast("Suppression impossible", "Le niveau n’a pas pu être supprimé du stockage local.", "error");
+        showToast("Suppression impossible", persistErrorDetail("Le niveau n’a pas pu être supprimé du stockage local."), "error");
         return false;
       }
       delete state.progress.levels[level.id];
@@ -1430,7 +1431,7 @@
         if (!saved) {
           state.customLevels = previousCustomLevels;
           state.levels = builtInLevels.concat(state.customLevels);
-          showToast("Import non enregistré", "Les niveaux du pack n’ont pas pu être enregistrés. Vérifiez l’espace de stockage disponible, puis réessayez.", "error");
+          showToast("Import non enregistré", persistErrorDetail("Les niveaux du pack n’ont pas pu être enregistrés. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
           return;
         }
         loadLevel(getLevelIndexById(imported[0].id));
