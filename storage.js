@@ -70,24 +70,40 @@
     });
   }
 
-  function readLegacyLevels() {
+  function isQuotaError(error) {
+    return error?.name === "QuotaExceededError" || error?.code === 22;
+  }
+
+  function readStoredLevels(key) {
     try {
-      const raw = localStorage.getItem(LEGACY_KEY);
+      const raw = localStorage.getItem(key);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
-      console.warn("Migration des niveaux locaux impossible", error);
+      console.warn("Lecture des niveaux locaux impossible", error);
       return [];
     }
+  }
+
+  function readLegacyLevels() {
+    return readStoredLevels(LEGACY_KEY);
+  }
+
+  function readBackupLevels() {
+    return readStoredLevels(`${LEGACY_KEY}-backup`);
   }
 
   function writeLegacyLevels(levels) {
     try {
       localStorage.setItem(LEGACY_KEY, JSON.stringify(levels));
-      return true;
+      return { ok: true, quotaExceeded: false };
     } catch (error) {
+      const quotaExceeded = isQuotaError(error);
+      fallbackReason = quotaExceeded
+        ? "Le stockage local est plein"
+        : (error instanceof Error ? error.message : "Sauvegarde de secours impossible");
       console.warn("Sauvegarde de secours des niveaux impossible", error);
-      return false;
+      return { ok: false, quotaExceeded };
     }
   }
 
@@ -169,7 +185,9 @@
       return Array.isArray(levels) ? levels : [];
     } catch (error) {
       fallbackReason = error instanceof Error ? error.message : String(error);
-      return readLegacyLevels();
+      const live = readLegacyLevels();
+      if (live.length) return live;
+      return readBackupLevels();
     }
   }
 
@@ -180,8 +198,14 @@
       return { backend: "indexeddb", count, persisted: true };
     } catch (error) {
       fallbackReason = error instanceof Error ? error.message : String(error);
-      const success = writeLegacyLevels(safe);
-      return { backend: "localstorage", count: success ? safe.length : 0, persisted: success, error: fallbackReason };
+      const written = writeLegacyLevels(safe);
+      return {
+        backend: "localstorage",
+        count: written.ok ? safe.length : 0,
+        persisted: written.ok,
+        quotaExceeded: written.quotaExceeded,
+        error: fallbackReason,
+      };
     }
   }
 

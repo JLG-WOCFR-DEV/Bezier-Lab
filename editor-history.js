@@ -16,8 +16,16 @@
       return stack;
     }
 
+    function sameState(before, after) {
+      try {
+        return JSON.stringify(before) === JSON.stringify(after);
+      } catch (_error) {
+        return false;
+      }
+    }
+
     function commit(before, after) {
-      if (JSON.stringify(before) === JSON.stringify(after)) return false;
+      if (sameState(before, after)) return false;
       trim(undoStack).push(clone(before));
       trim(undoStack);
       redoStack = [];

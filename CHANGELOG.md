@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 2.3.19 — Robustesse des imports et lecture G0
+
+- `formatNumber` refuse NaN/Infinity au lieu de les masquer en « 0 » ; SVG et packs trop volumineux sont rejetés avant le parse ;
+- après une panne IndexedDB, la lecture retombe sur le backup local plutôt que sur une bibliothèque vide ; un quota plein est signalé ;
+- le fallback cours mesure enfin G0 ; Compare et Readings s’ouvrent avec − et = ; titres Académie échappés ;
+- Recadrer et les points draggables du cours ont un nom accessible ; le HUD perf ne construit plus de snapshot sans listener ;
+- 189 tests, 25 smokes, 34 références visuelles.
+
 ## 2.3.18 — Correctifs stockage, raccourcis et Worker
 
 - la migration IndexedDB n’écrase plus les niveaux après un marqueur posé ; l’ouverture IDB se retente après un échec ou un onglet bloquant ;

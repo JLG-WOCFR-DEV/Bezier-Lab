@@ -6,6 +6,15 @@
   const _VIEWBOX = Object.freeze({ width: 760, height: 520 });
   const PHASES = Object.freeze(["understand", "practice", "master"]);
 
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
   const MODULES = Object.freeze([
     Object.freeze({
       id: "mirrors",
@@ -1106,7 +1115,8 @@
       if (state.moduleId === module.id) button.classList.add("is-active");
       if (progress.master) button.classList.add("is-complete");
       else if (progress.understand || progress.practice) button.classList.add("is-started");
-      button.innerHTML = `<span class="academy-nav-number">${module.number}</span><span class="academy-nav-copy"><strong>${module.navTitle}</strong><small>${module.navMeta}</small></span><span class="academy-nav-state" aria-label="${progress.master ? "Maîtrisé" : progress.understand || progress.practice ? "En cours" : "Non commencé"}">${progress.master ? "✓" : progress.understand || progress.practice ? "•" : ""}</span>`;
+      const stateLabel = progress.master ? "Maîtrisé" : progress.understand || progress.practice ? "En cours" : "Non commencé";
+      button.innerHTML = `<span class="academy-nav-number">${escapeHtml(module.number)}</span><span class="academy-nav-copy"><strong>${escapeHtml(module.navTitle)}</strong><small>${escapeHtml(module.navMeta)}</small></span><span class="academy-nav-state" aria-label="${escapeHtml(stateLabel)}">${progress.master ? "✓" : progress.understand || progress.practice ? "•" : ""}</span>`;
       button.addEventListener("click", () => selectModule(module.id));
       item.appendChild(button);
       elements.moduleList.appendChild(item);
@@ -1136,7 +1146,7 @@
     elements.conceptList.replaceChildren();
     module.concepts.forEach((concept, index) => {
       const article = document.createElement("article");
-      article.innerHTML = `<span>${String(index + 1).padStart(2, "0")}</span><div><strong>${concept.title}</strong><p>${concept.text}</p></div>`;
+      article.innerHTML = `<span>${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(concept.title)}</strong><p>${escapeHtml(concept.text)}</p></div>`;
       elements.conceptList.appendChild(article);
     });
   }
@@ -3013,6 +3023,20 @@
       if (MODULES[index]) {
         event.preventDefault();
         selectModule(MODULES[index].id);
+      }
+      return;
+    }
+    if (event.code === "Minus" || event.key === "-" || event.key === "_") {
+      if (MODULES[10]) {
+        event.preventDefault();
+        selectModule(MODULES[10].id);
+      }
+      return;
+    }
+    if (event.code === "Equal" || event.key === "=" || event.key === "+") {
+      if (MODULES[11]) {
+        event.preventDefault();
+        selectModule(MODULES[11].id);
       }
       return;
     }

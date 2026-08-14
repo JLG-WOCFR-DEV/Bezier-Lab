@@ -226,7 +226,7 @@
   }
 
   function emitSnapshot(now = performance.now()) {
-    if (now - lastNotify < 450) return;
+    if (!listeners.size || now - lastNotify < 450) return;
     lastNotify = now;
     const snapshot = getSnapshot();
     for (const listener of listeners) {

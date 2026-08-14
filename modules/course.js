@@ -125,9 +125,13 @@
     const leftKappa = signedCurvature(left, 1);
     const rightKappa = signedCurvature(right, 0);
     const kappaGap = Math.abs(leftKappa - rightKappa);
-    const g1 = tangentError <= (Number(options.angleTol) || 2);
+    const start = left[3];
+    const end = right[0];
+    const positionGap = (start && end) ? Math.hypot(start.x - end.x, start.y - end.y) : Number.POSITIVE_INFINITY;
+    const g0 = positionGap <= (Number(options.positionTol) || 0.25);
+    const g1 = g0 && tangentError <= (Number(options.angleTol) || 2);
     return {
-      g0: true,
+      g0,
       g1,
       c1: g1 && Math.abs(inLen - outLen) / Math.max(1, inLen, outLen) <= (Number(options.lengthTol) || 0.02),
       g2: g1 && kappaGap <= (Number(options.kappaTol) || 0.002),
@@ -1177,7 +1181,7 @@
     const label = options.label ?? `P${index}`;
     const draggable = options.draggable !== false;
     const selected = draggable && state.selectedPointIndex === index;
-    return `<g class="course-point-group${draggable ? " is-draggable" : ""}${selected ? " is-selected" : ""}"${draggable ? ` data-course-point-index="${index}" tabindex="0"` : ""}><circle cx="${point.x}" cy="${point.y}" r="${options.radius || 7}" class="${className}"></circle><text x="${point.x + 12}" y="${point.y - 12}" class="course-point-label">${escapeHtml(label)}</text></g>`;
+    return `<g class="course-point-group${draggable ? " is-draggable" : ""}${selected ? " is-selected" : ""}"${draggable ? ` data-course-point-index="${index}" tabindex="0" role="slider" aria-label="${escapeHtml(`Point ${label}`)}" aria-valuetext="${escapeHtml(`${Math.round(point.x)}, ${Math.round(point.y)}`)}"` : ""}><circle cx="${point.x}" cy="${point.y}" r="${options.radius || 7}" class="${className}"></circle><text x="${point.x + 12}" y="${point.y - 12}" class="course-point-label" aria-hidden="true">${escapeHtml(label)}</text></g>`;
   }
 
   function pathForDegree(points, degree) {
@@ -1200,7 +1204,7 @@
 
   function setStageToolbar(...items) {
     const camera = chapterSupportsCamera()
-      ? `<div class="course-camera-tools" role="group" aria-label="Vue de la démonstration"><button type="button" data-course-zoom="out" aria-label="Réduire la vue">−</button><span data-course-zoom-readout>100 %</span><button type="button" data-course-zoom="in" aria-label="Agrandir la vue">+</button><button type="button" data-course-zoom-fit>Recadrer</button></div>`
+      ? `<div class="course-camera-tools" role="group" aria-label="Vue de la démonstration"><button type="button" data-course-zoom="out" aria-label="Réduire la vue">−</button><span data-course-zoom-readout>100 %</span><button type="button" data-course-zoom="in" aria-label="Agrandir la vue">+</button><button type="button" data-course-zoom-fit aria-label="Recadrer la démonstration">Recadrer</button></div>`
       : "";
     elements.stageToolbar.innerHTML = `${items.join("")}${camera}`;
     elements.stageToolbar.querySelector("[data-course-zoom='out']")?.addEventListener("click", () => setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step));

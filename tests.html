@@ -344,6 +344,29 @@
           try { Core.parseLevelPack("{niveau"); } catch (_error) { refused = true; }
           assert(refused);
         });
+        test("Une coordonnée non finie refuse la sérialisation", () => {
+          let refused = false;
+          try { Core.formatNumber(Number.NaN); } catch (error) {
+            refused = /non finie/i.test(error.message);
+          }
+          assert(refused);
+          let infinite = false;
+          try { Core.formatNumber(Number.POSITIVE_INFINITY); } catch (_error) { infinite = true; }
+          assert(infinite);
+          equal(Core.formatNumber(12.3456), "12.346");
+        });
+        test("Un SVG ou un pack trop volumineux est refusé avant le parse", () => {
+          let svgRefused = false;
+          try { Core.sanitizeSvg(`<svg>${"M0 0 ".repeat(600_000)}</svg>`); } catch (error) {
+            svgRefused = /2 Mo|refusé/i.test(error.message);
+          }
+          assert(svgRefused);
+          let packRefused = false;
+          try { Core.parseLevelPack(`{"levels":[${"0".repeat(5_000_001)}]}`); } catch (error) {
+            packRefused = /5 Mo|refusé/i.test(error.message);
+          }
+          assert(packRefused);
+        });
         test("Une définition dangereuse est nettoyée lors de l’import de pack", () => {
           const parsed = Core.parseLevelPack({ levels: [{
             title: "Sûr",
@@ -1105,6 +1128,12 @@
           assert(/peigne/i.test(text));
           assert(/C1 ne prétend pas G2|ne prétend pas G2/i.test(text));
           equal(Geometry.junctionContinuity(split.left, split.right).g2, true);
+          const detached = Geometry.junctionContinuity(
+            [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 30, y: 0 }],
+            [{ x: 80, y: 40 }, { x: 90, y: 40 }, { x: 100, y: 40 }, { x: 110, y: 40 }],
+          );
+          assert(detached.g0 === false, "Deux cubiques disjointes ne doivent pas être G0");
+          assert(detached.g1 === false && detached.g2 === false);
         });
         test("Une cubique droite a une courbure nulle", () => {
           const line = [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 70, y: 0 }, { x: 100, y: 0 }];
@@ -1924,6 +1953,9 @@
           equal(history.redo(previous), states[3]);
           history.commit(states[3], states[3]);
           equal(history.undoCount, 2);
+          const cyclic = {};
+          cyclic.self = cyclic;
+          assert(history.commit({ value: 3 }, cyclic) === true, "Une structure circulaire doit quand même créer une entrée");
         });
         test("Propriété : l’index spatial égale la recherche exhaustive sur 600 requêtes", () => {
           let seed = 0x9e3779b9;

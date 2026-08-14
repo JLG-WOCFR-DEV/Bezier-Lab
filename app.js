@@ -23,7 +23,7 @@
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.18";
+  const APP_VERSION = "2.3.19";
   let lastRuntimeError = null;
   let workshop = null;
 

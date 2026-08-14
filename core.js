@@ -72,7 +72,9 @@
   }
 
   function formatNumber(value) {
-    if (!Number.isFinite(value)) return "0";
+    if (!Number.isFinite(value)) {
+      throw new Error("Coordonnée non finie : la géométrie ne peut pas être sérialisée.");
+    }
     return String(Math.round(value * 1000) / 1000);
   }
 
@@ -828,13 +830,21 @@
     return subpaths;
   }
 
+  const MAX_SVG_CHARS = 2_000_000;
+  const MAX_PACK_CHARS = 5_000_000;
+  const MAX_LEVEL_MARKUP_CHARS = 1_500_000;
+
   function sanitizeSvg(svgText) {
     if (typeof DOMParser === "undefined" || typeof document === "undefined") {
       throw new Error("L’import SVG requiert un navigateur.");
     }
+    const source = String(svgText);
+    if (source.length > MAX_SVG_CHARS) {
+      throw new Error("Le fichier SVG dépasse 2 Mo et a été refusé.");
+    }
 
     const parser = new DOMParser();
-    const parsed = parser.parseFromString(String(svgText), "image/svg+xml");
+    const parsed = parser.parseFromString(source, "image/svg+xml");
     if (parsed.querySelector("parsererror")) {
       throw new Error("Le fichier SVG n’est pas un document XML valide.");
     }
@@ -1161,6 +1171,9 @@
       : [0, 0, 1000, 700];
     const targetMarkup = typeof rawLevel.targetMarkup === "string" ? rawLevel.targetMarkup : "";
     if (!targetMarkup) throw new Error("Le niveau ne contient aucune géométrie cible.");
+    if (targetMarkup.length > MAX_LEVEL_MARKUP_CHARS) {
+      throw new Error("La géométrie du niveau dépasse la taille acceptée.");
+    }
 
     const wrapped = `<svg xmlns="${SVG_NS}" viewBox="${viewBox.map(formatNumber).join(" ")}">${targetMarkup}</svg>`;
     const analysis = sanitizeSvg(wrapped);
@@ -1203,6 +1216,9 @@
   function parseLevelPack(payload) {
     let parsed = payload;
     if (typeof payload === "string") {
+      if (payload.length > MAX_PACK_CHARS) {
+        throw new Error("Le pack de niveaux dépasse 5 Mo et a été refusé.");
+      }
       try {
         parsed = JSON.parse(payload);
       } catch (_error) {
