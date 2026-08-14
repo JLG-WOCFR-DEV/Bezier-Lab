@@ -2,9 +2,9 @@
 23e959cb70a1ca6d92c6d6b3bbf8c0852aa7536b396bba4de1d965b33d7986a0  ./.gitignore
 729462fc7eda112b13ddb6048af13b834719d9eb9a1bb7c234d04bf8cfb3902b  ./ACADEMIE.md
 2758df768e89ce19a43f9f4a33f6fbf314b183b374497dad3e357628373d88bf  ./AGENTS.md
-14baee008bc9cbc541bcac07d5c68a6a7bc44f05c48fd0e7d454b9f15b254ebd  ./app.js
+276c0a96c345484b3c489d9d0e6c32c6c086eb28d0b728eccf50ccd8b755665f  ./app.js
 8a2f380e499cc4447787724ff63b5d5a413debbdfd613d3fe9a825df26fe23c5  ./ATELIER-NIVEAUX.md
-f6b6c0926e8373eb2cd4b0cd0172ce2bb8e4fef0fa043d2f067e59ef56930cb3  ./bezier-lab-standalone.html
+f146dc1c3f262b5c7649c855bffe8984e98fdaf5dae5a7f88b3ed4322d189e7e  ./bezier-lab-standalone.html
 c5688730dddbd2bad9d140431d20ed8cdccf4e509d2136ce9d57ccd34197a244  ./CHANGELOG.md
 cee206ab43652d659e98557782120b363602ed0ae2c310cb82c051e8566db421  ./core.js
 c647ce3929b3d5681f82b8e4e0b2a0febb5c673bf1f8cb4b5ad4f145f823d4ae  ./COURS-BEZIER.md
@@ -25,7 +25,7 @@ d3e2b279cb84c1f8221d406e46fb72f03663897fa8e96185e0156495638de62a  ./examples/car
 daeaac5097a0b499be3288814d8d3ab9dcf0ebd1669aebcf02775720e2fb339f  ./examples/pack-carre.json
 0bdea8278929b89ec06b7675c6760f0fa7b02c68950374055494f2a08f4de7a9  ./examples/README.md
 8dec8f02cb52ea9c68a04ac10a6ac580242e0c736d404200664eb118d8c68412  ./favicon.svg
-462026c49f522fff9a25ce73c403f9f9e83f4b3701e133211b923002cc785120  ./feature-loader.js
+0b8828c564131e2bb5b73e772fb029a166556c07a3cbaf77333b7a0313444f5d  ./feature-loader.js
 6c44d08085582955ff74982f71864fd7204990dafe5e574d8b00c15dfee9aa9c  ./geometry-core.js
 8b27ad6ba54146fa28b2b26e45dd9f2837d0aa43f4beffea610ebc873b85d7b5  ./geometry-loader.js
 55f694d49dbdc92dc48391cc714362dab8a25c77b57772a623c6695db6376a53  ./geometry-worker.js
@@ -70,7 +70,7 @@ d724b8ba8e3b4021f0fdbdbe1df2851dc8d231b67c706daaed3ed9eba02d21f3  ./previews/pre
 96dc1e8da4e12998f840f6713eb87d697ea5d1a9aca7c503b44a135689941995  ./QA-REPORT.json
 e82f3a649c49b2af67516faf9b097ec68f2b7462bc45bfe990f89c6f954fb58d  ./qa/geometry-fixtures.json
 6ef84e77526e6fd7811cbe9127d6143d4d443b5c19f6d2f0ca4842253e582da2  ./qa/performance-budget.mjs
-2047dffbd194408a8086dba95b43ee6d8dd6eee2e60d57c92af69da36e10a4c9  ./qa/smoke.mjs
+f2ff988b95274b8f927efdcce828b564e3fa031f637c197aeb673419c9df5c66  ./qa/smoke.mjs
 791e2557b9a9a8c2ab8d05ee8b1be1b94053b87612a06a039135853eccdd082e  ./qa/vector-fuzz-seeds.json
 dda50bd361f24c23c982c49a0803a9b5212dba880e31159c6e5534de122e878d  ./qa/visual-baselines/desktop-academy-booleans.png
 386c98636962c179a890d9164f489aa677f0449298c283e5a8461c1bfae0eaa1  ./qa/visual-baselines/desktop-academy-builder-preview.png
@@ -121,7 +121,7 @@ d70af70ab919787b90589a703fbc75535bde3e13087599c4bb652306edc471be  ./skills/bezie
 f52909d2911dabccf166c3b7188cc7d0a5f807a8971716010030cc79ab9ae74d  ./state-codecs.js
 ea4c84b2ca5f94c80891d591764a5ab7a1b163f2c13254e37190272cc987c981  ./storage.js
 e71da992c4689c6320fda60435d71cb93705f50a0df7f1f4bd17da161b79ba07  ./styles.css
-e86c005cd2efbb0d5d797c97c66e476cfbbced3e80a47363fd378c1faa139761  ./tests.html
+b87b99da6998d9923bf0b4b747cad260efcad794dc8223a0295165c5e571cf1b  ./tests.html
 28025e4c8f81bcac4f8fd669bcc386875db37700c01bbf3372b54cac40bd0c65  ./TUTORIEL.md
 68652d7ea9324f837cd5d18b3a468c9b4a2e144c91403fa97ab2cee909e8d01f  ./vendor/cavalier-contours/cavalier-contours.iife.js
 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a  ./vendor/cavalier-contours/LICENSE-APACHE

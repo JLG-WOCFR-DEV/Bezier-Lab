@@ -12,6 +12,8 @@
     throw new Error("Bézier Lab n’a pas pu charger son moteur, son état ou ses niveaux.");
   }
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
+  const APP_VERSION = "2.3.16";
+  let lastRuntimeError = null;
 
   const {
     SVG_NS,
@@ -7462,7 +7464,11 @@
   function dumpLabState() {
     const level = currentLevel();
     return clone({
+      version: APP_VERSION,
       generatedAt: new Date().toISOString(),
+      href: window.location.href,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      lastError: lastRuntimeError,
       levelId: level?.id || null,
       penProfile: currentPenProfileId(),
       mode: state.mode,
@@ -7482,8 +7488,18 @@
     });
   }
 
+  function copyLabDump() {
+    const snapshot = dumpLabState();
+    const text = JSON.stringify(snapshot, null, 2);
+    console.info("[BezierLab.dump]", snapshot);
+    try { navigator.clipboard?.writeText?.(text); } catch {}
+    showToast("État de debug", "L’état est dans la console. Ctrl+Alt+D le recopie.", "info");
+    return snapshot;
+  }
+
   function reportRuntimeError(title, message) {
     const detail = String(message || "Erreur inattendue").slice(0, 220);
+    lastRuntimeError = { title, message: detail, at: new Date().toISOString() };
     console.error(`[BezierLab] ${title}: ${detail}`);
     try { showToast(title, detail, "error"); } catch {}
   }
@@ -7509,10 +7525,7 @@
     if (isTypingContext(event)) return;
     if ((event.ctrlKey || event.metaKey) && event.altKey && event.code === "KeyD") {
       event.preventDefault();
-      const snapshot = dumpLabState();
-      console.info("[BezierLab.dump]", snapshot);
-      try { navigator.clipboard?.writeText?.(JSON.stringify(snapshot, null, 2)); } catch {}
-      showToast("État de debug", "L’état est dans la console. Ctrl+Alt+D le recopie.", "info");
+      copyLabDump();
       return;
     }
     const target = event.target;
@@ -7955,6 +7968,7 @@
     /** API de test et de debug. `dump()` est le résumé unique à inspecter. */
     window.BezierLab = Object.freeze({
       dump: dumpLabState,
+      copyDump: copyLabDump,
       getState: () => clone({
         levelId: currentLevel().id,
         paths: state.paths,

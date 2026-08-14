@@ -1989,7 +1989,8 @@
             });
             const lab = frame.contentWindow.BezierLab;
             const dump = lab.dump();
-            assert(dump.levelId && dump.penProfile, "dump() n’expose pas le niveau ou le profil");
+            assert(dump.version && dump.levelId && dump.penProfile, "dump() n’expose pas la version, le niveau ou le profil");
+            assert(dump.lastError === null || dump.lastError?.message, "dump() n’expose pas lastError");
             assert(Number.isInteger(dump.history?.undo) && Number.isInteger(dump.history?.redo), "dump() n’expose pas l’historique");
             assert(Array.isArray(dump.features), "dump() n’expose pas les modules chargés");
             assert(!frame.contentDocument.getElementById("debug-hud"), "Un HUD de debug ne doit pas entrer dans le DOM initial");

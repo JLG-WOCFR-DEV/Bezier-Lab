@@ -227,9 +227,16 @@
   }, true);
 
   document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable;
-    if (editing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
+    const editing = path.some((node) => {
+      if (!(node instanceof Element)) return false;
+      if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) return true;
+      if (node.isContentEditable) return true;
+      const role = node.getAttribute("role");
+      return role === "textbox" || role === "searchbox" || role === "combobox" || role === "spinbutton";
+    });
+    if (editing) return;
     const key = event.key.toLowerCase();
     const feature = Object.entries(FEATURES).find(([, definition]) => definition.shortcut === key)?.[0];
     if (!feature) return;

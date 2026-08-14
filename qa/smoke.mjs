@@ -1477,7 +1477,8 @@ await check("Le dump de debug et les raccourcis n’interceptent pas un champ", 
   const errors = collectRuntimeErrors(page);
   await page.goto(`${origin}/index.html?test=1&testState=clean&debug=1`, { waitUntil: "networkidle" });
   const dump = await page.evaluate(() => window.BezierLab.dump());
-  assert(dump?.levelId && dump.penProfile && Number.isInteger(dump.history?.undo), "dump() ne décrit pas l’état éditeur");
+  assert(dump?.version && dump.levelId && dump.penProfile && Number.isInteger(dump.history?.undo), "dump() ne décrit pas l’état éditeur");
+  assert(dump.lastError === null || typeof dump.lastError.message === "string", "dump() n’expose pas lastError");
   assert(Array.isArray(dump.features), "dump() n’expose pas les modules chargés");
   await showAdvancedTools(page);
   await page.evaluate(() => {
@@ -1511,6 +1512,20 @@ await check("Le dump de debug et les raccourcis n’interceptent pas un champ", 
   assert(afterTyping.value === `${before.value}cj1`, `Le champ a reçu ${afterTyping.value} au lieu de ${before.value}cj1`);
   assert(afterTyping.dialogs.course === false && afterTyping.dialogs.learning === false, "C ou J ouvrent un dialogue pendant la saisie");
   assert(afterTyping.focused === "debug-shortcut-probe", "Le focus quitte le champ pendant la saisie");
+  const nested = await page.evaluate(() => {
+    const wrap = document.createElement("div");
+    wrap.contentEditable = "true";
+    const inner = document.createElement("span");
+    inner.id = "debug-shortcut-nested";
+    inner.textContent = "x";
+    wrap.append(inner);
+    document.body.append(wrap);
+    inner.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true, cancelable: true, composed: true }));
+    const opened = Boolean(document.getElementById("course-dialog")?.open);
+    wrap.remove();
+    return opened;
+  });
+  assert(nested === false, "C ouvre le cours depuis un descendant contenteditable");
   await page.evaluate(() => document.getElementById("debug-shortcut-probe")?.remove());
   await page.locator("#game-stage").focus();
   await page.keyboard.press("Control+Alt+KeyD");
