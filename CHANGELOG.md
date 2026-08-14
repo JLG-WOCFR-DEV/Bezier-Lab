@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 2.3.21 — Hydratation, rAF Académie et persistance
+
+- l’hydratation IndexedDB ne change plus de niveau sans recharger la cible si un tracé est déjà commencé ;
+- un rAF Académie en attente est annulé à la fermeture ou au changement de module ;
+- un quota plein à la sauvegarde de progression est annoncé, et le rapport Parcours porte la version produit ;
+- 192 tests, 25 smokes, 34 références visuelles.
+
 ## 2.3.20 — Cache d’arc-length, HUD calmé, toast quota
 
 - la démo « paramètre » réutilise table d’arc et échantillons de vitesse tant que les points ne bougent pas ;

@@ -321,6 +321,10 @@
     return rows.map((row) => row.map(csvEscape).join(";")).join("\r\n");
   }
 
+  function reportProductVersion() {
+    return window.BezierLab?.version || "2.3";
+  }
+
   const LearningCore = Object.freeze({
     normalizeText,
     csvEscape,
@@ -333,6 +337,7 @@
     buildCurriculumStatus,
     selectNextAction,
     createCsvReport,
+    reportProductVersion,
   });
 
   window.BezierLearningCore = LearningCore;
@@ -423,22 +428,37 @@
     };
   }
 
-  function readStoredState() {
+  function normalizeStoredState(parsed) {
     const fallback = defaultStoredState();
+    if (!parsed || typeof parsed !== "object") return fallback;
+    return {
+      ...fallback,
+      ...parsed,
+      view: VIEWS.includes(parsed.view) ? parsed.view : fallback.view,
+      learnerName: typeof parsed.learnerName === "string" ? parsed.learnerName.slice(0, 120) : "",
+      glossaryQuery: typeof parsed.glossaryQuery === "string" ? parsed.glossaryQuery.slice(0, 120) : "",
+      glossaryCategory: categories.includes(parsed.glossaryCategory) ? parsed.glossaryCategory : "all",
+      assessment: normalizeStoredAssessment(parsed.assessment),
+    };
+  }
+
+  function readStoredState() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (!parsed || typeof parsed !== "object") return fallback;
-      return {
-        ...fallback,
-        ...parsed,
-        view: VIEWS.includes(parsed.view) ? parsed.view : fallback.view,
-        learnerName: typeof parsed.learnerName === "string" ? parsed.learnerName.slice(0, 120) : "",
-        glossaryQuery: typeof parsed.glossaryQuery === "string" ? parsed.glossaryQuery.slice(0, 120) : "",
-        glossaryCategory: categories.includes(parsed.glossaryCategory) ? parsed.glossaryCategory : "all",
-        assessment: normalizeStoredAssessment(parsed.assessment),
-      };
+      return normalizeStoredState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
     } catch (_error) {
-      return fallback;
+      return defaultStoredState();
+    }
+  }
+
+  function applyStoredState(parsed) {
+    const next = normalizeStoredState(parsed);
+    state.view = next.view;
+    state.learnerName = next.learnerName;
+    state.glossaryQuery = next.glossaryQuery;
+    state.glossaryCategory = next.glossaryCategory;
+    state.assessment = next.assessment;
+    if (elements.learnerName && elements.learnerName.value !== state.learnerName) {
+      elements.learnerName.value = state.learnerName;
     }
   }
 
@@ -651,7 +671,7 @@
     assessment.attempts = state.assessment.attempts.length;
     return {
       product: "Bézier Lab",
-      version: "2.3",
+      version: reportProductVersion(),
       learnerName: state.learnerName.trim(),
       generatedAt: new Date().toISOString(),
       progress,
@@ -925,7 +945,13 @@
     requestAnimationFrame(() => target?.focus?.({ preventScroll: true }));
   });
   window.addEventListener("storage", (event) => {
-    if (dialog.open && event.key === STORAGE_KEY) render();
+    if (event.key !== STORAGE_KEY || event.newValue == null) return;
+    try {
+      applyStoredState(JSON.parse(event.newValue));
+    } catch (_error) {
+      return;
+    }
+    if (dialog.open) render();
   });
 
   window.BezierLearning = Object.freeze({

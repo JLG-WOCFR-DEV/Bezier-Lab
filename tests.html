@@ -1669,6 +1669,17 @@
           equal(next.id, "anatomy");
         });
         test("L’export CSV protège les champs contenant un séparateur", () => equal(Learning.csvEscape("A;B"), '"A;B"'));
+        test("Le rapport du parcours reprend la version produit exposée", () => {
+          const previous = window.BezierLab;
+          try {
+            equal(Learning.reportProductVersion(), "2.3");
+            window.BezierLab = { version: "2.3.21" };
+            equal(Learning.reportProductVersion(), "2.3.21");
+          } finally {
+            if (previous === undefined) delete window.BezierLab;
+            else window.BezierLab = previous;
+          }
+        });
         test("L’export CSV neutralise les préfixes interprétés comme formules", () => {
           ["=2+2", "+SUM(A1:A2)", "-10+20", "@cmd"].forEach((value) => {
             assert(!/^[=+\-@]/.test(Learning.csvEscape(value)), `Préfixe dangereux conservé pour ${value}`);

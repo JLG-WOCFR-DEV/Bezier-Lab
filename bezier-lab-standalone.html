@@ -18854,7 +18854,31 @@ html[data-theme="light"] .course-paint-center {
     return { paints: { couronne: true, trou: false, lobe: true, chevauchement: false }, selected: "couronne", tool: "paint", svgRule: "evenodd" };
   }
 
+  function academyIsOpen() {
+    return document.documentElement.dataset.academy === "true";
+  }
+
+  function cancelInteractionFrame() {
+    if (!state.interactionFrame) return;
+    cancelAnimationFrame(state.interactionFrame);
+    state.interactionFrame = 0;
+  }
+
+  function scheduleInteractionRender(moduleId, render) {
+    if (state.interactionFrame) return;
+    state.interactionFrame = requestAnimationFrame(() => {
+      state.interactionFrame = 0;
+      if (!academyIsOpen() || state.moduleId !== moduleId) return;
+      if (window.BezierPerf?.measure) window.BezierPerf.measure("academy.interaction", render);
+      else render();
+    });
+  }
+
   function resetLab() {
+    cancelInteractionFrame();
+    if (state.drag?.pointerId != null) {
+      try { elements.canvas.releasePointerCapture?.(state.drag.pointerId); } catch (_error) {}
+    }
     state.feedback = null;
     state.drag = null;
     if (state.moduleId === "mirrors") state.lab = createMirrorState(state.phase);
@@ -20586,6 +20610,8 @@ html[data-theme="light"] .course-paint-center {
   }
 
   function closeAcademy() {
+    cancelInteractionFrame();
+    state.drag = null;
     if (elements.dialog.open) elements.dialog.close();
     closeAcademyWorker();
     delete document.documentElement.dataset.academy;
@@ -20691,22 +20717,15 @@ html[data-theme="light"] .course-paint-center {
   }
 
   function scheduleMirrorInteractionRender() {
-    if (state.interactionFrame) return;
-    state.interactionFrame = requestAnimationFrame(() => {
-      state.interactionFrame = 0;
-      const render = () => {
-        renderMirrorCanvas();
-        renderChallenge();
-      };
-      if (window.BezierPerf?.measure) window.BezierPerf.measure("academy.interaction", render);
-      else render();
+    scheduleInteractionRender("mirrors", () => {
+      renderMirrorCanvas();
+      renderChallenge();
     });
   }
 
   function flushMirrorInteractionRender() {
-    if (!state.interactionFrame) return;
-    cancelAnimationFrame(state.interactionFrame);
-    state.interactionFrame = 0;
+    cancelInteractionFrame();
+    if (!academyIsOpen() || state.moduleId !== "mirrors") return;
     renderMirrorCanvas();
     renderChallenge();
   }
@@ -20719,8 +20738,7 @@ html[data-theme="light"] .course-paint-center {
     if (state.drag.type === "intersection") {
       state.lab.branchY = clamp(current.y, 100, 460);
       state.feedback = null;
-      if (!state.interactionFrame) state.interactionFrame = requestAnimationFrame(() => {
-        state.interactionFrame = 0;
+      scheduleInteractionRender("intersections", () => {
         renderIntersectionCanvas();
         renderChallenge();
       });
@@ -20731,8 +20749,7 @@ html[data-theme="light"] .course-paint-center {
       const last = state.drag.cells[state.drag.cells.length - 1];
       if (hit && hit.id !== last && shapeBuilderAreAdjacent(last, hit.id) && !state.drag.cells.includes(hit.id)) {
         state.drag.cells.push(hit.id);
-        if (!state.interactionFrame) state.interactionFrame = requestAnimationFrame(() => {
-          state.interactionFrame = 0;
+        scheduleInteractionRender("builder", () => {
           renderBuilderCanvas();
         });
       }
@@ -20754,10 +20771,7 @@ html[data-theme="light"] .course-paint-center {
     state.drag = null;
     elements.canvas.releasePointerCapture?.(event.pointerId);
     if (dragType === "mirror") flushMirrorInteractionRender();
-    else if (state.interactionFrame) {
-      cancelAnimationFrame(state.interactionFrame);
-      state.interactionFrame = 0;
-    }
+    else cancelInteractionFrame();
     if (dragType === "builder") {
       if (builderCells.length >= 2) mergeBuilderCells(builderCells);
       else if (builderCells[0]) applyBuilderTool(builderCells[0], { remove: builderRemove });
@@ -20860,6 +20874,8 @@ html[data-theme="light"] .course-paint-center {
     elements.canvas.addEventListener("pointerup", handleCanvasPointerUp);
     elements.canvas.addEventListener("pointercancel", handleCanvasPointerUp);
     elements.dialog.addEventListener("close", () => {
+      cancelInteractionFrame();
+      state.drag = null;
       delete document.documentElement.dataset.academy;
       closeAcademyWorker();
       if (returnFocusElement) {
@@ -23630,6 +23646,10 @@ html[data-theme="light"] .course-paint-center {
     return rows.map((row) => row.map(csvEscape).join(";")).join("\r\n");
   }
 
+  function reportProductVersion() {
+    return window.BezierLab?.version || "2.3";
+  }
+
   const LearningCore = Object.freeze({
     normalizeText,
     csvEscape,
@@ -23642,6 +23662,7 @@ html[data-theme="light"] .course-paint-center {
     buildCurriculumStatus,
     selectNextAction,
     createCsvReport,
+    reportProductVersion,
   });
 
   window.BezierLearningCore = LearningCore;
@@ -23732,22 +23753,37 @@ html[data-theme="light"] .course-paint-center {
     };
   }
 
-  function readStoredState() {
+  function normalizeStoredState(parsed) {
     const fallback = defaultStoredState();
+    if (!parsed || typeof parsed !== "object") return fallback;
+    return {
+      ...fallback,
+      ...parsed,
+      view: VIEWS.includes(parsed.view) ? parsed.view : fallback.view,
+      learnerName: typeof parsed.learnerName === "string" ? parsed.learnerName.slice(0, 120) : "",
+      glossaryQuery: typeof parsed.glossaryQuery === "string" ? parsed.glossaryQuery.slice(0, 120) : "",
+      glossaryCategory: categories.includes(parsed.glossaryCategory) ? parsed.glossaryCategory : "all",
+      assessment: normalizeStoredAssessment(parsed.assessment),
+    };
+  }
+
+  function readStoredState() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (!parsed || typeof parsed !== "object") return fallback;
-      return {
-        ...fallback,
-        ...parsed,
-        view: VIEWS.includes(parsed.view) ? parsed.view : fallback.view,
-        learnerName: typeof parsed.learnerName === "string" ? parsed.learnerName.slice(0, 120) : "",
-        glossaryQuery: typeof parsed.glossaryQuery === "string" ? parsed.glossaryQuery.slice(0, 120) : "",
-        glossaryCategory: categories.includes(parsed.glossaryCategory) ? parsed.glossaryCategory : "all",
-        assessment: normalizeStoredAssessment(parsed.assessment),
-      };
+      return normalizeStoredState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
     } catch (_error) {
-      return fallback;
+      return defaultStoredState();
+    }
+  }
+
+  function applyStoredState(parsed) {
+    const next = normalizeStoredState(parsed);
+    state.view = next.view;
+    state.learnerName = next.learnerName;
+    state.glossaryQuery = next.glossaryQuery;
+    state.glossaryCategory = next.glossaryCategory;
+    state.assessment = next.assessment;
+    if (elements.learnerName && elements.learnerName.value !== state.learnerName) {
+      elements.learnerName.value = state.learnerName;
     }
   }
 
@@ -23960,7 +23996,7 @@ html[data-theme="light"] .course-paint-center {
     assessment.attempts = state.assessment.attempts.length;
     return {
       product: "Bézier Lab",
-      version: "2.3",
+      version: reportProductVersion(),
       learnerName: state.learnerName.trim(),
       generatedAt: new Date().toISOString(),
       progress,
@@ -24234,7 +24270,13 @@ html[data-theme="light"] .course-paint-center {
     requestAnimationFrame(() => target?.focus?.({ preventScroll: true }));
   });
   window.addEventListener("storage", (event) => {
-    if (dialog.open && event.key === STORAGE_KEY) render();
+    if (event.key !== STORAGE_KEY || event.newValue == null) return;
+    try {
+      applyStoredState(JSON.parse(event.newValue));
+    } catch (_error) {
+      return;
+    }
+    if (dialog.open) render();
   });
 
   window.BezierLearning = Object.freeze({
@@ -28571,7 +28613,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         showToast("Aucun niveau local", "Créez ou importez un niveau avant d’exporter un pack.", "warning");
         return;
       }
-      const pack = createLevelPack(levels, { appVersion: appVersion || "2.3.18", title });
+      const pack = createLevelPack(levels, { appVersion: appVersion || "2.3", title });
       downloadBlob(levelPackFilename(title), new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" }));
       showToast("Pack exporté", `${levels.length} niveau${levels.length > 1 ? "x" : ""} et leurs solutions ont été inclus.`, "success");
     }
@@ -28706,7 +28748,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.20";
+  const APP_VERSION = "2.3.21";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -29046,12 +29088,19 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     }
   }
 
+  function isQuotaError(error) {
+    return error?.name === "QuotaExceededError" || error?.code === 22;
+  }
+
   function writeStorage(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch (error) {
       console.warn(`Écriture impossible pour ${key}`, error);
+      if (key === STORAGE.progress || key === STORAGE.customLevels) {
+        state.persistFailure = { quotaExceeded: isQuotaError(error) };
+      }
       return false;
     }
   }
@@ -29156,9 +29205,17 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     return state.progress.levels[levelId] || { bestScore: null, attempts: 0, completed: false };
   }
 
-  function saveProgress() {
+  function saveProgress({ announce = false } = {}) {
     state.progress = StateCodecs.decodeProgress(state.progress);
-    writeStorage(STORAGE.progress, state.progress);
+    const ok = writeStorage(STORAGE.progress, state.progress);
+    if (!ok && announce) {
+      showToast(
+        "Progression non enregistrée",
+        persistFailureDetail("La progression n’a pas pu être enregistrée dans ce navigateur."),
+        "error",
+      );
+    }
+    return ok;
   }
 
   function saveSettings() {
@@ -30142,10 +30199,6 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
   }
 
 
-  function isQuotaError(error) {
-    return error?.name === "QuotaExceededError" || error?.code === 22;
-  }
-
   function persistFailureDetail(fallback) {
     return state.persistFailure?.quotaExceeded
       ? "Le stockage du navigateur est plein. Libérez de l’espace, puis réessayez."
@@ -30198,9 +30251,14 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
       const currentIndex = state.levels.findIndex((level) => level.id === currentId);
       const nextIndex = requestedIndex >= 0 ? requestedIndex : Math.max(0, currentIndex);
       if (changed || nextIndex !== state.levelIndex) {
-        if (countNodes(state.paths) === 0 && state.levels[nextIndex]?.id !== currentId) loadLevel(nextIndex);
-        else {
-          state.levelIndex = nextIndex;
+        const nextId = state.levels[nextIndex]?.id;
+        const currentStillPresent = currentIndex >= 0;
+        if (!currentStillPresent) {
+          loadLevel(Math.max(0, requestedIndex >= 0 ? requestedIndex : 0));
+        } else if (nextId && nextId !== currentId && countNodes(state.paths) === 0) {
+          loadLevel(nextIndex);
+        } else {
+          state.levelIndex = currentIndex;
           renderLevelList();
           workshop.updateCustomLevelSection();
         }
@@ -34228,7 +34286,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
         mastered: score.mastered,
       },
     };
-    saveProgress();
+    saveProgress({ announce: true });
     renderLevelList();
   }
 
@@ -34394,8 +34452,14 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
   function resetProgress() {
     const confirmed = window.confirm("Réinitialiser tous les scores et toutes les tentatives ? Les niveaux SVG importés seront conservés.");
     if (!confirmed) return;
+    const previous = state.progress;
     state.progress = { version: StateCodecs.PROGRESS_VERSION, levels: {}, skillErrors: {} };
-    saveProgress();
+    if (!saveProgress({ announce: true })) {
+      state.progress = previous;
+      renderLevelList();
+      updateScorePanel();
+      return;
+    }
     renderLevelList();
     updateScorePanel();
     showToast("Progression réinitialisée", "Les niveaux personnalisés ont été conservés.", "success");
@@ -34918,13 +34982,24 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     if ($.healthToggle) $.healthToggle.checked = state.settings.healthVisible;
     updatePenProfileUi();
     bindEvents();
-    Perf?.setContextProvider?.(() => ({
-      domNodes: document.getElementsByTagName("*").length,
-      svgNodes: document.querySelectorAll("svg *").length,
-      performanceMode: effectivePerformanceMode(),
-      nodeCount: countNodes(state.paths),
-      levelId: currentLevel()?.id || null,
-    }));
+    let lastHudContextAt = 0;
+    let lastHudContext = { domNodes: 0, svgNodes: 0 };
+    Perf?.setContextProvider?.(() => {
+      const now = performance.now();
+      if (now - lastHudContextAt > 800) {
+        lastHudContextAt = now;
+        lastHudContext = {
+          domNodes: document.getElementsByTagName("*").length,
+          svgNodes: document.querySelectorAll("svg *").length,
+        };
+      }
+      return {
+        ...lastHudContext,
+        performanceMode: effectivePerformanceMode(),
+        nodeCount: countNodes(state.paths),
+        levelId: currentLevel()?.id || null,
+      };
+    });
     if (Perf) window.setInterval(() => updateAutomaticPerformance(Perf.getSnapshot()), 2000);
     setModifier("snap", false);
     setModifier("breakHandles", false);
@@ -34935,6 +35010,7 @@ var CavalierContours=(()=>{var Lt=Object.defineProperty;var Re=Object.getOwnProp
     if (debugRequested) showToast("Debug", "Ctrl+Alt+D copie l’état dans la console.", "info");
     /** API de test et de debug. `dump()` est le résumé unique à inspecter. */
     window.BezierLab = Object.freeze({
+      version: APP_VERSION,
       dump: dumpLabState,
       copyDump: copyLabDump,
       getState: () => clone({

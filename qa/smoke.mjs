@@ -1024,7 +1024,7 @@ await check("Échec de persistance signalé dans l’atelier", async () => withC
     const failedEmptySave = await page.evaluate(() => window.BezierStorage.saveCustomLevels([]));
     assert(failedEmptySave.persisted === false, "Une suppression vide paraît persistée malgré l’échec des deux stockages");
     await page.locator("#workshop-save-button").click();
-    await page.getByText("Le niveau n’a pas pu être enregistré").waitFor();
+    await page.getByText(/stockage du navigateur est plein|n’a pas pu être enregistré/).waitFor();
     assert(await page.locator("#workshop-dialog").evaluate((dialog) => dialog.open), "L’atelier se ferme malgré l’échec de sauvegarde");
   } finally {
     await page.evaluate(() => {

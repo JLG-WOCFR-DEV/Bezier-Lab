@@ -1062,7 +1062,31 @@
     return { paints: { couronne: true, trou: false, lobe: true, chevauchement: false }, selected: "couronne", tool: "paint", svgRule: "evenodd" };
   }
 
+  function academyIsOpen() {
+    return document.documentElement.dataset.academy === "true";
+  }
+
+  function cancelInteractionFrame() {
+    if (!state.interactionFrame) return;
+    cancelAnimationFrame(state.interactionFrame);
+    state.interactionFrame = 0;
+  }
+
+  function scheduleInteractionRender(moduleId, render) {
+    if (state.interactionFrame) return;
+    state.interactionFrame = requestAnimationFrame(() => {
+      state.interactionFrame = 0;
+      if (!academyIsOpen() || state.moduleId !== moduleId) return;
+      if (window.BezierPerf?.measure) window.BezierPerf.measure("academy.interaction", render);
+      else render();
+    });
+  }
+
   function resetLab() {
+    cancelInteractionFrame();
+    if (state.drag?.pointerId != null) {
+      try { elements.canvas.releasePointerCapture?.(state.drag.pointerId); } catch (_error) {}
+    }
     state.feedback = null;
     state.drag = null;
     if (state.moduleId === "mirrors") state.lab = createMirrorState(state.phase);
@@ -2794,6 +2818,8 @@
   }
 
   function closeAcademy() {
+    cancelInteractionFrame();
+    state.drag = null;
     if (elements.dialog.open) elements.dialog.close();
     closeAcademyWorker();
     delete document.documentElement.dataset.academy;
@@ -2899,22 +2925,15 @@
   }
 
   function scheduleMirrorInteractionRender() {
-    if (state.interactionFrame) return;
-    state.interactionFrame = requestAnimationFrame(() => {
-      state.interactionFrame = 0;
-      const render = () => {
-        renderMirrorCanvas();
-        renderChallenge();
-      };
-      if (window.BezierPerf?.measure) window.BezierPerf.measure("academy.interaction", render);
-      else render();
+    scheduleInteractionRender("mirrors", () => {
+      renderMirrorCanvas();
+      renderChallenge();
     });
   }
 
   function flushMirrorInteractionRender() {
-    if (!state.interactionFrame) return;
-    cancelAnimationFrame(state.interactionFrame);
-    state.interactionFrame = 0;
+    cancelInteractionFrame();
+    if (!academyIsOpen() || state.moduleId !== "mirrors") return;
     renderMirrorCanvas();
     renderChallenge();
   }
@@ -2927,8 +2946,7 @@
     if (state.drag.type === "intersection") {
       state.lab.branchY = clamp(current.y, 100, 460);
       state.feedback = null;
-      if (!state.interactionFrame) state.interactionFrame = requestAnimationFrame(() => {
-        state.interactionFrame = 0;
+      scheduleInteractionRender("intersections", () => {
         renderIntersectionCanvas();
         renderChallenge();
       });
@@ -2939,8 +2957,7 @@
       const last = state.drag.cells[state.drag.cells.length - 1];
       if (hit && hit.id !== last && shapeBuilderAreAdjacent(last, hit.id) && !state.drag.cells.includes(hit.id)) {
         state.drag.cells.push(hit.id);
-        if (!state.interactionFrame) state.interactionFrame = requestAnimationFrame(() => {
-          state.interactionFrame = 0;
+        scheduleInteractionRender("builder", () => {
           renderBuilderCanvas();
         });
       }
@@ -2962,10 +2979,7 @@
     state.drag = null;
     elements.canvas.releasePointerCapture?.(event.pointerId);
     if (dragType === "mirror") flushMirrorInteractionRender();
-    else if (state.interactionFrame) {
-      cancelAnimationFrame(state.interactionFrame);
-      state.interactionFrame = 0;
-    }
+    else cancelInteractionFrame();
     if (dragType === "builder") {
       if (builderCells.length >= 2) mergeBuilderCells(builderCells);
       else if (builderCells[0]) applyBuilderTool(builderCells[0], { remove: builderRemove });
@@ -3068,6 +3082,8 @@
     elements.canvas.addEventListener("pointerup", handleCanvasPointerUp);
     elements.canvas.addEventListener("pointercancel", handleCanvasPointerUp);
     elements.dialog.addEventListener("close", () => {
+      cancelInteractionFrame();
+      state.drag = null;
       delete document.documentElement.dataset.academy;
       closeAcademyWorker();
       if (returnFocusElement) {

@@ -23,7 +23,7 @@
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.20";
+  const APP_VERSION = "2.3.21";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -363,12 +363,19 @@
     }
   }
 
+  function isQuotaError(error) {
+    return error?.name === "QuotaExceededError" || error?.code === 22;
+  }
+
   function writeStorage(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch (error) {
       console.warn(`Écriture impossible pour ${key}`, error);
+      if (key === STORAGE.progress || key === STORAGE.customLevels) {
+        state.persistFailure = { quotaExceeded: isQuotaError(error) };
+      }
       return false;
     }
   }
@@ -473,9 +480,17 @@
     return state.progress.levels[levelId] || { bestScore: null, attempts: 0, completed: false };
   }
 
-  function saveProgress() {
+  function saveProgress({ announce = false } = {}) {
     state.progress = StateCodecs.decodeProgress(state.progress);
-    writeStorage(STORAGE.progress, state.progress);
+    const ok = writeStorage(STORAGE.progress, state.progress);
+    if (!ok && announce) {
+      showToast(
+        "Progression non enregistrée",
+        persistFailureDetail("La progression n’a pas pu être enregistrée dans ce navigateur."),
+        "error",
+      );
+    }
+    return ok;
   }
 
   function saveSettings() {
@@ -1459,10 +1474,6 @@
   }
 
 
-  function isQuotaError(error) {
-    return error?.name === "QuotaExceededError" || error?.code === 22;
-  }
-
   function persistFailureDetail(fallback) {
     return state.persistFailure?.quotaExceeded
       ? "Le stockage du navigateur est plein. Libérez de l’espace, puis réessayez."
@@ -1515,9 +1526,14 @@
       const currentIndex = state.levels.findIndex((level) => level.id === currentId);
       const nextIndex = requestedIndex >= 0 ? requestedIndex : Math.max(0, currentIndex);
       if (changed || nextIndex !== state.levelIndex) {
-        if (countNodes(state.paths) === 0 && state.levels[nextIndex]?.id !== currentId) loadLevel(nextIndex);
-        else {
-          state.levelIndex = nextIndex;
+        const nextId = state.levels[nextIndex]?.id;
+        const currentStillPresent = currentIndex >= 0;
+        if (!currentStillPresent) {
+          loadLevel(Math.max(0, requestedIndex >= 0 ? requestedIndex : 0));
+        } else if (nextId && nextId !== currentId && countNodes(state.paths) === 0) {
+          loadLevel(nextIndex);
+        } else {
+          state.levelIndex = currentIndex;
           renderLevelList();
           workshop.updateCustomLevelSection();
         }
@@ -5545,7 +5561,7 @@
         mastered: score.mastered,
       },
     };
-    saveProgress();
+    saveProgress({ announce: true });
     renderLevelList();
   }
 
@@ -5711,8 +5727,14 @@
   function resetProgress() {
     const confirmed = window.confirm("Réinitialiser tous les scores et toutes les tentatives ? Les niveaux SVG importés seront conservés.");
     if (!confirmed) return;
+    const previous = state.progress;
     state.progress = { version: StateCodecs.PROGRESS_VERSION, levels: {}, skillErrors: {} };
-    saveProgress();
+    if (!saveProgress({ announce: true })) {
+      state.progress = previous;
+      renderLevelList();
+      updateScorePanel();
+      return;
+    }
     renderLevelList();
     updateScorePanel();
     showToast("Progression réinitialisée", "Les niveaux personnalisés ont été conservés.", "success");
@@ -6235,13 +6257,24 @@
     if ($.healthToggle) $.healthToggle.checked = state.settings.healthVisible;
     updatePenProfileUi();
     bindEvents();
-    Perf?.setContextProvider?.(() => ({
-      domNodes: document.getElementsByTagName("*").length,
-      svgNodes: document.querySelectorAll("svg *").length,
-      performanceMode: effectivePerformanceMode(),
-      nodeCount: countNodes(state.paths),
-      levelId: currentLevel()?.id || null,
-    }));
+    let lastHudContextAt = 0;
+    let lastHudContext = { domNodes: 0, svgNodes: 0 };
+    Perf?.setContextProvider?.(() => {
+      const now = performance.now();
+      if (now - lastHudContextAt > 800) {
+        lastHudContextAt = now;
+        lastHudContext = {
+          domNodes: document.getElementsByTagName("*").length,
+          svgNodes: document.querySelectorAll("svg *").length,
+        };
+      }
+      return {
+        ...lastHudContext,
+        performanceMode: effectivePerformanceMode(),
+        nodeCount: countNodes(state.paths),
+        levelId: currentLevel()?.id || null,
+      };
+    });
     if (Perf) window.setInterval(() => updateAutomaticPerformance(Perf.getSnapshot()), 2000);
     setModifier("snap", false);
     setModifier("breakHandles", false);
@@ -6252,6 +6285,7 @@
     if (debugRequested) showToast("Debug", "Ctrl+Alt+D copie l’état dans la console.", "info");
     /** API de test et de debug. `dump()` est le résumé unique à inspecter. */
     window.BezierLab = Object.freeze({
+      version: APP_VERSION,
       dump: dumpLabState,
       copyDump: copyLabDump,
       getState: () => clone({
