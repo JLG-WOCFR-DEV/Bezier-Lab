@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bézier — Noyau vectoriel"
+  short_description: "Architecture et géométrie vectorielle fiables"
+  default_prompt: "Use $bezier-vector-core to implement the next Terra geometry ticket safely."

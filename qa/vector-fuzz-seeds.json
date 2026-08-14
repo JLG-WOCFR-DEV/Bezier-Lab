@@ -1,0 +1,40 @@
+{
+  "format": "bezier-lab-vector-fuzz",
+  "version": 1,
+  "generator": "mulberry32",
+  "casesPerSeed": 3,
+  "seeds": [
+    305419896,
+    2654435769,
+    3735928559,
+    12648430,
+    195936478,
+    4277009102,
+    324508639,
+    610839776
+  ],
+  "reducedRegressions": [
+    {
+      "id": "edge-contact-xor",
+      "a": [0, 0, 40, 40],
+      "b": [40, 0, 40, 40],
+      "operation": "xor",
+      "expectedRegions": 2
+    },
+    {
+      "id": "nested-subtraction-hole",
+      "a": [0, 0, 100, 100],
+      "b": [25, 25, 50, 50],
+      "operation": "not",
+      "expectedRegions": 1,
+      "expectedHoles": 1
+    },
+    {
+      "id": "thin-overlap-intersection",
+      "a": [0, 0, 40, 40],
+      "b": [39.999, 8, 20, 24],
+      "operation": "and",
+      "expectedRegions": 1
+    }
+  ]
+}

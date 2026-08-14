@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+
+<html data-authoring="false" data-focus="true" data-layout="figma" data-left-panel="open" data-pen-profile="bezier-game" data-right-panel="open" data-theme="dark" data-ui-density="auto" data-ui-density-effective="standard" data-performance-mode="auto" data-performance-effective="precise" lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="light dark" name="color-scheme"/>
+<meta content="Bézier Lab 2.3, jeu et atelier de géométrie vectorielle constructive sur les courbes de Bézier, local et accessible." name="description"/>
+<title>Bézier Lab 2.3 — Géométrie vectorielle constructive</title>
+<link href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTE1MTgiLz4KICA8cGF0aCBkPSJNMTIgNDVDMTggMTIgNDYgMTIgNTIgNDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2YzQ1YyIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxMiIgY3k9IjQ1IiByPSI0IiBmaWxsPSIjZTZjNDVjIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIxOCIgcj0iNCIgZmlsbD0iI2U2YzQ1YyIvPgogIDxjaXJjbGUgY3g9IjUyIiBjeT0iNDUiIHI9IjQiIGZpbGw9IiNlNmM0NWMiLz4KPC9zdmc+Cg==" rel="icon" type="image/svg+xml"/>
+<link href="styles.css" rel="stylesheet"/>
+<script defer="" src="geometry-core.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#game-stage">Aller à la zone de dessin</a>
+<header class="topbar">
+<div class="brand-cluster">
+<div aria-label="Bézier Lab" class="brand">
+<span aria-hidden="true" class="brand-mark">
+<svg role="img" viewbox="0 0 32 32">
+<path d="M5 23 C9 5 23 5 27 23"></path>
+<circle cx="5" cy="23" r="2.4"></circle>
+<circle cx="16" cy="8" r="2.4"></circle>
+<circle cx="27" cy="23" r="2.4"></circle>
+</svg>
+</span>
+<span class="brand-copy"><strong>Bézier Lab</strong><span>Pen trainer</span></span>
+</div>
+<div aria-label="Disposition de la barre d’outils" class="layout-switcher adaptive-switcher" role="group">
+<button aria-label="Disposition Photoshop" aria-pressed="false" class="layout-choice" data-layout-choice="photoshop" title="Disposition Photoshop" type="button">
+<svg aria-hidden="true" class="layout-app-icon is-photoshop" viewbox="0 0 24 24"><rect height="18" rx="4" width="18" x="3" y="3"></rect><text x="5.4" y="16.2">Ps</text></svg>
+</button>
+<button aria-label="Disposition Figma" aria-pressed="true" class="layout-choice is-active" data-layout-choice="figma" title="Disposition Figma" type="button">
+<svg aria-hidden="true" class="layout-app-icon is-figma" viewbox="0 0 24 24"><rect height="6" rx="3" width="6" x="6" y="3"></rect><rect height="6" rx="3" width="6" x="12" y="3"></rect><rect height="6" rx="3" width="6" x="6" y="9"></rect><circle cx="15" cy="12" r="3"></circle><rect height="6" rx="3" width="6" x="6" y="15"></rect></svg>
+</button>
+</div>
+</div>
+<div aria-label="Commandes principales" class="top-actions command-island" id="command-island">
+<span aria-hidden="true" class="command-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<div aria-label="Historique" class="history-actions" role="group">
+<button class="icon-button" disabled="" id="undo-button" title="Annuler (Ctrl/Cmd + Z)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M9 7 4 12l5 5"></path><path d="M5 12h8a6 6 0 1 1 0 12"></path></svg><span class="sr-only">Annuler</span>
+</button>
+<button class="icon-button" disabled="" id="redo-button" title="Rétablir (Ctrl/Cmd + Maj + Z)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="m15 7 5 5-5 5"></path><path d="M19 12h-8a6 6 0 1 0 0 12"></path></svg><span class="sr-only">Rétablir</span>
+</button>
+<button class="icon-button" id="clear-button" title="Effacer le tracé (Ctrl/Cmd + X)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 7h16"></path><path d="m9 7 1-3h4l1 3"></path><path d="m7 7 1 13h8l1-13"></path></svg><span class="sr-only">Effacer le tracé</span>
+</button>
+</div>
+<span aria-hidden="true" class="command-divider"></span>
+<div aria-label="Zoom et affichage de la scène" class="zoom-controls" role="group">
+<button aria-label="Dézoomer" class="zoom-button" id="zoom-out-button" title="Dézoomer (-)" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 12h12"></path></svg></button>
+<button class="zoom-value" id="zoom-fit-button" title="Ajuster la forme à la scène (1)" type="button"><span id="zoom-readout">100 %</span></button>
+<button aria-label="Zoomer" class="zoom-button" id="zoom-in-button" title="Zoomer (+)" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 6v12M6 12h12"></path></svg></button>
+<button aria-controls="command-island" aria-expanded="false" aria-label="Afficher les outils" aria-pressed="true" class="zoom-button" id="focus-stage-button" title="Afficher les outils (F)" type="button">
+<svg aria-hidden="true" class="focus-icon-expand" viewbox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"></path></svg>
+<svg aria-hidden="true" class="focus-icon-collapse" viewbox="0 0 24 24"><path d="M9 9H4V4M15 9h5V4M20 20v-5h-5M4 20v-5h5"></path></svg>
+<span class="focus-button-label">Outils</span>
+</button>
+</div>
+<span aria-hidden="true" class="command-divider"></span>
+<button aria-pressed="true" class="icon-button panel-toggle" id="left-panel-toggle" title="Afficher ou masquer les niveaux" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><rect height="16" rx="2" width="18" x="3" y="4"></rect><path d="M9 4v16"></path></svg><span class="sr-only">Afficher ou masquer les niveaux</span>
+</button>
+<button aria-pressed="true" class="icon-button panel-toggle" id="right-panel-toggle" title="Afficher ou masquer les propriétés" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><rect height="16" rx="2" width="18" x="3" y="4"></rect><path d="M15 4v16"></path></svg><span class="sr-only">Afficher ou masquer les propriétés</span>
+</button>
+<button class="icon-button workshop-button" id="workshop-button" title="Atelier de niveaux (A)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 19h16"></path><path d="M6 16 15.5 6.5a2.1 2.1 0 0 1 3 3L9 19H6Z"></path><path d="m13.5 8.5 3 3"></path></svg><span class="sr-only">Ouvrir l’atelier de niveaux</span>
+</button>
+<button class="icon-button import-button" id="import-button" title="Importer rapidement un SVG" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 19h16"></path></svg><span class="sr-only">Importer un SVG</span>
+</button>
+<input accept=".svg,image/svg+xml" hidden="" id="svg-file-input" type="file"/>
+<input accept=".json,application/json" hidden="" id="level-pack-file-input" type="file"/>
+<button class="icon-button" id="theme-button" title="Changer de thème" type="button">
+<svg aria-hidden="true" class="theme-icon-light" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg>
+<svg aria-hidden="true" class="theme-icon-dark" viewbox="0 0 24 24"><path d="M20 15.2A8 8 0 1 1 8.8 4 6.5 6.5 0 0 0 20 15.2Z"></path></svg><span class="sr-only">Changer de thème</span>
+</button>
+<button class="icon-button learning-launch-button" id="learning-button" title="Parcours d’apprentissage (J)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0 1 13 7v13a3 3 0 0 0-3-3H5Z"></path><path d="M19 4.5h-3.5A2.5 2.5 0 0 0 13 7v13a3 3 0 0 1 3-3h3Z"></path><path d="M8 9h2M8 12h2M16 9h1"></path></svg><span class="sr-only">Ouvrir le parcours d’apprentissage</span>
+</button>
+<button class="icon-button tutorial-launch-button" id="tutorial-button" title="Tutoriel des comportements Plume (T)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5Z"></path><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5Z"></path></svg><span class="sr-only">Ouvrir le tutoriel Plume</span>
+</button>
+<button class="icon-button course-launch-button" id="course-button" title="Cours généraliste sur les courbes de Bézier (C)" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3.5 18.5C7 5 17 5 20.5 18.5"></path><circle cx="3.5" cy="18.5" r="1.6"></circle><circle cx="8" cy="5.5" r="1.6"></circle><circle cx="16" cy="5.5" r="1.6"></circle><circle cx="20.5" cy="18.5" r="1.6"></circle><path d="M8 5.5 3.5 18.5M16 5.5l4.5 13"></path></svg><span class="sr-only">Ouvrir le cours généraliste Bézier</span></button><button class="icon-button academy-launch-button" id="academy-button" title="Académie vectorielle — douze laboratoires (L)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5Z"></path><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5Z"></path><path d="M8 8h1M15 8h1M8 12h1M15 12h1"></path></svg><span class="sr-only">Ouvrir l’Académie vectorielle</span>
+</button>
+<button class="icon-button" id="shortcuts-button" title="Raccourcis clavier (?)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><rect height="12" rx="2" width="18" x="3" y="6"></rect><path d="M7 10h.01M11 10h.01M15 10h.01M18 10h.01M7 14h2M11 14h6"></path></svg><span class="sr-only">Afficher les raccourcis</span>
+</button>
+</div>
+</header>
+<main class="workspace">
+<nav aria-label="Outils — disposition Photoshop" class="photoshop-tool-rail floating-tool-rail">
+<span aria-hidden="true" class="tool-rail-grip"></span>
+<button aria-label="Outil Plume" aria-pressed="true" class="photoshop-tool-button is-active" data-mode="pen" data-tooltip="Plume (P)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<path d="m12 3 7 7-7.5 7.5-4-4L15 6"></path>
+<path d="m5.5 15.5-2 5 5-2"></path>
+</svg>
+</button>
+<button aria-label="Sélection directe" aria-pressed="false" class="photoshop-tool-button" data-mode="edit" data-tooltip="Sélection (V)" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<path d="m5 3 12 9-6 1.5L8.5 20Z"></path>
+</svg>
+</button>
+<span aria-hidden="true" class="tool-rail-spacer"></span>
+<span aria-hidden="true" class="tool-rail-shortcuts">P<br/>V</span>
+</nav>
+<aside aria-label="Niveaux et consignes" class="panel level-panel">
+<div class="floating-panel-header">
+<span aria-hidden="true" class="panel-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<span class="floating-panel-title">Niveaux</span>
+<span class="floating-panel-meta" id="level-panel-meta">Parcours</span>
+<button aria-label="Masquer les niveaux" class="panel-close icon-button" id="left-panel-close" title="Masquer les niveaux" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 6 16 12 8 18"></path></svg>
+</button>
+</div><div class="panel-scroll">
+<div class="level-heading">
+<div>
+<span class="eyebrow" id="level-position">Niveau 1 sur 8</span>
+<h1 id="level-title">Angles nets</h1>
+</div>
+<span class="skill-badge" id="level-skill">Points d’angle</span>
+</div>
+<p class="level-description" id="level-description"></p>
+<div class="instruction-card">
+<span aria-hidden="true" class="instruction-icon">
+<svg viewbox="0 0 24 24"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M8.2 14.5A7 7 0 1 1 15.8 14.5C14.6 15.3 14 16.1 14 18h-4c0-1.9-.6-2.7-1.8-3.5Z"></path></svg>
+</span>
+<div>
+<strong>Objectif</strong>
+<p id="level-instruction"></p>
+</div>
+</div>
+<section aria-labelledby="budget-title" class="budget-card">
+<div class="section-heading-row">
+<h2 id="budget-title">Budget de nœuds</h2>
+<span class="budget-value"><strong id="nodes-used">0</strong><span>/</span><span id="nodes-max">5</span></span>
+</div>
+<div aria-hidden="true" class="budget-track"><span id="budget-fill"></span></div>
+<div class="budget-legend">
+<span>Solution idéale : <strong id="nodes-ideal">5</strong></span>
+<span id="budget-status">5 disponibles</span>
+</div>
+</section>
+<section aria-labelledby="levels-title" class="level-list-section">
+<div class="section-heading-row">
+<h2 id="levels-title">Parcours</h2>
+<button class="text-button" id="reset-progress-button" type="button">Réinitialiser</button>
+</div>
+<ol class="level-list" id="level-list"></ol>
+</section>
+</div>
+</aside>
+<section aria-label="Jeu" class="stage-column">
+<div class="stage-toolbar"><button aria-expanded="false" aria-haspopup="dialog" aria-label="Choisir un niveau" class="stage-status" id="stage-status" type="button"><span class="status-label" id="stage-profile-label">1/8 · Angles nets</span>
+<span class="status-dot"></span>
+<span>Cliquez pour placer le premier point</span>
+</button>
+<div aria-label="Choisir un niveau" class="stage-level-popover" hidden="" id="stage-level-popover" role="dialog">
+<div class="stage-level-popover-header"><strong>Parcours</strong><span>Échap pour fermer</span></div>
+<ol class="stage-level-list" id="stage-level-list"></ol>
+</div></div>
+<div class="stage-frame" id="stage-frame">
+<svg aria-label="Zone de dessin. Utilisez l’outil Plume pour reproduire la forme cible." class="game-stage is-pen-mode" id="game-stage" preserveaspectratio="xMidYMid meet" role="application" tabindex="0" viewbox="0 0 1000 700">
+<defs>
+<pattern height="24" id="dot-grid" patternunits="userSpaceOnUse" width="24">
+<circle class="grid-dot" cx="1" cy="1" r="1"></circle>
+</pattern>
+<filter height="140%" id="target-softness" width="140%" x="-20%" y="-20%">
+<fegaussianblur stddeviation="0.4"></fegaussianblur>
+</filter>
+<marker id="correction-arrowhead" markerheight="8" markerunits="strokeWidth" markerwidth="8" orient="auto" refx="7" refy="4" viewbox="0 0 8 8">
+<path class="correction-arrowhead" d="M 0 0 L 8 4 L 0 8 Z"></path>
+</marker>
+</defs>
+<rect class="stage-background" height="100%" width="100%" x="0" y="0"></rect>
+<rect class="stage-grid" fill="url(#dot-grid)" height="100%" width="100%" x="0" y="0"></rect>
+<g aria-hidden="true" class="target-zone-layer" id="target-zone-layer"></g>
+<g aria-hidden="true" class="target-layer" id="target-layer"></g>
+<g aria-hidden="true" class="target-start-layer" id="target-start-layer"></g>
+<g aria-hidden="true" class="comparison-replay-layer" id="comparison-replay-layer">
+<path class="comparison-replay-path is-solution" id="comparison-replay-solution"></path>
+<path class="comparison-replay-path is-user" id="comparison-replay-user"></path>
+</g>
+<path class="user-path" d="" fill-rule="evenodd" id="user-path"></path>
+<path class="preview-path" d="" id="preview-path"></path>
+<path aria-hidden="true" class="validation-probe" d="" id="validation-probe-path"></path>
+<g aria-hidden="true" class="diagnostic-layer" id="diagnostic-layer"></g>
+<g aria-hidden="true" class="health-layer" id="health-layer"></g>
+<g aria-hidden="true" class="feedback-marker-layer" id="feedback-marker-layer"></g>
+<g aria-hidden="true" class="handles-layer" id="handles-layer"></g>
+<g class="anchors-layer" id="anchors-layer"></g>
+</svg>
+<div aria-hidden="true" class="pen-cursor-hud" hidden="" id="pen-cursor-hud">
+<span class="pen-cursor-icon" id="pen-cursor-icon"></span>
+<span class="pen-cursor-label" id="pen-cursor-label"></span>
+</div>
+<div aria-hidden="true" class="empty-state" id="empty-state">
+<span class="empty-state-pointer">
+<svg aria-hidden="true" viewbox="0 0 42 42"><path d="M7 4 31 22l-12 3-5 12Z"></path></svg>
+</span>
+<strong>Commencez au repère</strong>
+<span>Cliquez sur le contour pour poser le premier point.</span>
+</div>
+<div aria-live="polite" class="stage-feedback" hidden="" id="stage-feedback" role="status">
+<span aria-hidden="true" class="stage-feedback-icon">
+<svg class="feedback-icon-success" viewbox="0 0 24 24"><path d="m5 12 4 4 10-10"></path></svg>
+<svg class="feedback-icon-error" viewbox="0 0 24 24"><path d="M12 4 3.5 19h17Z"></path><path d="M12 9v4M12 16h.01"></path></svg>
+<svg class="feedback-icon-info" viewbox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+</span>
+<span class="stage-feedback-copy">
+<strong id="stage-feedback-title">Alignement</strong>
+<span id="stage-feedback-message"></span>
+</span>
+</div>
+<section aria-atomic="true" aria-labelledby="stage-result-title" aria-live="polite" class="stage-result-sheet" hidden="" id="stage-result-sheet">
+<div aria-label="Score" class="stage-result-score"><strong id="stage-result-score">0</strong><span>/100</span></div>
+<div class="stage-result-copy">
+<span class="stage-result-kicker" id="stage-result-kicker">Niveau validé</span>
+<strong id="stage-result-title">Tracé validé</strong>
+<span id="stage-result-summary"></span>
+<span class="stage-result-coach" hidden="" id="stage-result-coach"></span>
+<span class="stage-result-support">
+<button class="stage-result-link" hidden="" id="stage-result-replay" type="button">Revoir le tracé</button>
+<button class="stage-result-link" hidden="" id="stage-result-practice" type="button">Exercice conseillé</button>
+</span>
+</div>
+<div class="stage-result-actions">
+<button class="button button-quiet" id="stage-result-correct" type="button">Corriger</button>
+<button class="button button-primary" id="stage-result-next" type="button">Niveau suivant</button>
+</div>
+</section>
+<aside aria-atomic="true" aria-live="polite" class="practice-coach" hidden="" id="practice-coach">
+<div class="practice-coach-header">
+<span aria-hidden="true" class="practice-profile-mark" id="practice-profile-mark">F</span>
+<div class="practice-heading-copy"><span>Pratique guidée</span><strong id="practice-title">Créer une courbe</strong></div>
+<button aria-label="Quitter la pratique" class="icon-button practice-close" id="practice-close-button" title="Quitter la pratique" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+</div>
+<div aria-label="Progression de la pratique" class="practice-progress"><span id="practice-progress-bar"></span></div>
+<div class="practice-step-meta"><span id="practice-step-count">Étape 1 sur 4</span><span id="practice-profile-name">Figma</span></div>
+<p class="practice-instruction" id="practice-instruction"></p>
+<div class="practice-gesture"><kbd id="practice-gesture-key">Glisser</kbd><span id="practice-gesture-label">Créer au moins une poignée</span></div>
+<p class="practice-nudge" hidden="" id="practice-nudge"></p>
+<div class="practice-actions">
+<button class="button button-quiet" id="practice-restart-button" type="button">Recommencer</button>
+<button class="button button-primary" hidden="" id="practice-finish-button" type="button">Revenir au niveau</button>
+</div>
+</aside>
+<div aria-live="polite" class="stage-node-counter floating-counter" id="stage-node-counter">5 nœuds restants</div>
+<div aria-live="polite" class="author-bar" hidden="" id="author-bar">
+<div class="author-bar-copy"><span class="author-badge">Solution experte</span><div><strong id="author-title">Enregistrer la solution</strong><span id="author-status">Tracez tous les contours, puis enregistrez.</span></div></div>
+<div class="author-bar-metrics"><span><strong id="author-node-count">0</strong> nœud</span><span id="author-contour-count">0 / 1 contour</span></div>
+<div class="author-bar-actions"><button class="button button-quiet" id="author-cancel-button" type="button">Annuler</button><button class="button button-primary" disabled="" id="author-save-button" type="button">Utiliser comme solution</button></div>
+</div>
+<div aria-label="Outils et validation" class="bottom-command-dock">
+<div class="bottom-command-row"><nav aria-label="Outils — disposition Figma" class="figma-tool-dock">
+<button aria-pressed="true" class="figma-tool-button is-active adaptive-segment" data-mode="pen" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<path d="m12 3 7 7-7.5 7.5-4-4L15 6"></path>
+<path d="m5.5 15.5-2 5 5-2"></path>
+</svg>
+<span>Plume</span>
+<kbd>P</kbd>
+</button>
+<span aria-hidden="true" class="figma-dock-divider"></span>
+<button aria-pressed="false" class="figma-tool-button adaptive-segment" data-mode="edit" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<path d="m5 3 12 9-6 1.5L8.5 20Z"></path>
+</svg>
+<span>Sélection directe</span>
+<kbd>V</kbd>
+</button>
+</nav><span aria-hidden="true" class="dock-divider"></span><div aria-label="Modificateurs de l’outil Plume" class="modifier-controls dock-modifiers" role="group">
+<button aria-pressed="false" class="modifier-button adaptive-segment" id="snap-button" type="button">
+<span>Angles à 45°</span>
+<kbd>Maj</kbd>
+</button>
+<button aria-pressed="false" class="modifier-button adaptive-segment" id="break-button" type="button">
+<span>Poignées dissociées</span>
+<kbd>Alt</kbd>
+</button>
+</div><span aria-hidden="true" class="dock-divider"></span><button aria-label="Aide progressive : aucune" aria-pressed="false" class="dock-action adaptive-dock-action" data-hint-level="0" id="show-solution-button" title="Aide progressive (H)" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3 12s3.5-5 9-5 9 5 9 5-3.5 5-9 5-9-5-9-5Z"></path><circle cx="12" cy="12" r="2.5"></circle></svg><span id="hint-button-label">Aide progressive</span><kbd>H</kbd></button><button class="dock-action dock-action-primary" disabled="" id="check-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 4 4 10-10"></path></svg><span>Vérifier</span><kbd>Entrée</kbd></button></div>
+<div class="dock-shortcut-row">
+<button class="profile-context-chip" id="profile-context-chip" title="Comparer les comportements de l’outil Plume" type="button"><span aria-hidden="true" class="profile-context-mark">B</span><span id="profile-context-label">Bézier Game</span><svg aria-hidden="true" viewbox="0 0 16 16"><path d="m5 6 3 3 3-3"></path></svg></button>
+<p id="context-help"><kbd>Repère</kbd> départ/fin · <kbd>Glisser</kbd> courbe · <kbd>Maj</kbd> 45° · fin automatique</p>
+</div>
+</div></div>
+</section>
+<aside aria-label="Inspection et score" class="panel inspector-panel">
+<div class="floating-panel-header">
+<span aria-hidden="true" class="panel-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<span class="floating-panel-title">Propriétés</span>
+<span class="floating-panel-meta">Score</span>
+<button aria-label="Masquer les propriétés" class="panel-close icon-button" id="right-panel-close" title="Masquer les propriétés" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="m16 6-8 6 8 6"></path></svg>
+</button>
+</div><div class="panel-scroll">
+<section aria-labelledby="score-title" class="score-overview">
+<div class="section-heading-row">
+<div>
+<span class="eyebrow">Dernière vérification</span>
+<h2 id="score-title">Score du tracé</h2>
+</div>
+<span class="best-score" id="best-score">—</span>
+</div>
+<div class="score-placeholder" id="score-placeholder">
+<span aria-hidden="true" class="placeholder-mark">
+<svg viewbox="0 0 52 52"><path d="M8 38 C14 10 38 10 44 38"></path><circle cx="8" cy="38" r="3"></circle><circle cx="26" cy="14" r="3"></circle><circle cx="44" cy="38" r="3"></circle></svg>
+</span>
+<p>Fermez votre tracé, puis lancez la vérification.</p>
+</div>
+<div class="score-content" hidden="" id="score-content">
+<div class="score-main">
+<svg aria-hidden="true" class="score-ring" viewbox="0 0 120 120">
+<circle class="score-ring-track" cx="60" cy="60" r="52"></circle>
+<circle class="score-ring-value" cx="60" cy="60" id="score-ring-value" pathlength="100" r="52"></circle>
+</svg>
+<div class="score-number"><strong id="score-value">0</strong><span>/100</span></div>
+</div>
+<p class="score-verdict" id="score-verdict"></p>
+<div class="metric-list">
+<div class="metric-row">
+<span>Contour</span>
+<strong id="metric-contour">0 %</strong>
+</div>
+<div class="metric-bar"><span id="metric-contour-bar"></span></div>
+<div class="metric-row">
+<span>Silhouette</span>
+<strong id="metric-silhouette">0 %</strong>
+</div>
+<div class="metric-bar"><span id="metric-silhouette-bar"></span></div>
+<div class="metric-row">
+<span>Économie</span>
+<strong id="metric-efficiency">0 %</strong>
+</div>
+<div class="metric-bar"><span id="metric-efficiency-bar"></span></div>
+</div>
+<dl class="score-details">
+<div><dt>Erreur moyenne</dt><dd id="metric-mean-error">—</dd></div>
+<div><dt>Erreur locale P95</dt><dd id="metric-p95-error">—</dd></div>
+<div><dt>Nœuds</dt><dd id="metric-nodes">—</dd></div>
+</dl><section class="correction-plan" hidden="" id="correction-plan">
+<div class="correction-plan-heading">
+<div><span class="eyebrow">Correction guidée</span><strong>Plan de reprise</strong></div>
+<span class="correction-plan-count" id="correction-plan-count">0 zone</span>
+</div>
+<ol class="correction-plan-list" id="correction-plan-list"></ol>
+<p class="correction-plan-empty" hidden="" id="correction-plan-empty">Le tracé ne présente aucune zone critique.</p>
+</section>
+</div>
+</section>
+<section aria-labelledby="pen-profile-title" class="pen-profile-section">
+<div class="section-heading-row profile-heading-row">
+<div><span class="eyebrow">Moteur d’interaction</span><h2 id="pen-profile-title">Comportement Plume</h2></div>
+<button class="icon-button inline-help-button" id="profile-tutorial-button" title="Comparer les comportements" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9.7 9a2.5 2.5 0 1 1 3.1 2.4c-.8.3-1.3.9-1.3 1.6v.4M12 17h.01"></path></svg><span class="sr-only">Comparer les comportements</span></button>
+</div>
+<div aria-label="Comportement de l’outil Plume" class="pen-profile-switcher" role="radiogroup">
+<button aria-checked="false" class="pen-profile-choice" data-pen-profile="figma" role="radio" type="button"><span class="profile-choice-mark">F</span><span><strong>Figma</strong><small>Réseau et miroirs</small></span></button>
+<button aria-checked="false" class="pen-profile-choice" data-pen-profile="illustrator" role="radio" type="button"><span class="profile-choice-mark">Ai</span><span><strong>Illustrator</strong><small>Tracé ordonné</small></span></button>
+<button aria-checked="false" class="pen-profile-choice" data-pen-profile="affinity" role="radio" type="button"><span class="profile-choice-mark">Af</span><span><strong>Affinity</strong><small>Sharp · Smooth · Smart</small></span></button>
+<button aria-checked="true" class="pen-profile-choice is-active" data-pen-profile="bezier-game" role="radio" type="button"><span class="profile-choice-mark">B</span><span><strong>Bézier Game</strong><small>Départ et fin guidés</small></span></button>
+</div>
+<div class="profile-behavior-card" id="profile-behavior-card">
+<div class="profile-behavior-header"><span class="profile-behavior-mark" id="profile-behavior-mark">B</span><div><strong id="profile-behavior-name">Bézier Game</strong><small id="profile-behavior-subtitle">Départ et fin guidés</small></div></div>
+<p id="profile-behavior-summary">Le départ et l’arrivée sont magnétiques. Le contour se finalise dès que la dernière extrémité attendue est atteinte.</p>
+<dl class="profile-behavior-facts"><div><dt>Ouverture</dt><dd id="profile-open-behavior">Fin guidée</dd></div><div><dt>Fermeture</dt><dd id="profile-close-behavior">Magnétique au départ</dd></div><div><dt>Poignées</dt><dd id="profile-handle-behavior">Liées, Alt pour séparer</dd></div></dl>
+</div>
+<button class="button button-secondary button-full profile-practice-button" id="profile-practice-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 5v14l11-7Z"></path></svg><span>Pratiquer ce comportement</span></button>
+<template id="figma-mirroring-template"><div class="figma-mirroring" hidden="" id="figma-mirroring">
+<div class="setting-caption"><strong>Miroir des poignées</strong><small>Appliqué au point sélectionné et aux prochains points.</small></div>
+<div aria-label="Mode de miroir Figma" class="mirror-mode-switcher" role="radiogroup">
+<button aria-checked="false" data-mirror-mode="none" role="radio" type="button"><span aria-hidden="true">↗ · ↙</span><small>Aucun</small></button>
+<button aria-checked="false" data-mirror-mode="angle" role="radio" type="button"><span aria-hidden="true">↗ ↙</span><small>Angle</small></button>
+<button aria-checked="true" class="is-active" data-mirror-mode="angle-length" role="radio" type="button"><span aria-hidden="true">⇆</span><small>Angle + longueur</small></button>
+</div>
+<div class="figma-region-paint" id="figma-region-paint">
+<div class="setting-caption"><strong>Peindre une région</strong><small>Ce n’est pas un Shape Builder : une seule branche reste éditable et le tracé ne change pas.</small></div>
+<div class="figma-region-actions"><button class="button button-quiet" id="figma-region-preview" type="button">Aperçu</button><button class="button button-secondary" id="figma-region-apply" type="button">Peindre / vider</button></div>
+<p aria-live="polite" class="figma-region-status" id="figma-region-status">Fermez un contour pour peindre ou vider sa région.</p>
+</div>
+</div></template>
+<template id="affinity-nodes-template"><div class="figma-mirroring" hidden="" id="affinity-nodes">
+<div class="setting-caption"><strong>Type de nœud Affinity</strong><small>Sharp, Smooth et Smart. Smart propose un lissage documenté, jamais une magie.</small></div>
+<div aria-label="Type de nœud Affinity" class="mirror-mode-switcher" role="radiogroup">
+<button aria-checked="true" class="is-active" data-affinity-node="sharp" role="radio" type="button"><span aria-hidden="true">Sharp</span><small>Indépendant</small></button>
+<button aria-checked="false" data-affinity-node="smooth" role="radio" type="button"><span aria-hidden="true">Smooth</span><small>Angle lié</small></button>
+<button aria-checked="false" data-affinity-node="smart" role="radio" type="button"><span aria-hidden="true">Smart</span><small>Assistance</small></button>
+</div>
+<p aria-live="polite" class="figma-region-status" id="affinity-node-status">Smart égalise l’angle et la longueur d’une poignée déjà posée. Un clic sans glisser n’invente pas de courbe.</p>
+</div></template>
+</section>
+<section aria-labelledby="learning-entry-title" class="learning-entry-section">
+<div class="section-heading-row"><div><span class="eyebrow">Parcours autonome</span><h2 id="learning-entry-title">Apprendre et valider</h2></div><span class="learning-entry-shortcut">J</span></div>
+<p class="setting-note">Un point d’entrée unique vers le cours, l’Académie, les exercices, le glossaire, l’évaluation finale et le rapport de progression.</p>
+<button class="button button-primary button-full" id="learning-session-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0 1 13 7v13a3 3 0 0 0-3-3H5Z"></path><path d="M19 4.5h-3.5A2.5 2.5 0 0 0 13 7v13a3 3 0 0 1 3-3h3Z"></path></svg>Ouvrir le parcours</button>
+</section><section aria-labelledby="course-entry-title" class="course-entry-section"><div class="section-heading-row"><div><span class="eyebrow">Fondations</span><h2 id="course-entry-title">Cours généraliste Bézier</h2></div><span class="course-entry-progress" id="course-entry-progress">0 / 9</span></div><p class="setting-note">Mathématiques, De Casteljau, paramétrage, rendu, zoom vectoriel, SVG, autres familles de courbes et comparaison de douze outils.</p><button class="button button-secondary button-full" id="course-session-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3.5 18.5C7 5 17 5 20.5 18.5"></path><circle cx="3.5" cy="18.5" r="1.4"></circle><circle cx="8" cy="5.5" r="1.4"></circle><circle cx="16" cy="5.5" r="1.4"></circle><circle cx="20.5" cy="18.5" r="1.4"></circle></svg>Commencer le cours</button></section><section aria-labelledby="academy-entry-title" class="academy-entry-section">
+<div class="section-heading-row"><div><span class="eyebrow">Parcours vectoriel</span><h2 id="academy-entry-title">Académie vectorielle</h2></div><span class="academy-entry-progress" id="academy-entry-progress">0 / 12</span></div>
+<p class="setting-note">Douze laboratoires : geste Bézier, topologie, remplissage, régions Figma, Shape Builder, comparateur d’assemblage, auto-intersections, booléens et offsets.</p>
+<button class="button button-secondary button-full" id="academy-session-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5Z"></path><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5Z"></path></svg>Ouvrir les douze laboratoires</button>
+</section>
+<section aria-labelledby="path-health-title" class="path-health-section">
+<div class="section-heading-row"><div><span class="eyebrow">Géométrie</span><h2 id="path-health-title">Santé du tracé</h2></div><label class="health-toggle"><span class="sr-only">Afficher la santé du tracé</span><input aria-controls="path-health-content" id="health-toggle" type="checkbox"/><span aria-hidden="true" class="switch"></span></label></div>
+<div aria-live="polite" class="path-health-content" hidden="" id="path-health-content">
+<p class="path-health-summary" id="path-health-summary">Tracez un contour pour lancer le diagnostic.</p>
+<dl class="path-health-measures" id="path-health-measures"><div><dt>Aire signée</dt><dd id="health-area">—</dd></div><div><dt>Périmètre</dt><dd id="health-perimeter">—</dd></div><div><dt>Orientation</dt><dd id="health-orientation">—</dd></div><div><dt>Régions</dt><dd id="health-regions">—</dd></div></dl>
+<ol aria-label="Problèmes du tracé" class="path-health-list" id="path-health-list"></ol>
+<div class="path-health-preview" hidden="" id="path-health-preview"><p id="path-health-preview-copy"></p><div><button class="button button-primary" id="path-health-apply" type="button">Appliquer</button><button class="button button-quiet" id="path-health-cancel" type="button">Annuler</button></div></div>
+</div>
+</section>
+<section aria-labelledby="display-title" class="display-section">
+<h2 id="display-title">Affichage</h2>
+<div class="setting-list">
+<label class="switch-row">
+<span><strong>Forme cible</strong><small>Afficher le contour à reproduire</small></span>
+<input checked="" id="target-toggle" type="checkbox"/>
+<span aria-hidden="true" class="switch"></span>
+</label>
+<label class="switch-row">
+<span><strong>Poignées</strong><small>Afficher tangentes et points de contrôle</small></span>
+<input checked="" id="handles-toggle" type="checkbox"/>
+<span aria-hidden="true" class="switch"></span>
+</label>
+<label class="switch-row">
+<span><strong>Diagnostic</strong><small>Visualiser l’erreur après vérification</small></span>
+<input checked="" id="diagnostic-toggle" type="checkbox"/>
+<span aria-hidden="true" class="switch"></span>
+</label>
+</div><div class="hint-setting">
+<div class="setting-caption"><strong>Aide progressive</strong><small>Nœuds, directions de tangente, puis poignées exactes.</small></div>
+<div aria-label="Niveau d’aide" class="hint-level-switcher" id="hint-level-switcher" role="radiogroup">
+<button aria-checked="true" class="is-active" data-hint-level="0" role="radio" type="button"><span>0</span><small>Aucune</small></button>
+<button aria-checked="false" data-hint-level="1" role="radio" type="button"><span>1</span><small>Nœuds</small></button>
+<button aria-checked="false" data-hint-level="2" role="radio" type="button"><span>2</span><small>Tangentes</small></button>
+<button aria-checked="false" data-hint-level="3" role="radio" type="button"><span>3</span><small>Exacte</small></button>
+</div>
+</div><div class="ui-density-setting">
+<div class="setting-caption"><strong>Taille de l’interface</strong><small>Auto agrandit les commandes sur ultrawide.</small></div>
+<div aria-label="Taille de l’interface" class="ui-density-switcher" id="ui-density-switcher" role="radiogroup">
+<button aria-checked="false" data-ui-density="compact" role="radio" type="button">Compacte</button>
+<button aria-checked="true" class="is-active" data-ui-density="auto" role="radio" type="button">Auto</button>
+<button aria-checked="false" data-ui-density="comfortable" role="radio" type="button">Confort</button>
+</div>
+</div>
+<div class="performance-mode-setting">
+<div class="setting-caption"><strong>Performance</strong><small id="performance-mode-status">Auto · précis</small></div>
+<div aria-label="Profil de performance" class="performance-mode-switcher" id="performance-mode-switcher" role="radiogroup">
+<button aria-checked="false" data-performance-mode="precise" role="radio" type="button">Précis</button>
+<button aria-checked="true" class="is-active" data-performance-mode="auto" role="radio" type="button">Auto</button>
+<button aria-checked="false" data-performance-mode="economy" role="radio" type="button">Économie</button>
+</div>
+<p class="setting-note performance-setting-note">Le mode Économie allège le rendu en mouvement ; la vérification finale reste complète.</p>
+<button aria-pressed="false" class="button button-secondary button-full performance-hud-toggle" id="perf-hud-toggle" type="button">Afficher les mesures</button>
+</div>
+</section>
+<section aria-labelledby="custom-level-title" class="custom-level-section" hidden="" id="custom-level-section">
+<div class="section-heading-row"><div><span class="eyebrow">Niveau local</span><h2 id="custom-level-title">Atelier SVG</h2></div><span class="custom-level-state" id="custom-level-state">Sans solution</span></div>
+<p class="setting-note" id="custom-level-note">Modifiez les repères, la tolérance ou la solution experte de ce niveau.</p>
+<div class="custom-level-actions"><button class="button button-secondary" id="edit-custom-level-button" type="button">Modifier</button><button class="button button-secondary" id="export-current-level-button" type="button">Exporter</button><button class="button button-danger" id="delete-custom-level-button" type="button">Supprimer</button></div>
+</section>
+<section aria-labelledby="session-title" class="session-section">
+<div class="section-heading-row">
+<h2 id="session-title">Session</h2>
+<span class="session-count" id="attempt-count">0 tentative</span>
+</div>
+<button class="button button-secondary button-full" id="workshop-session-button" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 19h16"></path><path d="M6 16 15.5 6.5a2.1 2.1 0 0 1 3 3L9 19H6Z"></path></svg>
+              Ouvrir l’atelier de niveaux
+            </button>
+<div class="session-button-grid"><button class="button button-secondary" id="import-pack-button" type="button">Importer un pack</button><button class="button button-secondary" id="export-levels-button" type="button">Exporter mes niveaux</button></div>
+<button class="button button-secondary button-full" id="export-results-button" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M4 19h16"></path></svg>
+              Exporter les résultats JSON
+            </button>
+<button class="button button-quiet button-full" id="restart-level-button" type="button">Recommencer ce niveau</button>
+</section>
+</div>
+</aside>
+</main>
+<div aria-atomic="true" aria-live="polite" class="toast-region" id="toast-region"></div>
+<template id="learning-template"><dialog aria-describedby="learning-subtitle" aria-labelledby="learning-title" class="learning-modal" id="learning-dialog">
+<div class="learning-shell">
+<header class="learning-header">
+<div class="learning-brand"><span aria-hidden="true" class="learning-mark"><svg viewbox="0 0 24 24"><path d="M5 4.5h5.5A2.5 2.5 0 0 1 13 7v13a3 3 0 0 0-3-3H5Z"></path><path d="M19 4.5h-3.5A2.5 2.5 0 0 0 13 7v13a3 3 0 0 1 3-3h3Z"></path></svg></span><div><span class="eyebrow">Cours · pratique · évaluation</span><h2 id="learning-title">Parcours d’apprentissage</h2><p id="learning-subtitle">Un cursus autonome, du premier point de contrôle au rapport final.</p></div></div>
+<label class="learning-name-field"><span>Apprenant <small>facultatif</small></span><input autocomplete="name" id="learning-learner-name" maxlength="120" placeholder="Nom ou identifiant local" type="text"/></label>
+<div aria-label="Progression globale" class="learning-header-progress"><strong id="learning-overall-progress">0 %</strong><div><span id="learning-overall-bar"></span></div></div>
+<button aria-label="Fermer le parcours" class="icon-button" id="learning-close-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+</header>
+<div class="learning-layout">
+<nav aria-label="Sections du parcours" class="learning-nav" id="learning-nav" role="tablist">
+<div class="learning-nav-intro"><span>Navigation</span><strong>Parcours complet</strong><small>Raccourci global <kbd>J</kbd></small></div>
+<button aria-selected="true" class="is-active" data-learning-view="overview" role="tab" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><rect height="7" rx="1" width="7" x="3" y="3"></rect><rect height="7" rx="1" width="7" x="14" y="3"></rect><rect height="7" rx="1" width="7" x="3" y="14"></rect><rect height="7" rx="1" width="7" x="14" y="14"></rect></svg><span>Vue d’ensemble</span></button>
+<button aria-selected="false" data-learning-view="course" role="tab" tabindex="-1" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M3.5 18.5C7 5 17 5 20.5 18.5"></path><circle cx="3.5" cy="18.5" r="1.4"></circle><circle cx="8" cy="5.5" r="1.4"></circle><circle cx="16" cy="5.5" r="1.4"></circle><circle cx="20.5" cy="18.5" r="1.4"></circle></svg><span>Cours</span></button>
+<button aria-selected="false" data-learning-view="academy" role="tab" tabindex="-1" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5Z"></path><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5Z"></path></svg><span>Académie</span></button>
+<button aria-selected="false" data-learning-view="game" role="tab" tabindex="-1" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m12 3 7 7-7.5 7.5-4-4L15 6"></path><path d="m5.5 15.5-2 5 5-2"></path></svg><span>Niveaux</span></button>
+<button aria-selected="false" data-learning-view="assessment" role="tab" tabindex="-1" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M7 3h10v18H7Z"></path><path d="M10 7h4M10 11h4M10 15h2"></path><path d="m4 7 1 1 2-2"></path><path d="m4 12 1 1 2-2"></path></svg><span>Évaluation</span></button>
+<button aria-selected="false" data-learning-view="glossary" role="tab" tabindex="-1" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"></path><path d="M8 8h7M8 12h5"></path></svg><span>Glossaire</span></button>
+<button aria-selected="false" data-learning-view="report" role="tab" tabindex="-1" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"></path><path d="M3 20h18"></path></svg><span>Rapport</span></button>
+<div class="learning-nav-note"><strong>Sans compte</strong><span>Tout reste dans le navigateur.</span></div>
+</nav>
+<section aria-labelledby="learning-view-title" class="learning-content">
+<header class="learning-content-header"><div><span class="eyebrow">Bézier Lab 2.3</span><h2 id="learning-view-title" tabindex="-1">Vue d’ensemble</h2><p id="learning-view-subtitle">Reprenez le prochain élément utile et voyez la progression du cursus complet.</p></div></header>
+<div class="learning-view-root" id="learning-view-root"></div>
+</section>
+</div>
+</div>
+</dialog></template><template id="course-template"><dialog aria-describedby="course-subtitle" aria-labelledby="course-title" class="course-modal" id="course-dialog">
+<div class="course-shell">
+<header class="course-header">
+<div class="course-title-group">
+<span aria-hidden="true" class="course-mark">
+<svg viewbox="0 0 24 24"><path d="M3 18C7 18 7 6 12 6s5 12 9 12"></path><path d="M3 18 8 7M21 18l-5-11"></path><circle cx="3" cy="18" r="1.5"></circle><circle cx="8" cy="7" r="1.5"></circle><circle cx="16" cy="7" r="1.5"></circle><circle cx="21" cy="18" r="1.5"></circle></svg>
+</span>
+<div><span class="eyebrow">Fondamentaux · algorithmes · logiciels</span><h2 id="course-title">Courbes de Bézier — cours généraliste</h2><p id="course-subtitle">De quatre points de contrôle au rendu à l’écran, puis comparaison des principaux éditeurs vectoriels.</p></div>
+</div>
+<div class="course-header-progress"><span id="course-header-count">0 / 9 chapitres</span><div><span id="course-header-progress-bar"></span></div></div>
+<div aria-label="Profondeur du cours" class="course-depth-switcher" role="tablist">
+<button aria-selected="true" class="is-active" data-course-depth="essential" role="tab" type="button">Essentiel</button>
+<button aria-selected="false" data-course-depth="technical" role="tab" type="button">Technique</button>
+</div>
+<div class="course-header-actions"><button aria-pressed="false" class="button button-quiet" id="course-manipulate-toggle" type="button">Manipuler</button><button class="button button-quiet" id="course-reset-progress" type="button">Réinitialiser</button><button aria-label="Fermer le cours" class="icon-button" id="course-close-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
+</header>
+<div class="course-layout">
+<nav aria-label="Chapitres du cours" class="course-nav"><div class="course-nav-intro"><span>Parcours</span><strong>Neuf chapitres</strong><small>Manipulez les démonstrations, puis validez une question courte.</small></div><ol id="course-module-list"></ol><p class="course-nav-note">Raccourcis <kbd>1</kbd> à <kbd>9</kbd> · ouvrir avec <kbd>C</kbd></p></nav>
+<section aria-labelledby="course-chapter-title" class="course-content">
+<header class="course-lesson-header"><div><span class="course-chapter-kicker" id="course-chapter-kicker">01 · Géométrie</span><h3 id="course-chapter-title" tabindex="-1">Anatomie d’une courbe</h3><p id="course-chapter-summary"></p></div><span class="course-chapter-state" id="course-chapter-state">À découvrir</span></header>
+<div class="course-content-grid">
+<section class="course-demo-panel">
+<div class="course-stage-toolbar" id="course-stage-toolbar"></div>
+<div aria-live="polite" class="course-stage" id="course-stage"></div>
+<div class="course-controls" id="course-controls"></div>
+</section>
+<aside class="course-inspector">
+<div class="course-theory-heading"><span class="course-chapter-index" id="course-chapter-index">01</span><div><span class="eyebrow" id="course-theory-kicker">Idée centrale</span><h3 id="course-theory-title">Quatre points, une infinité de positions calculées</h3></div></div>
+<div class="course-key-points" id="course-key-points"></div>
+<section class="course-formula-card" id="course-formula-card"><div class="course-card-heading"><span>Formule / représentation</span><strong id="course-formula-label">Cubique</strong></div><pre id="course-formula"></pre><p id="course-formula-note"></p></section>
+<section class="course-technical-card" id="course-technical-card"><span class="eyebrow">Approfondissement</span><h4 id="course-technical-title">Lecture technique</h4><p id="course-technical-copy"></p></section>
+<section class="course-quiz-card"><span class="eyebrow">Validation</span><h4 id="course-quiz-question">Question du chapitre</h4><div class="course-quiz-options" id="course-quiz-options"></div><div aria-live="polite" class="course-quiz-feedback" hidden="" id="course-quiz-feedback"></div><button class="button button-primary button-full" id="course-quiz-submit" type="button">Valider la réponse</button></section>
+<section class="course-sources-card"><span class="eyebrow">Références</span><div id="course-sources"></div></section>
+</aside>
+</div>
+<footer class="course-footer"><button class="button button-quiet" id="course-previous-button" type="button">Chapitre précédent</button><span id="course-footer-status">01 / 09</span><button class="button button-secondary" id="course-next-button" type="button">Chapitre suivant</button></footer>
+</section>
+</div>
+</div>
+</dialog></template><template id="academy-template"><dialog aria-describedby="academy-subtitle" aria-labelledby="academy-title" class="academy-modal" id="academy-dialog">
+<div class="academy-shell">
+<header class="academy-header">
+<div class="academy-header-copy"><span class="eyebrow">Douze laboratoires vectoriels</span><h2 id="academy-title">Académie vectorielle</h2><p id="academy-subtitle">Comprendre, pratiquer puis maîtriser le geste, la topologie, les régions Figma, le Shape Builder, le comparateur d’assemblage, les booléens et les offsets.</p></div>
+<div class="academy-header-actions"><span class="academy-overall-progress" id="academy-overall-progress"><strong>0</strong><span>/ 12 maîtrisés</span></span><button class="button button-quiet" id="academy-reset-progress" type="button">Réinitialiser</button><button aria-label="Fermer l’Académie" class="icon-button" id="academy-close-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
+</header>
+<div class="academy-body">
+<nav aria-label="Modules de l’Académie" class="academy-module-nav"><div class="academy-nav-intro"><span>Parcours</span><strong>Douze laboratoires</strong></div><ol id="academy-module-list"></ol><p class="academy-nav-note">Raccourcis <kbd>1</kbd> à <kbd>9</kbd> et <kbd>0</kbd> · les 11ᵉ et 12ᵉ depuis la liste · réinitialiser avec <kbd>R</kbd></p></nav>
+<section aria-labelledby="academy-module-title" class="academy-lab">
+<div class="academy-lab-header"><div><span class="academy-module-kicker" id="academy-module-kicker">01 · Fondamentaux</span><h3 id="academy-module-title">Miroirs et continuité</h3></div><div aria-label="Étape pédagogique" class="academy-phase-switcher" role="group"><button aria-pressed="true" class="is-active" data-academy-phase="understand" type="button">Comprendre</button><button aria-pressed="false" data-academy-phase="practice" type="button">Pratiquer</button><button aria-pressed="false" data-academy-phase="master" type="button">Maîtriser</button></div></div>
+<div class="academy-canvas-toolbar" id="academy-canvas-toolbar"></div>
+<div class="academy-canvas-frame" id="academy-canvas-frame"><svg aria-label="Laboratoire vectoriel interactif" id="academy-canvas" role="application" tabindex="0" viewbox="0 0 760 520"><defs><marker id="academy-arrow" markerheight="7" markerwidth="7" orient="auto" refx="6" refy="3.5"><path d="M0 0 7 3.5 0 7Z"></path></marker></defs><rect class="academy-canvas-background" height="520" width="760"></rect><g id="academy-render-layer"></g></svg><div aria-live="polite" class="academy-canvas-badge" id="academy-canvas-badge">Déplacez une poignée</div></div>
+<div class="academy-controls" id="academy-controls"></div>
+</section>
+<aside class="academy-inspector">
+<div class="academy-theory-heading"><span class="academy-module-index" id="academy-module-index">01</span><div><span class="eyebrow" id="academy-theory-kicker">Notion centrale</span><h3 id="academy-theory-title">Miroirs et types de points</h3></div></div>
+<p class="academy-theory-summary" id="academy-theory-summary"></p>
+<div class="academy-concept-list" id="academy-concept-list"></div>
+<section class="academy-live-card"><div class="academy-card-heading"><span>Lecture en direct</span><strong id="academy-live-status">—</strong></div><dl id="academy-live-readout"></dl></section>
+<section class="academy-challenge-card" id="academy-challenge-card"><span class="eyebrow" id="academy-challenge-kicker">Comprendre</span><h4 id="academy-challenge-title">Explorez le laboratoire</h4><p id="academy-challenge-copy"></p><div aria-live="polite" class="academy-feedback" hidden="" id="academy-feedback"></div></section>
+<div class="academy-actions"><button class="button button-quiet" id="academy-reset-module" type="button">Réinitialiser</button><button class="button button-primary" id="academy-primary-action" type="button">Passer à la pratique</button><button class="button button-secondary" hidden="" id="academy-next-module" type="button">Module suivant</button></div>
+</aside>
+</div>
+</div>
+</dialog></template>
+<dialog aria-describedby="result-summary" aria-labelledby="result-title" class="modal result-modal" id="result-dialog">
+<form class="modal-card" method="dialog">
+<button aria-label="Fermer" class="modal-close icon-button" value="close">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+</button>
+<div aria-hidden="true" class="result-icon" id="result-icon">
+<svg viewbox="0 0 64 64"><path d="m18 34 9 9 20-22"></path></svg>
+</div>
+<span class="eyebrow" id="result-kicker">Niveau terminé</span>
+<h2 id="result-title" tabindex="-1">Très bon tracé</h2>
+<p id="result-summary"></p>
+<p class="result-location" hidden="" id="result-location"></p>
+<div class="result-score-row">
+<div><strong id="dialog-score">0</strong><span>/100</span></div>
+<div aria-label="0 étoile sur 3" class="result-stars" id="result-stars">☆ ☆ ☆</div>
+</div>
+<div class="result-metrics">
+<div><span>Contour</span><strong id="dialog-contour">0 %</strong></div>
+<div><span>Silhouette</span><strong id="dialog-silhouette">0 %</strong></div>
+<div><span>Nœuds</span><strong id="dialog-nodes">0 / 0</strong></div>
+</div>
+<div class="modal-actions"><button class="button button-secondary" hidden="" id="focus-error-button" type="button">Voir la zone</button>
+<button class="button button-secondary" id="dialog-continue-button" value="close">Continuer à corriger</button>
+<button class="button button-primary" id="next-level-button" value="close">Niveau suivant</button>
+</div>
+</form>
+</dialog>
+<dialog aria-labelledby="tutorial-title" class="modal tutorial-modal" id="tutorial-dialog">
+<form class="modal-card tutorial-card" method="dialog">
+<button aria-label="Fermer" class="modal-close icon-button" value="close"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+<div class="tutorial-header">
+<div><span class="eyebrow">Tutoriel comparatif</span><h2 id="tutorial-title" tabindex="-1">Quatre comportements de Plume</h2><p>La disposition visuelle Figma/Photoshop et le comportement de l’outil sont indépendants. Choisissez la logique que vous souhaitez apprendre.</p></div>
+<div aria-label="Profil présenté dans le tutoriel" class="tutorial-profile-tabs" role="tablist">
+<button aria-selected="false" data-tutorial-profile="figma" role="tab" type="button"><span>F</span>Figma</button>
+<button aria-selected="false" data-tutorial-profile="illustrator" role="tab" type="button"><span>Ai</span>Illustrator</button>
+<button aria-selected="false" data-tutorial-profile="affinity" role="tab" type="button"><span>Af</span>Affinity</button>
+<button aria-selected="true" class="is-active" data-tutorial-profile="bezier-game" role="tab" type="button"><span>B</span>Bézier Game</button>
+</div>
+</div>
+<div class="tutorial-profile-hero">
+<div aria-hidden="true" class="tutorial-diagram" id="tutorial-diagram"></div>
+<div class="tutorial-profile-copy"><span class="tutorial-profile-kicker" id="tutorial-profile-kicker">Bézier Game</span><h3 id="tutorial-profile-title">Finir au bon endroit, sans bouton supplémentaire</h3><p id="tutorial-profile-summary"></p></div>
+</div>
+<div class="tutorial-comparison-grid">
+<article><span class="tutorial-fact-icon">01</span><h4>Créer une courbe</h4><p id="tutorial-create-copy"></p></article>
+<article><span class="tutorial-fact-icon">02</span><h4>Laisser ouvert</h4><p id="tutorial-open-copy"></p></article>
+<article><span class="tutorial-fact-icon">03</span><h4>Fermer</h4><p id="tutorial-close-copy"></p></article>
+<article><span class="tutorial-fact-icon">04</span><h4>Poignées</h4><p id="tutorial-handles-copy"></p></article>
+</div>
+<section aria-labelledby="tutorial-steps-title" class="tutorial-steps-section"><div class="section-heading-row"><div><span class="eyebrow">Mise en pratique</span><h3 id="tutorial-steps-title">Séquence recommandée</h3></div><span class="tutorial-step-count" id="tutorial-step-count">4 étapes</span></div><ol class="tutorial-steps" id="tutorial-steps"></ol></section>
+<div aria-label="Comparaison rapide des quatre profils" class="tutorial-quick-compare"><div><strong>Ouverture</strong><span>Figma : Échap</span><span>Illustrator : Ctrl/Cmd-clic ou Échap avec aperçu</span><span>Affinity : Échap, Entrée ou Ctrl/Cmd-clic</span><span>Bézier Game : arrivée imposée</span></div><div><strong>Fermeture</strong><span>Figma : nœud existant</span><span>Illustrator : premier nœud, clic ou glisser</span><span>Affinity : premier nœud, clic ou glisser</span><span>Bézier Game : repère magnétique</span></div><div><strong>Poignées</strong><span>Figma : 3 miroirs</span><span>Illustrator : angle lié, longueurs libres</span><span>Affinity : Sharp, Smooth, Smart</span><span>Bézier Game : liées, Alt pour casser</span></div></div>
+<div class="tutorial-fidelity-note" id="tutorial-fidelity-note"><strong>Fidélité du mode</strong><p></p></div>
+<div class="modal-actions tutorial-actions"><button class="button button-secondary" id="tutorial-later-button" value="close">Fermer</button><button class="button button-secondary tutorial-practice-button" id="tutorial-practice-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 5v14l11-7Z"></path></svg><span>Pratiquer</span></button><button class="button button-primary" id="tutorial-use-profile-button" type="button">Utiliser Bézier Game</button></div>
+</form>
+</dialog>
+<dialog aria-labelledby="shortcuts-title" class="modal" id="shortcuts-dialog">
+<form class="modal-card shortcuts-card" method="dialog">
+<button aria-label="Fermer" class="modal-close icon-button" value="close">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+</button>
+<span class="eyebrow">Aide</span>
+<h2 id="shortcuts-title" tabindex="-1">Raccourcis clavier</h2>
+<div class="shortcut-list">
+<div><span>Outil Plume</span><kbd>P</kbd></div>
+<div><span>Sélection directe</span><kbd>V</kbd></div>
+<div><span>Contraindre à 45°</span><kbd>Maj</kbd></div>
+<div><span>Dissocier les poignées</span><kbd>Alt / Option</kbd></div>
+<div><span>Longueurs inégales liées — Illustrator</span><kbd>Ctrl / Cmd + glisser</kbd></div>
+<div><span>Terminer ouvert — Figma</span><kbd>Échap</kbd></div>
+<div><span>Terminer ouvert — Illustrator</span><kbd>Ctrl/Cmd + clic · Échap avec aperçu</kbd></div>
+<div><span>Terminer ouvert — Affinity</span><kbd>Échap · Entrée · Ctrl/Cmd + clic</kbd></div>
+<div><span>Terminer / vérifier</span><kbd>Entrée</kbd></div>
+<div><span>Tutoriel des comportements</span><kbd>T</kbd></div>
+<div><span>Pratique guidée du profil actif</span><kbd>G</kbd></div>
+<div><span>Parcours d’apprentissage</span><kbd>J</kbd></div><div><span>Cours généraliste Bézier</span><kbd>C</kbd></div><div><span>Académie vectorielle</span><kbd>L</kbd></div>
+<div><span>Atelier de niveaux</span><kbd>A</kbd></div>
+<div><span>Exporter les niveaux locaux</span><kbd>Ctrl/Cmd + Maj + E</kbd></div>
+<div><span>Supprimer le point sélectionné</span><kbd>Suppr.</kbd></div>
+<div><span>Annuler</span><kbd>Ctrl/Cmd + Z</kbd></div>
+<div><span>Rétablir</span><kbd>Ctrl/Cmd + Maj + Z</kbd></div>
+<div><span>Effacer le tracé</span><kbd>Ctrl/Cmd + X</kbd></div>
+<div><span>Zoomer / dézoomer</span><kbd>+ / −</kbd></div>
+<div><span>Ajuster la forme</span><kbd>1</kbd></div>
+<div><span>Réinitialiser le zoom</span><kbd>0</kbd></div>
+<div><span>Déplacer la scène</span><kbd>Espace + glisser</kbd></div>
+<div><span>Agrandir la scène</span><kbd>F</kbd></div>
+<div><span>Faire progresser l’aide</span><kbd>H</kbd></div>
+<div><span>Afficher/masquer les niveaux</span><kbd>[</kbd></div>
+<div><span>Afficher/masquer les propriétés</span><kbd>]</kbd></div>
+<div><span>Mesures de performance</span><kbd>Ctrl + Alt + P</kbd></div>
+</div>
+<button class="button button-primary button-full" value="close">Compris</button>
+</form>
+</dialog>
+<dialog aria-describedby="workshop-subtitle" aria-labelledby="workshop-heading" class="workshop-modal" id="workshop-dialog">
+<form class="workshop-shell" id="workshop-form">
+<header class="workshop-header"><div><span class="eyebrow">Création locale</span><h2 id="workshop-heading">Atelier de niveau</h2><p id="workshop-subtitle">Importez un SVG, définissez les repères et enregistrez éventuellement une solution experte.</p></div><div class="workshop-header-actions"><button class="button button-secondary" id="workshop-pick-svg-button" type="button">Choisir un SVG</button><button aria-label="Fermer l’atelier" class="icon-button" id="workshop-close-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div></header>
+<nav aria-label="Étapes de création" class="workshop-steps"><span class="is-active" data-workshop-step="source"><b>1</b>Source</span><span data-workshop-step="markers"><b>2</b>Repères</span><span data-workshop-step="rules"><b>3</b>Règles</span><span data-workshop-step="solution"><b>4</b>Solution <small>optionnelle</small></span></nav>
+<div class="workshop-main">
+<section class="workshop-preview-column">
+<div class="workshop-preview-toolbar"><div aria-label="Repère à placer" class="marker-mode-switcher" role="group"><button class="is-active" data-workshop-marker-mode="start" type="button">Départ</button><button data-workshop-marker-mode="end" id="workshop-end-mode-button" type="button">Fin</button></div><div class="workshop-preview-actions"><button class="button button-quiet" id="workshop-reverse-button" type="button">Inverser</button><button class="button button-quiet" id="workshop-reset-markers-button" type="button">Réinitialiser</button></div></div>
+<div class="workshop-preview-frame" id="workshop-preview-frame"><svg aria-label="Aperçu du SVG et placement des repères" id="workshop-preview" role="application" tabindex="0" viewbox="0 0 1000 700"><rect class="workshop-preview-background" height="100%" width="100%"></rect><g id="workshop-target-layer"></g><g aria-hidden="true" id="workshop-constructive-layer"></g><g id="workshop-marker-layer"></g></svg><div class="workshop-empty" id="workshop-empty"><svg aria-hidden="true" viewbox="0 0 32 32"><path d="M5 23 C9 5 23 5 27 23"></path><circle cx="5" cy="23" r="2"></circle><circle cx="27" cy="23" r="2"></circle></svg><strong>Ajoutez un SVG</strong><span>Le fichier reste dans votre navigateur.</span><button class="button button-primary" id="workshop-empty-pick-button" type="button">Sélectionner un fichier</button></div></div>
+<div class="workshop-contour-strip"><div><strong>Ordre des contours</strong><span id="workshop-contour-help">Cliquez une forme dans l’aperçu ou choisissez son numéro.</span></div><div class="workshop-contour-list" id="workshop-contour-list"></div></div>
+<div aria-live="polite" class="workshop-marker-readout"><span id="workshop-marker-instruction">Placez le repère Départ directement sur le contour.</span><code id="workshop-marker-coordinates">—</code></div>
+</section>
+<aside class="workshop-inspector">
+<section class="workshop-card"><div class="section-heading-row"><div><span class="eyebrow">Source</span><h3>Diagnostic SVG</h3></div><span id="workshop-geometry-count">0 contour</span></div><div class="workshop-diagnostics" id="workshop-diagnostics"><p>Aucun fichier chargé.</p></div></section>
+<div id="workshop-constructive-slot"></div><template id="workshop-constructive-template"><section class="workshop-card workshop-constructive-card" id="workshop-constructive-card"><div class="section-heading-row"><div><span class="eyebrow">Construction</span><h3>Combiner deux formes</h3></div><button aria-pressed="false" class="button button-quiet" id="workshop-constructive-select" type="button">Sélectionner sur l’aperçu</button></div><div class="workshop-operands"><label>Forme A<select aria-label="Forme A" id="workshop-operand-a"></select></label><button aria-label="Inverser l’ordre des formes A et B" class="icon-button" id="workshop-swap-operands" title="Inverser A et B" type="button">⇄</button><label>Forme B<select aria-label="Forme B" id="workshop-operand-b"></select></label></div><p class="workshop-operand-order" id="workshop-operand-order">Choisissez deux formes distinctes. L’ordre A puis B est appliqué à la soustraction.</p><div aria-label="Opération constructive" class="workshop-operation-grid" role="group"><button aria-pressed="true" class="is-active" data-workshop-operation="or" type="button">Union</button><button aria-pressed="false" data-workshop-operation="and" type="button">Intersection</button><button aria-pressed="false" data-workshop-operation="not" type="button">A − B</button><button aria-pressed="false" data-workshop-operation="xor" type="button">Exclusion</button></div><div aria-atomic="true" aria-live="polite" class="workshop-constructive-status" id="workshop-constructive-status" role="status">Sélectionnez A et B pour prévisualiser une opération.</div><div class="workshop-constructive-actions"><button aria-describedby="workshop-constructive-status" class="button button-secondary" disabled="" id="workshop-constructive-preview" type="button">Prévisualiser</button><button aria-describedby="workshop-constructive-status" class="button button-primary" disabled="" id="workshop-constructive-apply" type="button">Appliquer</button><button class="button button-quiet" disabled="" id="workshop-constructive-cancel" type="button">Annuler l’aperçu</button><button class="button button-quiet" disabled="" id="workshop-constructive-undo" type="button">Annuler l’application</button></div></section>
+<section class="workshop-card workshop-offset-card" id="workshop-offset-card"><div class="section-heading-row"><div><span class="eyebrow">Marge</span><h3>Décaler un contour</h3></div><output for="workshop-offset-distance" id="workshop-offset-output">+12</output></div><label class="field"><span>Forme ou chemin</span><select aria-describedby="workshop-offset-status" aria-label="Forme à décaler" id="workshop-offset-operand"></select></label><label class="field"><span>Distance signée</span><input aria-describedby="workshop-offset-status workshop-offset-limit" id="workshop-offset-distance" max="80" min="-80" step="1" type="range" value="12"/></label><label class="switch-row"><span><strong>Zone de sécurité</strong><small>Superpose la source et la marge sans modifier le SVG.</small></span><input checked="" id="workshop-offset-safety" type="checkbox"/><span aria-hidden="true" class="switch"></span></label><div aria-atomic="true" aria-live="polite" class="workshop-constructive-status" id="workshop-offset-status" role="status">Une valeur positive crée une marge extérieure ; une valeur négative crée un retrait.</div><div class="workshop-constructive-actions"><button aria-describedby="workshop-offset-status" class="button button-secondary" disabled="" id="workshop-offset-preview" type="button">Prévisualiser</button><button aria-describedby="workshop-offset-status" class="button button-primary" disabled="" id="workshop-offset-apply" type="button">Créer une géométrie</button><button class="button button-quiet" disabled="" id="workshop-offset-cancel" type="button">Annuler l’aperçu</button><button class="button button-quiet" disabled="" id="workshop-offset-undo" type="button">Annuler la création</button></div><p class="workshop-offset-limit" id="workshop-offset-limit">Chemin ouvert : aperçu parallèle uniquement. Les caps, onglets et biseaux restent ceux du rendu SVG actuel.</p></section></template>
+<section class="workshop-card"><span class="eyebrow">Identité</span><div class="field-grid"><label class="field"><span>Nom du niveau</span><input id="workshop-title" maxlength="80" required="" type="text"/></label><label class="field"><span>Compétence</span><input id="workshop-skill" maxlength="60" type="text"/></label></div><label class="field"><span>Description</span><textarea id="workshop-description" maxlength="320" rows="2"></textarea></label><label class="field"><span>Consigne</span><textarea id="workshop-instruction" maxlength="320" rows="3"></textarea></label></section>
+<section class="workshop-card"><span class="eyebrow">Règles</span><label class="switch-row"><span><strong>Silhouette fermée</strong><small>La fin rejoint le départ et la surface est comparée.</small></span><input id="workshop-closed" type="checkbox"/><span aria-hidden="true" class="switch"></span></label><div class="field-grid field-grid-three"><label class="field"><span>Nœuds idéaux</span><input id="workshop-ideal" max="160" min="2" type="number"/></label><label class="field"><span>Nœuds maximum</span><input id="workshop-max" max="200" min="2" type="number"/></label><label class="field"><span>Score requis</span><input id="workshop-pass-score" max="100" min="40" type="number"/></label></div><label class="field"><span>Tolérance <output id="workshop-tolerance-output">Standard · 100 %</output></span><input id="workshop-tolerance" max="1.6" min="0.6" step="0.05" type="range" value="1"/></label><label class="field"><span>Profil conseillé</span><select id="workshop-profile"><option value="bezier-game">Bézier Game — guidé</option><option value="illustrator">Illustrator — chemin orienté</option><option value="affinity">Affinity — Sharp / Smooth / Smart</option><option value="figma">Figma — réseau vectoriel</option></select></label></section>
+<section class="workshop-card solution-author-card"><div class="section-heading-row"><div><span class="eyebrow">Correction</span><h3>Solution experte</h3></div><span class="solution-author-state" id="workshop-solution-state">Non enregistrée</span></div><p id="workshop-solution-note">Une solution active l’indice visuel, fixe les extrémités exactes et définit le nombre idéal de nœuds.</p><button class="button button-secondary button-full" disabled="" id="workshop-record-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 5v14l11-7Z"></path></svg><span>Créer puis enregistrer la solution</span></button></section>
+</aside>
+</div>
+<footer class="workshop-footer"><div><button class="button button-danger" hidden="" id="workshop-delete-button" type="button">Supprimer le niveau</button></div><div class="workshop-footer-actions"><button class="button button-quiet" id="workshop-cancel-button" type="button">Annuler</button><button class="button button-primary" disabled="" id="workshop-save-button" type="submit">Créer le niveau</button></div></footer>
+</form>
+</dialog>
+<aside aria-label="Mesures de performance" class="perf-hud" hidden="" id="perf-hud"><header><span>Performance</span><button aria-label="Masquer les mesures" id="perf-hud-close" type="button">×</button></header><dl><div><dt>Frame p95</dt><dd id="perf-frame-p95">—</dd></div><div><dt>Rendu</dt><dd id="perf-render-last">—</dd></div><div><dt>Géométrie</dt><dd id="perf-compare-last">—</dd></div><div><dt>Nœuds SVG</dt><dd id="perf-svg-nodes">—</dd></div><div><dt>DOM actif</dt><dd id="perf-dom-nodes">—</dd></div><div><dt>Longues frames</dt><dd id="perf-long-frames">0</dd></div></dl><footer><span id="perf-mode-label">Auto</span><button id="perf-export" type="button">Exporter</button></footer></aside><script defer="" src="core.js"></script><script defer="" src="state-codecs.js"></script><script defer="" src="editor-history.js"></script><script defer="" src="levels.js"></script><script defer="" src="storage.js"></script><script defer="" src="perf.js"></script><script defer="" src="app.js"></script><script defer="" src="geometry-loader.js"></script><script defer="" src="feature-loader.js"></script></body>
+</html>

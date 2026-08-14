@@ -1,0 +1,26 @@
+{
+  "name": "bezier-lab",
+  "version": "2.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:geometry": "node scripts/build-cavalier.mjs",
+    "check:geometry": "node scripts/build-cavalier.mjs --check",
+    "build:standalone": "npm run build:geometry && node scripts/build-standalone.mjs",
+    "check:standalone": "npm run check:geometry && node scripts/build-standalone.mjs --check",
+    "test": "node qa/smoke.mjs && node qa/visual-regression.mjs",
+    "test:functional": "node qa/smoke.mjs",
+    "test:visual": "node qa/visual-regression.mjs",
+    "test:performance": "node qa/performance-budget.mjs",
+    "update:performance": "node qa/performance-budget.mjs --update",
+    "update:visual": "node qa/visual-regression.mjs --update",
+    "qa": "npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs && node qa/visual-regression.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.57.0"
+  },
+  "dependencies": {
+    "cavalier-contours-js": "0.1.1"
+  }
+}

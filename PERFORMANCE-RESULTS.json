@@ -1,0 +1,990 @@
+{
+  "format": "bezier-lab-performance-results",
+  "version": "2.3",
+  "generatedAt": "2026-08-14T01:06:40.751Z",
+  "benchmark": {
+    "format": "bezier-lab-performance-benchmark",
+    "version": "2.3",
+    "generatedAt": "2026-08-14T01:06:37.674Z",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "dpr": 1
+    },
+    "lazyLoading": {
+      "initiallyLoaded": [],
+      "initialDom": 1085,
+      "stages": [
+        {
+          "label": "Éditeur initial",
+          "dom": 1085,
+          "duration": 0
+        },
+        {
+          "label": "Cours",
+          "dom": 1309,
+          "duration": 4.600000001490116
+        },
+        {
+          "label": "Académie",
+          "dom": 1461,
+          "duration": 3.600000001490116
+        },
+        {
+          "label": "Parcours",
+          "dom": 1704,
+          "duration": 7.399999998509884
+        }
+      ]
+    },
+    "stress": [
+      {
+        "nodes": 10,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.008333333333333333,
+          "p95": 0.10000000149011612,
+          "max": 0.10000000149011612
+        },
+        "geometryComparison": {
+          "mean": 0.47083333351959783,
+          "p95": 0.5999999940395355,
+          "max": 0.6000000014901161
+        },
+        "domNodes": 1194,
+        "svgNodes": 247,
+        "restoredDomNodes": 1085,
+        "restoredSvgNodes": 138,
+        "measuredAt": "2026-08-14T01:06:37.404Z"
+      },
+      {
+        "nodes": 50,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.0158333333209157,
+          "p95": 0.10000000149011612,
+          "max": 0.19999999552965164
+        },
+        "geometryComparison": {
+          "mean": 0.4791666666666667,
+          "p95": 0.5,
+          "max": 0.5
+        },
+        "domNodes": 1634,
+        "svgNodes": 687,
+        "restoredDomNodes": 1085,
+        "restoredSvgNodes": 138,
+        "measuredAt": "2026-08-14T01:06:37.460Z"
+      },
+      {
+        "nodes": 100,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.029166666666666667,
+          "p95": 0.10000000149011612,
+          "max": 0.20000000298023224
+        },
+        "geometryComparison": {
+          "mean": 0.4500000001862645,
+          "p95": 0.5,
+          "max": 0.6000000014901161
+        },
+        "domNodes": 2184,
+        "svgNodes": 1237,
+        "restoredDomNodes": 1085,
+        "restoredSvgNodes": 138,
+        "measuredAt": "2026-08-14T01:06:37.518Z"
+      },
+      {
+        "nodes": 200,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.05416666666666667,
+          "p95": 0.10000000149011612,
+          "max": 0.30000000447034836
+        },
+        "geometryComparison": {
+          "mean": 0.4500000001862645,
+          "p95": 0.5,
+          "max": 0.5
+        },
+        "domNodes": 3284,
+        "svgNodes": 2337,
+        "restoredDomNodes": 1085,
+        "restoredSvgNodes": 138,
+        "measuredAt": "2026-08-14T01:06:37.585Z"
+      }
+    ],
+    "comparison": {
+      "samples": {
+        "user": 560,
+        "target": 1200
+      },
+      "spatial": {
+        "mean": 0.6,
+        "p95": 0.810000004246831,
+        "max": 1
+      },
+      "bruteForce": {
+        "mean": 3.574999999254942,
+        "p95": 4.354999998956918,
+        "max": 4.399999998509884
+      },
+      "speedup": 5.376543180399565
+    },
+    "geometry": {
+      "engine": "cavalier-contours-js",
+      "version": "0.1.1",
+      "initiallyLoaded": false,
+      "loadDuration": 2.899999998509884,
+      "decodedBytes": 73616,
+      "boolean": {
+        "mean": 0.02416666653007269,
+        "p95": 0.10000000149011612,
+        "max": 0.10000000149011612
+      },
+      "offset": {
+        "mean": 0.034166666741172476,
+        "p95": 0.10000000149011612,
+        "max": 0.10000000149011612
+      },
+      "score": {
+        "mean": 0.058333333333333334,
+        "p95": 0.10500000119209262,
+        "max": 0.20000000298023224
+      }
+    },
+    "runtime": {
+      "generatedAt": "2026-08-14T01:06:37.674Z",
+      "mode": "auto",
+      "effective": "precise",
+      "frames": {
+        "count": 18,
+        "last": 25.099999999999966,
+        "mean": 16.350000000082783,
+        "p95": 31.119999999999983,
+        "max": 42
+      },
+      "longFrames": 0,
+      "measures": {
+        "render.full": {
+          "count": 16,
+          "last": 0.3999999985098839,
+          "mean": 0.7874999991618097,
+          "p95": 2.575000001117587,
+          "max": 2.8000000044703484
+        },
+        "benchmark.render.p95": {
+          "count": 8,
+          "last": 0.10000000149011612,
+          "mean": 0.10062500145286318,
+          "p95": 0.10325000129640083,
+          "max": 0.10500000119209262
+        },
+        "benchmark.compare.p95": {
+          "count": 8,
+          "last": 0.5,
+          "mean": 0.5624999998603016,
+          "p95": 0.6650000024586915,
+          "max": 0.7000000029802322
+        },
+        "geometry.engine.load": {
+          "count": 1,
+          "last": 2.6999999955296516,
+          "mean": 2.6999999955296516,
+          "p95": 2.6999999955296516,
+          "max": 2.6999999955296516
+        },
+        "geometry.boolean": {
+          "count": 184,
+          "last": 0.10000000149011612,
+          "mean": 0.031521739033253296,
+          "p95": 0.10000000149011612,
+          "max": 0.10000000149011612
+        },
+        "geometry.offset": {
+          "count": 120,
+          "last": 0.10000000149011612,
+          "mean": 0.034166666741172476,
+          "p95": 0.10000000149011612,
+          "max": 0.10000000149011612
+        },
+        "geometry.flatten": {
+          "count": 64,
+          "last": 0.10000000149011612,
+          "mean": 0.020312500069849193,
+          "p95": 0.10000000149011612,
+          "max": 0.6999999955296516
+        },
+        "geometry.score": {
+          "count": 64,
+          "last": 0.20000000298023224,
+          "mean": 0.0703125,
+          "p95": 0.18499999642372075,
+          "max": 0.7999999970197678
+        },
+        "feature.course.load": {
+          "count": 1,
+          "last": 4.5,
+          "mean": 4.5,
+          "p95": 4.5,
+          "max": 4.5
+        },
+        "feature.academy.load": {
+          "count": 1,
+          "last": 3.600000001490116,
+          "mean": 3.600000001490116,
+          "p95": 3.600000001490116,
+          "max": 3.600000001490116
+        },
+        "feature.learning.load": {
+          "count": 1,
+          "last": 7.199999995529652,
+          "mean": 7.199999995529652,
+          "p95": 7.199999995529652,
+          "max": 7.199999995529652
+        }
+      },
+      "context": {
+        "domNodes": 1704,
+        "svgNodes": 207,
+        "performanceMode": "precise",
+        "nodeCount": 0,
+        "levelId": "angles-nets"
+      },
+      "recentEvents": [
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 354.70000000298023,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 354.70000000298023,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 354.70000000298023,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 354.70000000298023,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.09999999403953552,
+          "at": 354.79999999701977,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.09999999403953552,
+          "at": 354.79999999701977,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 354.79999999701977,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 354.79999999701977,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 354.79999999701977,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 354.79999999701977,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.10000000149011612,
+          "at": 354.8999999985099,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.10000000149011612,
+          "at": 354.8999999985099,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 354.8999999985099,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.10000000149011612,
+          "at": 355,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.10000000149011612,
+          "at": 355,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.10000000149011612,
+          "at": 355.1000000014901,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.10000000149011612,
+          "at": 355.1000000014901,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.1000000014901,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.10000000149011612,
+          "at": 355.20000000298023,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.10000000149011612,
+          "at": 355.20000000298023,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.20000000298023,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.20000000298023,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355.20000000298023,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.20000000298023,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.09999999403953552,
+          "at": 355.29999999701977,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.09999999403953552,
+          "at": 355.29999999701977,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.29999999701977,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.29999999701977,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355.29999999701977,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.29999999701977,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.3999999985099,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.10000000149011612,
+          "at": 355.3999999985099,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.3999999985099,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.3999999985099,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355.3999999985099,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.3999999985099,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.10000000149011612,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.10000000149011612,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 355.5,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0.10000000149011612,
+          "at": 355.6000000014901,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.boolean",
+          "duration": 0.10000000149011612,
+          "at": 355.70000000298023,
+          "metadata": {
+            "operation": "iou",
+            "booleans": 2
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.20000000298023224,
+          "at": 355.70000000298023,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "feature.course.load",
+          "duration": 4.5,
+          "at": 360.3999999985099,
+          "metadata": {
+            "feature": "course"
+          }
+        },
+        {
+          "name": "feature.academy.load",
+          "duration": 3.600000001490116,
+          "at": 364.1000000014901,
+          "metadata": {
+            "feature": "academy"
+          }
+        },
+        {
+          "name": "feature.learning.load",
+          "duration": 7.199999995529652,
+          "at": 371.3999999985099,
+          "metadata": {
+            "feature": "learning"
+          }
+        }
+      ]
+    }
+  },
+  "payload": {
+    "initial": {
+      "files": [
+        {
+          "file": "index.html",
+          "raw": 71929,
+          "gzip": 16037,
+          "brotli": 13693
+        },
+        {
+          "file": "styles.css",
+          "raw": 208991,
+          "gzip": 32553,
+          "brotli": 24993
+        },
+        {
+          "file": "core.js",
+          "raw": 50337,
+          "gzip": 12466,
+          "brotli": 10941
+        },
+        {
+          "file": "geometry-core.js",
+          "raw": 70510,
+          "gzip": 15045,
+          "brotli": 13176
+        },
+        {
+          "file": "state-codecs.js",
+          "raw": 7530,
+          "gzip": 2135,
+          "brotli": 1854
+        },
+        {
+          "file": "editor-history.js",
+          "raw": 2090,
+          "gzip": 700,
+          "brotli": 599
+        },
+        {
+          "file": "levels.js",
+          "raw": 8856,
+          "gzip": 2544,
+          "brotli": 2195
+        },
+        {
+          "file": "storage.js",
+          "raw": 7903,
+          "gzip": 2002,
+          "brotli": 1765
+        },
+        {
+          "file": "perf.js",
+          "raw": 12555,
+          "gzip": 3649,
+          "brotli": 3123
+        },
+        {
+          "file": "app.js",
+          "raw": 367231,
+          "gzip": 80049,
+          "brotli": 62525
+        },
+        {
+          "file": "geometry-loader.js",
+          "raw": 18579,
+          "gzip": 4968,
+          "brotli": 4439
+        },
+        {
+          "file": "feature-loader.js",
+          "raw": 9363,
+          "gzip": 2393,
+          "brotli": 2060
+        }
+      ],
+      "raw": 835874,
+      "gzip": 174541,
+      "brotli": 141363
+    },
+    "geometryWorker": {
+      "files": [
+        {
+          "file": "geometry-worker.js",
+          "raw": 6764,
+          "gzip": 2009,
+          "brotli": 1822
+        },
+        {
+          "file": "vendor/cavalier-contours/cavalier-contours.iife.js",
+          "raw": 73616,
+          "gzip": 21292,
+          "brotli": 18726
+        }
+      ],
+      "raw": 80380,
+      "gzip": 23301,
+      "brotli": 20548
+    },
+    "course": {
+      "files": [
+        {
+          "file": "modules/course.js",
+          "raw": 147778,
+          "gzip": 37446,
+          "brotli": 31744
+        },
+        {
+          "file": "css/course.css",
+          "raw": 43537,
+          "gzip": 7042,
+          "brotli": 5976
+        }
+      ],
+      "raw": 191315,
+      "gzip": 44488,
+      "brotli": 37720
+    },
+    "academy": {
+      "files": [
+        {
+          "file": "modules/academy.js",
+          "raw": 170195,
+          "gzip": 36985,
+          "brotli": 30493
+        },
+        {
+          "file": "css/academy.css",
+          "raw": 29350,
+          "gzip": 5025,
+          "brotli": 4258
+        }
+      ],
+      "raw": 199545,
+      "gzip": 42010,
+      "brotli": 34751
+    },
+    "learning": {
+      "files": [
+        {
+          "file": "modules/learning.js",
+          "raw": 79002,
+          "gzip": 20704,
+          "brotli": 18393
+        },
+        {
+          "file": "css/learning.css",
+          "raw": 31192,
+          "gzip": 5042,
+          "brotli": 4251
+        }
+      ],
+      "raw": 110194,
+      "gzip": 25746,
+      "brotli": 22644
+    },
+    "standalone": {
+      "files": [
+        {
+          "file": "bezier-lab-standalone.html",
+          "raw": 1417799,
+          "gzip": 304090,
+          "brotli": 231539
+        }
+      ],
+      "raw": 1417799,
+      "gzip": 304090,
+      "brotli": 231539
+    }
+  }
+}

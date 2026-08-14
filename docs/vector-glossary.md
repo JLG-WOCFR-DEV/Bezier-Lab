@@ -1,0 +1,47 @@
+# Glossaire vectoriel constructif
+
+Ce glossaire fixe le vocabulaire utilisé par l’Atelier, l’Académie, les diagnostics et les rapports. Les mêmes entrées sont recherchables dans le glossaire intégré du parcours.
+
+- **Auto-intersection** : point où deux branches non adjacentes d’un même chemin se croisent, se touchent ou se chevauchent.
+- **Provenance segment/t** : association d’un point dérivé au segment SVG canonique et à sa position paramétrique `t` comprise entre 0 et 1.
+- **Contour extérieur** : frontière principale d’une région remplie, normalisée en sens anti-horaire pour Cavalier.
+- **Trou** : frontière intérieure rattachée à un contour extérieur, normalisée en sens horaire.
+- **Îlot** : contour rempli à nouveau à l’intérieur d’un trou ; il devient un nouvel extérieur.
+- **Région** : composante extérieure indépendante accompagnée de ses éventuels trous.
+- **Opérande A / B** : forme d’entrée d’une opération booléenne. Leur ordre importe pour la soustraction.
+- **Union** : zone appartenant à A ou à B, y compris leur partie commune.
+- **Intersection** : zone appartenant simultanément à A et à B.
+- **Soustraction A−B** : partie de A située hors de B ; inverser les opérandes change le résultat.
+- **Exclusion XOR** : zone appartenant à exactement un opérande ; elle peut produire plusieurs régions.
+- **Offset** : décalage parallèle d’une frontière selon une distance signée.
+- **Marge extérieure** : offset fermé positif selon la convention de Bézier Lab ; il agrandit la zone.
+- **Retrait** : offset fermé négatif ; il réduit une région et peut la faire disparaître.
+- **Squelette** : chemin source conservé comme repère pendant l’aperçu d’un offset.
+- **État vide** : résultat valide contenant zéro région, distinct d’une erreur numérique.
+- **Aperçu constructif** : résultat temporaire et non destructif portant la révision de ses opérandes.
+- **Chemin** : géométrie décrite par les commandes du path ; sans fill ni stroke, rien n’est peint.
+- **Contour / stroke** : peinture du trait autour du chemin. Épaisseur, jointures, extrémités et alignement ne déplacent pas les nœuds.
+- **Remplissage / fill** : jugement d’intérieur d’une forme, distinct du trait.
+- **fill-rule** : règle SVG globale (`nonzero` ou `evenodd`) qui décide si un point est intérieur.
+- **Winding** : somme orientée des traversées d’un rayon ; `nonzero` remplit si cette somme n’est pas nulle.
+- **Alignement de trait** : clip de peinture centré, intérieur ou extérieur sur un contour fermé. SVG/Illustrator restent centrés. Ce n’est pas un offset du chemin.
+- **Fill par région** : modèle d’édition Figma où l’on peint une cellule du réseau, pas une `fill-rule` globale. Le SVG canonique reste la source de vérité ; ce n’est pas un Shape Builder.
+- **Arrangement** : découpage des boucles qui se croisent en cellules adjacentes, avant fill ou assemblage.
+- **Shape Builder** : geste qui garde, retire ou fusionne des cellules d’un arrangement. Ce n’est pas une opération Pathfinder A ⊕ B.
+- **Pathfinder** : commandes Illustrator Unite, Minus Front, Intersect, Exclude qui remplacent les objets sélectionnés.
+- **Calque résultat** : groupe booléen Figma ; A et B restent des enfants éditables. Affinity Geometry (Add, Subtract, Intersect, Xor) reste plus proche du Pathfinder.
+- **Insertion de nœud** : ajout d’une ancre à un paramètre `t` par subdivision De Casteljau. La courbe avant/après coïncide ; seules les poignées sont redistribuées.
+- **Élévation de degré** : réécriture exacte d’une quadratique en cubique, `P₁′ = (P₀+2P₁)/3` et `P₂′ = (2P₁+P₂)/3`. La courbe ne change pas.
+- **Quart de cercle rationnel** : conique exacte d’une quadratique rationnelle de poids `√2/2`. Une cubique à poignées `κ ≈ 0,552` reste une approximation.
+- **Sharp** : nœud à poignées indépendantes (Affinity Sharp, Illustrator point d’angle, Figma sans miroir).
+- **Smooth** : nœud à poignées colinéaires, longueurs éventuellement différentes. Continuité G1, pas G2.
+- **Smart** : assistance Affinity qui propose un lissage (angle et longueur d’une poignée déjà posée). Ce n’est pas une magie, ni un mode Figma ou Illustrator, ni un lissage inventé au clic.
+- **Peigne de courbure** : dents normales à la courbe, proportionnelles à κ. G1 aligne les directions ; G2 exige la même hauteur au nœud. C1 local ne prétend pas G2.
+- **Join** : concaténer deux chemins ouverts par leurs extrémités. Aucune aire n’est calculée.
+- **Unite** : fusionner les aires de A et B (Pathfinder). Les objets sélectionnés sont consommés.
+- **Merge** : fusionner des régions Figma déjà peintes. Ce n’est ni Join ni Unite.
+- **Trois lectures** : le même trou lu en Shape Builder (cellules), en `nonzero` (winding) et en régions Figma (seau).
+- **SVG canonique** : chemin Bézier éditable qui demeure la source de vérité ; les polylignes Cavalier sont dérivées.
+- **Aplatissement adaptatif** : approximation d’une primitive SVG par segments jusqu’à respecter une tolérance géométrique.
+- **Fallback raster** : mesure de silhouette historique utilisée lorsqu’une catégorie n’est pas éligible au score vectoriel.
+- **Worker latest-wins** : exécution où un nouvel aperçu annule le précédent et où toute réponse obsolète est ignorée.

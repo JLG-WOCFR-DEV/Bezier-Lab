@@ -1,0 +1,1991 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23151518%27/%3E%3Cpath d=%27M5 23C9 5 23 5 27 23%27 fill=%27none%27 stroke=%27%23e6c45c%27 stroke-width=%272%27/%3E%3C/svg%3E" />
+    <title>Bézier Lab 2.3 — Tests navigateur</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #f1f1f2;
+        background: #09090b;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: clamp(18px, 4vw, 48px); }
+      main { width: min(920px, 100%); margin: 0 auto; }
+      header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+      h1 { margin: 0; font-size: clamp(24px, 4vw, 38px); letter-spacing: -.035em; }
+      p { color: #929298; line-height: 1.55; }
+      a { color: #e6c45c; }
+      .summary { display: flex; gap: 8px; flex-wrap: wrap; }
+      .summary span {
+        padding: 7px 10px;
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 9px;
+        background: #151518;
+        font: 700 12px/1 ui-monospace, monospace;
+      }
+      ol { display: grid; gap: 8px; padding: 0; list-style: none; }
+      li {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 10px;
+        padding: 13px 14px;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 11px;
+        background: #111114;
+      }
+      li::before { content: "✓"; color: #6fc89d; font-weight: 900; }
+      li.is-failed { border-color: rgba(255,125,115,.55); }
+      li.is-failed::before { content: "×"; color: #ff7d73; }
+      li strong { display: block; font-size: 13px; }
+      li pre { margin: 5px 0 0; overflow: auto; color: #89898f; font-size: 11px; white-space: pre-wrap; }
+      footer { margin-top: 24px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Tests navigateur</h1>
+          <p>Moteur géométrique, scoring, index spatial, instrumentation, stockage IndexedDB, parcours autonome, cours, Académie, atelier SVG et packs JSON. Aucun environnement Node.js n’est utilisé.</p>
+        </div>
+        <div class="summary" aria-live="polite">
+          <span id="passed">0 réussi</span>
+          <span id="failed">0 échec</span>
+        </div>
+      </header>
+      <ol id="results"></ol>
+      <footer><a href="index.html">Retour au jeu</a></footer>
+    </main>
+    <script src="core.js"></script>
+    <script src="geometry-core.js"></script>
+    <script src="state-codecs.js"></script>
+    <script src="editor-history.js"></script>
+    <script src="levels.js"></script>
+    <script src="storage.js"></script>
+    <script src="perf.js"></script>
+    <script src="geometry-loader.js"></script>
+    <script src="feature-loader.js"></script>
+    <script src="modules/academy.js"></script>
+    <script src="modules/course.js"></script>
+    <script src="modules/learning.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const Core = window.BezierCore;
+        const Geometry = window.BezierGeometryCore;
+        const StateCodecs = window.BezierStateCodecs;
+        const Academy = window.BezierAcademyCore;
+        const Course = window.BezierCourseCore;
+        const CourseCatalog = window.BezierCourseCatalog;
+        const Learning = window.BezierLearningCore;
+        const LearningCatalog = window.BezierLearningCatalog;
+        const levels = Array.from(window.BEZIER_BUILTIN_LEVELS || []);
+        const results = document.getElementById("results");
+        let passed = 0;
+        let failed = 0;
+        const pending = [];
+
+        function assert(condition, message = "Assertion non satisfaite") {
+          if (!condition) throw new Error(message);
+        }
+
+        function equal(actual, expected, message = "Valeurs différentes") {
+          if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+            throw new Error(`${message}\nAttendu : ${JSON.stringify(expected)}\nObtenu : ${JSON.stringify(actual)}`);
+          }
+        }
+
+        function assertThrows(callback, pattern, message = "Une erreur était attendue") {
+          let error = null;
+          try { callback(); } catch (candidate) { error = candidate; }
+          assert(error, message);
+          if (pattern) assert(pattern.test(error.message), `Erreur inattendue : ${error.message}`);
+        }
+
+        function distanceToPolyline(sample, points) {
+          let minimum = Infinity;
+          for (let index = 1; index < points.length; index += 1) {
+            minimum = Math.min(minimum, Geometry.distancePointToSegment(sample, points[index - 1], points[index]));
+          }
+          return minimum;
+        }
+
+        function coordinates(points) {
+          return points.map(({ x, y }) => ({ x, y }));
+        }
+
+        function updateSummary() {
+          document.getElementById("passed").textContent = `${passed} réussi${passed > 1 ? "s" : ""}`;
+          document.getElementById("failed").textContent = `${failed} échec${failed > 1 ? "s" : ""}`;
+        }
+
+        function test(name, callback) {
+          const item = document.createElement("li");
+          const content = document.createElement("div");
+          const title = document.createElement("strong");
+          const details = document.createElement("pre");
+          title.textContent = name;
+          content.append(title);
+          content.append(details);
+          item.append(content);
+          results.append(item);
+
+          function complete(error = null) {
+            if (error) {
+              item.classList.add("is-failed");
+              details.textContent = error instanceof Error ? error.message : String(error);
+              failed += 1;
+            } else {
+              details.textContent = "Réussi";
+              passed += 1;
+            }
+            updateSummary();
+          }
+
+          try {
+            const value = callback();
+            if (value && typeof value.then === "function") {
+              details.textContent = "En cours…";
+              pending.push(Promise.resolve(value).then(() => complete(), complete));
+            } else {
+              complete();
+            }
+          } catch (error) {
+            complete(error);
+          }
+        }
+
+        test("Le moteur est chargé", () => assert(Core && typeof Core.buildCompoundPath === "function"));
+        test("Huit niveaux intégrés sont disponibles", () => equal(levels.length, 8));
+        test("Les identifiants de niveau sont uniques", () => equal(new Set(levels.map((level) => level.id)).size, levels.length));
+        test("Clamp borne correctement une valeur", () => equal(Core.clamp(14, 0, 10), 10));
+        test("La contrainte angulaire suit le pas de 45°", () => {
+          const result = Core.constrainPoint({ x: 0, y: 0 }, { x: 10, y: 3 });
+          assert(Math.abs(result.y) < 0.001, "Le point devait être contraint horizontalement.");
+        });
+        test("La réflexion d’une poignée conserve l’axe opposé", () => {
+          equal(Core.reflectHandle({ x: 10, y: 10 }, { x: 20, y: 10 }, 5), { x: 5, y: 10 });
+        });
+        test("Le constructeur produit un contour fermé", () => {
+          const d = Core.buildCompoundPath([{ closed: true, points: [
+            { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 0, y: 0 } },
+            { x: 10, y: 0, in: { x: 10, y: 0 }, out: { x: 10, y: 0 } },
+            { x: 10, y: 10, in: { x: 10, y: 10 }, out: { x: 10, y: 10 } },
+          ] }]);
+          assert(d.startsWith("M 0 0 L 10 0"));
+          assert(d.endsWith("Z"));
+        });
+        test("Une fermeture Figma sur un nœud intérieur conserve la branche et crée une boucle", () => {
+          const d = Core.buildCompoundPath([{ closed: true, closeIndex: 1, points: [
+            { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 0, y: 0 } },
+            { x: 20, y: 0, in: { x: 20, y: 0 }, out: { x: 20, y: 0 } },
+            { x: 40, y: 20, in: { x: 40, y: 20 }, out: { x: 40, y: 20 } },
+            { x: 20, y: 40, in: { x: 20, y: 40 }, out: { x: 20, y: 40 } },
+          ] }]);
+          equal((d.match(/M /g) || []).length, 2, "La branche et la boucle doivent être deux sous-chemins SVG.");
+          assert(d.endsWith("Z"));
+        });
+        test("Une paire de poignées de longueurs inégales produit bien un segment cubique", () => {
+          const d = Core.buildCompoundPath([{ closed: false, points: [
+            { x: 0, y: 0, in: { x: -20, y: 0 }, out: { x: 80, y: 0 } },
+            { x: 160, y: 80, in: { x: 130, y: 80 }, out: { x: 160, y: 80 } },
+          ] }]);
+          assert(d.includes("C 80 0 130 80 160 80"));
+        });
+        test("Le comptage des nœuds additionne plusieurs contours", () => {
+          equal(Core.countNodes([{ points: [{}, {}] }, { points: [{}, {}, {}] }]), 5);
+        });
+        test("Le percentile interpole les valeurs", () => equal(Core.percentile([0, 10], .5), 5));
+        test("Deux échantillonnages identiques obtiennent 100/100", () => {
+          const samples = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+          const score = Core.scoreFromSamples({ targetSamples: samples, userSamples: samples, diagonal: 20, silhouetteIou: 1, nodes: 3, idealNodes: 3 });
+          equal(score.final, 100);
+        });
+        test("Un dépassement du budget réduit l’efficacité", () => {
+          const samples = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+          const score = Core.scoreFromSamples({ targetSamples: samples, userSamples: samples, diagonal: 10, silhouetteIou: 1, nodes: 6, idealNodes: 2 });
+          assert(score.efficiency < 100);
+        });
+        test("Le descripteur reconnaît un score expert", () => equal(Core.scoreDescriptor(99).stars, 3));
+        test("Tous les viewBox intégrés sont valides", () => {
+          assert(levels.every((level) => Array.isArray(level.viewBox) && level.viewBox.length === 4 && level.viewBox[2] > 0 && level.viewBox[3] > 0));
+        });
+        test("Chaque solution respecte le nombre idéal annoncé", () => {
+          assert(levels.every((level) => Core.countNodes(level.solution) === level.idealNodes));
+        });
+        test("Chaque niveau possède un repère de départ compatible avec le profil Bézier Game", () => {
+          assert(levels.every((level) => Array.isArray(level.starts) && level.starts.length > 0));
+        });
+        test("Les quatre niveaux de pratique guidée sont disponibles", () => {
+          const ids = new Set(levels.map((level) => level.id));
+          assert(["vague-s", "coeur-cuspide", "cercle-equilibre"].every((id) => ids.has(id)));
+        });
+        test("La pratique Affinity réutilise une silhouette fermée", () => {
+          const level = levels.find((candidate) => candidate.id === "coeur-cuspide");
+          assert(level && level.closed === true);
+        });
+        test("La pratique Figma utilise un tracé ouvert", () => {
+          const level = levels.find((candidate) => candidate.id === "vague-s");
+          assert(level && level.closed === false);
+        });
+        test("La pratique Illustrator utilise une silhouette fermée", () => {
+          const level = levels.find((candidate) => candidate.id === "coeur-cuspide");
+          assert(level && level.closed === true);
+        });
+        test("La pratique Bézier Game possède quatre nœuds guidés", () => {
+          const level = levels.find((candidate) => candidate.id === "cercle-equilibre");
+          assert(level && level.closed === true);
+          equal(Core.countNodes(level.solution), 4);
+        });
+        test("Les géométries cibles peuvent être insérées dans un SVG", () => {
+          const host = document.createElementNS(Core.SVG_NS, "svg");
+          levels.forEach((level) => { host.innerHTML = level.targetMarkup; assert(host.querySelector("path,circle,ellipse,rect,line,polyline,polygon")); });
+        });
+        test("L’import SVG conserve une géométrie sûre", () => {
+          const result = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><path d="M 0 0 L 100 0 L 100 100 Z"/></svg>');
+          equal(result.geometryCount, 1);
+          assert(result.markup.includes("path"));
+        });
+        test("L’import SVG ignore scripts et texte", () => {
+          const result = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><script>alert(1)<\/script><text>Non</text><rect x="10" y="10" width="80" height="80"/></svg>');
+          assert(!result.markup.includes("script"));
+          assert(!result.markup.includes("text"));
+          equal(result.geometryCount, 1);
+        });
+        test("Le diagnostic SVG expose les métadonnées de chaque géométrie", () => {
+          const result = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30"/><line x1="0" y1="0" x2="100" y2="100"/></svg>');
+          equal(result.geometries.length, 2);
+          equal(result.geometries[0].tag, "circle");
+          equal(result.geometries[1].closed, false);
+          assert(result.markup.includes('data-geometry-index="1"'));
+        });
+        test("Le diagnostic distingue un fichier fermé d’un fichier ouvert", () => {
+          const closed = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><polygon points="0,0 100,0 100,100"/></svg>');
+          const open = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><polyline points="0,0 100,0 100,100"/></svg>');
+          equal(closed.closed, true);
+          equal(open.closed, false);
+        });
+        test("Un chemin composé est séparé automatiquement en contours éditables", () => {
+          const result = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><path d="M0 0 L40 0 Z M60 60 L100 60 Z"/></svg>');
+          equal(result.compoundPathCount, 1);
+          equal(result.splitSubpathCount, 2);
+          equal(result.geometryCount, 2);
+          assert(result.markup.includes('data-target-fill-source="true"'));
+          assert(result.diagnostics.some((item) => item.text.includes("séparé automatiquement")));
+        });
+        test("La solution experte est nettoyée et conserve les poignées", () => {
+          const solution = Core.sanitizeSolution([{ closed: true, points: [
+            { x: 0, y: 0, in: { x: -10, y: 0 }, out: { x: 10, y: 0 }, mirror: "angle-length" },
+            { x: 100, y: 0, in: { x: 90, y: 0 }, out: { x: 100, y: 0 } },
+          ] }]);
+          equal(solution.length, 1);
+          equal(solution[0].points[0].mirror, "angle-length");
+          equal(solution[0].closed, true);
+        });
+        test("Une définition de niveau conserve les règles de l’atelier", () => {
+          const level = Core.sanitizeLevelDefinition({
+            id: "atelier-test",
+            title: "Atelier test",
+            targetMarkup: '<rect x="10" y="10" width="80" height="80"/>',
+            viewBox: [0, 0, 100, 100],
+            idealNodes: 4,
+            maxNodes: 7,
+            closed: true,
+            starts: [{ x: 10, y: 10 }],
+            passScore: 74,
+            toleranceScale: 1.2,
+            recommendedProfile: "illustrator",
+          });
+          equal(level.id, "atelier-test");
+          equal(level.passScore, 74);
+          equal(level.toleranceScale, 1.2);
+          equal(level.recommendedProfile, "illustrator");
+          equal(level.starts[0], { x: 10, y: 10 });
+        });
+        test("Un pack de niveaux portable est créé puis relu", () => {
+          const source = Core.sanitizeLevelDefinition({
+            id: "pack-test",
+            title: "Pack test",
+            targetMarkup: '<circle cx="50" cy="50" r="40"/>',
+            viewBox: [0, 0, 100, 100],
+            idealNodes: 4,
+            maxNodes: 6,
+            starts: [{ x: 90, y: 50 }],
+          });
+          const pack = Core.createLevelPack([source], { appVersion: "1.8", title: "Cours" });
+          equal(pack.format, "bezier-lab-level-pack");
+          equal(pack.levels.length, 1);
+          const parsed = Core.parseLevelPack(JSON.stringify(pack));
+          equal(parsed.levels.length, 1);
+          equal(parsed.levels[0].title, "Pack test");
+        });
+        test("Un identifiant de pack invalide est régénéré avant la persistance", () => {
+          const parsed = Core.parseLevelPack({ levels: [{
+            id: "mon niveau",
+            title: "Identifiant à normaliser",
+            viewBox: [0, 0, 100, 100],
+            targetMarkup: '<path d="M 0 0 L 100 100"/>',
+            idealNodes: 2,
+            maxNodes: 3,
+          }] });
+          const imported = parsed.levels[0];
+          assert(imported.id !== "mon niveau", "L’identifiant invalide a été conservé.");
+          assert(/^[a-z0-9][a-z0-9._:-]{0,127}$/i.test(imported.id), "L’identifiant régénéré reste invalide.");
+          const hydrated = StateCodecs.decodeCustomLevels(parsed.levels, Core.sanitizeLevelDefinition);
+          equal(hydrated.errors, []);
+          equal(hydrated.levels.length, 1);
+        });
+        test("Un pack JSON invalide est refusé", () => {
+          let refused = false;
+          try { Core.parseLevelPack("{niveau"); } catch (_error) { refused = true; }
+          assert(refused);
+        });
+        test("Une définition dangereuse est nettoyée lors de l’import de pack", () => {
+          const parsed = Core.parseLevelPack({ levels: [{
+            title: "Sûr",
+            viewBox: [0, 0, 100, 100],
+            targetMarkup: '<script>alert(1)<\/script><rect x="0" y="0" width="100" height="100"/>',
+            idealNodes: 4,
+            maxNodes: 6,
+          }] });
+          assert(!parsed.levels[0].targetMarkup.includes("script"));
+          assert(parsed.levels[0].targetMarkup.includes("rect"));
+        });
+        test("Le tokenizer reconnaît les nombres exponentiels et les commandes compactes", () => {
+          const tokens = Core.tokenizePathData("M1e2,-2.5L.5 6z");
+          equal(tokens, ["M", "1e2", "-2.5", "L", ".5", "6", "z"]);
+        });
+        test("L’aplatisseur adaptatif prend en charge toutes les commandes SVG", () => {
+          assert(Geometry && typeof Geometry.flattenPathData === "function", "Noyau d’aplatissement absent");
+          assert(typeof window.BezierGeometry.flattenPathData === "function", "Façade géométrique absente");
+          const result = window.BezierGeometry.flattenPathData("M0 0h20v10H5V5l5 5c5 0 5 5 10 5s5-5 10-5q5-5 10 0t10 0a5 5 0 0 1 10 0z", { tolerance: .2 });
+          equal(result.length, 1);
+          equal(result[0].closed, true);
+          assert(result[0].points.length > 12, "Les courbes et l’arc n’ont pas été tessellés.");
+          assert(result[0].points.every((candidate) => Number.isFinite(candidate.x) && Number.isFinite(candidate.y)));
+        });
+        test("Les sous-chemins relatifs restent séparés et sans point de fermeture dupliqué", () => {
+          const result = Geometry.flattenPathData("m10 10 20 0 0 20z m40 40 10 0", { tolerance: .25 });
+          equal(result.map((subpath) => ({ points: coordinates(subpath.points), closed: subpath.closed })), [
+            { points: [{ x: 10, y: 10 }, { x: 30, y: 10 }, { x: 30, y: 30 }], closed: true },
+            { points: [{ x: 50, y: 50 }, { x: 60, y: 50 }], closed: false },
+          ]);
+        });
+        test("La cubique aplatie respecte la tolérance géométrique mesurée", () => {
+          const tolerance = .25;
+          const points = Geometry.flattenCubic(
+            { x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 0 },
+            { tolerance },
+          );
+          let maximumError = 0;
+          for (let index = 0; index <= 2000; index += 1) {
+            const t = index / 2000;
+            const mt = 1 - t;
+            const sample = {
+              x: 300 * mt * t * t + 100 * t ** 3,
+              y: 300 * mt * mt * t + 300 * mt * t * t,
+            };
+            maximumError = Math.max(maximumError, distanceToPolyline(sample, points));
+          }
+          assert(maximumError <= tolerance + 1e-9, `Erreur cubique ${maximumError} > ${tolerance}`);
+        });
+        test("La quadratique aplatie respecte la tolérance géométrique mesurée", () => {
+          const tolerance = .2;
+          const points = Geometry.flattenQuadratic(
+            { x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 },
+            { tolerance },
+          );
+          let maximumError = 0;
+          for (let index = 0; index <= 2000; index += 1) {
+            const t = index / 2000;
+            const mt = 1 - t;
+            const sample = { x: 100 * t, y: 200 * mt * t };
+            maximumError = Math.max(maximumError, distanceToPolyline(sample, points));
+          }
+          assert(maximumError <= tolerance + 1e-9, `Erreur quadratique ${maximumError} > ${tolerance}`);
+        });
+        test("Les raccourcis S et T reproduisent leurs contrôles réfléchis explicites", () => {
+          const shorthand = Geometry.flattenPathData("M0 0C0 100 100 100 100 0S200-100 200 0Q250 100 300 0T400 0", { tolerance: .25 });
+          const explicit = Geometry.flattenPathData("M0 0C0 100 100 100 100 0C100-100 200-100 200 0Q250 100 300 0Q350-100 400 0", { tolerance: .25 });
+          equal(shorthand, explicit);
+        });
+        test("Un nouveau sous-chemin annule la réflexion des contrôles précédents", () => {
+          const result = Geometry.flattenPathData("M0 0C0 20 20 20 20 0M50 0S60 10 70 0", { tolerance: .25 });
+          equal(result.length, 2);
+          equal(coordinates([result[1].points[0]])[0], { x: 50, y: 0 });
+          equal(coordinates([result[1].points.at(-1)])[0], { x: 70, y: 0 });
+        });
+        test("Un arc circulaire aplati respecte sa tolérance de corde", () => {
+          const tolerance = .1;
+          const points = Geometry.flattenArc({ x: 0, y: 0 }, 50, 50, 0, false, true, { x: 100, y: 0 }, { tolerance });
+          let maximumError = 0;
+          for (let index = 0; index <= 2000; index += 1) {
+            const angle = Math.PI - Math.PI * (index / 2000);
+            const sample = { x: 50 + 50 * Math.cos(angle), y: -50 * Math.sin(angle) };
+            maximumError = Math.max(maximumError, distanceToPolyline(sample, points));
+          }
+          assert(maximumError <= tolerance + 1e-9, `Erreur d’arc ${maximumError} > ${tolerance}`);
+          equal(points[0], { x: 0, y: 0 });
+          equal(points.at(-1), { x: 100, y: 0 });
+        });
+        test("Une tolérance plus stricte affine courbes et arcs de façon déterministe", () => {
+          const path = "M0 0C0 100 100 100 100 0A50 30 25 0 1 180 40";
+          const coarse = Geometry.flattenPathData(path, { tolerance: 2 });
+          const fine = Geometry.flattenPathData(path, { tolerance: .1 });
+          assert(fine[0].points.length > coarse[0].points.length);
+          equal(fine, Geometry.flattenPathData(path, { tolerance: .1 }));
+        });
+        test("Les arcs dégénérés deviennent des segments", () => {
+          equal(Geometry.flattenArc({ x: 1, y: 2 }, 0, 20, 0, false, true, { x: 8, y: 9 }), [
+            { x: 1, y: 2 }, { x: 8, y: 9 },
+          ]);
+        });
+        test("Les limites refusent une approximation qui violerait la tolérance", () => {
+          assertThrows(() => Geometry.flattenCubic(
+            { x: 0, y: 0 }, { x: 0, y: 1000 }, { x: 1000, y: 1000 }, { x: 1000, y: 0 },
+            { tolerance: 1e-9, maxDepth: 1 },
+          ), /profondeur/);
+          assertThrows(() => Geometry.flattenArc(
+            { x: 0, y: 0 }, 100, 100, 0, false, true, { x: 200, y: 0 },
+            { tolerance: 1e-6, maxArcSegments: 4 },
+          ), /segments d’arc/);
+          assertThrows(() => Geometry.flattenPathData("M0 0M1 1M2 2", { maxPoints: 2 }), /limite totale/);
+          assertThrows(() => Geometry.flattenPathData("M0 0L1 0L2 0", { maxInputSegments: 1 }), /segments/);
+        });
+        test("Les drapeaux d’arc invalides sont refusés", () => {
+          assertThrows(() => Geometry.flattenPathData("M0 0A10 10 0 2 0 20 0"), /drapeaux/);
+        });
+        test("Chaque arête dérivée conserve son sous-chemin, son segment et son intervalle t", () => {
+          const result = Geometry.flattenPathData("M0 0L10 0C10 10 20 10 20 0Z M30 0Q35 10 40 0", { tolerance: .1 });
+          equal(result[0].points[0].source, { path: 0, segment: 0, t0: 0, t1: 1 });
+          const cubicSources = result[0].points.map((candidate) => candidate.source).filter((source) => source?.segment === 1);
+          assert(cubicSources.length > 2, "La cubique doit produire plusieurs intervalles paramétriques.");
+          equal(cubicSources[0].t0, 0);
+          equal(cubicSources.at(-1).t1, 1);
+          for (let index = 1; index < cubicSources.length; index += 1) {
+            equal(cubicSources[index - 1].t1, cubicSources[index].t0, "Les intervalles t doivent être contigus.");
+          }
+          equal(result[0].points.at(-1).source, { path: 0, segment: 2, t0: 0, t1: 1 });
+          equal(result[1].points[0].source.path, 1);
+          equal(result[1].points[0].source.segment, 0);
+          equal(result[1].points.at(-1).source, undefined, "Le dernier sommet ouvert ne doit pas annoncer d’arête inexistante.");
+        });
+        test("La provenance des arcs couvre exactement t = 0 à t = 1", () => {
+          const result = Geometry.flattenPathData("M0 0A50 30 25 0 1 100 0", { tolerance: .1 });
+          const sources = result[0].points.map((candidate) => candidate.source).filter(Boolean);
+          equal(sources[0].t0, 0);
+          equal(sources.at(-1).t1, 1);
+          assert(sources.every((source) => source.path === 0 && source.segment === 0 && source.t0 >= 0 && source.t1 <= 1 && source.t1 > source.t0));
+        });
+        test("La proximité retrouve la zone éditable d’un segment courbe", () => {
+          const flattened = Geometry.flattenPathData("M0 0L100 0C100 0 100 100 200 100 M300 0Q350 100 400 0", { tolerance: .1 });
+          const result = Geometry.closestPointOnFlattenedPath(flattened, { x: 350, y: 52 });
+          assert(result, "Aucune proximité trouvée.");
+          equal(result.path, 1);
+          equal(result.segment, 0);
+          assert(result.t >= result.t0 && result.t <= result.t1);
+          assert(result.t > .4 && result.t < .6, `Paramètre inattendu : ${result.t}`);
+          assert(result.distance < 3, `Distance inattendue : ${result.distance}`);
+        });
+        test("La proximité d’une fermeture Z revient au segment de fermeture", () => {
+          const flattened = Geometry.flattenPathData("M0 0L100 0L100 100L0 100Z");
+          const result = Geometry.closestPointOnFlattenedPath(flattened, { x: -2, y: 50 });
+          equal({ path: result.path, segment: result.segment }, { path: 0, segment: 3 });
+          assert(Math.abs(result.t - .5) < 1e-9);
+          assert(Math.abs(result.distance - 2) < 1e-9);
+        });
+        test("La proximité continue raffine lignes, quadratiques, cubiques et arcs", () => {
+          const line = Geometry.closestPointOnPathData("M0 0L100 0", { x: 40, y: 12 });
+          assert(Math.abs(line.t - .4) < 1e-12 && Math.abs(line.distance - 12) < 1e-12);
+          equal(line.correction, { x: 0, y: -12 });
+
+          const quadratic = Geometry.closestPointOnPathData("M0 0Q50 100 100 0", { x: 50, y: 60 });
+          assert(Math.abs(quadratic.t - .5) < 1e-7);
+          assert(Math.abs(quadratic.point.x - 50) < 1e-7 && Math.abs(quadratic.point.y - 50) < 1e-7);
+
+          const cubic = Geometry.closestPointOnPathData("M0 0C0 100 100 100 100 0", { x: 50, y: 80 });
+          assert(Math.abs(cubic.t - .5) < 1e-7 && Math.abs(cubic.distance - 5) < 1e-7);
+
+          const arc = Geometry.closestPointOnPathData("M0 0A50 50 0 0 1 100 0", { x: 50, y: -60 });
+          assert(Math.abs(arc.t - .5) < 1e-7);
+          assert(Math.abs(arc.point.x - 50) < 1e-7 && Math.abs(arc.point.y + 50) < 1e-7);
+        });
+        test("Le raffinement continu est stable malgré la tolérance d’amorçage et reste borné", () => {
+          const pathData = "M0 0C0 100 100 100 100 0";
+          const coarse = Geometry.closestPointOnPathData(pathData, { x: 37, y: 72 }, { tolerance: 2 });
+          const fine = Geometry.closestPointOnPathData(pathData, { x: 37, y: 72 }, { tolerance: .05 });
+          assert(Math.abs(coarse.t - fine.t) < 1e-6);
+          assert(Math.abs(coarse.distance - fine.distance) < 1e-6);
+          assert(Math.abs(Math.hypot(coarse.direction.x, coarse.direction.y) - 1) < 1e-9);
+          assertThrows(() => Geometry.closestPointOnPathData(pathData, { x: 0, y: 0 }, { maxClosestIterations: 3 }), /budget de raffinement/);
+        });
+        test("Un segment nul ne détourne pas la provenance de l’arête suivante", () => {
+          const flattened = Geometry.flattenPathData("M0 0L0 0L10 0");
+          equal(flattened[0].points[0].source, { path: 0, segment: 1, t0: 0, t1: 1 });
+        });
+        test("La normalisation oriente extérieur, trou et îlot selon leur profondeur", () => {
+          const normalized = Geometry.normalizeContours(Geometry.flattenPathData(
+            "M0 0V100H100V0Z M20 20H80V80H20Z M40 40V60H60V40Z",
+          ));
+          equal(normalized.rejected, []);
+          equal(normalized.openContours, []);
+          equal(normalized.contours.map(({ path, role, depth, parent, orientation }) => ({ path, role, depth, parent, orientation })), [
+            { path: 0, role: "exterior", depth: 0, parent: null, orientation: "counterClockwise" },
+            { path: 1, role: "hole", depth: 1, parent: 0, orientation: "clockwise" },
+            { path: 2, role: "exterior", depth: 2, parent: 1, orientation: "counterClockwise" },
+          ]);
+          assert(normalized.contours[0].signedArea > 0);
+          assert(normalized.contours[1].signedArea < 0);
+          assert(normalized.contours[2].signedArea > 0);
+        });
+        test("Deux régions disjointes restent deux extérieurs déterministes", () => {
+          const path = "M0 0H20V20H0Z M100 0V30H130V0Z";
+          const first = Geometry.normalizeContours(Geometry.flattenPathData(path));
+          const second = Geometry.normalizeContours(Geometry.flattenPathData(path));
+          equal(first, second);
+          equal(first.contours.map(({ path: sourcePath, role, depth, parent }) => ({ path: sourcePath, role, depth, parent })), [
+            { path: 0, role: "exterior", depth: 0, parent: null },
+            { path: 1, role: "exterior", depth: 0, parent: null },
+          ]);
+        });
+        test("La normalisation retire les sommets consécutifs et fermetures dupliqués", () => {
+          const normalized = Geometry.normalizeContours([{ closed: true, points: [
+            { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 },
+            { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 0, y: 0 },
+          ] }]);
+          equal(normalized.rejected, []);
+          equal(coordinates(normalized.contours[0].points), [
+            { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 },
+          ]);
+        });
+        test("Les auto-intersections localisent leurs deux segments et paramètres source", () => {
+          const flattened = Geometry.flattenPathData("M0 0L100 100L0 100L100 0Z");
+          const intersections = Geometry.findSelfIntersections(flattened);
+          equal(intersections.length, 1);
+          const [intersection] = intersections;
+          equal(intersection.kind, "crossing");
+          assert(Math.abs(intersection.point.x - 50) < 1e-9 && Math.abs(intersection.point.y - 50) < 1e-9);
+          equal(intersection.branches.map(({ path: sourcePath, segment }) => ({ path: sourcePath, segment })), [
+            { path: 0, segment: 0 }, { path: 0, segment: 2 },
+          ]);
+          assert(intersection.branches.every((branch) => Math.abs(branch.t - .5) < 1e-9));
+        });
+        test("La détection distingue chemins ouverts, voisinages et chevauchements", () => {
+          const open = Geometry.findSelfIntersections(Geometry.flattenPathData("M0 0L100 100L0 100L100 0"));
+          equal(open.length, 1);
+          const square = Geometry.findSelfIntersections(Geometry.flattenPathData("M0 0H100V100H0Z"));
+          equal(square, []);
+          const overlap = Geometry.findSelfIntersections(Geometry.flattenPathData("M0 0H100L20 0H80"));
+          equal(overlap.length, 1);
+          equal(overlap[0].kind, "overlap");
+        });
+        test("La recherche d’auto-intersections est déterministe et bornée", () => {
+          const flattened = Geometry.flattenPathData("M0 0L100 100L0 100L100 0Z");
+          equal(Geometry.findSelfIntersections(flattened), Geometry.findSelfIntersections(flattened));
+          const dense = Geometry.flattenPathData("M0 0L100 100L0 100L100 0L0 50L100 50");
+          assertThrows(() => Geometry.findSelfIntersections(dense, { maxCandidatePairs: 1 }), /paires candidates/);
+        });
+        test("Le diagnostic de contour fournit gravité, message, recommandation et action", () => {
+          const report = Geometry.diagnoseContours(Geometry.flattenPathData(
+            "M0 0H10H20V20H0Z M4 4H16V16H4Z M30 0H40",
+          ));
+          const codes = report.issues.map((issue) => issue.code);
+          assert(codes.includes("redundant-segment"), "Le sommet strictement redondant n’est pas signalé.");
+          assert(codes.includes("orientation"), "Le sens incorrect du trou n’est pas signalé.");
+          assert(codes.includes("hole"), "Le trou détecté n’est pas décrit.");
+          assert(codes.includes("open-contour"), "Le contour ouvert n’est pas signalé.");
+          assert(report.issues.every((issue) => ["error", "warning", "info"].includes(issue.severity)
+            && issue.message && issue.recommendation && issue.action?.id && issue.action?.label));
+          equal(report.summary.regions, 1);
+          equal(report.summary.holes, 1);
+        });
+        test("Le diagnostic différencie doublons, croisements et géométries dégénérées", () => {
+          const manual = [{ closed: true, points: [
+            { x: 0, y: 0 }, { x: 10, y: 10 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 },
+          ] }];
+          const report = Geometry.diagnoseContours(manual);
+          assert(report.issues.some((issue) => issue.code === "repeated-vertex"));
+          assert(report.issues.some((issue) => issue.code === "self-intersection" && issue.severity === "error"));
+          const degenerate = Geometry.diagnoseContours(Geometry.flattenPathData("M0 0H10H20Z"));
+          assert(degenerate.issues.some((issue) => issue.code === "degenerate-area"));
+        });
+        test("Les mesures de santé exposent aire signée, périmètre, orientation et régions", () => {
+          const report = Geometry.diagnoseContours(Geometry.flattenPathData(
+            "M0 0H20V20H0Z M4 4H16V16H4Z",
+          ));
+          equal(report.summary, {
+            errors: 0,
+            warnings: 1,
+            info: 1,
+            regions: 1,
+            holes: 1,
+            signedArea: 256,
+            area: 256,
+            perimeter: 128,
+            orientation: "compound",
+          });
+        });
+        test("Les chemins ouverts et anneaux invalides sont isolés sans résultat partiel", () => {
+          const flattened = Geometry.flattenPathData(
+            "M0 0L20 0 M30 0L30 10Z M50 0L150 100L50 100L130 0Z",
+          );
+          const normalized = Geometry.normalizeContours(flattened);
+          equal(normalized.openContours.length, 1);
+          equal(normalized.contours.length, 0);
+          equal(normalized.rejected, [
+            { path: 1, reason: "closed-too-short" },
+            { path: 2, reason: "self-intersection" },
+          ]);
+        });
+        test("Deux anneaux qui se touchent sont déclarés ambigus", () => {
+          const normalized = Geometry.normalizeContours(Geometry.flattenPathData(
+            "M0 0H100V100H0Z M0 20H40V80H0Z",
+          ));
+          equal(normalized.contours.length, 1);
+          equal(normalized.rejected, [{ path: 1, reason: "ambiguous-boundary" }]);
+        });
+        test("L’inversion d’un anneau conserve la provenance vers le segment source", () => {
+          const normalized = Geometry.normalizeContours(Geometry.flattenPathData("M0 0V100H100V0Z"));
+          const closest = Geometry.closestPointOnFlattenedPath(normalized.contours, { x: -2, y: 50 });
+          equal({ path: closest.path, segment: closest.segment }, { path: 0, segment: 0 });
+          assert(Math.abs(closest.t - .5) < 1e-9);
+        });
+        test("Une Shape Cavalier cohérente est construite depuis un chemin composé", async () => {
+          const result = await window.BezierGeometry.shapeFromPathData(
+            "M0 0V100H100V0Z M20 20H80V80H20Z M40 40V60H60V40Z",
+          );
+          equal(result.shape.ccwPlines.length, 2);
+          equal(result.shape.cwPlines.length, 1);
+          equal(result.normalized.rejected, []);
+          equal(result.normalized.contours.map((contour) => contour.orientation), ["counterClockwise", "clockwise", "counterClockwise"]);
+        });
+        test("La construction Shape refuse les chemins ouverts au lieu de les ignorer", async () => {
+          let error = null;
+          try { await window.BezierGeometry.shapeFromPathData("M0 0L100 0"); } catch (candidate) { error = candidate; }
+          assert(error && /sans résultat partiel/.test(error.message), "Le chemin ouvert devait être refusé explicitement.");
+        });
+        test("La conversion d’un bulge produit les paramètres d’arc SVG attendus", () => {
+          equal(Geometry.arcFromBulge({ x: 0, y: 0 }, { x: 10, y: 0 }, 1), {
+            radius: 5, rotation: 0, largeArc: 0, sweep: 1, end: { x: 10, y: 0 },
+          });
+          equal(Geometry.arcFromBulge({ x: 0, y: 0 }, { x: 10, y: 0 }, -1).sweep, 0);
+          equal(Geometry.arcFromBulge({ x: 0, y: 0 }, { x: 10, y: 0 }, 2).largeArc, 1);
+          equal(Geometry.arcFromBulge({ x: 0, y: 0 }, { x: 10, y: 0 }, 0), null);
+        });
+        test("Une polyline Cavalier devient un chemin M/L/A/Z sans Bézier", async () => {
+          const Engine = await window.BezierGeometry.load();
+          const slot = Engine.plineClosed([[0, 0, 0], [10, 0, 1], [10, 5, 0], [0, 5, 1]]);
+          const pathData = window.BezierGeometry.polylineToPathData(slot);
+          equal(pathData, "M 0 0 L 10 0 A 2.5 2.5 0 0 1 10 5 L 0 5 A 2.5 2.5 0 0 1 0 0 Z");
+          assert(!/[CQST]/.test(pathData), "La sortie ne doit pas convertir les arcs en Bézier.");
+        });
+        test("Une polyline ouverte et un bulge négatif conservent leur sémantique", async () => {
+          const Engine = await window.BezierGeometry.load();
+          const open = Engine.plineOpen([[0, 0, -1], [0, 10, 0]]);
+          equal(window.BezierGeometry.polylineToPathData(open), "M 0 0 A 5 5 0 0 0 0 10");
+          assert(!window.BezierGeometry.polylineToPathData(open).endsWith("Z"));
+        });
+        test("La conversion Shape conserve les trous et l’aire des arcs", async () => {
+          const Engine = await window.BezierGeometry.load();
+          const outer = Engine.plineClosed([[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]]);
+          const hole = Engine.plineClosed([[20, 20, 0], [20, 80, 0], [80, 80, 0], [80, 20, 0]]);
+          const shape = Engine.Shape.fromPlines([outer, hole]);
+          const pathData = window.BezierGeometry.shapeToPathData(shape);
+          const normalized = Geometry.normalizeContours(Geometry.flattenPathData(pathData));
+          equal(normalized.contours.map((contour) => contour.role), ["exterior", "hole"]);
+          equal(normalized.contours.map((contour) => contour.orientation), ["counterClockwise", "clockwise"]);
+
+          const slot = Engine.plineClosed([[0, 0, 0], [10, 0, 1], [10, 5, 0], [0, 5, 1]]);
+          const slotPath = window.BezierGeometry.polylineToPathData(slot);
+          const slotNormalized = Geometry.normalizeContours(Geometry.flattenPathData(slotPath, { tolerance: .01 }));
+          assert(Math.abs(slotNormalized.contours[0].area - Math.abs(slot.area())) <= .1, "L’aire de l’arc n’est pas conservée dans la tolérance.");
+        });
+        test("Le cache par révision n’invalide que le chemin modifié", () => {
+          const cache = Geometry.createGeometryRevisionCache({ maxEntries: 4 });
+          let computesA = 0;
+          let computesB = 0;
+          const computeA = () => ({ path: "a", run: ++computesA });
+          const computeB = () => ({ path: "b", run: ++computesB });
+          const firstA = cache.get("a", computeA);
+          const firstB = cache.get("b", computeB);
+          equal(cache.get("a", computeA), firstA);
+          equal(cache.get("b", computeB), firstB);
+          equal(cache.invalidate("a"), 1);
+          const secondA = cache.get("a", computeA);
+          const secondB = cache.get("b", computeB);
+          assert(secondA !== firstA, "Le chemin modifié n’a pas été recalculé.");
+          assert(secondB === firstB, "Le chemin voisin a été invalidé à tort.");
+          equal({ computesA, computesB }, { computesA: 2, computesB: 1 });
+          equal({ a: cache.revision("a"), b: cache.revision("b") }, { a: 1, b: 0 });
+          const snapshot = cache.snapshot();
+          equal({ entries: snapshot.entries, hits: snapshot.hits, misses: snapshot.misses, invalidations: snapshot.invalidations }, {
+            entries: 2, hits: 3, misses: 3, invalidations: 1,
+          });
+        });
+        test("Le cache géométrique borne ses entrées et permet la suppression", () => {
+          const cache = Geometry.createGeometryRevisionCache({ maxEntries: 2 });
+          cache.get("a", () => "A");
+          cache.get("b", () => "B");
+          cache.get("a", () => "A2");
+          cache.get("c", () => "C");
+          equal(cache.snapshot().evictions, 1);
+          equal(cache.snapshot().entries, 2);
+          assert(cache.remove("a"));
+          equal(cache.snapshot().entries, 1);
+          cache.clear();
+          equal(cache.snapshot().entries, 0);
+        });
+        test("Le Worker transfère les Float64Array et exécute un booléen hors du thread principal", async () => {
+          const client = window.BezierGeometry.createWorkerClient();
+          try {
+            const a = window.BezierGeometry.packContour([
+              [0, 0], [10, 0], [10, 10], [0, 10],
+            ]);
+            const b = window.BezierGeometry.packContour([
+              [5, 0], [15, 0], [15, 10], [5, 10],
+            ]);
+            const aBuffer = a.x.buffer;
+            const bBuffer = b.x.buffer;
+            const result = await client.boolean(a, b, "and");
+            assert(aBuffer.byteLength === 0 && bBuffer.byteLength === 0, "Les entrées n’ont pas été transférées au Worker.");
+            equal(result.positive.length, 1);
+            equal(result.negative.length, 0);
+            equal(result.regions.length, 1);
+            const svgRegions = window.BezierGeometry.workerBooleanResultToRegions(result);
+            equal(svgRegions.length, 1);
+            assert(/^M/.test(svgRegions[0].pathData) && /Z$/.test(svgRegions[0].pathData), "Le résultat Worker n’est pas reconverti en région SVG.");
+            const contour = result.positive[0];
+            assert(contour.x instanceof Float64Array && contour.y instanceof Float64Array && contour.bulge instanceof Float64Array);
+            let twiceArea = 0;
+            for (let index = 0; index < contour.x.length; index += 1) {
+              const next = (index + 1) % contour.x.length;
+              twiceArea += contour.x[index] * contour.y[next] - contour.x[next] * contour.y[index];
+            }
+            assert(Math.abs(Math.abs(twiceArea / 2) - 50) < 1e-8, "Le booléen Worker renvoie une aire inattendue.");
+            const withHole = await client.boolean(
+              window.BezierGeometry.packContour([[0, 0], [20, 0], [20, 20], [0, 20]]),
+              window.BezierGeometry.packContour([[5, 5], [15, 5], [15, 15], [5, 15]]),
+              "not",
+            );
+            const holeRegions = window.BezierGeometry.workerBooleanResultToRegions(withHole);
+            equal(holeRegions.length, 1);
+            equal(holeRegions[0].holes, 1);
+            equal((holeRegions[0].pathData.match(/M/g) || []).length, 2);
+          } finally {
+            client.close();
+          }
+        });
+        test("Le Worker décale contours composés et chemins ouverts sans perdre leur topologie", async () => {
+          const client = window.BezierGeometry.createWorkerClient();
+          const outer = () => window.BezierGeometry.packContour([[0, 0], [100, 0], [100, 100], [0, 100]]);
+          const hole = () => window.BezierGeometry.packContour([[25, 25], [25, 75], [75, 75], [75, 25]]);
+          try {
+            const outward = await client.offset([outer(), hole()], -10);
+            equal(outward.regions.length, 1);
+            equal(outward.regions[0].negative.length, 1);
+            const outwardSvg = window.BezierGeometry.workerBooleanResultToRegions(outward);
+            equal(outwardSvg[0].holes, 1);
+            equal((outwardSvg[0].pathData.match(/M/g) || []).length, 2);
+
+            const disappeared = await client.offset([outer(), hole()], 60);
+            equal(disappeared.regions.length, 0, "Le retrait extrême doit produire un état vide explicite.");
+
+            const open = await client.openOffset(window.BezierGeometry.packContour([[0, 0], [100, 0]], { closed: false }), 10);
+            equal(open.open, true);
+            equal(open.contours.length, 1);
+            equal(open.contours[0].closed, false);
+            const pathData = window.BezierGeometry.packedContourToPathData(open.contours[0]);
+            assert(/^M/.test(pathData) && !/Z$/i.test(pathData), "L’offset ouvert ne doit pas inventer de fermeture SVG.");
+          } finally {
+            client.close();
+          }
+        });
+        test("Le fuzz reproductible traverse import, flatten, opérations Worker et SVG sans valeur non finie", async () => {
+          const corpus = await fetch("qa/vector-fuzz-seeds.json").then((response) => {
+            assert(response.ok, `Corpus fuzz indisponible : HTTP ${response.status}`);
+            return response.json();
+          });
+          equal(corpus.generator, "mulberry32");
+          assert(corpus.seeds.length >= 8 && corpus.casesPerSeed >= 3, "Le corpus fuzz est trop réduit.");
+
+          function randomFromSeed(seed) {
+            let value = seed >>> 0;
+            return () => {
+              value += 0x6D2B79F5;
+              let mixed = value;
+              mixed = Math.imul(mixed ^ mixed >>> 15, mixed | 1);
+              mixed ^= mixed + Math.imul(mixed ^ mixed >>> 7, mixed | 61);
+              return ((mixed ^ mixed >>> 14) >>> 0) / 4294967296;
+            };
+          }
+
+          function rectanglePath([x, y, width, height]) {
+            return `M${x} ${y}H${x + width}V${y + height}H${x}Z`;
+          }
+
+          function importedContour(pathData) {
+            const flattened = Geometry.flattenPathData(pathData, { tolerance: .2, maxDepth: 18, maxPoints: 12000 });
+            const normalized = Geometry.normalizeContours(flattened);
+            assert(normalized.rejected.length === 0 && normalized.openContours.length === 0 && normalized.contours.length === 1,
+              `Import généré non normalisable : ${pathData}`);
+            return normalized.contours[0];
+          }
+
+          function finiteSvg(regions, label) {
+            assert(Array.isArray(regions), `${label} ne renvoie pas une liste de régions.`);
+            for (const region of regions) {
+              assert(/^M/.test(region.pathData) && !/(?:NaN|Infinity)/.test(region.pathData), `${label} contient une sortie SVG non finie.`);
+              const roundTrip = Geometry.flattenPathData(region.pathData, { tolerance: .2, maxDepth: 18, maxPoints: 24000 });
+              assert(roundTrip.flatMap((subpath) => subpath.points).every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)),
+                `${label} ne survit pas au round-trip SVG.`);
+            }
+          }
+
+          async function runBoolean(client, aRect, bRect, operation) {
+            const a = importedContour(rectanglePath(aRect));
+            const b = importedContour(rectanglePath(bRect));
+            const result = await client.boolean(
+              window.BezierGeometry.packContour(a),
+              window.BezierGeometry.packContour(b),
+              operation,
+            );
+            const regions = window.BezierGeometry.workerBooleanResultToRegions(result);
+            finiteSvg(regions, `booléen ${operation}`);
+            return regions;
+          }
+
+          async function runOffset(client, rect, distance) {
+            const contour = importedContour(rectanglePath(rect));
+            const result = await client.offset([window.BezierGeometry.packContour(contour)], distance);
+            const regions = window.BezierGeometry.workerBooleanResultToRegions(result);
+            finiteSvg(regions, `offset ${distance}`);
+            return regions;
+          }
+
+          const started = performance.now();
+          const client = window.BezierGeometry.createWorkerClient();
+          let generatedCases = 0;
+          try {
+            for (const seed of corpus.seeds) {
+              const random = randomFromSeed(seed);
+              for (let index = 0; index < corpus.casesPerSeed; index += 1) {
+                const x = Math.round((random() - .5) * 6000) / 10;
+                const y = Math.round((random() - .5) * 6000) / 10;
+                const width = 30 + Math.round(random() * 1400) / 10;
+                const height = 30 + Math.round(random() * 1400) / 10;
+                const a = [x, y, width, height];
+                const b = [
+                  x + width * (.2 + random() * .6),
+                  y + height * (.2 + random() * .6),
+                  20 + random() * 120,
+                  20 + random() * 120,
+                ];
+                const operation = ["or", "and", "not", "xor"][(seed + index) % 4];
+                const curve = `M${x} ${y}C${x + random() * width} ${y - height},${x + width} ${y + height * 2},${x + width} ${y + height}Q${x + width / 2} ${y - height},${x} ${y + height}A${Math.max(2, width / 3)} ${Math.max(2, height / 3)} 27 0 1 ${x} ${y}`;
+                const flattened = Geometry.flattenPathData(curve, { tolerance: .15, maxDepth: 18, maxPoints: 24000 });
+                assert(flattened.flatMap((subpath) => subpath.points).every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)),
+                  `Seed ${seed}, cas ${index} : aplatissement non fini.`);
+
+                const first = await runBoolean(client, a, b, operation);
+                const second = await runBoolean(client, a, b, operation);
+                equal(first, second, `Seed ${seed}, cas ${index} : booléen non déterministe.`);
+                const offsetDistance = 1 + Math.round(random() * Math.min(width, height) / 5);
+                const firstOffset = await runOffset(client, a, offsetDistance);
+                const secondOffset = await runOffset(client, a, offsetDistance);
+                equal(firstOffset, secondOffset, `Seed ${seed}, cas ${index} : offset non déterministe.`);
+                generatedCases += 1;
+              }
+            }
+
+            for (const regression of corpus.reducedRegressions) {
+              const first = await runBoolean(client, regression.a, regression.b, regression.operation);
+              const second = await runBoolean(client, regression.a, regression.b, regression.operation);
+              equal(first, second, `${regression.id} n’est pas déterministe.`);
+              equal(first.length, regression.expectedRegions, `${regression.id} produit un nombre de régions inattendu.`);
+              if (Number.isInteger(regression.expectedHoles)) {
+                equal(first.reduce((sum, region) => sum + region.holes, 0), regression.expectedHoles, `${regression.id} perd ses trous.`);
+              }
+            }
+          } finally {
+            client.close();
+          }
+          assert(generatedCases >= 24, `Seulement ${generatedCases} cas générés.`);
+          assert(performance.now() - started < 15000, "Le fuzz borné dépasse 15 secondes.");
+        });
+        test("Le canal latest-wins annule le calcul précédent et recrée un Worker sain", async () => {
+          const client = window.BezierGeometry.createWorkerClient();
+          try {
+            const first = client.runLatest("preview", "ping", { value: "ancien" })
+              .then(() => "resolved", (error) => error.name);
+            const second = client.runLatest("preview", "ping", { value: "récent" });
+            equal(await first, "AbortError");
+            equal((await second).value, "récent");
+            const status = client.status();
+            assert(status.cancelled >= 1 && status.restarts >= 1 && status.pending === 0);
+          } finally {
+            client.close();
+          }
+        });
+        test("Une réponse d’une génération Worker obsolète est ignorée", async () => {
+          class FakeWorker {
+            constructor() { this.listeners = new Map(); }
+            addEventListener(type, callback) {
+              if (!this.listeners.has(type)) this.listeners.set(type, []);
+              this.listeners.get(type).push(callback);
+            }
+            postMessage(message) {
+              queueMicrotask(() => {
+                for (const callback of this.listeners.get("message") || []) {
+                  callback({ data: { id: message.id, generation: message.generation - 1, result: { value: "périmé" } } });
+                  callback({ data: { id: message.id, generation: message.generation, result: { value: "courant" } } });
+                }
+              });
+            }
+            terminate() {}
+          }
+          const client = window.BezierGeometry.createWorkerClient({ workerFactory: () => new FakeWorker() });
+          try {
+            equal((await client.request("ping")).value, "courant");
+            equal(client.status().staleResponses, 1);
+          } finally {
+            client.close();
+          }
+        });
+        test("Le séparateur de chemin normalise deux sous-chemins absolus", () => {
+          const parts = Core.splitPathData("M10 10H90V90H10Z M30 30V70H70V30Z");
+          equal(parts.length, 2);
+          equal(parts[0].start, { x: 10, y: 10 });
+          equal(parts[1].start, { x: 30, y: 30 });
+          assert(parts.every((part) => part.closed));
+          assert(parts[0].d.includes("L 90 10"));
+        });
+        test("Le séparateur convertit correctement les sous-chemins relatifs", () => {
+          const parts = Core.splitPathData("m10 10 20 0 0 20z m40 40 20 0 0 20z");
+          equal(parts.length, 2);
+          equal(parts[0].start, { x: 10, y: 10 });
+          equal(parts[1].start, { x: 50, y: 50 });
+          assert(parts[1].d.startsWith("M 50 50"));
+        });
+        test("Un chemin troué conserve sa source de remplissage et la règle evenodd", () => {
+          const result = Core.sanitizeSvg('<svg viewBox="0 0 100 100"><path fill-rule="evenodd" d="M10 10H90V90H10Z M30 30V70H70V30Z"/></svg>');
+          equal(result.geometryCount, 2);
+          const host = document.createElementNS(Core.SVG_NS, "svg");
+          host.innerHTML = result.markup;
+          const fillSource = host.querySelector('[data-target-fill-source="true"]');
+          assert(fillSource, "La source de remplissage composée est absente.");
+          equal(fillSource.getAttribute("fill-rule"), "evenodd");
+          equal(host.querySelectorAll('[data-geometry-index]').length, 2);
+        });
+        test("La resanitation d’un chemin composé reste idempotente", () => {
+          const svg = '<svg viewBox="0 0 100 100"><path fill-rule="evenodd" d="M10 10H90V90H10Z M30 30V70H70V30Z"/><circle cx="5" cy="5" r="2"/></svg>';
+          const first = Core.sanitizeSvg(svg);
+          const second = Core.sanitizeSvg(`<svg viewBox="0 0 100 100">${first.markup}</svg>`);
+          equal(second.geometryCount, 3);
+          equal(second.markup, first.markup);
+        });
+        test("Un arc SVG reste dans le bon sous-chemin après normalisation", () => {
+          const parts = Core.splitPathData("M10 50A40 40 0 0 1 90 50Z M20 20L30 20");
+          equal(parts.length, 2);
+          assert(parts[0].d.includes("A 40 40 0 0 1 90 50"));
+          equal(parts[0].closed, true);
+          equal(parts[1].closed, false);
+        });
+        test("Le noyau de l’Académie vectorielle est chargé sans interface", () => {
+          assert(Academy && typeof Academy.mirrorOpposite === "function");
+          assert(typeof Academy.rdpSimplify === "function");
+        });
+        test("Le mode sans miroir ne modifie pas la poignée opposée", () => {
+          equal(Academy.mirrorOpposite({ x: 0, y: 0 }, { x: 30, y: 10 }, 42, "none"), null);
+        });
+        test("Le miroir de l’angle conserve la longueur opposée", () => {
+          const result = Academy.mirrorOpposite({ x: 0, y: 0 }, { x: 30, y: 40 }, 25, "angle");
+          assert(Math.abs(Math.hypot(result.x, result.y) - 25) < 0.001);
+          assert(result.x < 0 && result.y < 0, "La poignée devait rester sur l’axe opposé.");
+        });
+        test("Le miroir angle et longueur effectue une réflexion exacte", () => {
+          equal(Academy.mirrorOpposite({ x: 10, y: 20 }, { x: 35, y: 5 }, 99, "angle-length"), { x: -15, y: 35 });
+        });
+        test("Le diagnostic différencie G0, G1 et la symétrie locale C1", () => {
+          equal(Academy.continuityInfo({ x: 0, y: 0 }, { x: -20, y: 0 }, { x: 30, y: 12 }).id, "g0");
+          equal(Academy.continuityInfo({ x: 0, y: 0 }, { x: -20, y: 0 }, { x: 35, y: 0 }).id, "g1");
+          equal(Academy.continuityInfo({ x: 0, y: 0 }, { x: -20, y: 0 }, { x: 20, y: 0 }).id, "c1");
+          equal(Academy.continuityInfo({ x: 0, y: 0 }, { x: -20, y: 0 }, { x: 20, y: 0 }).g2, false);
+        });
+        test("Une subdivision De Casteljau est G2 ; un nœud C1 local ne l’est pas", () => {
+          const split = Course.g2SplitExample();
+          const splitJoin = Course.junctionContinuity(split.left, split.right);
+          assert(splitJoin.g2, `La subdivision devait être G2, écart κ ${splitJoin.kappaGap}`);
+          assert(splitJoin.kappaGap < 1e-9);
+          const edited = Course.mirrorSegmentCubics({
+            start: { x: 72, y: 370 },
+            end: { x: 688, y: 370 },
+            anchor: { x: 380, y: 272 },
+            left: { x: 258, y: 360 },
+            right: { x: 502, y: 184 },
+          });
+          const local = Course.junctionContinuity(edited.left, edited.right);
+          assert(local.g1, "Le nœud Smooth de démo doit rester G1");
+          assert(local.g2 === false, "C1 local ne doit pas prétendre G2");
+          const chapter = CourseCatalog.chapters.find((item) => item.id === "mirrors");
+          const text = JSON.stringify(chapter);
+          assert(/peigne/i.test(text));
+          assert(/C1 ne prétend pas G2|ne prétend pas G2/i.test(text));
+          equal(Geometry.junctionContinuity(split.left, split.right).g2, true);
+        });
+        test("Une cubique droite a une courbure nulle", () => {
+          const line = [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 70, y: 0 }, { x: 100, y: 0 }];
+          assert(Math.abs(Course.signedCurvature(line, 0.5)) < 1e-9);
+          assert(Math.abs(Geometry.signedCurvature(line, 0.25)) < 1e-9);
+        });
+        test("Le rapport d’onglet à 30° est correctement calculé", () => {
+          assert(Math.abs(Academy.miterRatio(30) - 3.863703305) < 0.00001);
+        });
+        test("La simplification à 18 px conserve six nœuds sous le seuil", () => {
+          const source = [
+            { x: 70, y: 360 }, { x: 110, y: 352 }, { x: 150, y: 330 }, { x: 190, y: 300 },
+            { x: 230, y: 250 }, { x: 270, y: 215 }, { x: 310, y: 205 }, { x: 350, y: 210 },
+            { x: 390, y: 245 }, { x: 430, y: 285 }, { x: 470, y: 310 }, { x: 510, y: 320 },
+            { x: 550, y: 308 }, { x: 590, y: 280 }, { x: 630, y: 230 }, { x: 690, y: 160 },
+          ];
+          const simplified = Academy.rdpSimplify(source, 18);
+          equal(simplified.length, 6);
+          assert(Academy.polylineDeviation(source, simplified).max <= 18);
+        });
+        test("Les règles de remplissage distinguent sens, parité et fermeture", () => {
+          equal(Academy.compoundHoleVisible("nonzero", "same", true), false);
+          equal(Academy.compoundHoleVisible("nonzero", "opposite", true), true);
+          equal(Academy.compoundHoleVisible("evenodd", "same", true), true);
+          equal(Academy.compoundHoleVisible("evenodd", "opposite", false), false);
+        });
+        test("Le winding et l’îlot restent lisibles sans interface", () => {
+          const hole = Academy.compoundWindingReport("nonzero", "opposite", true, true, "hole");
+          const island = Academy.compoundWindingReport("nonzero", "opposite", true, true, "island");
+          const evenoddIsland = Academy.compoundWindingReport("evenodd", "same", true, true, "island");
+          const openIsland = Academy.compoundWindingReport("nonzero", "opposite", false, true, "island");
+          equal(hole.filled, false);
+          equal(island.filled, true);
+          equal(evenoddIsland.filled, true);
+          equal(openIsland.filled, true);
+          assert(hole.crossings >= 2 && island.crossings >= 3);
+        });
+        test("L’alignement du trait se verrouille hors Figma fermé", () => {
+          equal(Academy.strokeAlignEffective(false, "figma", "inside"), "center");
+          equal(Academy.strokeAlignEffective(true, "svg", "outside"), "center");
+          equal(Academy.strokeAlignEffective(true, "figma", "inside"), "inside");
+          equal(Academy.strokeAlignEffective(true, "figma", "outside"), "outside");
+        });
+        test("Le réseau Figma distingue couronne, trou, lobe et chevauchement", () => {
+          const faces = Academy.figmaNetworkFaces();
+          equal(faces.map((face) => face.id), ["trou", "chevauchement", "lobe", "couronne"]);
+          equal(Academy.figmaRegionAtPoint({ x: 300, y: 250 })?.id, "trou");
+          equal(Academy.figmaRegionAtPoint({ x: 440, y: 260 })?.id, "chevauchement");
+          equal(Academy.figmaRegionAtPoint({ x: 560, y: 260 })?.id, "lobe");
+          equal(Academy.figmaRegionAtPoint({ x: 180, y: 250 })?.id, "couronne");
+          equal(Academy.figmaPaintsMatchNonzeroHole({ couronne: true, trou: false }), true);
+          equal(Academy.figmaPaintsMatchNonzeroHole({ couronne: true, trou: true }), false);
+          equal(Academy.pointInPolygon([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], { x: 5, y: 5 }), true);
+          equal(Academy.pointInPolygon([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], { x: 15, y: 5 }), false);
+          equal(faces.find((face) => face.id === "chevauchement").evenoddFilled, false);
+        });
+        test("Un aperçu Shape Builder ne valide pas la pratique", () => {
+          equal(Academy.shapeBuilderPracticeReady({ applied: false, kept: ["overlap"], regions: [{}], preview: true }), false);
+        });
+        test("L’arrangement Shape Builder distingue trois cellules adjacentes", () => {
+          const cells = Academy.shapeBuilderCells();
+          equal(cells.map((cell) => cell.id), ["a-only", "overlap", "b-only"]);
+          equal(Academy.shapeBuilderCellAtPoint({ x: 180, y: 250 })?.id, "a-only");
+          equal(Academy.shapeBuilderCellAtPoint({ x: 350, y: 220 })?.id, "overlap");
+          equal(Academy.shapeBuilderCellAtPoint({ x: 520, y: 180 })?.id, "b-only");
+          equal(Academy.shapeBuilderAreAdjacent("a-only", "overlap"), true);
+          equal(Academy.shapeBuilderAreAdjacent("a-only", "b-only"), false);
+          equal(Academy.shapeBuilderMergeChain(["a-only", "overlap"]), true);
+          equal(Academy.shapeBuilderGroupEquivalent(["overlap"]), "and");
+          equal(Academy.shapeBuilderGroupEquivalent(["a-only", "overlap"]), "a");
+          equal(Academy.shapeBuilderPracticeReady({ applied: false, kept: ["overlap"], regions: [{}], preview: true }), false);
+          equal(Academy.shapeBuilderPracticeReady({ applied: true, kept: ["overlap"], regions: [{}] }), true);
+          equal(Academy.shapeBuilderMasterReady({ applied: true, kept: ["a-only", "overlap"], groups: [["a-only", "overlap"]], regions: [{}] }), true);
+        });
+        test("Le comparateur aligne Pathfinder, Figma, Affinity et Shape Builder", () => {
+          const intersect = Academy.compareAssemblyReadings("and");
+          equal(intersect.pathfinder.command, "Intersect");
+          equal(intersect.figma.resultLayer, true);
+          equal(intersect.affinity.command, "Intersect");
+          equal(intersect.builder.kept, ["overlap"]);
+          equal(intersect.regions, 1);
+          const exclude = Academy.compareAssemblyReadings("xor");
+          equal(exclude.pathfinder.command, "Exclude");
+          equal(exclude.figma.command, "Exclude");
+          equal(exclude.affinity.command, "Xor");
+          equal(exclude.builder.kept, ["a-only", "b-only"]);
+          equal(exclude.regions, 2);
+          equal(Academy.comparePracticeReady({ operation: "and", regions: [{}] }), true);
+          equal(Academy.compareMasterReady({ operation: "xor", regions: [{}, {}], identified: "figma" }), true);
+        });
+        test("Join, Unite et Merge portent sur trois couches distinctes", () => {
+          equal(Academy.joinUniteMergeCards().map((card) => card.id), ["join", "unite", "merge"]);
+          equal(Academy.joinUniteMergeCard("join").layer, "chemin");
+          equal(Academy.joinUniteMergeCard("unite").layer, "aire");
+          equal(Academy.joinUniteMergeCard("merge").layer, "région");
+        });
+        test("Le même trou se lit en Shape Builder, nonzero et régions Figma", () => {
+          equal(Academy.holeReadingCards().map((card) => card.id), ["builder", "nonzero", "regions"]);
+          const assembled = Academy.holeAssembledRegions(["couronne"]);
+          equal(assembled.length, 1);
+          equal(assembled[0].holes, 1);
+          equal(Academy.holePracticeReady({ applied: true, kept: ["couronne"], regions: assembled }), true);
+          equal(Academy.holeMasterReady({ applied: true, kept: ["couronne"], regions: assembled, identified: { nonzero: true, regions: true } }), true);
+          equal(Academy.holeMasterReady({ applied: true, kept: ["couronne"], regions: assembled, identified: { nonzero: true, regions: false } }), false);
+        });
+        test("La jointure oriente deux extrémités avant de les concaténer", () => {
+          const joined = Academy.joinOpenPaths(
+            { id: "a", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] }, "start",
+            { id: "b", points: [{ x: 20, y: 0 }, { x: 30, y: 0 }] }, "end",
+          );
+          equal(joined.points, [{ x: 10, y: 0 }, { x: 0, y: 0 }, { x: 30, y: 0 }, { x: 20, y: 0 }]);
+          equal(joined.closed, false);
+        });
+        test("Le noyau du cours généraliste est chargé sans interface", () => {
+          assert(Course && typeof Course.cubicPoint === "function");
+          assert(typeof Course.flattenCubic === "function");
+        });
+        test("Une Bézier cubique passe exactement par ses deux extrémités", () => {
+          const points = [{ x: 4, y: 7 }, { x: 20, y: -8 }, { x: 35, y: 64 }, { x: 81, y: 12 }];
+          equal(Course.cubicPoint(points, 0), points[0]);
+          equal(Course.cubicPoint(points, 1), points[3]);
+        });
+        test("De Casteljau donne le même point que la forme polynomiale", () => {
+          const points = [{ x: 0, y: 0 }, { x: 40, y: 100 }, { x: 90, y: -30 }, { x: 120, y: 50 }];
+          const t = 0.37;
+          const levels = Course.deCasteljauLevels(points, t);
+          const expected = Course.cubicPoint(points, t);
+          assert(Math.abs(levels[3][0].x - expected.x) < 1e-9);
+          assert(Math.abs(levels[3][0].y - expected.y) < 1e-9);
+        });
+        test("La subdivision De Casteljau conserve extrémités et raccord", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 80 }, { x: 80, y: 20 }, { x: 100, y: 100 }];
+          const split = Course.splitCubic(points, 0.42);
+          equal(split.left[0], points[0]);
+          equal(split.right[3], points[3]);
+          equal(split.left[3], split.right[0]);
+          const junction = Course.cubicPoint(points, 0.42);
+          assert(Math.abs(split.left[3].x - junction.x) < 1e-9);
+          assert(Math.abs(split.left[3].y - junction.y) < 1e-9);
+        });
+        test("Insérer un nœud à t ne change pas la courbe à la tolérance d’aplatissement", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 80 }, { x: 80, y: 20 }, { x: 100, y: 100 }];
+          assert(Course.splitDeviation(points, 0.37) < 1e-9);
+          const geometrySplit = Geometry.splitCubic(points, 0.37);
+          equal(geometrySplit.left[3], Course.splitCubic(points, 0.37).left[3]);
+          const path = {
+            closed: false,
+            finished: true,
+            closeIndex: 0,
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 20, y: 80 }, linked: true, mirror: "angle" },
+              { x: 100, y: 100, in: { x: 80, y: 20 }, out: { x: 100, y: 100 }, linked: true, mirror: "angle" },
+            ],
+          };
+          const before = Core.buildCompoundPath([path]);
+          const inserted = Core.insertNodeAtT(path, 0, 0.37);
+          equal(inserted.path.points.length, 3);
+          equal(inserted.insertedIndex, 1);
+          const after = Core.buildCompoundPath([inserted.path]);
+          assert(Geometry.pathsCoincide(before, after, { tolerance: Geometry.DEFAULT_OPTIONS.tolerance }));
+          assertThrows(() => Core.insertNodeAtT(path, 0, 0), /entre 0 et 1/);
+          assertThrows(() => Core.insertNodeAtT({ ...path, closeIndex: 1, closed: true }, 0, 0.5), /fermeture intérieure/);
+        });
+        test("Insérer un nœud sur un segment droit reste colinéaire", () => {
+          const path = {
+            closed: true,
+            finished: true,
+            closeIndex: 0,
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 0, y: 0 }, linked: false, mirror: "none" },
+              { x: 100, y: 0, in: { x: 100, y: 0 }, out: { x: 100, y: 0 }, linked: false, mirror: "none" },
+              { x: 100, y: 80, in: { x: 100, y: 80 }, out: { x: 100, y: 80 }, linked: false, mirror: "none" },
+            ],
+          };
+          const before = Core.buildCompoundPath([path]);
+          const inserted = Core.insertNodeAtT(path, 2, 0.5);
+          equal(inserted.insertedIndex, 3);
+          equal({ x: inserted.path.points[3].x, y: inserted.path.points[3].y }, { x: 50, y: 40 });
+          assert(Geometry.pathsCoincide(before, Core.buildCompoundPath([inserted.path]), { tolerance: 0.25 }));
+        });
+        test("Élever une quadratique en cubique conserve la courbe", () => {
+          const quadratic = [{ x: 0, y: 0 }, { x: 40, y: 90 }, { x: 120, y: 10 }];
+          const cubic = Course.elevateQuadraticToCubic(quadratic);
+          equal(cubic[0], quadratic[0]);
+          equal(cubic[3], quadratic[2]);
+          assert(Course.elevationDeviation(quadratic) < 1e-9);
+          equal(Geometry.elevateQuadraticToCubic(quadratic)[1], cubic[1]);
+          const path = {
+            closed: false,
+            finished: true,
+            closeIndex: 0,
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 40, y: 90 }, linked: false, mirror: "none" },
+              { x: 120, y: 10, in: { x: 40, y: 90 }, out: { x: 120, y: 10 }, linked: false, mirror: "none" },
+            ],
+          };
+          const elevated = Core.elevateQuadraticSegments(path);
+          equal(elevated.elevated, 1);
+          equal(elevated.path.points.length, 2);
+          assert(Geometry.pathsCoincide("M 0 0 Q 40 90 120 10", Core.buildCompoundPath([elevated.path]), { tolerance: Geometry.DEFAULT_OPTIONS.tolerance }));
+          assertThrows(() => Core.elevateQuadraticSegments({
+            ...path,
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 0, y: 0 }, linked: false, mirror: "none" },
+              { x: 120, y: 10, in: { x: 120, y: 10 }, out: { x: 120, y: 10 }, linked: false, mirror: "none" },
+            ],
+          }), /quadratique/);
+        });
+        test("Le quart de cercle rationnel est exact, la cubique reste une approximation", () => {
+          const compare = Course.quarterCircleCompare({ x: 0, y: 0 }, 1, 160);
+          assert(compare.rationalError < 1e-9, `Rationnelle trop éloignée : ${compare.rationalError}`);
+          assert(compare.cubicError > 1e-4, `Cubique trop proche d’un cercle exact : ${compare.cubicError}`);
+          assert(compare.cubicError < 1e-3, `Cubique κ trop éloignée : ${compare.cubicError}`);
+          const chapter = CourseCatalog.chapters.find((item) => item.id === "beyond");
+          const text = JSON.stringify(chapter);
+          assert(/élévation|élevée/i.test(text));
+          assert(/quart de cercle/i.test(text));
+          assert(/approxim/i.test(text));
+        });
+        test("Une tolérance plus stricte augmente la tessellation adaptative", () => {
+          const points = [{ x: 0, y: 100 }, { x: 20, y: -120 }, { x: 180, y: 220 }, { x: 200, y: 0 }];
+          const coarse = Course.flattenCubic(points, 8);
+          const fine = Course.flattenCubic(points, 0.35);
+          assert(fine.length > coarse.length, `Attendu davantage de segments : ${fine.length} contre ${coarse.length}.`);
+          equal(fine[0], points[0]);
+          equal(fine[fine.length - 1], points[3]);
+        });
+        test("La moitié de la longueur n’est pas forcément t = 0,5", () => {
+          const points = [{ x: 0, y: 0 }, { x: 5, y: 180 }, { x: 30, y: 190 }, { x: 220, y: 0 }];
+          const lookup = Course.arcLengthTable(points, 1200);
+          const halfway = Course.pointAtArcFraction(points, 0.5, lookup);
+          assert(Math.abs(halfway.length - lookup.total * 0.5) < 1e-9);
+          assert(Math.abs(halfway.t - 0.5) > 0.02, `Le cas devait montrer un t non uniforme, obtenu ${halfway.t}.`);
+        });
+        test("Le poids d’une Bézier rationnelle attire la courbe vers le contrôle", () => {
+          const points = [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }];
+          const weak = Course.rationalQuadraticPoint(points, 0.25, 0.5);
+          const strong = Course.rationalQuadraticPoint(points, 2, 0.5);
+          assert(strong.y > weak.y);
+        });
+        test("Catmull–Rom interpole les deux points centraux du segment", () => {
+          const points = [{ x: -20, y: 40 }, { x: 10, y: 20 }, { x: 90, y: 70 }, { x: 130, y: -10 }];
+          equal(Course.catmullRomPoint(points, 0, 0.5), points[1]);
+          equal(Course.catmullRomPoint(points, 1, 0.5), points[2]);
+        });
+        test("La B-spline cubique uniforme produit un point fini dans l’enveloppe locale", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 80 }, { x: 80, y: 70 }, { x: 100, y: 0 }, { x: 120, y: 30 }];
+          const point = Course.uniformCubicBSplinePoint(points, 0, 0.5);
+          assert(Number.isFinite(point.x) && Number.isFinite(point.y));
+          assert(point.x >= 0 && point.x <= 100 && point.y >= 0 && point.y <= 80);
+        });
+        test("La version par défaut des packs est 2.3", () => {
+          const pack = Core.createLevelPack([]);
+          equal(pack.appVersion, "2.3");
+        });
+
+        test("Le noyau du cours généraliste est chargé sans interface", () => {
+          assert(Course && typeof Course.cubicPoint === "function");
+          assert(CourseCatalog && Array.isArray(CourseCatalog.chapters));
+        });
+        test("Le cours comprend neuf chapitres interactifs", () => {
+          equal(CourseCatalog.chapters.length, 9);
+          equal(CourseCatalog.chapters.map((item) => item.number), ["01", "02", "03", "04", "05", "06", "07", "08", "09"]);
+          equal(CourseCatalog.chapters.map((item) => item.id), ["anatomy", "casteljau", "parameter", "zoom", "svg", "paint", "mirrors", "software", "beyond"]);
+        });
+        test("Le chapitre Miroirs montre Sharp, Smooth et Smart comme assistance", () => {
+          const chapter = CourseCatalog.chapters.find((item) => item.id === "mirrors");
+          const text = JSON.stringify(chapter);
+          assert(text.includes("Sharp"));
+          assert(text.includes("Smooth"));
+          assert(text.includes("Smart"));
+          assert(/assistance|pas une magie/i.test(text));
+          equal(Course.mirrorNodeKinds(), ["sharp", "smooth", "smart"]);
+          equal(Course.mirrorKindNative("affinity", "smart"), true);
+          equal(Course.mirrorKindNative("figma", "smart"), false);
+          const opposite = Course.applyMirrorOpposite({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: -4, y: 3 }, "smooth");
+          equal({ x: Math.round(opposite.x), y: Math.round(opposite.y) }, { x: -5, y: 0 });
+          const smart = Course.applyMirrorOpposite({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: -4, y: 3 }, "smart");
+          equal(smart, { x: -10, y: 0 });
+          assert(Course.smartAssistCopy().includes("assistance"));
+        });
+        test("Le profil Affinity mappe Sharp, Smooth et Smart sans lissage inventé", () => {
+          equal(Course.mirrorKindNative("affinity", "smart"), true);
+          equal(Course.applyMirrorOpposite({ x: 0, y: 0 }, { x: 12, y: 0 }, { x: -3, y: 4 }, "smart"), { x: -12, y: 0 });
+          const settings = window.BezierStateCodecs.decodeSettings({
+            penProfile: "affinity",
+            affinityNodeKind: "smart",
+          });
+          equal(settings.penProfile, "affinity");
+          equal(settings.affinityNodeKind, "smart");
+          const fallback = window.BezierStateCodecs.decodeSettings({
+            penProfile: "affinity",
+            affinityNodeKind: "magic",
+          });
+          equal(fallback.affinityNodeKind, "sharp");
+        });
+        test("Le trou pédagogique vient de la règle de fill, pas du trait", () => {
+          equal(Course.paintHoleVisible("nonzero", "opposite"), true);
+          equal(Course.paintHoleVisible("nonzero", "same"), false);
+          equal(Course.paintHoleVisible("evenodd", "same"), true);
+        });
+        test("Le comparateur couvre les cinq outils demandés et sept références complémentaires", () => {
+          const names = CourseCatalog.implementations.map((item) => item.name);
+          equal(CourseCatalog.implementations.length, 12);
+          assert(["Adobe Illustrator", "Figma", "Penpot", "Paper Design", "Sketch", "Affinity Designer", "Inkscape"].every((name) => names.includes(name)));
+        });
+        test("Les poids de Bernstein cubiques forment une partition de l’unité", () => {
+          const weights = Course.cubicWeights(0.37);
+          assert(weights.every((value) => value >= 0 && value <= 1));
+          assert(Math.abs(weights.reduce((sum, value) => sum + value, 0) - 1) < 1e-12);
+        });
+        test("Une cubique passe exactement par ses deux extrémités", () => {
+          const points = [{ x: 2, y: 4 }, { x: 10, y: -8 }, { x: 40, y: 18 }, { x: 80, y: 6 }];
+          equal(Course.cubicPoint(points, 0), points[0]);
+          equal(Course.cubicPoint(points, 1), points[3]);
+        });
+        test("Les évaluations de courbe bornent t dans [0, 1]", () => {
+          const cubic = [{ x: 2, y: 4 }, { x: 10, y: -8 }, { x: 40, y: 18 }, { x: 80, y: 6 }];
+          const quadratic = [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }];
+          equal(Course.cubicPoint(cubic, -2), Course.cubicPoint(cubic, 0));
+          equal(Course.cubicPoint(cubic, 3), Course.cubicPoint(cubic, 1));
+          equal(Course.quadraticPoint(quadratic, -1), quadratic[0]);
+          equal(Course.quadraticPoint(quadratic, 4), quadratic[2]);
+          equal(Course.deCasteljauLevels(cubic, -1).at(-1)[0], cubic[0]);
+        });
+        test("La formule cubique et De Casteljau donnent le même point", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 90 }, { x: 80, y: -30 }, { x: 120, y: 40 }];
+          const direct = Course.cubicPoint(points, 0.413);
+          const recursive = Course.deCasteljauLevels(points, 0.413).at(-1)[0];
+          assert(Math.hypot(direct.x - recursive.x, direct.y - recursive.y) < 1e-10);
+        });
+        test("La subdivision de De Casteljau conserve la courbe et son point de coupe", () => {
+          const points = [{ x: 0, y: 0 }, { x: 15, y: 80 }, { x: 95, y: 15 }, { x: 120, y: 60 }];
+          const split = Course.splitCubic(points, 0.4);
+          const cut = Course.cubicPoint(points, 0.4);
+          equal(split.left[0], points[0]);
+          equal(split.right[3], points[3]);
+          assert(Math.hypot(split.left[3].x - cut.x, split.left[3].y - cut.y) < 1e-10);
+          equal(split.left[3], split.right[0]);
+        });
+        test("L’aplatissement adaptatif conserve les extrémités", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 100 }, { x: 90, y: -30 }, { x: 130, y: 40 }];
+          const flat = Course.flattenCubic(points, 1);
+          equal(flat[0], points[0]);
+          equal(flat.at(-1), points[3]);
+        });
+        test("Une tolérance plus stricte produit au moins autant de segments", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 100 }, { x: 90, y: -30 }, { x: 130, y: 40 }];
+          const coarse = Course.flattenCubic(points, 8);
+          const precise = Course.flattenCubic(points, 0.25);
+          assert(precise.length >= coarse.length);
+          assert(precise.length > 2);
+        });
+        test("Une cubique parfaitement droite se réduit à un seul segment", () => {
+          const flat = Course.flattenCubic([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 70, y: 0 }, { x: 100, y: 0 }], 0.0001);
+          equal(flat.length, 2);
+        });
+        test("La longueur approchée d’une courbe dépasse sa corde", () => {
+          const points = [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 0 }];
+          const table = Course.arcLengthTable(points, 600);
+          assert(table.total > 100);
+          assert(table.total < 220);
+        });
+        test("La moitié de longueur d’arc retrouve une position et un t cohérents", () => {
+          const points = [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }, { x: 130, y: 15 }];
+          const table = Course.arcLengthTable(points, 800);
+          const middle = Course.pointAtArcFraction(points, 0.5, table);
+          assert(middle.t > 0 && middle.t < 1);
+          assert(Math.abs(middle.length - table.total / 2) < 1e-8);
+        });
+        test("Le paramètre t et la fraction de longueur diffèrent sur une courbe asymétrique", () => {
+          const points = [{ x: 0, y: 0 }, { x: 5, y: 180 }, { x: 95, y: 15 }, { x: 100, y: 0 }];
+          const fraction = Course.arcFractionAtT(points, 0.25, Course.arcLengthTable(points, 1000));
+          assert(Math.abs(fraction - 0.25) > 0.02);
+        });
+        test("Une Bézier rationnelle de poids 1 égale la quadratique", () => {
+          const points = [{ x: 0, y: 0 }, { x: 50, y: 100 }, { x: 100, y: 0 }];
+          const a = Course.quadraticPoint(points, 0.37);
+          const b = Course.rationalQuadraticPoint(points, 1, 0.37);
+          assert(Math.hypot(a.x - b.x, a.y - b.y) < 1e-10);
+        });
+        test("Catmull–Rom interpole les deux points centraux du segment", () => {
+          const points = [{ x: -10, y: 0 }, { x: 0, y: 30 }, { x: 80, y: 50 }, { x: 120, y: 0 }];
+          equal(Course.catmullRomPoint(points, 0, 0.5), points[1]);
+          equal(Course.catmullRomPoint(points, 1, 0.5), points[2]);
+        });
+        test("La caméra de démonstration borne le zoom et conserve le centre", () => {
+          const home = { width: 820, height: 520 };
+          const view = Course.demoViewBox(home, 2, { x: 410, y: 260 });
+          equal(view.zoom, 2);
+          equal(view.width, 410);
+          equal(view.height, 260);
+          equal(view.x, 205);
+          equal(view.y, 130);
+          equal(Course.demoViewBox(home, 99, { x: 410, y: 260 }).zoom, 8);
+          equal(Course.demoViewBox(home, 0.1, { x: 410, y: 260 }).zoom, 0.5);
+        });
+        test("La superposition Q / C / CR partage les mêmes quatre points", () => {
+          const points = [{ x: 0, y: 0 }, { x: 20, y: 80 }, { x: 80, y: 20 }, { x: 100, y: 0 }];
+          const overlay = Course.overlayFamilyPaths(points, 0.5);
+          assert(overlay.quadratic.startsWith("M 0 0 Q 20 80 100 0"));
+          assert(overlay.cubic.includes("C 20 80 80 20 100 0"));
+          const catmullStart = Course.catmullRomPoint(points, 0, 0.5);
+          const catmullEnd = Course.catmullRomPoint(points, 1, 0.5);
+          assert(Math.hypot(catmullStart.x - points[1].x, catmullStart.y - points[1].y) < 1e-9);
+          assert(Math.hypot(catmullEnd.x - points[2].x, catmullEnd.y - points[2].y) < 1e-9);
+          assert(overlay.catmull.startsWith("M "));
+        });
+        test("Les extrémités Catmull–Rom sont des fantômes", () => {
+          equal(Course.pointRolesForFamily("catmull", 5), ["phantom", "interpolated", "interpolated", "interpolated", "phantom"]);
+          equal(Course.pointRolesForFamily("cubic", 4), ["anchor", "control", "control", "anchor"]);
+        });
+        test("Le chapitre des familles mentionne les contours OpenType quadratiques et cubiques", () => {
+          const chapter = CourseCatalog.chapters.find((item) => item.id === "beyond");
+          const text = JSON.stringify(chapter);
+          assert(text.includes("TrueType glyf"));
+          assert(text.includes("CFF/CFF2"));
+        });
+        test("La fiche Paper signale explicitement les fonctions vectorielles encore en évolution", () => {
+          const paper = CourseCatalog.implementations.find((item) => item.id === "paper");
+          assert(paper && /développement|roadmap/i.test(paper.caveat));
+        });
+        test("La fiche Figma distingue bien le réseau vectoriel des chemins orientés", () => {
+          const figma = CourseCatalog.implementations.find((item) => item.id === "figma");
+          assert(figma.topology.includes("Réseau"));
+          assert(figma.finish.includes("n’importe quel point"));
+        });
+        test("Le chapitre logiciels distingue Join, Unite et Merge", () => {
+          const chapter = CourseCatalog.chapters.find((item) => item.id === "software");
+          const text = JSON.stringify(chapter);
+          assert(text.includes("Join  = concaténer des chemins ouverts"));
+          assert(text.includes("Unite = fusionner des aires"));
+          assert(text.includes("Merge = fusionner des régions Figma"));
+        });
+
+        test("Le moteur du parcours autonome est chargé", () => assert(Learning && typeof Learning.computeProgress === "function"));
+        test("Le parcours expose les douze laboratoires de l’Académie", () => {
+          equal(LearningCatalog.academyModules.map((module) => module.id), [
+            "mirrors", "topology", "strokes", "simplify", "compound", "intersections", "booleans", "offsets", "regions", "builder", "compare", "readings",
+          ]);
+        });
+        test("Le glossaire contient au moins cinquante notions", () => assert(LearningCatalog.glossary.length >= 50));
+        test("Le glossaire indexe les termes des diagnostics et opérations constructives", () => {
+          const terms = new Set(LearningCatalog.glossary.map((entry) => entry.term));
+          ["Auto-intersection", "Provenance segment/t", "Opération booléenne", "Exclusion XOR", "Offset", "Marge extérieure", "Retrait", "Région", "Alignement de trait", "Fill par région", "Arrangement", "Shape Builder", "Pathfinder", "Calque résultat", "Join", "Unite", "Merge", "Trois lectures", "Sharp", "Smooth", "Smart", "Insertion de nœud", "Élévation de degré", "Quart de cercle rationnel", "Peigne de courbure"]
+            .forEach((term) => assert(terms.has(term), `Terme manquant : ${term}`));
+        });
+        test("Les identifiants du glossaire sont uniques", () => equal(new Set(LearningCatalog.glossary.map((entry) => entry.id)).size, LearningCatalog.glossary.length));
+        test("La recherche du glossaire ignore les accents", () => {
+          const matches = Learning.filterGlossary(LearningCatalog.glossary, "bezier", "all");
+          assert(matches.some((entry) => entry.term.includes("Bézier")));
+        });
+        test("Le filtre de catégorie du glossaire est strict", () => {
+          const matches = Learning.filterGlossary(LearningCatalog.glossary, "", "SVG");
+          assert(matches.length > 0 && matches.every((entry) => entry.category === "SVG"));
+        });
+        test("Une session d’évaluation sélectionne douze questions uniques", () => {
+          const selected = Learning.selectQuestions(LearningCatalog.examQuestions, 3, 12);
+          equal(selected.length, 12);
+          equal(new Set(selected.map((item) => item.id)).size, 12);
+        });
+        test("La correction théorique calcule le pourcentage exact", () => {
+          const questions = LearningCatalog.examQuestions.slice(0, 4);
+          const answers = Object.fromEntries(questions.map((question, index) => [question.id, index === 0 ? question.answer : -1]));
+          const result = Learning.gradeTheory(questions, answers);
+          equal(result.correct, 1);
+          equal(result.percent, 25);
+        });
+        test("L’évaluation pratique reconnaît quatre seuils validés", () => {
+          const progress = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item) => [item.levelId, { completed: true, bestScore: item.minimum, attempts: 1 }])) };
+          const result = Learning.gradeAssessment(80, progress);
+          assert(result.practicalComplete);
+          assert(result.passed);
+        });
+        test("Un exercice sous son seuil bloque l’évaluation finale", () => {
+          const progress = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item, index) => [item.levelId, { completed: true, bestScore: index === 0 ? item.minimum - 1 : 100 }])) };
+          const result = Learning.gradeAssessment(100, progress);
+          assert(!result.passed);
+        });
+        test("La progression globale agrège cours, Académie, niveaux et évaluation", () => {
+          const chapters = CourseCatalog.chapters;
+          const snapshot = {
+            course: { completed: Object.fromEntries(chapters.map((chapter) => [chapter.id, true])) },
+            academy: { progress: Object.fromEntries(LearningCatalog.academyModules.map((module) => [module.id, { master: true }])) },
+            game: { levels: Object.fromEntries(levels.map((level) => [level.id, { completed: true }])) },
+            assessment: { passed: true },
+          };
+          const progress = Learning.computeProgress(snapshot, { chapters, modules: LearningCatalog.academyModules, levels });
+          equal(progress.percent, 100);
+          equal(progress.completed, progress.total);
+        });
+        test("Le parcours recommandé contient onze étapes", () => {
+          const snapshot = { course: { completed: {} }, academy: { progress: {} }, game: { levels: {} }, assessment: { passed: false } };
+          const steps = Learning.buildCurriculumStatus(snapshot, { chapters: CourseCatalog.chapters, modules: LearningCatalog.academyModules, levels });
+          equal(steps.length, 11);
+          equal(steps.map((step) => step.id), [
+            "foundations", "parameter-render", "first-shapes", "handles", "paths",
+            "appearance", "quality", "compound", "construction", "ecosystem", "assessment",
+          ]);
+          equal(steps[8].units.map((unit) => unit.id), ["intersections", "booleans", "builder", "compare", "readings", "offsets"]);
+          equal(steps[10].id, "assessment");
+        });
+        test("La progression globale compte trente unités", () => {
+          const chapters = CourseCatalog.chapters;
+          const progress = Learning.computeProgress({ course: { completed: {} }, academy: { progress: {} }, game: { levels: {} }, assessment: { passed: false } }, {
+            chapters,
+            modules: LearningCatalog.academyModules,
+            levels,
+          });
+          equal(chapters.length, 9);
+          equal(LearningCatalog.academyModules.length, 12);
+          equal(levels.length, 8);
+          equal(progress.total, 30);
+          equal(LearningCatalog.examQuestions.length, 30);
+        });
+        test("La prochaine action initiale est le chapitre Anatomie", () => {
+          const snapshot = { course: { completed: {} }, academy: { progress: {} }, game: { levels: {} }, assessment: { passed: false } };
+          const next = Learning.selectNextAction(snapshot, { chapters: CourseCatalog.chapters, modules: LearningCatalog.academyModules, levels });
+          equal(next.kind, "course");
+          equal(next.id, "anatomy");
+        });
+        test("L’export CSV protège les champs contenant un séparateur", () => equal(Learning.csvEscape("A;B"), '"A;B"'));
+        test("L’export CSV neutralise les préfixes interprétés comme formules", () => {
+          ["=2+2", "+SUM(A1:A2)", "-10+20", "@cmd"].forEach((value) => {
+            assert(!/^[=+\-@]/.test(Learning.csvEscape(value)), `Préfixe dangereux conservé pour ${value}`);
+          });
+        });
+        test("Le rapport CSV contient les quatre sections pédagogiques", () => {
+          const report = {
+            learnerName: "Test",
+            generatedAt: "2026-07-28T00:00:00.000Z",
+            progress: { percent: 50 },
+            course: [{ id: "anatomy", title: "Anatomie", completed: true }],
+            academy: [{ id: "mirrors", title: "Miroirs", understand: true, practice: false, master: false }],
+            game: [{ id: "angles-nets", title: "Angles nets", completed: true, bestScore: 90, attempts: 1 }],
+            assessment: { theoryPercent: 80, attempts: 1, practical: [{ title: "Angles nets", met: true, score: 90, attempts: 1, minimum: 85 }], passed: true, overall: 84 },
+          };
+          const csv = Learning.createCsvReport(report);
+          assert(csv.includes("Cours"));
+          assert(csv.includes("Académie"));
+          assert(csv.includes("Jeu"));
+          assert(csv.includes("Évaluation"));
+        });
+
+        test("La migration répétée d’un niveau ne rajoute pas de groupe racine", () => {
+          const first = Core.sanitizeLevelDefinition({
+            id: "stable",
+            title: "Stable",
+            viewBox: [0, 0, 100, 100],
+            targetMarkup: '<g transform="translate(5 5)"><rect x="0" y="0" width="90" height="90"/></g>',
+            idealNodes: 4,
+            maxNodes: 6,
+          });
+          const second = Core.sanitizeLevelDefinition(first);
+          equal(second.targetMarkup, first.targetMarkup);
+        });
+        test("L’index spatial retrouve exactement le plus proche voisin", () => {
+          const samples = Array.from({ length: 180 }, (_unused, index) => ({
+            x: Math.sin(index * 1.71) * 320 + index * .11,
+            y: Math.cos(index * .93) * 240 - index * .07,
+          }));
+          const spatial = Core.createSpatialIndex(samples);
+          for (let index = 0; index < 40; index += 1) {
+            const query = { x: Math.sin(index * .37) * 290, y: Math.cos(index * .61) * 210 };
+            let bruteIndex = -1;
+            let bruteSquared = Infinity;
+            samples.forEach((candidate, candidateIndex) => {
+              const squared = (query.x - candidate.x) ** 2 + (query.y - candidate.y) ** 2;
+              if (squared < bruteSquared) { bruteSquared = squared; bruteIndex = candidateIndex; }
+            });
+            const nearest = Core.nearestInSpatialIndex(query, spatial);
+            equal(nearest.index, bruteIndex, `Voisin incorrect pour la requête ${index}`);
+            assert(Math.abs(nearest.distance - Math.sqrt(bruteSquared)) < 1e-9);
+          }
+        });
+        test("La comparaison unifiée retourne des tableaux typés et une erreur nulle", () => {
+          const samples = Array.from({ length: 64 }, (_unused, index) => ({ x: index, y: Math.sin(index) * 8 }));
+          const comparison = Core.compareSampleSets(samples, samples, { targetIndex: Core.createSpatialIndex(samples) });
+          assert(comparison.forwardDistances instanceof Float64Array);
+          assert(comparison.reverseDistances instanceof Float64Array);
+          assert(comparison.forwardNearest instanceof Int32Array);
+          equal(comparison.meanError, 0);
+          equal(comparison.p95Error, 0);
+          equal(comparison.maxError, 0);
+        });
+        test("Le score ne conserve pas l’index spatial après calcul", () => {
+          const samples = Array.from({ length: 48 }, (_unused, index) => ({ x: index, y: Math.cos(index) * 5 }));
+          const comparison = Core.compareSampleSets(samples, samples, { targetIndex: Core.createSpatialIndex(samples) });
+          const score = Core.scoreFromSamples({ targetSamples: samples, userSamples: samples, diagonal: 100, silhouetteIou: 1, nodes: 4, idealNodes: 4, comparison });
+          assert(!Object.prototype.hasOwnProperty.call(score, "comparison"), "Le résultat conservait encore les index et tableaux temporaires.");
+        });
+        test("L’instrumentation de performance enregistre une mesure", () => {
+          assert(window.BezierPerf && typeof window.BezierPerf.measure === "function");
+          window.BezierPerf.measure("test.measure", () => 42);
+          equal(window.BezierPerf.getSnapshot().measures["test.measure"].count, 1);
+        });
+        test("Le stockage asynchrone expose IndexedDB avec repli local", () => {
+          assert(window.BezierStorage && typeof window.BezierStorage.loadCustomLevels === "function");
+          assert(typeof window.BezierStorage.saveCustomLevels === "function");
+        });
+        test("Une préférence JSON nulle est normalisée vers un objet vide", () => {
+          equal(Core.normalizeStoredRecord(null), {});
+          equal(Core.normalizeStoredRecord(["invalide"]), {});
+        });
+        test("Une sauvegarde locale post-migration est restaurée avant suppression", async () => {
+          const calls = [];
+          const result = await window.BezierStorageCore.restoreLegacySnapshot({
+            marker: { value: true },
+            legacyLevels: [{ id: "fallback-only" }],
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
+            writeMarker: async () => calls.push(["marker"]),
+            cleanupLegacy: () => calls.push(["cleanup"]),
+          });
+          equal(result, { migrated: true, count: 1 });
+          equal(calls, [["replace", ["fallback-only"]], ["cleanup"]]);
+        });
+        test("Une ressource différée en échec peut être retentée", async () => {
+          const cache = new Map();
+          let attempts = 0;
+          await window.BezierFeatureLoaderCore.retryable(cache, "course.css", async () => {
+            attempts += 1;
+            throw new Error("503");
+          }).catch(() => {});
+          const value = await window.BezierFeatureLoaderCore.retryable(cache, "course.css", async () => {
+            attempts += 1;
+            return "chargé";
+          });
+          equal(value, "chargé");
+          equal(attempts, 2);
+        });
+        test("Les anciennes préférences migrent vers le schéma courant", () => {
+          const settings = window.BezierStateCodecs.decodeSettings({
+            penProfile: "bezier",
+            theme: "sepia",
+            tutorialVersion: -4,
+            leftPanelOpen: "oui",
+            lastLevelId: "<script>",
+          }, { viewportWidth: 700, defaultLevelId: "angles-nets" });
+          equal(settings.version, 4);
+          equal(settings.penProfile, "bezier-game");
+          equal(settings.theme, "dark");
+          equal(settings.tutorialVersion, 0);
+          equal(settings.focusMode, true);
+          equal(settings.leftPanelOpen, false);
+          equal(settings.lastLevelId, "angles-nets");
+        });
+        test("La progression corrompue est bornée et dépolluée", () => {
+          const progress = window.BezierStateCodecs.decodeProgress({
+            version: 999,
+            levels: {
+              "angles-nets": { bestScore: 900, lastScore: -8, attempts: -3, completed: "oui", lastMetrics: { contour: 104, nodes: 3.6 } },
+              "<script>": { bestScore: 100 },
+            },
+          });
+          equal(progress, {
+            version: 3,
+            levels: {
+              "angles-nets": {
+                bestScore: 100,
+                lastScore: 0,
+                attempts: 0,
+                completed: false,
+                mastered: false,
+                lastMetrics: { contour: 100, nodes: 4 },
+              },
+            },
+            skillErrors: {},
+          });
+        });
+        test("Les métriques shadow vectorielles sont bornées et persistantes", () => {
+          const progress = window.BezierStateCodecs.decodeProgress({
+            levels: {
+              "angles-nets": {
+                lastMetrics: {
+                  rasterSilhouette: 102,
+                  vectorSilhouette: 98.5,
+                  vectorDelta: -3.5,
+                  vectorScore: 99,
+                  vectorScoreDelta: -1,
+                  vectorSupported: true,
+                },
+              },
+            },
+          });
+          equal(progress.version, 3);
+          equal(progress.levels["angles-nets"].lastMetrics, {
+            rasterSilhouette: 100,
+            vectorSilhouette: 98.5,
+            vectorScore: 99,
+            vectorDelta: -3.5,
+            vectorScoreDelta: -1,
+            vectorSupported: true,
+          });
+        });
+        test("La maîtrise et les difficultés adaptatives persistent sans pollution", () => {
+          const progress = window.BezierStateCodecs.decodeProgress({
+            levels: {
+              "angles-nets": { completed: true, mastered: true, bestUnassistedScore: 94 },
+            },
+            skillErrors: {
+              tangents: { count: 3.4, lastSeenAt: "2026-08-03T08:00:00.000Z", recommendedLevelId: "cercle-equilibre" },
+              "<script>": { count: 99 },
+            },
+          });
+          equal(progress.levels["angles-nets"].mastered, true);
+          equal(progress.levels["angles-nets"].bestUnassistedScore, 94);
+          equal(progress.skillErrors, {
+            tangents: { count: 3, lastSeenAt: "2026-08-03T08:00:00.000Z", recommendedLevelId: "cercle-equilibre" },
+          });
+        });
+        test("Les niveaux stockés sont versionnés, dédupliqués et validés", () => {
+          const valid = {
+            schemaVersion: 1,
+            id: "codec-level",
+            title: "Codec",
+            viewBox: [0, 0, 100, 100],
+            targetMarkup: '<rect x="10" y="10" width="80" height="80"/>',
+            idealNodes: 4,
+            maxNodes: 6,
+          };
+          const decoded = window.BezierStateCodecs.decodeCustomLevels([
+            valid,
+            { ...valid },
+            { ...valid, id: "future", schemaVersion: 7 },
+            null,
+          ], Core.sanitizeLevelDefinition);
+          equal(decoded.version, 1);
+          equal(decoded.levels.map((level) => level.id), ["codec-level"]);
+          equal(decoded.errors.length, 3);
+        });
+        test("L’historique extrait borne, annule et rétablit les transactions", () => {
+          const history = window.BezierEditorHistory.create({ limit: 2 });
+          const states = [{ value: 0 }, { value: 1 }, { value: 2 }, { value: 3 }];
+          history.commit(states[0], states[1]);
+          history.commit(states[1], states[2]);
+          history.commit(states[2], states[3]);
+          equal(history.undoCount, 2);
+          const previous = history.undo(states[3]);
+          equal(previous, states[2]);
+          equal(history.redo(previous), states[3]);
+          history.commit(states[3], states[3]);
+          equal(history.undoCount, 2);
+        });
+        test("Propriété : l’index spatial égale la recherche exhaustive sur 600 requêtes", () => {
+          let seed = 0x9e3779b9;
+          const random = () => {
+            seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+            return (seed >>> 0) / 4294967296;
+          };
+          for (let dataset = 0; dataset < 20; dataset += 1) {
+            const samples = Array.from({ length: 20 + Math.floor(random() * 180) }, () => ({
+              x: random() * 2000 - 1000,
+              y: random() * 1400 - 700,
+            }));
+            const spatial = Core.createSpatialIndex(samples);
+            for (let queryIndex = 0; queryIndex < 30; queryIndex += 1) {
+              const query = { x: random() * 2400 - 1200, y: random() * 1800 - 900 };
+              const brute = samples.reduce((best, candidate, index) => {
+                const squared = (query.x - candidate.x) ** 2 + (query.y - candidate.y) ** 2;
+                return squared < best.squared ? { squared, index } : best;
+              }, { squared: Infinity, index: -1 });
+              const nearest = Core.nearestInSpatialIndex(query, spatial);
+              equal(nearest.index, brute.index, `seed=0x9e3779b9 dataset=${dataset} requête=${queryIndex}`);
+              assert(Math.abs(nearest.distance ** 2 - brute.squared) < 1e-6);
+            }
+          }
+        });
+        test("Propriété : assainissement SVG et scoring restent stables sur 240 cas", () => {
+          let seed = 0x243f6a88;
+          const random = () => {
+            seed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+            seed ^= seed + Math.imul(seed ^ (seed >>> 7), 61 | seed);
+            return ((seed ^ (seed >>> 14)) >>> 0) / 4294967296;
+          };
+          for (let caseIndex = 0; caseIndex < 240; caseIndex += 1) {
+            const x = Math.round(random() * 50);
+            const y = Math.round(random() * 50);
+            const width = 10 + Math.round(random() * 40);
+            const height = 10 + Math.round(random() * 40);
+            const level = Core.sanitizeLevelDefinition({
+              id: `property-${caseIndex}`,
+              title: "Propriété",
+              viewBox: [0, 0, 100, 100],
+              targetMarkup: `<rect x="${x}" y="${y}" width="${width}" height="${height}"/>`,
+              idealNodes: 4,
+              maxNodes: 6,
+            });
+            const roundTrip = Core.sanitizeLevelDefinition(level);
+            equal(roundTrip.targetMarkup, level.targetMarkup, `SVG instable au cas ${caseIndex}`);
+            equal(roundTrip.viewBox, level.viewBox);
+
+            const samples = Array.from({ length: 12 }, (_unused, index) => ({
+              x: index * 7 + random(),
+              y: Math.sin(index * .4) * 15 + random(),
+            }));
+            const forward = Core.compareSampleSets(samples, samples);
+            const score = Core.scoreFromSamples({
+              targetSamples: samples,
+              userSamples: samples,
+              diagonal: 100,
+              silhouetteIou: 1,
+              nodes: 4,
+              idealNodes: 4,
+              comparison: forward,
+            });
+            equal(forward.meanError, 0);
+            equal(score.contour, 100);
+            equal(score.final, 100);
+          }
+        });
+        test("Cavalier charge à la demande et valide le corpus géométrique", async () => {
+          assert(window.BezierGeometry, "Chargeur géométrique absent");
+          const Engine = await window.BezierGeometry.load();
+          equal(Engine.VERSION, "0.1.1");
+          const response = await fetch("qa/geometry-fixtures.json");
+          assert(response.ok, "Corpus géométrique inaccessible");
+          const corpus = await response.json();
+          equal(corpus.format, "bezier-lab-geometry-corpus");
+          const epsilon = corpus.tolerance;
+          const closeTo = (actual, expected, message) => assert(Math.abs(actual - expected) <= epsilon, `${message} : ${actual} ≠ ${expected}`);
+          const resultArea = (result) => {
+            const positive = result.posPlines.reduce((sum, item) => sum + Math.abs(item.pline.area()), 0);
+            const negative = result.negPlines.reduce((sum, item) => sum + Math.abs(item.pline.area()), 0);
+            return positive - negative;
+          };
+
+          for (const fixture of corpus.cases) {
+            if (fixture.kind === "polyline") {
+              const pline = fixture.closed ? Engine.plineClosed(fixture.vertices) : Engine.plineOpen(fixture.vertices);
+              closeTo(pline.area(), fixture.expected.area, `${fixture.id} aire`);
+              equal(pline.orientation(), fixture.expected.orientation, `${fixture.id} orientation`);
+              equal(pline.scanForSelfIntersect(), fixture.expected.selfIntersects, `${fixture.id} intersection`);
+              equal(pline.vertexCount, fixture.expected.vertexCount, `${fixture.id} sommets`);
+            } else if (fixture.kind === "shape") {
+              const plines = fixture.plines.map((item) => item.closed ? Engine.plineClosed(item.vertices) : Engine.plineOpen(item.vertices));
+              const shape = Engine.Shape.fromPlines(plines);
+              equal(shape.ccwPlines.length, fixture.expected.ccwCount, `${fixture.id} extérieurs`);
+              equal(shape.cwPlines.length, fixture.expected.cwCount, `${fixture.id} trous`);
+              const filledArea = shape.ccwPlines.reduce((sum, item) => sum + Math.abs(item.polyline.area()), 0)
+                - shape.cwPlines.reduce((sum, item) => sum + Math.abs(item.polyline.area()), 0);
+              closeTo(filledArea, fixture.expected.filledArea, `${fixture.id} aire remplie`);
+            } else if (fixture.kind === "boolean") {
+              const a = Engine.plineClosed(fixture.a);
+              const b = Engine.plineClosed(fixture.b);
+              for (const [operation, expectedKey] of [["and", "andArea"], ["or", "orArea"], ["not", "notArea"], ["xor", "xorArea"]]) {
+                closeTo(resultArea(a.boolean(b, operation)), fixture.expected[expectedKey], `${fixture.id} ${operation}`);
+              }
+              const toPath = (vertices) => `${vertices.map(([x, y], index) => `${index ? "L" : "M"}${x} ${y}`).join("")}Z`;
+              const iou = await window.BezierGeometry.vectorIou(toPath(fixture.a), toPath(fixture.b));
+              assert(iou.supported, `${fixture.id} IoU vectoriel non pris en charge`);
+              closeTo(iou.value, fixture.expected.iou, `${fixture.id} IoU`);
+            } else if (fixture.kind === "cleanup") {
+              const pline = Engine.plineClosed(fixture.vertices);
+              const cleaned = pline.removeRepeatPos(epsilon) || pline;
+              equal(pline.vertexCount, fixture.expected.vertexCountBefore, `${fixture.id} avant nettoyage`);
+              equal(cleaned.vertexCount, fixture.expected.vertexCountAfterRepeatRemoval, `${fixture.id} après nettoyage`);
+              closeTo(cleaned.area(), fixture.expected.area, `${fixture.id} aire nettoyée`);
+            } else if (fixture.kind === "normalization") {
+              const normalized = Geometry.normalizeContours(Geometry.flattenPathData(fixture.pathData));
+              equal(normalized.contours.map((contour) => contour.role), fixture.expected.roles, `${fixture.id} rôles`);
+              equal(normalized.contours.map((contour) => contour.orientation), fixture.expected.orientations, `${fixture.id} orientations`);
+              equal(normalized.contours.map((contour) => contour.parent), fixture.expected.parents, `${fixture.id} parents`);
+              equal(normalized.rejected.length, fixture.expected.rejectedCount, `${fixture.id} rejets`);
+              equal(normalized.openContours.length, fixture.expected.openCount, `${fixture.id} ouverts`);
+            } else if (fixture.kind === "open") {
+              const pline = Engine.plineOpen(fixture.vertices);
+              closeTo(pline.area(), fixture.expected.area, `${fixture.id} aire ouverte`);
+              equal(pline.parallelOffset(10).length, fixture.expected.offsetResultCount, `${fixture.id} offset`);
+              equal(pline.vertexCount, fixture.expected.vertexCount, `${fixture.id} sommets`);
+            }
+          }
+        });
+        test("L’IoU vectoriel est déterministe et rejette les topologies hors gate D", async () => {
+          const GeometryApi = window.BezierGeometry;
+          const identicalA = await GeometryApi.vectorIou("M0 0H100V100H0Z", "M0 0H100V100H0Z");
+          const identicalB = await GeometryApi.vectorIou("M0 0H100V100H0Z", "M0 0H100V100H0Z");
+          equal(identicalA.value, 1);
+          for (const field of ["supported", "reason", "value", "intersectionArea", "unionArea", "firstArea", "secondArea", "tolerance", "engine"]) {
+            equal(identicalA[field], identicalB[field], `IoU déterministe : ${field}`);
+          }
+          const open = await GeometryApi.vectorIou("M0 0H100", "M0 0H100V100H0Z");
+          equal(open.supported, false);
+          equal(open.reason, "open-contour");
+          const compound = await GeometryApi.vectorIou("M0 0H100V100H0Z M20 20H80V80H20Z", "M0 0H100V100H0Z");
+          equal(compound.supported, false);
+          equal(compound.reason, "compound-shape");
+        });
+        test("La barre de commandes reste entièrement atteignable à 390 px", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Smoke mobile";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:390px;height:844px;border:0;visibility:hidden";
+          frame.src = "index.html?test=1&testState=clean";
+          document.body.append(frame);
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = window.setTimeout(() => reject(new Error("Chargement mobile trop long")), 8000);
+              frame.addEventListener("load", () => {
+                window.clearTimeout(timeout);
+                resolve();
+              }, { once: true });
+            });
+            const undo = frame.contentDocument.getElementById("undo-button").getBoundingClientRect();
+            const shortcuts = frame.contentDocument.getElementById("shortcuts-button").getBoundingClientRect();
+            assert(undo.left >= 0, `Annuler déborde à gauche (${undo.left}px)`);
+            assert(shortcuts.right <= frame.contentWindow.innerWidth, `Raccourcis déborde à droite (${shortcuts.right}px)`);
+            const cache = frame.contentWindow.BezierLab.getGeometryCache();
+            assert(cache && cache.maxEntries === 128, "L’éditeur n’a pas instancié son cache géométrique.");
+            const intersection = frame.contentWindow.BezierLab.focusSelfIntersection(0, "M0 0L100 100L0 100L100 0Z");
+            assert(intersection?.branches?.length === 2, "L’éditeur ne localise pas les deux segments de l’auto-intersection.");
+            const focusedState = frame.contentWindow.BezierLab.getState();
+            assert(Math.abs(focusedState.camera.center.x - 50) < 1e-9 && Math.abs(focusedState.camera.center.y - 50) < 1e-9,
+              "La caméra n’est pas centrée sur l’auto-intersection.");
+            const lab = frame.contentWindow.BezierLab;
+            assert(!frame.contentDocument.getElementById("figma-mirroring"), "Le miroir Figma ne doit pas alourdir le DOM initial");
+            assert(!frame.contentDocument.getElementById("affinity-nodes"), "Affinity ne doit pas alourdir le DOM initial");
+            const existingProfiles = ["figma", "illustrator", "bezier-game"].map((id) => {
+              lab.setProfile(id);
+              return lab.getState().settings.penProfile;
+            });
+            equal(existingProfiles, ["figma", "illustrator", "bezier-game"]);
+            lab.setProfile("affinity");
+            lab.setAffinityNodeKind("smart");
+            const affinity = lab.getState();
+            equal(affinity.settings.penProfile, "affinity");
+            equal(affinity.settings.affinityNodeKind, "smart");
+            assert(frame.contentDocument.getElementById("affinity-nodes") && !frame.contentDocument.getElementById("affinity-nodes").hidden, "Le sélecteur Sharp / Smooth / Smart n’est pas visible");
+            assert(frame.contentDocument.getElementById("figma-mirroring").hidden, "Le miroir Figma reste visible sur Affinity");
+            lab.setProfile("illustrator");
+            equal(lab.previewFigmaRegion(), false);
+            equal(lab.applyFigmaRegionPaint(), false);
+            lab.setProfile("figma");
+            equal(lab.previewFigmaRegion(), false);
+            equal(lab.applyFigmaRegionPaint(), false);
+          } finally {
+            frame.remove();
+          }
+        });
+
+        function publishReport() {
+          const total = passed + failed;
+          window.BezierTestReport = { passed, failed, total };
+          document.documentElement.dataset.testStatus = failed ? "failed" : "passed";
+          document.documentElement.dataset.testPassed = String(passed);
+          document.documentElement.dataset.testTotal = String(total);
+          return window.BezierTestReport;
+        }
+
+        document.documentElement.dataset.testStatus = pending.length ? "pending" : "passed";
+        window.BezierTestsDone = Promise.all(pending).then(publishReport);
+        if (!pending.length) publishReport();
+      })();
+    </script>
+  </body>
+</html>

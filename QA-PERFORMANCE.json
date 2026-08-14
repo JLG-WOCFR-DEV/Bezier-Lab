@@ -1,0 +1,306 @@
+{
+  "format": "bezier-lab-performance-qa",
+  "version": "2.3",
+  "generatedAt": "2026-08-14T01:06:40.751Z",
+  "environment": {
+    "browser": "Chromium headless",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "dpr": 1
+    },
+    "note": "Mesure locale de non-régression ; les temps ne sont pas des garanties indépendantes du matériel."
+  },
+  "budgets": [
+    {
+      "title": "Rendu conservé",
+      "detail": "p95 à 200 nœuds ≤ 8 ms",
+      "value": "0.10 ms",
+      "passed": true
+    },
+    {
+      "title": "Comparaison géométrique",
+      "detail": "p95 ≤ 60 ms",
+      "value": "0.81 ms",
+      "passed": true
+    },
+    {
+      "title": "DOM initial",
+      "detail": "moins de 1 100 éléments",
+      "value": "1085",
+      "passed": true
+    },
+    {
+      "title": "Chargement différé",
+      "detail": "aucun module pédagogique au démarrage",
+      "value": "0 module",
+      "passed": true
+    },
+    {
+      "title": "Cavalier différé",
+      "detail": "moteur absent du démarrage",
+      "value": "à la demande",
+      "passed": true
+    },
+    {
+      "title": "Booléen Cavalier",
+      "detail": "p95 ≤ 60 ms",
+      "value": "0.10 ms",
+      "passed": true
+    },
+    {
+      "title": "Offset Cavalier",
+      "detail": "p95 ≤ 60 ms",
+      "value": "0.10 ms",
+      "passed": true
+    },
+    {
+      "title": "Score vectoriel",
+      "detail": "p95 ≤ 60 ms",
+      "value": "0.11 ms",
+      "passed": true
+    },
+    {
+      "title": "Transfert initial structuré",
+      "detail": "Brotli < 150 Kio",
+      "value": "138.0 Kio",
+      "passed": true
+    },
+    {
+      "title": "Worker géométrique différé",
+      "detail": "Brotli < 24 Kio et absent du démarrage",
+      "value": "20.1 Kio",
+      "passed": true
+    },
+    {
+      "title": "Standalone complet",
+      "detail": "Brotli < 230 Kio",
+      "value": "226.1 Kio",
+      "passed": true
+    }
+  ],
+  "dom": {
+    "initial": 1085,
+    "budget": 1100,
+    "constructiveControlsDeferred": true
+  },
+  "lazyLoading": {
+    "initiallyLoaded": [],
+    "initialDom": 1085,
+    "stages": [
+      {
+        "label": "Éditeur initial",
+        "dom": 1085,
+        "duration": 0
+      },
+      {
+        "label": "Cours",
+        "dom": 1309,
+        "duration": 4.600000001490116
+      },
+      {
+        "label": "Académie",
+        "dom": 1461,
+        "duration": 3.600000001490116
+      },
+      {
+        "label": "Parcours",
+        "dom": 1704,
+        "duration": 7.399999998509884
+      }
+    ]
+  },
+  "geometry": {
+    "engine": "cavalier-contours-js",
+    "version": "0.1.1",
+    "initiallyLoaded": false,
+    "loadDuration": 2.899999998509884,
+    "decodedBytes": 73616,
+    "boolean": {
+      "mean": 0.02416666653007269,
+      "p95": 0.10000000149011612,
+      "max": 0.10000000149011612
+    },
+    "offset": {
+      "mean": 0.034166666741172476,
+      "p95": 0.10000000149011612,
+      "max": 0.10000000149011612
+    },
+    "score": {
+      "mean": 0.058333333333333334,
+      "p95": 0.10500000119209262,
+      "max": 0.20000000298023224
+    }
+  },
+  "payload": {
+    "initial": {
+      "files": [
+        {
+          "file": "index.html",
+          "raw": 71929,
+          "gzip": 16037,
+          "brotli": 13693
+        },
+        {
+          "file": "styles.css",
+          "raw": 208991,
+          "gzip": 32553,
+          "brotli": 24993
+        },
+        {
+          "file": "core.js",
+          "raw": 50337,
+          "gzip": 12466,
+          "brotli": 10941
+        },
+        {
+          "file": "geometry-core.js",
+          "raw": 70510,
+          "gzip": 15045,
+          "brotli": 13176
+        },
+        {
+          "file": "state-codecs.js",
+          "raw": 7530,
+          "gzip": 2135,
+          "brotli": 1854
+        },
+        {
+          "file": "editor-history.js",
+          "raw": 2090,
+          "gzip": 700,
+          "brotli": 599
+        },
+        {
+          "file": "levels.js",
+          "raw": 8856,
+          "gzip": 2544,
+          "brotli": 2195
+        },
+        {
+          "file": "storage.js",
+          "raw": 7903,
+          "gzip": 2002,
+          "brotli": 1765
+        },
+        {
+          "file": "perf.js",
+          "raw": 12555,
+          "gzip": 3649,
+          "brotli": 3123
+        },
+        {
+          "file": "app.js",
+          "raw": 367231,
+          "gzip": 80049,
+          "brotli": 62525
+        },
+        {
+          "file": "geometry-loader.js",
+          "raw": 18579,
+          "gzip": 4968,
+          "brotli": 4439
+        },
+        {
+          "file": "feature-loader.js",
+          "raw": 9363,
+          "gzip": 2393,
+          "brotli": 2060
+        }
+      ],
+      "raw": 835874,
+      "gzip": 174541,
+      "brotli": 141363
+    },
+    "geometryWorker": {
+      "files": [
+        {
+          "file": "geometry-worker.js",
+          "raw": 6764,
+          "gzip": 2009,
+          "brotli": 1822
+        },
+        {
+          "file": "vendor/cavalier-contours/cavalier-contours.iife.js",
+          "raw": 73616,
+          "gzip": 21292,
+          "brotli": 18726
+        }
+      ],
+      "raw": 80380,
+      "gzip": 23301,
+      "brotli": 20548
+    },
+    "course": {
+      "files": [
+        {
+          "file": "modules/course.js",
+          "raw": 147778,
+          "gzip": 37446,
+          "brotli": 31744
+        },
+        {
+          "file": "css/course.css",
+          "raw": 43537,
+          "gzip": 7042,
+          "brotli": 5976
+        }
+      ],
+      "raw": 191315,
+      "gzip": 44488,
+      "brotli": 37720
+    },
+    "academy": {
+      "files": [
+        {
+          "file": "modules/academy.js",
+          "raw": 170195,
+          "gzip": 36985,
+          "brotli": 30493
+        },
+        {
+          "file": "css/academy.css",
+          "raw": 29350,
+          "gzip": 5025,
+          "brotli": 4258
+        }
+      ],
+      "raw": 199545,
+      "gzip": 42010,
+      "brotli": 34751
+    },
+    "learning": {
+      "files": [
+        {
+          "file": "modules/learning.js",
+          "raw": 79002,
+          "gzip": 20704,
+          "brotli": 18393
+        },
+        {
+          "file": "css/learning.css",
+          "raw": 31192,
+          "gzip": 5042,
+          "brotli": 4251
+        }
+      ],
+      "raw": 110194,
+      "gzip": 25746,
+      "brotli": 22644
+    },
+    "standalone": {
+      "files": [
+        {
+          "file": "bezier-lab-standalone.html",
+          "raw": 1417799,
+          "gzip": 304090,
+          "brotli": 231539
+        }
+      ],
+      "raw": 1417799,
+      "gzip": 304090,
+      "brotli": 231539
+    }
+  }
+}

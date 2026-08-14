@@ -1,0 +1,45 @@
+{
+  "format": "bezier-lab-level-pack",
+  "version": 1,
+  "appVersion": "2.2",
+  "title": "Exemple — Carré",
+  "exportedAt": "2026-07-27T00:00:00.000Z",
+  "levels": [
+    {
+      "id": "example-carre",
+      "schemaVersion": 1,
+      "title": "Carré",
+      "skill": "Angles et fermeture",
+      "description": "Exemple fourni avec Bézier Lab 1.7.",
+      "instruction": "Placez quatre points d’angle, puis revenez sur le repère de départ.",
+      "viewBox": [0, 0, 800, 600],
+      "targetMarkup": "<rect x=\"100\" y=\"100\" width=\"600\" height=\"400\"/>",
+      "idealNodes": 4,
+      "maxNodes": 6,
+      "closed": true,
+      "starts": [{ "x": 100, "y": 100 }],
+      "ends": [],
+      "targetContours": 1,
+      "passScore": 68,
+      "toleranceScale": 1,
+      "recommendedProfile": "bezier-game",
+      "solution": [
+        {
+          "closed": true,
+          "finished": true,
+          "closeIndex": 0,
+          "points": [
+            { "x": 100, "y": 100, "in": { "x": 100, "y": 100 }, "out": { "x": 100, "y": 100 }, "linked": false, "mirror": "none" },
+            { "x": 700, "y": 100, "in": { "x": 700, "y": 100 }, "out": { "x": 700, "y": 100 }, "linked": false, "mirror": "none" },
+            { "x": 700, "y": 500, "in": { "x": 700, "y": 500 }, "out": { "x": 700, "y": 500 }, "linked": false, "mirror": "none" },
+            { "x": 100, "y": 500, "in": { "x": 100, "y": 500 }, "out": { "x": 100, "y": 500 }, "linked": false, "mirror": "none" }
+          ]
+        }
+      ],
+      "custom": true,
+      "sourceFile": "carre.svg",
+      "createdAt": "2026-07-27T00:00:00.000Z",
+      "updatedAt": "2026-07-27T00:00:00.000Z"
+    }
+  ]
+}

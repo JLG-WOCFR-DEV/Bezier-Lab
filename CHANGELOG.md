@@ -1,0 +1,260 @@
+# Journal des modifications
+
+## 2.3.15 — QA fill, alignement et Shape Builder
+
+- l’aperçu Shape Builder n’est plus confondu avec Appliquer ; l’alignement intérieur active un clip visible ;
+- références overlay activé : `desktop-academy-strokes-align`, `desktop-academy-builder-preview`, `desktop-figma-region-preview` ; le défaut SVG/centré et les labos appliqués restent inchangés dans leur rôle ;
+- miroir Figma et nœuds Affinity restent hors du DOM initial, comme les contrôles constructifs ;
+- budget standalone porté à 230 Kio Brotli pour le cursus fill / assemblage ;
+- standalone, manifeste et documentation de livraison alignés : 180 tests, 24 smokes, 34 références, DOM initial 1 085, 226,1 Kio Brotli autonomes.
+
+## 2.3.14 — Parcours autonome recalé
+
+- le cursus compte trente unités : neuf chapitres, douze laboratoires, huit niveaux et une évaluation ;
+- les onze étapes et la banque de trente questions d’examen correspondent au produit ;
+- 179 tests navigateur, 24 smokes, 30 références visuelles.
+
+## 2.3.13 — Profil Affinity jouable
+
+- Sharp, Smooth et Smart sont pratiquables dans l’éditeur ; Smart propose un lissage documenté (angle + longueur), jamais une magie ;
+- les profils Figma, Illustrator et Bézier Game restent commutables ; Gate P3 : insertion, élévation et lecture G2 inchangées ;
+- 178 tests navigateur, 24 smokes, 30 références visuelles dont `desktop-pen-affinity`.
+
+## 2.3.12 — Peigne de courbure / G2
+
+- le chapitre Miroirs et le labo Académie affichent un peigne de courbure ; G1 et G2 se distinguent visuellement ;
+- une subdivision De Casteljau est G2 ; une symétrie locale C1 ne prétend pas G2 ;
+- 176 tests navigateur, 23 smokes, 29 références visuelles dont `desktop-course-curvature-comb`.
+
+## 2.3.11 — Élévation de degré et cercle exact
+
+- une quadratique s’élève en cubique exacte dans le cours et l’éditeur ; la courbe avant/après coïncide ;
+- le quart de cercle rationnel (`w = √2/2`) est distingué de l’approximation cubique κ ;
+- 174 tests navigateur, 23 smokes, 28 références visuelles dont `desktop-course-circle-compare`.
+
+## 2.3.10 — Insertion de nœud à t
+
+- un nœud peut être inséré sur un segment à `t` par subdivision De Casteljau, dans le cours et dans l’éditeur ;
+- la courbe avant/après coïncide à la tolérance d’aplatissement ; l’historique annule l’insertion ;
+- 172 tests navigateur, 23 smokes, 27 références visuelles dont `desktop-course-casteljau-insert`.
+
+## 2.3.9 — Chapitre Miroirs
+
+- neuvième chapitre de cours : le même geste de poignée sur Figma, Illustrator et Affinity ;
+- Sharp / Smooth / Smart visibles ; Smart annoncé comme assistance Affinity, jamais comme magie ;
+- 170 tests navigateur, 23 smokes, 26 références visuelles dont `desktop-course-mirrors`.
+
+## 2.3.8 — Trois lectures du même trou
+
+- douzième laboratoire : assembler l’anneau par Shape Builder, puis le relire en `nonzero` et en régions Figma ;
+- Join, Unite et Shape Builder restent distingués ; les trois lectures valident « Maîtriser » sans toucher au score des niveaux ;
+- 171 tests navigateur, 23 smokes, 25 références visuelles dont `desktop-academy-readings`.
+
+## 2.3.7 — Join ≠ Unite ≠ Merge
+
+- laboratoire Raccords : trois cartes Join / Unite / Merge (chemin, aire, région) à côté de Joindre / Ouvrir ;
+- chapitre cours « Implémentations » et `COURS-BEZIER.md` § 6.5 : Join concatène, Unite fusionne des aires, Merge fusionne des régions Figma ;
+- glossaire et question d’examen alignés ;
+- 170 tests navigateur, 23 smokes, 24 références visuelles dont `desktop-academy-topology`.
+
+## 2.3.6 — Comparateur d’assemblage
+
+- onzième laboratoire : Unite / Minus / Intersect / Exclude relus côte à côte (Pathfinder, calque Figma, cellules Shape Builder) ;
+- mention Affinity Geometry (Add, Subtract, Intersect, Xor) ;
+- 168 tests navigateur, 23 smokes, 23 références visuelles dont `desktop-academy-compare`.
+
+## 2.3.5 — Shape Builder
+
+- dixième laboratoire Académie : arrangement A/B en trois cellules, clic pour garder, Alt-clic pour retirer, glisser ou bouton pour fusionner ;
+- aperçu puis appliquer via le Worker ; aucun apply pendant le drag ; ce n’est pas Pathfinder ;
+- glossaire : Arrangement, Shape Builder ;
+- 167 tests navigateur, 23 smokes, référence `desktop-academy-builder` et nav Académie à 10 modules.
+
+## 2.3.4 — Régions Figma
+
+- neuvième laboratoire Académie : seau et liste de cellules (couronne, trou, lobe, chevauchement) distincts des boutons `fill-rule` ;
+- même anneau qu’un `nonzero` opposé en peignant la couronne et en laissant le trou vide ; le seau peut remplir le chevauchement qu’evenodd laisse vide ;
+- profil Figma de l’éditeur : aperçu puis peindre/vider une région fermée, une seule branche, historique, tracé inchangé ;
+- glossaire, cours et Académie alignés sur « fill par région ≠ fill-rule ≠ Shape Builder » ;
+- 166 tests navigateur, 23 smokes, référence `desktop-academy-regions` et nav Académie à 9 modules.
+
+## 2.3.3 — Chemin, contour et remplissage
+
+- chapitre de cours « Chemin, contour et remplissage » : trois couches superposées, règle de fill et sens des sous-chemins ;
+- laboratoire des jointures étendu à l’alignement du trait (centré / intérieur / extérieur) sur un contour fermé, verrouillé pour SVG et les chemins ouverts ;
+- laboratoire des tracés composés : îlot dans le trou, rayon de winding et lecture clavier du point de sondage ;
+- glossaire aligné (alignement ≠ offset, fill-rule ≠ fill par région Figma, annoncé pour PED-104) ;
+- 163 tests navigateur, 23 smokes, référence `desktop-course-beyond-overlay` mise à jour (8e chapitre dans la nav).
+
+## 2.3.2 — Confort du cours
+
+- zoom et pan des démonstrations du cours, avec recadrage et molette ancrée sous le pointeur ;
+- zoom éditeur porté à 16× ;
+- déplacement clavier des points sélectionnés (flèches, Maj pour un pas large) ;
+- mode « Manipuler » qui masque théorie et quiz sans démonter la démo.
+
+## 2.3.1 — Cours comparatif
+
+- correctif du drag et des animations du cours (`window.BezierPerf` à la place de `global` non défini) ;
+- chapitre « Au-delà » : points déplaçables, superposition quadratique / cubique / Catmull–Rom, fantômes et curseur τ explicités ;
+- `aria-current` retiré des niveaux, chapitres et ateliers inactifs (plus de `false` dans l’arbre d’accessibilité) ;
+- évaluations de courbe (`cubicPoint`, quadratique, De Casteljau) bornées à `t ∈ [0, 1]` ;
+- libellé statique « Niveau 1 sur 8 » aligné sur les huit niveaux ;
+- standalone, manifeste et QA resynchronisés : 159 tests navigateur, 22 smokes, 20 références visuelles (dont le chapitre « Au-delà »).
+
+## 2.3.0 — Atelier vectoriel constructif
+
+- ajout d’une passerelle adaptative SVG/Bézier vers polylignes avec provenance `{path, segment, t0, t1}`, limites explicites et round-trip déterministe ;
+- normalisation des extérieurs, trous et îlots, conversion Cavalier vers commandes SVG `M/L/A/Z` et cache borné par révision ;
+- intégration locale de `cavalier-contours-js@0.1.1`, chargée à la demande dans un Worker annulable, y compris dans le standalone HTTP et `file:` ;
+- diagnostic de fermeture, orientation, répétitions, redondances et auto-intersections avec localisation segment/`t`, mesures et overlay Santé du tracé ;
+- projection continue sur lignes, quadratiques, cubiques et arcs, avec réparations strictement sûres prévisualisées et historisées ;
+- score IoU vectoriel en mode shadow, export des écarts et conservation du raster pour les formes ouvertes, composées, dégénérées ou non calibrées ;
+- opérations Atelier union, intersection, soustraction ordonnée et XOR, avec prévisualisation Worker, états vides, régions explicites, annulation et refus atomique des ambiguïtés ;
+- offsets signés de contours fermés et formes composées, zone de sécurité non destructive, création SVG distincte et parallèle ouvert limité à l’aperçu ;
+- Académie portée à huit laboratoires avec auto-intersections, booléens, offsets, règles de remplissage déterministes et recommandations adaptatives séparées du score ;
+- fuzz reproductible du pipeline `import → flatten → opération → SVG`, trois régressions minimisées et 156 tests navigateur intégrés ;
+- matrice fonctionnelle desktop/mobile sur les modes Précis, Automatique et Économie, 21 smokes Playwright et 19 références visuelles ;
+- durcissement WCAG 2.2 AA : états pressés, curseurs nommés, zones live, `aria-busy`, focus restauré après Worker, raccourcis respectueux des contrôles natifs et contrastes vérifiés ;
+- hydratation différée des contrôles constructifs : 1 083 éléments au démarrage et Cavalier absent du thread principal ;
+- budgets automatisés : 131,6 Kio Brotli initiaux, 20,1 Kio pour Worker + Cavalier différés et 198,4 Kio pour le standalone ;
+- version, documentation, skills Terra/Luna, rapports QA, manifeste SHA-256 et standalone synchronisés pour la livraison 2.3.
+
+## 2.2.1 — Correctifs de fiabilité
+
+- mode Focus minimal actif par défaut, mémorisé localement et réversible avec `F` ou le bouton **Outils** ;
+- suppression du tutoriel imposé au démarrage au profit d’une ouverture à la demande avec `T` ;
+- panneaux avancés retirés de l’arbre d’interaction lorsqu’ils sont masqués ;
+- hiérarchie mobile recentrée sur la cible, la consigne courante et des commandes tactiles d’au moins 36 px ;
+- résultat de niveau intégré au plateau, sans ouverture automatique de la modale détaillée ;
+- sélecteur compact des huit niveaux accessible depuis le statut central, au pointeur comme au clavier ;
+- conseil contextuel après deux répétitions du même écart, avec centrage direct de la correction prioritaire ;
+- correction directionnelle indiquant le type de geste, la direction et l’amplitude approximative ;
+- relecture superposée du tracé réalisé et de la solution experte, avec repli sans animation ;
+- profil adaptatif persistant par compétence et recommandation d’un niveau ciblé ;
+- distinction persistante entre niveau validé avec aide et maîtrise sans aide dans le budget idéal ;
+- mode sidecar sous 720 px avec tiroir d’outils, panneaux superposés et barre de dessin compacte jusqu’à 240 px ;
+- huit références visuelles Playwright couvrant desktop, mobile, thèmes, résultat, relecture et correction ;
+- restauration des niveaux sauvegardés dans `localStorage` après une panne IndexedDB temporaire ;
+- validation des préférences persistées avant l’initialisation de l’application ;
+- nouvelle tentative réelle des CSS et scripts différés après un échec réseau ;
+- barre de commandes entièrement visible et atteignable à 390 px ;
+- neutralisation des préfixes de formule dans les exports CSV ;
+- génération déterministe de `bezier-lab-standalone.html` et du manifeste SHA-256 ;
+- ajout d’une commande QA Playwright couvrant huit smokes HTTP, mobile et `file://` ;
+- schémas versionnés et migrations défensives pour les préférences, la progression et les niveaux personnalisés ;
+- extraction de l’historique annuler/rétablir dans un module autonome et borné ;
+- ajout de tests de propriétés déterministes sur 840 cas de géométrie et de scoring ;
+- focus initial explicite des dialogues, navigation fléchée des onglets du tutoriel et reflow contrôlé à 400 % ;
+- correction des raccourcis globaux qui interceptaient `Entrée` et `Espace` sur les liens et boutons ;
+- ajout de quatorze scénarios QA ciblés au total, en complément des 108 tests navigateur intégrés.
+
+## 2.2 — Performance & Architecture
+
+- remplacement du rendu destructif pendant les glissements par un rendu SVG conservé ;
+- regroupement des mouvements du pointeur avec `requestAnimationFrame` ;
+- registres indexés pour les ancres, poignées et lignes de contrôle ;
+- comparaison géométrique bidirectionnelle calculée une seule fois par validation ;
+- ajout d’une grille spatiale uniforme avec équivalence testée face à la recherche exhaustive ;
+- réutilisation du résultat pour le score, le diagnostic et le plan de reprise ;
+- emploi de tableaux typés pour les distances et indices de correspondance ;
+- accélération du calcul de silhouette avec `Path2D`, Canvas hors écran et repli SVG ;
+- chargement différé du cours, de l’Académie et du parcours, avec CSS et JavaScript séparés ;
+- déplacement des grandes interfaces dans des gabarits `<template>` inertes ;
+- préchargement au survol ou au focus sans initialisation prématurée ;
+- activation différée également disponible dans le fichier autonome ;
+- réduction du DOM initial de 1 465 à 979 éléments, soit 33,2 % dans la scène de contrôle ;
+- migration des niveaux personnalisés vers IndexedDB avec repli `localStorage` ;
+- hydratation asynchrone des niveaux après le premier rendu ;
+- modes Précis, Automatique et Économie ;
+- HUD de performance accessible avec `Ctrl + Alt + P` ou `?perf=1` ;
+- ajout du banc autonome `performance.html`, du stress test 10/50/100/200 nœuds et de l’export JSON ;
+- mesure de référence à 200 nœuds : p95 de 1,00 ms pour la mise à jour conservée ;
+- comparaison 560 × 1 200 : p95 de 7,53 ms et accélération de 7,47× face à la recherche exhaustive ;
+- transfert initial structuré estimé à 97,9 Kio Brotli ; fichier autonome estimé à 144,8 Kio Brotli ;
+- ajout de `PERFORMANCE.md`, `PERFORMANCE-RESULTS.json`, `QA-REPORT.json` et `QA-PERFORMANCE.json` ;
+- passage de 90 à 95 tests navigateur ;
+- responsive contrôlé de 390 × 844 à 5 120 × 1 440 ;
+- version des packs mise à jour vers 2.2.
+
+## 2.1 — Parcours autonome
+
+- ajout d’un centre d’apprentissage plein écran accessible avec `J` ;
+- réunion du cours, de l’Académie et des huit niveaux dans une progression commune ;
+- suivi de vingt et une unités : sept chapitres, cinq maîtrises, huit niveaux et une évaluation ;
+- parcours recommandé en dix étapes et reprise automatique de la prochaine unité incomplète ;
+- ajout d’une évaluation théorique de douze questions tirées d’une banque de dix-huit ;
+- correction détaillée avec retour direct vers le chapitre ou le laboratoire concerné ;
+- ajout de quatre seuils pratiques et d’un calcul combiné théorie/pratique ;
+- ajout d’un glossaire filtrable de plus de cinquante notions, avec recherche sans accents ;
+- ajout d’un rapport local consolidant cours, Académie, niveaux et évaluation ;
+- export du rapport en JSON et CSV, plus mode impression ;
+- champ apprenant facultatif, sans compte ni transfert réseau ;
+- nouvelle documentation `PARCOURS-AUTONOME.md` ;
+- raccourcis du jeu isolés lorsque le parcours est ouvert ;
+- ouverture directe d’un cours, d’un laboratoire ou d’un niveau depuis le parcours ;
+- breakpoints du parcours contrôlés du mobile 390 px au 5K 5120 px ;
+- suppression du cadre de focus décoratif sur le titre programmatique du parcours ;
+- passage de 76 à 90 tests navigateur ;
+- version des packs mise à jour vers 2.1.
+
+## 2.0 — Cours généraliste Bézier
+
+- ajout d’un cours plein écran accessible avec `C` ;
+- sept chapitres interactifs : anatomie, De Casteljau, paramétrage, zoom, SVG, implémentations et autres familles ;
+- deux profondeurs de lecture : Essentiel et Technique ;
+- manipulation directe des points de contrôle ;
+- visualisation complète de l’algorithme de De Casteljau et de sa subdivision ;
+- comparaison entre paramètre uniforme et longueur d’arc ;
+- démonstration vectoriel/bitmap avec tessellation adaptative ;
+- explorateur de commandes SVG ;
+- comparaison de douze éditeurs ou implémentations ;
+- distinction Paper Design / Paper.js ;
+- ajout des contours de polices TrueType quadratiques et CFF/CFF2 cubiques ;
+- quiz court pour chacun des sept chapitres ;
+- progression indépendante enregistrée localement ;
+- isolation des raccourcis du jeu pendant le cours ;
+- correction de la course entre ouverture du cours et tutoriel automatique ;
+- breakpoints dédiés jusqu’aux écrans 5K ;
+- ajout de `COURS-BEZIER.md` et `SOURCES-COURS.md` ;
+- passage de 49 à 76 tests navigateur ;
+- version des packs mise à jour vers 2.0.
+
+## 1.9 — Académie vectorielle
+
+- ajout d’une Académie plein écran accessible avec `L` ;
+- cinq modules interactifs : miroirs, raccords, jointures de contour, simplification et tracés composés ;
+- trois phases par module : Comprendre, Pratiquer, Maîtriser ;
+- diagnostic en direct des longueurs de poignées et de la continuité locale ;
+- opérations de reprise, jonction, fermeture, ouverture, coupe, inversion et branchement ;
+- laboratoire de jointures avec comparaison Figma et SVG/Illustrator ;
+- simplification automatique et suppression de nœuds avec mesure d’erreur ;
+- comparaison `nonzero` / `evenodd` et sens des sous-chemins ;
+- stockage de la progression de l’Académie séparé des scores ;
+- isolation des raccourcis du canevas lorsque l’Académie est ouverte ;
+- responsive contrôlé de 390 px à 5120 px ;
+- passage de 40 à 49 tests navigateur.
+
+## 1.8 — Smart Correction
+
+- aide progressive ;
+- plan de correction priorisé ;
+- densité adaptative ;
+- prise en charge des chemins SVG composés et trous `evenodd` ;
+- 40 tests navigateur.
+
+## 1.7 — Atelier de niveaux
+
+- création, édition, export et import de niveaux SVG ;
+- repères de départ et de fin ;
+- solution experte enregistrable.
+
+## 1.6 — Live Coach
+
+- coach contextuel ;
+- pratiques Figma, Illustrator et Bézier Game.
+
+## 1.5 — Profils de Plume
+
+- comportements distincts pour Figma, Illustrator et Bézier Game ;
+- tutoriel comparatif.

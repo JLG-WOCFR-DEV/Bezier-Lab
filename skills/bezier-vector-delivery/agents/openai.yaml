@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bézier — Livraison vectorielle"
+  short_description: "Intégration, documentation et QA vectorielles"
+  default_prompt: "Use $bezier-vector-delivery to implement and validate the next Luna vector ticket."

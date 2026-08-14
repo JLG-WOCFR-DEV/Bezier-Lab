@@ -1,0 +1,123 @@
+{
+  "format": "bezier-lab-qa-report",
+  "version": "2.3.15",
+  "generatedAt": "2026-08-14T01:06:40.751Z",
+  "environment": {
+    "browser": "Chromium headless 151",
+    "platform": "macOS",
+    "functionalViewport": {
+      "width": 1440,
+      "height": 1000,
+      "dpr": 1
+    },
+    "note": "Contrôle local de non-régression ; les mesures de temps dépendent du matériel."
+  },
+  "summary": {
+    "passed": true,
+    "browserTests": {
+      "passed": 180,
+      "failed": 0
+    },
+    "functionalScenarios": {
+      "passed": 24,
+      "failed": 0
+    },
+    "visualReferences": {
+      "passed": 34,
+      "failed": 0
+    },
+    "performanceBudgets": {
+      "passed": 11,
+      "failed": 0
+    },
+    "roadmap": {
+      "from": "VEC-102",
+      "to": "VEC-705",
+      "uncheckedTickets": 0
+    }
+  },
+  "geometry": {
+    "canonicalModel": "SVG/Bezier",
+    "constructiveEngine": "cavalier-contours-js",
+    "constructiveEngineVersion": "0.1.1",
+    "localOnly": true,
+    "lazy": true,
+    "workerBacked": true,
+    "mainThreadInitiallyLoaded": false,
+    "rasterScoreFallbackPreserved": true,
+    "historyPreserved": true
+  },
+  "fuzz": {
+    "generator": "mulberry32",
+    "seeds": 8,
+    "casesPerSeed": 3,
+    "generatedCases": 24,
+    "reducedRegressions": 3,
+    "pipeline": [
+      "import",
+      "flatten",
+      "normalize",
+      "worker-operation",
+      "svg",
+      "flatten"
+    ],
+    "finite": true,
+    "deterministic": true,
+    "bounded": true
+  },
+  "performanceModes": {
+    "modes": [
+      "precise",
+      "auto",
+      "economy"
+    ],
+    "desktopAndMobile": true,
+    "geometrySignatureInvariant": true,
+    "standaloneMatrix": [
+      "http/precise",
+      "http/auto",
+      "http/economy",
+      "file/precise",
+      "file/auto",
+      "file/economy"
+    ]
+  },
+  "accessibility": {
+    "target": "WCAG 2.2 AA",
+    "keyboard": true,
+    "focusRestoredAfterWorker": true,
+    "pressedStates": true,
+    "busyStates": true,
+    "liveAnnouncements": true,
+    "textAlternatives": true,
+    "overlayPointerBlocking": false,
+    "contrastChecksPassed": true,
+    "reflow400PercentPassed": true
+  },
+  "performance": {
+    "budgetsPassed": true,
+    "initialDom": 1085,
+    "initialModules": 0,
+    "renderP95Ms": 0.1,
+    "compareP95Ms": 0.81,
+    "booleanP95Ms": 0.1,
+    "offsetP95Ms": 0.1,
+    "vectorScoreP95Ms": 0.11,
+    "initialBrotliKiB": 138.0,
+    "workerAndEngineBrotliKiB": 20.1,
+    "standaloneBrotliKiB": 226.1,
+    "source": "QA-PERFORMANCE.json"
+  },
+  "distribution": {
+    "structuredPassed": true,
+    "standaloneHttpPassed": true,
+    "standaloneFilePassed": true,
+    "networkDependencyRequired": false,
+    "manifestAlgorithm": "SHA-256",
+    "deterministicBuild": true
+  },
+  "commands": {
+    "build": "npm run build:standalone",
+    "verification": "npm run qa"
+  }
+}

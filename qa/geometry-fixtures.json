@@ -1,0 +1,110 @@
+{
+  "format": "bezier-lab-geometry-corpus",
+  "version": 1,
+  "engine": {
+    "name": "cavalier-contours-js",
+    "version": "0.1.1"
+  },
+  "tolerance": 0.000001,
+  "cases": [
+    {
+      "id": "builtin-angles-nets",
+      "kind": "polyline",
+      "sourceLevelId": "angles-nets",
+      "closed": true,
+      "vertices": [[250, 520, 0], [250, 320, 0], [500, 150, 0], [750, 320, 0], [750, 520, 0]],
+      "expected": {
+        "area": 142500,
+        "orientation": "counterClockwise",
+        "selfIntersects": false,
+        "vertexCount": 5
+      }
+    },
+    {
+      "id": "builtin-anneau-double",
+      "kind": "shape",
+      "sourceLevelId": "anneau-double",
+      "plines": [
+        { "closed": true, "vertices": [[500, 120, 1], [500, 580, 1]] },
+        { "closed": true, "vertices": [[500, 260, -1], [500, 440, -1]] }
+      ],
+      "expected": {
+        "ccwCount": 1,
+        "cwCount": 1,
+        "filledArea": 140743.35088082278
+      }
+    },
+    {
+      "id": "overlapping-rectangles",
+      "kind": "boolean",
+      "a": [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]],
+      "b": [[50, -20, 0], [120, -20, 0], [120, 60, 0], [50, 60, 0]],
+      "expected": {
+        "andArea": 3000,
+        "orArea": 12600,
+        "notArea": 7000,
+        "xorArea": 9600,
+        "iou": 0.23809523809523808
+      }
+    },
+    {
+      "id": "rounded-slot",
+      "kind": "polyline",
+      "closed": true,
+      "vertices": [[0, 0, 0], [10, 0, 1], [10, 5, 0], [0, 5, 1]],
+      "expected": {
+        "area": 69.63495408493621,
+        "orientation": "counterClockwise",
+        "selfIntersects": false,
+        "vertexCount": 4
+      }
+    },
+    {
+      "id": "bow-tie-self-intersection",
+      "kind": "polyline",
+      "closed": true,
+      "vertices": [[0, 0, 0], [100, 100, 0], [0, 100, 0], [100, 0, 0]],
+      "expected": {
+        "area": 0,
+        "orientation": "counterClockwise",
+        "selfIntersects": true,
+        "vertexCount": 4
+      }
+    },
+    {
+      "id": "duplicate-vertex",
+      "kind": "cleanup",
+      "closed": true,
+      "vertices": [[0, 0, 0], [100, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]],
+      "expected": {
+        "vertexCountBefore": 5,
+        "vertexCountAfterRepeatRemoval": 4,
+        "area": 10000
+      }
+    },
+    {
+      "id": "nested-three-rings",
+      "kind": "normalization",
+      "pathData": "M0 0V100H100V0Z M20 20H80V80H20Z M40 40V60H60V40Z",
+      "expected": {
+        "roles": ["exterior", "hole", "exterior"],
+        "orientations": ["counterClockwise", "clockwise", "counterClockwise"],
+        "parents": [null, 0, 1],
+        "rejectedCount": 0,
+        "openCount": 0
+      }
+    },
+    {
+      "id": "builtin-vague-s-skeleton",
+      "kind": "open",
+      "sourceLevelId": "vague-s",
+      "closed": false,
+      "vertices": [[160, 420, 0], [500, 350, 0], [840, 280, 0]],
+      "expected": {
+        "area": 0,
+        "offsetResultCount": 1,
+        "vertexCount": 3
+      }
+    }
+  ]
+}
