@@ -79,7 +79,7 @@ try {
 }
 
 const payloadGroups = {
-  initial: ["index.html", "styles.css", "core.js", "geometry-core.js", "state-codecs.js", "editor-history.js", "levels.js", "storage.js", "perf.js", "app.js", "geometry-loader.js", "feature-loader.js"],
+  initial: ["index.html", "styles.css", "core.js", "geometry-core.js", "state-codecs.js", "editor-history.js", "levels.js", "storage.js", "perf.js", "pen-catalog.js", "workshop.js", "app.js", "geometry-loader.js", "feature-loader.js"],
   geometryWorker: ["geometry-worker.js", "vendor/cavalier-contours/cavalier-contours.iife.js"],
   course: ["modules/course.js", "css/course.css"],
   academy: ["modules/academy.js", "css/academy.css"],

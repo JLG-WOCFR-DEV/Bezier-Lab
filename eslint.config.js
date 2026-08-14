@@ -51,6 +51,8 @@ export default [
         BezierCourse: "readonly",
         BezierLearning: "readonly",
         BezierLab: "readonly",
+        BezierPenCatalog: "readonly",
+        BezierWorkshop: "readonly",
       },
     },
     rules: {

@@ -2768,7 +2768,7 @@
       window.BezierLab?.notify?.("Pratique guidée active", "Quittez la pratique Figma, Illustrator, Affinity ou Bézier Game avant d’ouvrir l’Académie.", "info");
       return;
     }
-    ["tutorial-dialog", "shortcuts-dialog", "result-dialog", "course-dialog", "learning-dialog"].forEach((id) => {
+    ["tutorial-dialog", "shortcuts-dialog", "course-dialog", "learning-dialog"].forEach((id) => {
       const dialog = document.getElementById(id);
       if (dialog?.open) dialog.close();
     });

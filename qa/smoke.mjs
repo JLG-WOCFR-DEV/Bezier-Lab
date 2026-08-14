@@ -187,7 +187,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   for (const point of coordinates.slice(2)) await page.mouse.click(point.x, point.y);
   await page.getByRole("button", { name: "Voir le score" }).click();
   await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
-  assert(!await page.locator("#result-dialog").evaluate((dialog) => dialog.open), "Le résultat ouvre encore une modale");
+  assert(await page.locator("#result-dialog").count() === 0, "L’ancienne modale de résultat est encore dans le DOM");
   const score = Number(await page.locator("#stage-result-score").textContent());
   assert(score === 99, `Score de référence inattendu : ${score}`);
   await page.waitForFunction(() => window.BezierLab.getVectorShadowReport().reports.some((report) => report.levelId === "angles-nets"));

@@ -59,7 +59,7 @@ async function buildStandalone() {
     "Le point d’injection des fonctions différées",
   );
 
-  for (const bundle of ["core", "geometry-core", "state-codecs", "editor-history", "levels", "storage", "perf", "app", "geometry-loader", "feature-loader"]) {
+  for (const bundle of ["core", "geometry-core", "state-codecs", "editor-history", "levels", "storage", "perf", "pen-catalog", "workshop", "app", "geometry-loader", "feature-loader"]) {
     const scriptText = await source(`${bundle}.js`);
     if (/<\/script/i.test(scriptText)) throw new Error(`${bundle}.js contient une fermeture </script> non intégrable.`);
     document = replaceOnce(

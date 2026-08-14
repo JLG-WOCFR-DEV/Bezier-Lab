@@ -1624,115 +1624,11 @@ kbd {
   right: 14px;
 }
 
-.result-modal {
-  width: min(470px, calc(100vw - 28px));
-}
-
-.result-modal .modal-card {
-  text-align: center;
-}
-
-.result-icon {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  margin: 0 auto 18px;
-  border-radius: 17px;
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.result-icon.is-warning {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.result-icon svg {
-  width: 34px;
-  height: 34px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.result-modal h2 {
-  font-size: 26px;
-}
-
-.result-modal p {
-  max-width: 350px;
-  margin: 10px auto 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.result-score-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  margin: 24px 0 18px;
-}
-
-.result-score-row > div:first-child {
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-}
-
-.result-score-row strong {
-  font-size: 42px;
-  letter-spacing: -0.06em;
-}
-
-.result-score-row span {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.result-stars {
-  color: var(--accent);
-  font-size: 22px;
-  letter-spacing: 2px;
-}
-
-.result-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.result-metrics div {
-  display: grid;
-  gap: 5px;
-  padding: 12px 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--panel);
-}
-
-.result-metrics span {
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.result-metrics strong {
-  font: 12px var(--font-mono);
-}
-
 .modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 24px;
-}
-
-.result-modal .modal-actions {
-  justify-content: center;
 }
 
 .shortcuts-card {
@@ -2478,13 +2374,11 @@ html[data-layout="figma"] .empty-state {
     justify-content: center;
   }
 
-  .field-grid,
-  .result-metrics {
+  .field-grid {
     grid-template-columns: 1fr;
   }
 
-  .modal-actions,
-  .result-modal .modal-actions {
+  .modal-actions {
     flex-direction: column-reverse;
   }
 
@@ -2730,8 +2624,7 @@ body {
 .brand-copy strong,
 .level-heading h1,
 .score-overview h2,
-.modal-card h2,
-.result-modal h2 {
+.modal-card h2 {
   font-family: var(--font-display);
   font-style: normal;
 }
@@ -3276,22 +3169,6 @@ html[data-layout="photoshop"] .workspace {
 
 .empty-state {
   bottom: 12%;
-}
-
-.result-location {
-  margin: 10px 0 0;
-  padding: 9px 10px;
-  border: 1px solid color-mix(in srgb, var(--danger) 52%, var(--border));
-  border-radius: 5px;
-  background: var(--danger-soft);
-  color: var(--ink-soft);
-  font-size: 10px;
-  line-height: 1.45;
-}
-
-.result-location.is-success {
-  border-color: color-mix(in srgb, var(--success) 52%, var(--border));
-  background: var(--success-soft);
 }
 
 .modal-card {
@@ -4398,29 +4275,6 @@ html[data-layout="photoshop"][data-focus="true"] .workspace {
   box-shadow: var(--shadow-sm);
 }
 
-.result-location {
-  margin: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.result-location.is-success {
-  border-color: color-mix(in srgb, var(--success) 50%, var(--border));
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.result-location.is-error {
-  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
 .game-stage.is-pan-ready,
 .game-stage[data-pan-ready="true"] {
   cursor: grab;
@@ -5278,8 +5132,7 @@ html[data-focus="true"] .inspector-panel {
 }
 
 .switch-row,
-.score-details > div,
-.result-metrics > div {
+.score-details > div {
   border-color: var(--border) !important;
   background: transparent !important;
 }
@@ -8750,10 +8603,6 @@ html[data-authoring="true"] .layout-choice {
   line-height: 1.45;
 }
 
-.result-modal .modal-actions {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 /* Densité choisie. Auto passe au confort sur les grands ultrawide. */
 html[data-ui-density="compact"],
 html[data-ui-density-effective="compact"] {
@@ -9013,10 +8862,6 @@ html[data-ui-density-effective="comfortable"] .stage-status {
 
   .hint-level-switcher button {
     min-height: 34px;
-  }
-
-  .result-modal .modal-actions {
-    grid-template-columns: 1fr;
   }
 }
 

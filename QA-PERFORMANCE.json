@@ -1,7 +1,7 @@
 {
   "format": "bezier-lab-performance-qa",
   "version": "2.3",
-  "generatedAt": "2026-08-14T01:06:40.751Z",
+  "generatedAt": "2026-08-14T14:14:16.727Z",
   "environment": {
     "browser": "Chromium headless",
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
@@ -16,19 +16,19 @@
     {
       "title": "Rendu conservé",
       "detail": "p95 à 200 nœuds ≤ 8 ms",
-      "value": "0.10 ms",
+      "value": "0.20 ms",
       "passed": true
     },
     {
       "title": "Comparaison géométrique",
       "detail": "p95 ≤ 60 ms",
-      "value": "0.81 ms",
+      "value": "0.71 ms",
       "passed": true
     },
     {
       "title": "DOM initial",
       "detail": "moins de 1 100 éléments",
-      "value": "1085",
+      "value": "1056",
       "passed": true
     },
     {
@@ -58,13 +58,13 @@
     {
       "title": "Score vectoriel",
       "detail": "p95 ≤ 60 ms",
-      "value": "0.11 ms",
+      "value": "0.10 ms",
       "passed": true
     },
     {
       "title": "Transfert initial structuré",
       "detail": "Brotli < 150 Kio",
-      "value": "138.0 Kio",
+      "value": "142.7 Kio",
       "passed": true
     },
     {
@@ -76,38 +76,38 @@
     {
       "title": "Standalone complet",
       "detail": "Brotli < 230 Kio",
-      "value": "226.1 Kio",
+      "value": "226.8 Kio",
       "passed": true
     }
   ],
   "dom": {
-    "initial": 1085,
+    "initial": 1056,
     "budget": 1100,
     "constructiveControlsDeferred": true
   },
   "lazyLoading": {
     "initiallyLoaded": [],
-    "initialDom": 1085,
+    "initialDom": 1056,
     "stages": [
       {
         "label": "Éditeur initial",
-        "dom": 1085,
+        "dom": 1056,
         "duration": 0
       },
       {
         "label": "Cours",
-        "dom": 1309,
-        "duration": 4.600000001490116
+        "dom": 1280,
+        "duration": 5.9000000059604645
       },
       {
         "label": "Académie",
-        "dom": 1461,
-        "duration": 3.600000001490116
+        "dom": 1432,
+        "duration": 5
       },
       {
         "label": "Parcours",
-        "dom": 1704,
-        "duration": 7.399999998509884
+        "dom": 1675,
+        "duration": 7.799999997019768
       }
     ]
   },
@@ -115,21 +115,21 @@
     "engine": "cavalier-contours-js",
     "version": "0.1.1",
     "initiallyLoaded": false,
-    "loadDuration": 2.899999998509884,
+    "loadDuration": 3.3999999910593033,
     "decodedBytes": 73616,
     "boolean": {
-      "mean": 0.02416666653007269,
-      "p95": 0.10000000149011612,
-      "max": 0.10000000149011612
+      "mean": 0.03250000004967054,
+      "p95": 0.10000000894069672,
+      "max": 0.3999999910593033
     },
     "offset": {
-      "mean": 0.034166666741172476,
-      "p95": 0.10000000149011612,
-      "max": 0.10000000149011612
+      "mean": 0.041666666666666664,
+      "p95": 0.10000000894069672,
+      "max": 0.19999998807907104
     },
     "score": {
-      "mean": 0.058333333333333334,
-      "p95": 0.10500000119209262,
+      "mean": 0.05999999990065893,
+      "p95": 0.10000000894069672,
       "max": 0.20000000298023224
     }
   },
@@ -138,15 +138,15 @@
       "files": [
         {
           "file": "index.html",
-          "raw": 71929,
-          "gzip": 16037,
-          "brotli": 13693
+          "raw": 70511,
+          "gzip": 15763,
+          "brotli": 13503
         },
         {
           "file": "styles.css",
-          "raw": 208991,
-          "gzip": 32553,
-          "brotli": 24993
+          "raw": 206200,
+          "gzip": 32190,
+          "brotli": 24695
         },
         {
           "file": "core.js",
@@ -156,9 +156,9 @@
         },
         {
           "file": "geometry-core.js",
-          "raw": 70510,
-          "gzip": 15045,
-          "brotli": 13176
+          "raw": 70817,
+          "gzip": 15202,
+          "brotli": 13365
         },
         {
           "file": "state-codecs.js",
@@ -191,10 +191,22 @@
           "brotli": 3123
         },
         {
+          "file": "pen-catalog.js",
+          "raw": 15444,
+          "gzip": 4366,
+          "brotli": 3986
+        },
+        {
+          "file": "workshop.js",
+          "raw": 74953,
+          "gzip": 15712,
+          "brotli": 13711
+        },
+        {
           "file": "app.js",
-          "raw": 367231,
-          "gzip": 80049,
-          "brotli": 62525
+          "raw": 282487,
+          "gzip": 62351,
+          "brotli": 49749
         },
         {
           "file": "geometry-loader.js",
@@ -204,14 +216,14 @@
         },
         {
           "file": "feature-loader.js",
-          "raw": 9363,
-          "gzip": 2393,
-          "brotli": 2060
+          "raw": 9758,
+          "gzip": 2538,
+          "brotli": 2183
         }
       ],
-      "raw": 835874,
-      "gzip": 174541,
-      "brotli": 141363
+      "raw": 838020,
+      "gzip": 176586,
+      "brotli": 146108
     },
     "geometryWorker": {
       "files": [
@@ -236,9 +248,9 @@
       "files": [
         {
           "file": "modules/course.js",
-          "raw": 147778,
-          "gzip": 37446,
-          "brotli": 31744
+          "raw": 147762,
+          "gzip": 37441,
+          "brotli": 31739
         },
         {
           "file": "css/course.css",
@@ -247,17 +259,17 @@
           "brotli": 5976
         }
       ],
-      "raw": 191315,
-      "gzip": 44488,
-      "brotli": 37720
+      "raw": 191299,
+      "gzip": 44483,
+      "brotli": 37715
     },
     "academy": {
       "files": [
         {
           "file": "modules/academy.js",
-          "raw": 170195,
-          "gzip": 36985,
-          "brotli": 30493
+          "raw": 170180,
+          "gzip": 36987,
+          "brotli": 30525
         },
         {
           "file": "css/academy.css",
@@ -266,17 +278,17 @@
           "brotli": 4258
         }
       ],
-      "raw": 199545,
-      "gzip": 42010,
-      "brotli": 34751
+      "raw": 199530,
+      "gzip": 42012,
+      "brotli": 34783
     },
     "learning": {
       "files": [
         {
           "file": "modules/learning.js",
-          "raw": 79002,
-          "gzip": 20704,
-          "brotli": 18393
+          "raw": 78987,
+          "gzip": 20702,
+          "brotli": 18414
         },
         {
           "file": "css/learning.css",
@@ -285,22 +297,22 @@
           "brotli": 4251
         }
       ],
-      "raw": 110194,
-      "gzip": 25746,
-      "brotli": 22644
+      "raw": 110179,
+      "gzip": 25744,
+      "brotli": 22665
     },
     "standalone": {
       "files": [
         {
           "file": "bezier-lab-standalone.html",
-          "raw": 1417799,
-          "gzip": 304090,
-          "brotli": 231539
+          "raw": 1419893,
+          "gzip": 305216,
+          "brotli": 232293
         }
       ],
-      "raw": 1417799,
-      "gzip": 304090,
-      "brotli": 231539
+      "raw": 1419893,
+      "gzip": 305216,
+      "brotli": 232293
     }
   }
 }

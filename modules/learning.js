@@ -727,7 +727,7 @@
 
   function openLearning(view = state.view) {
     if (!canOpenLearning()) return false;
-    ["tutorial-dialog", "shortcuts-dialog", "result-dialog", "course-dialog", "academy-dialog"].forEach((id) => {
+    ["tutorial-dialog", "shortcuts-dialog", "course-dialog", "academy-dialog"].forEach((id) => {
       const candidate = document.getElementById(id);
       if (candidate?.open) candidate.close();
     });

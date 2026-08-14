@@ -2161,7 +2161,7 @@
   }
 
   function closeOtherDialogs() {
-    ["tutorial-dialog", "shortcuts-dialog", "result-dialog", "academy-dialog", "learning-dialog"].forEach((id) => {
+    ["tutorial-dialog", "shortcuts-dialog", "academy-dialog", "learning-dialog"].forEach((id) => {
       const candidate = document.getElementById(id);
       if (candidate?.open) candidate.close();
     });

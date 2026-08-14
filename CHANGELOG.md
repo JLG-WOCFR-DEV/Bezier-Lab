@@ -1,9 +1,14 @@
 # Journal des modifications
 
+## 2.3.17 — Code mort retiré, app.js découpé
+
+- la modale `#result-dialog` et les fonctions mortes `_showResultDialog` / `_nearestDetail` sont retirées ; le score reste dans la feuille de scène ;
+- le catalogue Plume vit dans `pen-catalog.js`, l’atelier dans `workshop.js` ; `app.js` redescend sous 6 500 lignes ;
+- DOM initial 1 056 ; 181 tests, 25 smokes, 34 références visuelles.
+
 ## 2.3.16 — Outillage QA, lint et debug
 
-- ESLint sur le dépôt ; `npm run lint` et `npm run qa:fast` avant la suite visuelle ;
-- CI GitHub Actions : lint, manifeste, budgets et smokes rapides ; traces et captures si échec ;
+- ESLint sur le dépôt ; `npm run lint` et `npm run qa:fast` avant la suite visuelle, en local sur le Mac Mini ;
 - `BezierLab.dump()`, `?debug=1` et Ctrl+Alt+D ; les erreurs runtime s’annoncent en toast ;
 - les raccourcis n’interceptent plus un champ via `composedPath()` ; 181 tests, 25 smokes.
 

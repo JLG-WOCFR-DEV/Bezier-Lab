@@ -571,33 +571,6 @@
 </div>
 </div>
 </dialog></template>
-<dialog aria-describedby="result-summary" aria-labelledby="result-title" class="modal result-modal" id="result-dialog">
-<form class="modal-card" method="dialog">
-<button aria-label="Fermer" class="modal-close icon-button" value="close">
-<svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg>
-</button>
-<div aria-hidden="true" class="result-icon" id="result-icon">
-<svg viewbox="0 0 64 64"><path d="m18 34 9 9 20-22"></path></svg>
-</div>
-<span class="eyebrow" id="result-kicker">Niveau terminé</span>
-<h2 id="result-title" tabindex="-1">Très bon tracé</h2>
-<p id="result-summary"></p>
-<p class="result-location" hidden="" id="result-location"></p>
-<div class="result-score-row">
-<div><strong id="dialog-score">0</strong><span>/100</span></div>
-<div aria-label="0 étoile sur 3" class="result-stars" id="result-stars">☆ ☆ ☆</div>
-</div>
-<div class="result-metrics">
-<div><span>Contour</span><strong id="dialog-contour">0 %</strong></div>
-<div><span>Silhouette</span><strong id="dialog-silhouette">0 %</strong></div>
-<div><span>Nœuds</span><strong id="dialog-nodes">0 / 0</strong></div>
-</div>
-<div class="modal-actions"><button class="button button-secondary" hidden="" id="focus-error-button" type="button">Voir la zone</button>
-<button class="button button-secondary" id="dialog-continue-button" value="close">Continuer à corriger</button>
-<button class="button button-primary" id="next-level-button" value="close">Niveau suivant</button>
-</div>
-</form>
-</dialog>
 <dialog aria-labelledby="tutorial-title" class="modal tutorial-modal" id="tutorial-dialog">
 <form class="modal-card tutorial-card" method="dialog">
 <button aria-label="Fermer" class="modal-close icon-button" value="close"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
@@ -688,5 +661,5 @@
 <footer class="workshop-footer"><div><button class="button button-danger" hidden="" id="workshop-delete-button" type="button">Supprimer le niveau</button></div><div class="workshop-footer-actions"><button class="button button-quiet" id="workshop-cancel-button" type="button">Annuler</button><button class="button button-primary" disabled="" id="workshop-save-button" type="submit">Créer le niveau</button></div></footer>
 </form>
 </dialog>
-<aside aria-label="Mesures de performance" class="perf-hud" hidden="" id="perf-hud"><header><span>Performance</span><button aria-label="Masquer les mesures" id="perf-hud-close" type="button">×</button></header><dl><div><dt>Frame p95</dt><dd id="perf-frame-p95">—</dd></div><div><dt>Rendu</dt><dd id="perf-render-last">—</dd></div><div><dt>Géométrie</dt><dd id="perf-compare-last">—</dd></div><div><dt>Nœuds SVG</dt><dd id="perf-svg-nodes">—</dd></div><div><dt>DOM actif</dt><dd id="perf-dom-nodes">—</dd></div><div><dt>Longues frames</dt><dd id="perf-long-frames">0</dd></div></dl><footer><span id="perf-mode-label">Auto</span><button id="perf-export" type="button">Exporter</button></footer></aside><script defer="" src="core.js"></script><script defer="" src="state-codecs.js"></script><script defer="" src="editor-history.js"></script><script defer="" src="levels.js"></script><script defer="" src="storage.js"></script><script defer="" src="perf.js"></script><script defer="" src="app.js"></script><script defer="" src="geometry-loader.js"></script><script defer="" src="feature-loader.js"></script></body>
+<aside aria-label="Mesures de performance" class="perf-hud" hidden="" id="perf-hud"><header><span>Performance</span><button aria-label="Masquer les mesures" id="perf-hud-close" type="button">×</button></header><dl><div><dt>Frame p95</dt><dd id="perf-frame-p95">—</dd></div><div><dt>Rendu</dt><dd id="perf-render-last">—</dd></div><div><dt>Géométrie</dt><dd id="perf-compare-last">—</dd></div><div><dt>Nœuds SVG</dt><dd id="perf-svg-nodes">—</dd></div><div><dt>DOM actif</dt><dd id="perf-dom-nodes">—</dd></div><div><dt>Longues frames</dt><dd id="perf-long-frames">0</dd></div></dl><footer><span id="perf-mode-label">Auto</span><button id="perf-export" type="button">Exporter</button></footer></aside><script defer="" src="core.js"></script><script defer="" src="state-codecs.js"></script><script defer="" src="editor-history.js"></script><script defer="" src="levels.js"></script><script defer="" src="storage.js"></script><script defer="" src="perf.js"></script><script defer="" src="pen-catalog.js"></script><script defer="" src="workshop.js"></script><script defer="" src="app.js"></script><script defer="" src="geometry-loader.js"></script><script defer="" src="feature-loader.js"></script></body>
 </html>

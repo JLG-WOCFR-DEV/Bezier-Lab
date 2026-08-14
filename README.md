@@ -41,6 +41,8 @@ bezier-lab-v2.3-vectoriel/
 ├── levels.js
 ├── storage.js
 ├── perf.js
+├── pen-catalog.js
+├── workshop.js
 ├── app.js
 ├── geometry-loader.js
 ├── feature-loader.js
@@ -119,7 +121,7 @@ npm run build:standalone
 npm run qa
 ```
 
-`qa:fast` enchaîne lint, manifeste, budgets et les smokes critiques (tests navigateur, éditeur, Affinity, Académie, dump/raccourcis, standalone). `qa` ajoute le reste des smokes et les 34 références visuelles, à lancer localement sous macOS. En CI, les visuels sont ignorés : les baselines sont capturées sous Chrome macOS.
+`qa:fast` enchaîne lint, manifeste, budgets et les smokes critiques (tests navigateur, éditeur, Affinity, Académie, dump/raccourcis, standalone). `qa` ajoute le reste des smokes et les 34 références visuelles. Les deux se lancent en local sur le Mac Mini, via Portly.
 
 `?debug=1` active l’annonce de debug. **Ctrl+Alt+D** copie `BezierLab.dump()` (niveau, profil, tracés, historique, modules) dans la console. Une erreur JavaScript non gérée s’affiche en toast.
 

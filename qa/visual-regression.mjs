@@ -13,10 +13,6 @@ const baselineDirectory = path.join(root, "qa", "visual-baselines");
 const failureDirectory = path.join(root, "qa", "visual-failures");
 const update = process.argv.includes("--update");
 const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length) || null;
-if (process.env.CI && process.env.QA_VISUAL !== "1") {
-  console.log("✓ Régressions visuelles ignorées en CI (baselines capturées sous macOS)");
-  process.exit(0);
-}
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
