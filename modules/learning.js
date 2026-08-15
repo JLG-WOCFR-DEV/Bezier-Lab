@@ -325,6 +325,13 @@
     return window.BezierLab?.version || "2.3";
   }
 
+  function preferLocalActiveAssessment(localAssessment, remoteAssessment) {
+    if (localAssessment && typeof localAssessment === "object" && localAssessment.active) {
+      return localAssessment;
+    }
+    return remoteAssessment && typeof remoteAssessment === "object" ? remoteAssessment : localAssessment;
+  }
+
   const LearningCore = Object.freeze({
     normalizeText,
     csvEscape,
@@ -338,6 +345,7 @@
     selectNextAction,
     createCsvReport,
     reportProductVersion,
+    preferLocalActiveAssessment,
   });
 
   window.BezierLearningCore = LearningCore;
@@ -456,7 +464,7 @@
     state.learnerName = next.learnerName;
     state.glossaryQuery = next.glossaryQuery;
     state.glossaryCategory = next.glossaryCategory;
-    state.assessment = next.assessment;
+    state.assessment = preferLocalActiveAssessment(state.assessment, next.assessment);
     if (elements.learnerName && elements.learnerName.value !== state.learnerName) {
       elements.learnerName.value = state.learnerName;
     }

@@ -23,7 +23,7 @@
     PRACTICE_SEQUENCES,
   } = Catalog;
   const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
-  const APP_VERSION = "2.3.21";
+  const APP_VERSION = "2.3.22";
   let lastRuntimeError = null;
   let workshop = null;
 
@@ -373,7 +373,7 @@
       return true;
     } catch (error) {
       console.warn(`Écriture impossible pour ${key}`, error);
-      if (key === STORAGE.progress || key === STORAGE.customLevels) {
+      if (key === STORAGE.progress || key === STORAGE.customLevels || key === STORAGE.settings) {
         state.persistFailure = { quotaExceeded: isQuotaError(error) };
       }
       return false;
@@ -493,12 +493,23 @@
     return ok;
   }
 
+  let settingsPersistWarned = false;
+
   function saveSettings() {
     state.settings = StateCodecs.decodeSettings(state.settings, {
       viewportWidth: window.innerWidth,
       defaultLevelId: builtInLevels[0].id,
     });
-    writeStorage(STORAGE.settings, state.settings);
+    const ok = writeStorage(STORAGE.settings, state.settings);
+    if (!ok && !settingsPersistWarned) {
+      settingsPersistWarned = true;
+      showToast(
+        "Réglages non enregistrés",
+        persistFailureDetail("Les préférences n’ont pas pu être enregistrées dans ce navigateur."),
+        "error",
+      );
+    }
+    return ok;
   }
 
   function currentPenProfileId() {
@@ -1491,6 +1502,10 @@
     }
   }
 
+  function customLevelsSignature(levels) {
+    return JSON.stringify((levels || []).map((level) => [level.id, level.updatedAt]));
+  }
+
   async function saveCustomLevels() {
     state.persistFailure = { quotaExceeded: false };
     if (!PersistentStorage?.saveCustomLevels) {
@@ -1511,8 +1526,13 @@
 
   async function hydrateCustomLevels() {
     if (!PersistentStorage?.loadCustomLevels) return;
+    const before = customLevelsSignature(state.customLevels);
     try {
       const stored = await PersistentStorage.loadCustomLevels();
+      if (customLevelsSignature(state.customLevels) !== before) {
+        document.dispatchEvent(new CustomEvent("bezier:storage-ready", { detail: { levels: state.customLevels.length, skipped: true } }));
+        return;
+      }
       const decoded = StateCodecs.decodeCustomLevels(stored, sanitizeLevelDefinition);
       const hydrated = decoded.levels;
       for (const error of decoded.errors) console.warn(`Niveau IndexedDB ${error.index} ignoré`, error.message);

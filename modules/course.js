@@ -1007,11 +1007,22 @@
     }
   }
 
+  let progressPersistWarned = false;
+
   function writeProgress() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+      return true;
     } catch (_error) {
-      // The course also works in private or file contexts where storage is unavailable.
+      if (!progressPersistWarned) {
+        progressPersistWarned = true;
+        window.BezierLab?.notify?.(
+          "Progression du cours non enregistrée",
+          "Le stockage du navigateur est plein ou indisponible. La validation reste affichée ici, mais elle peut disparaître au rechargement.",
+          "error",
+        );
+      }
+      return false;
     }
   }
 

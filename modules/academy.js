@@ -908,6 +908,8 @@
     { x: 550, y: 305 }, { x: 590, y: 275 }, { x: 630, y: 250 }, { x: 690, y: 245 },
   ]);
 
+  let persistWarned = false;
+
   function saveStoredState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -915,8 +917,17 @@
         phase: state.phase,
         progress: state.progress,
       }));
+      return true;
     } catch (_error) {
-      // The academy stays functional even when storage is unavailable.
+      if (!persistWarned) {
+        persistWarned = true;
+        window.BezierLab?.notify?.(
+          "Progression de l’Académie non enregistrée",
+          "Le stockage du navigateur est plein ou indisponible. L’état reste affiché ici, mais il peut disparaître au rechargement.",
+          "error",
+        );
+      }
+      return false;
     }
   }
 
@@ -1389,24 +1400,48 @@
     ]);
   }
 
+  function bindSegmentedRadios(selector, onSelect) {
+    const buttons = Array.from(elements.controls.querySelectorAll(selector));
+    buttons.forEach((button) => {
+      const checked = button.getAttribute("aria-checked") === "true";
+      button.tabIndex = checked ? 0 : -1;
+      button.addEventListener("click", () => onSelect(button));
+      button.addEventListener("keydown", (event) => {
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const enabled = buttons.filter((item) => !item.disabled);
+        const current = enabled.indexOf(button);
+        if (current < 0 || !enabled.length) return;
+        let next = current;
+        if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = enabled.length - 1;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (current - 1 + enabled.length) % enabled.length;
+        else next = (current + 1) % enabled.length;
+        enabled[next].focus();
+        onSelect(enabled[next]);
+      });
+    });
+  }
+
   function renderMirrorControls() {
     const lab = state.lab;
     elements.toolbar.innerHTML = `<span class="academy-toolbar-label">Miroir Figma</span><span class="academy-toolbar-value">${lab.mode === "none" ? "Aucun" : lab.mode === "angle" ? "Angle" : "Angle + longueur"}</span><span class="academy-toolbar-separator"></span><span>Glissez une poignée</span>`;
     elements.controls.innerHTML = `
       <div class="academy-control-group"><span class="academy-control-label">Mode miroir</span><div class="academy-segmented" role="radiogroup" aria-label="Mode miroir">
-        <button type="button" role="radio" data-mirror="none" aria-checked="${lab.mode === "none"}" class="${lab.mode === "none" ? "is-active" : ""}">Aucun</button>
-        <button type="button" role="radio" data-mirror="angle" aria-checked="${lab.mode === "angle"}" class="${lab.mode === "angle" ? "is-active" : ""}">Angle</button>
-        <button type="button" role="radio" data-mirror="angle-length" aria-checked="${lab.mode === "angle-length"}" class="${lab.mode === "angle-length" ? "is-active" : ""}">Angle + longueur</button>
+        <button type="button" role="radio" data-mirror="none" aria-checked="${lab.mode === "none"}" tabindex="${lab.mode === "none" ? "0" : "-1"}" class="${lab.mode === "none" ? "is-active" : ""}">Aucun</button>
+        <button type="button" role="radio" data-mirror="angle" aria-checked="${lab.mode === "angle"}" tabindex="${lab.mode === "angle" ? "0" : "-1"}" class="${lab.mode === "angle" ? "is-active" : ""}">Angle</button>
+        <button type="button" role="radio" data-mirror="angle-length" aria-checked="${lab.mode === "angle-length"}" tabindex="${lab.mode === "angle-length" ? "0" : "-1"}" class="${lab.mode === "angle-length" ? "is-active" : ""}">Angle + longueur</button>
       </div></div>
       <label class="academy-switch-control"><input type="checkbox" data-mirror-tangent ${lab.showTangent ? "checked" : ""}><span>Afficher la tangente commune</span></label>
       <label class="academy-switch-control"><input type="checkbox" data-mirror-comb ${lab.showComb ? "checked" : ""}><span>Peigne de courbure</span></label>
       <div class="academy-control-note" data-academy-comb-note="${lab.showComb ? "true" : "false"}"><strong>À retenir</strong><span>Angle + longueur est une symétrie locale C1. Le peigne saute encore : C1 ne prétend pas G2.</span></div>`;
-    elements.controls.querySelectorAll("[data-mirror]").forEach((button) => button.addEventListener("click", () => {
+    bindSegmentedRadios("[data-mirror]", (button) => {
       lab.mode = button.dataset.mirror;
       applyMirrorConstraint(lab.lastMoved || "right");
       state.feedback = null;
       renderLab();
-    }));
+    });
     elements.controls.querySelector("[data-mirror-tangent]")?.addEventListener("change", (event) => {
       lab.showTangent = event.target.checked;
       renderMirrorCanvas();

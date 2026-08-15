@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 2.3.22 — Courses de persistance et clavier miroir
+
+- une hydratation IndexedDB périmée n’écrase plus des niveaux créés pendant le chargement ;
+- un examen Parcours en cours n’est plus effacé par un autre onglet ;
+- un quota plein est annoncé pour les réglages, le cours et l’Académie ;
+- le radiogroupe miroir se parcourt au clavier ;
+- 193 tests, 25 smokes, 34 références visuelles.
+
 ## 2.3.21 — Hydratation, rAF Académie et persistance
 
 - l’hydratation IndexedDB ne change plus de niveau sans recharger la cible si un tracé est déjà commencé ;

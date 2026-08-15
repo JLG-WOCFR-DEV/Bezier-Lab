@@ -1669,6 +1669,12 @@
           equal(next.id, "anatomy");
         });
         test("L’export CSV protège les champs contenant un séparateur", () => equal(Learning.csvEscape("A;B"), '"A;B"'));
+        test("Un examen local en cours n’est pas écrasé par un autre onglet", () => {
+          const local = { active: { questionIds: ["q1"], answers: {}, index: 0, submitted: false }, attempts: [], bestTheory: 0 };
+          const remote = { active: null, attempts: [{ questionIds: ["q2"], answers: {}, total: 1, correct: 0, percent: 0 }], bestTheory: 40 };
+          equal(Learning.preferLocalActiveAssessment(local, remote), local);
+          equal(Learning.preferLocalActiveAssessment({ active: null, attempts: [] }, remote), remote);
+        });
         test("Le rapport du parcours reprend la version produit exposée", () => {
           const previous = window.BezierLab;
           try {
