@@ -15,11 +15,11 @@ L’Atelier propose deux opérandes explicites, **A** et **B**. Elles peuvent ê
 | A − B | `not` | A privé de B ; inverser A/B calcule B − A |
 | Exclusion | `xor` | régions appartenant à A ou B, mais pas aux deux |
 
-`Prévisualiser` lance un calcul `latest-wins`. Le résultat est un overlay sans mutation. `Appliquer` remplace seulement les deux opérandes par des chemins SVG `M/L/A/Z` importables ; `Annuler l’aperçu` ne touche pas au document et `Annuler l’application` restaure le snapshot précédent de l’Atelier.
+`Prévisualiser` lance un calcul `latest-wins` à partir d’un snapshot immuable `{révision, A, B, opération, jeton}`. Pendant le calcul, les sélecteurs, la sélection pointeur et les actions qui changeraient ces valeurs sont désactivés. Seule une réponse portant le jeton et la révision courants peut devenir un overlay ; le focus revient ensuite au contrôle déclencheur. `Appliquer` remplace seulement les deux opérandes du snapshot par des chemins SVG `M/L/A/Z` importables ; `Annuler l’aperçu` ne touche pas au document et `Annuler l’application` restaure le snapshot précédent de l’Atelier.
 
 ## Régions et trous
 
-Le Worker groupe chaque polyline positive avec ses polylines négatives contenues. Une région devient un objet `<path>` explicite ; ses trous restent des sous-chemins orientés et sont rendus avec `fill-rule="evenodd"`. XOR et les autres résultats multiples créent un objet par région, au lieu de fusionner silencieusement des composantes indépendantes.
+Le Worker groupe chaque polyline positive avec ses polylines négatives contenues. Lorsqu’un trou se trouve dans plusieurs extérieurs emboîtés, son propriétaire est l’extérieur contenant de plus petite aire ; un rattachement absent ou ambigu est rejeté. Une région devient un objet `<path>` explicite ; ses trous restent des sous-chemins orientés et sont rendus avec `fill-rule="evenodd"`. XOR et les autres résultats multiples créent un objet par région, au lieu de fusionner silencieusement des composantes indépendantes.
 
 Les sorties utilisent la conversion déterministe de Cavalier vers SVG. Les arcs `bulge` restent des commandes `A` et ne sont pas transformés automatiquement en Bézier cubiques.
 
@@ -29,7 +29,7 @@ Chaque opérande doit être un chemin SVG contenant exactement un contour fermé
 
 Un résultat vide est annoncé et ne peut pas être appliqué. Une entrée ouverte, composée, non finie, auto-intersectée, devenue obsolète ou un trou sans extérieur provoque un refus actionnable. L’analyse SVG suivante est construite et validée avant toute affectation ; une erreur conserve donc les opérandes, les repères et l’historique intacts.
 
-Fermer ou remplacer l’Atelier termine son client Worker. Une nouvelle prévisualisation annule réellement la précédente et les résultats d’une ancienne révision sont ignorés.
+Fermer ou remplacer l’Atelier termine son client Worker. Une nouvelle prévisualisation annule réellement la précédente et les résultats d’une ancienne génération, d’un autre jeton ou d’une autre révision sont ignorés. Les entrées et sorties Worker sont bornées globalement ; un dépassement ne publie aucune région partielle.
 
 ## Contrat de test
 

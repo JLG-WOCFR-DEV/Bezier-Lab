@@ -314,7 +314,7 @@
     ];
     report.course.forEach((item) => rows.push(["Cours", item.title, item.completed ? "Validé" : "À faire", "", "", item.id]));
     report.academy.forEach((item) => rows.push(["Académie", item.title, item.master ? "Maîtrisé" : item.practice ? "Pratiqué" : item.understand ? "Compris" : "À faire", "", "", item.id]));
-    report.game.forEach((item) => rows.push(["Jeu", item.title, item.completed ? "Validé" : "À faire", item.bestScore ?? "", item.attempts || 0, item.id]));
+    report.game.forEach((item) => rows.push(["Jeu", item.title, item.completed ? "Validé" : item.skipped ? "Passé sans valider" : "À faire", item.bestScore ?? "", item.attempts || 0, item.id]));
     rows.push([], ["Évaluation", "Théorie", report.assessment.theoryPercent >= 70 ? "Validée" : "À renforcer", `${report.assessment.theoryPercent} %`, report.assessment.attempts || 0, ""]);
     report.assessment.practical.forEach((item) => rows.push(["Évaluation", item.title, item.met ? "Validé" : "À faire", item.score ?? "", item.attempts || 0, `Seuil ${item.minimum}`]));
     rows.push(["Évaluation", "Résultat global", report.assessment.passed ? "Validé" : "Non validé", `${report.assessment.overall} %`, "", ""]);
@@ -364,6 +364,7 @@
     openButton: document.getElementById("learning-button"),
     sessionButton: document.getElementById("learning-session-button"),
     closeButton: document.getElementById("learning-close-button"),
+    primaryTabs: document.getElementById("learning-primary-tabs"),
     nav: document.getElementById("learning-nav"),
     navButtons: Array.from(document.querySelectorAll("[data-learning-view]")),
     root: document.getElementById("learning-view-root"),
@@ -376,7 +377,7 @@
 
   const courseCatalog = Array.from(window.BezierCourseCatalog?.chapters || []);
   const _courseById = new Map(courseCatalog.map((chapter) => [chapter.id, chapter]));
-  const levels = Array.from(window.BEZIER_BUILTIN_LEVELS || []);
+  const levels = Array.from(window.BEZIER_ACADEMY_LEVELS || window.BEZIER_FULL_CURRICULUM || window.BEZIER_BUILTIN_LEVELS || []);
   const _levelById = new Map(levels.map((level) => [level.id, level]));
   const categories = ["all", ...Array.from(new Set(GLOSSARY.map((entry) => entry.category))).sort((a, b) => a.localeCompare(b, "fr"))];
 
@@ -599,11 +600,12 @@
     return `<div class="learning-level-grid">${levels.map((level, index) => {
       const progress = snapshot.game.levels[level.id] || {};
       const complete = Boolean(progress.completed);
-      return `<article class="learning-level-card ${complete ? "is-complete" : ""}">
-        <div class="learning-level-top"><span>${String(index + 1).padStart(2, "0")}</span>${statusLabel(complete, (progress.attempts || 0) > 0)}</div>
+      const skipped = Boolean(progress.skipped) && !complete;
+      return `<article class="learning-level-card ${complete ? "is-complete" : skipped ? "is-skipped" : ""}">
+        <div class="learning-level-top"><span>${String(index + 1).padStart(2, "0")}</span>${complete ? statusLabel(true) : skipped ? '<span class="learning-state is-skip">Sans valider</span>' : statusLabel(false, (progress.attempts || 0) > 0)}</div>
         <h3>${escapeHtml(level.title)}</h3><p>${escapeHtml(level.description)}</p>
-        <div class="learning-level-metrics"><span><small>Meilleur</small><strong>${Number.isFinite(progress.bestScore) ? `${progress.bestScore}/100` : "—"}</strong></span><span><small>Tentatives</small><strong>${progress.attempts || 0}</strong></span><span><small>Nœuds idéaux</small><strong>${level.idealNodes}</strong></span></div>
-        <button class="button button-secondary button-full" data-learning-action="open-target" data-kind="game" data-id="${level.id}" type="button">${complete ? "Rejouer" : "Commencer"}</button>
+        <div class="learning-level-metrics"><span><small>Meilleur</small><strong>${complete && Number.isFinite(progress.bestScore) ? `${progress.bestScore}/100` : "—"}</strong></span><span><small>Tentatives</small><strong>${progress.attempts || 0}</strong></span><span><small>Nœuds idéaux</small><strong>${level.idealNodes}</strong></span></div>
+        <button class="button button-secondary button-full" data-learning-action="open-target" data-kind="game" data-id="${level.id}" type="button">${complete ? "Rejouer" : skipped ? "Reprendre" : "Commencer"}</button>
       </article>`;
     }).join("")}</div>`;
   }
@@ -687,7 +689,7 @@
       academy: ACADEMY_MODULES.map((module) => ({ id: module.id, title: module.title, ...snapshot.academy.progress[module.id] })),
       game: levels.map((level) => {
         const entry = snapshot.game.levels[level.id] || {};
-        return { id: level.id, title: level.title, completed: Boolean(entry.completed), bestScore: Number.isFinite(entry.bestScore) ? entry.bestScore : null, attempts: Number(entry.attempts) || 0, lastMetrics: entry.lastMetrics || null };
+        return { id: level.id, title: level.title, completed: Boolean(entry.completed), skipped: Boolean(entry.skipped) && !entry.completed, bestScore: entry.completed && Number.isFinite(entry.bestScore) ? entry.bestScore : null, attempts: Number(entry.attempts) || 0, lastMetrics: entry.lastMetrics || null };
       }),
       assessment,
     };
@@ -708,7 +710,7 @@
           <div class="learning-report-row is-header" role="row"><span role="columnheader">Section</span><span role="columnheader">Élément</span><span role="columnheader">État</span><span role="columnheader">Mesure</span></div>
           ${report.course.map((item) => `<div class="learning-report-row" role="row"><span>Cours</span><strong>${escapeHtml(item.title)}</strong><span>${item.completed ? "Validé" : "À faire"}</span><span>—</span></div>`).join("")}
           ${report.academy.map((item) => `<div class="learning-report-row" role="row"><span>Académie</span><strong>${escapeHtml(item.title)}</strong><span>${item.master ? "Maîtrisé" : item.practice ? "Pratiqué" : item.understand ? "Compris" : "À faire"}</span><span>${[item.understand, item.practice, item.master].filter(Boolean).length}/3</span></div>`).join("")}
-          ${report.game.map((item) => `<div class="learning-report-row" role="row"><span>Jeu</span><strong>${escapeHtml(item.title)}</strong><span>${item.completed ? "Validé" : "À faire"}</span><span>${item.bestScore === null ? "—" : `${item.bestScore}/100`}</span></div>`).join("")}
+          ${report.game.map((item) => `<div class="learning-report-row" role="row"><span>Jeu</span><strong>${escapeHtml(item.title)}</strong><span>${item.completed ? "Validé" : item.skipped ? "Passé sans valider" : "À faire"}</span><span>${item.bestScore === null ? "—" : `${item.bestScore}/100`}</span></div>`).join("")}
         </div>
       </section>
       <section class="learning-note"><strong>Données minimales</strong><p>Le nom est facultatif. Aucun résultat n’est transmis automatiquement ; les exports sont créés localement.</p></section>
@@ -723,8 +725,11 @@
     elements.navButtons.forEach((button) => {
       const active = button.dataset.learningView === state.view;
       button.classList.toggle("is-active", active);
-      button.setAttribute("aria-selected", String(active));
-      button.tabIndex = active ? 0 : -1;
+      if (button.closest("#learning-primary-tabs")) {
+        button.setAttribute("aria-selected", String(active));
+        button.tabIndex = active ? 0 : -1;
+      } else if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
     });
     updateHeader(snapshot);
     if (state.view === "overview") elements.root.innerHTML = renderOverview(snapshot);
@@ -929,10 +934,28 @@
     }
   }
 
-  elements.nav.addEventListener("click", (event) => {
+  function selectViewFromNavigation(event) {
     const button = event.target.closest("[data-learning-view]");
-    if (button) setView(button.dataset.learningView);
-  });
+    if (button) setView(button.dataset.learningView, { focus: false });
+  }
+
+  // Les trois onglets principaux suivent le contrat ARIA : flèches, Début et
+  // Fin déplacent à la fois le focus et la page active, sans quitter le menu.
+  function handlePrimaryTabKey(event) {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    const tabs = Array.from(elements.primaryTabs.querySelectorAll("[role='tab']"));
+    const currentIndex = Math.max(0, tabs.indexOf(event.target.closest("[role='tab']")));
+    const nextIndex = event.key === "Home" ? 0
+      : event.key === "End" ? tabs.length - 1
+        : (currentIndex + (["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1) + tabs.length) % tabs.length;
+    event.preventDefault();
+    setView(tabs[nextIndex].dataset.learningView, { focus: false });
+    tabs[nextIndex].focus({ preventScroll: true });
+  }
+
+  elements.primaryTabs.addEventListener("click", selectViewFromNavigation);
+  elements.primaryTabs.addEventListener("keydown", handlePrimaryTabKey);
+  elements.nav.addEventListener("click", selectViewFromNavigation);
   elements.openButton?.addEventListener("click", () => openLearning());
   elements.sessionButton?.addEventListener("click", () => openLearning());
   elements.closeButton.addEventListener("click", closeLearning);

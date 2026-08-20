@@ -1,0 +1,591 @@
+{
+  "format": "bezier-lab-qa-inventory",
+  "version": "2.3.22",
+  "browserTests": [
+    "Le moteur est chargé",
+    "Seize niveaux intégrés sont disponibles",
+    "Quatorze niveaux Bézier Game d’origine sont disponibles",
+    "Les identifiants de niveau sont uniques",
+    "Clamp borne correctement une valeur",
+    "La contrainte angulaire suit le pas de 45°",
+    "La réflexion d’une poignée conserve l’axe opposé",
+    "Le constructeur produit un contour fermé",
+    "Une fermeture Figma sur un nœud intérieur conserve la branche et crée une boucle",
+    "Une paire de poignées de longueurs inégales produit bien un segment cubique",
+    "Le comptage des nœuds additionne plusieurs contours",
+    "Le percentile interpole les valeurs",
+    "Les écarts locaux suivent le dégradé vert, orange puis rouge",
+    "Deux échantillonnages identiques obtiennent 100/100",
+    "Un dépassement du budget réduit l’efficacité",
+    "Le descripteur reconnaît un score expert",
+    "Tous les viewBox intégrés sont valides",
+    "Chaque solution respecte le nombre idéal annoncé",
+    "Chaque niveau possède un repère de départ compatible avec le profil Bézier Game",
+    "La maison enseigne deux pentes à 45° et le cœur démarre en haut",
+    "Les quatre niveaux de pratique guidée sont disponibles",
+    "La pratique Affinity réutilise une silhouette fermée",
+    "La pratique Figma utilise un tracé ouvert",
+    "La pratique Illustrator utilise une silhouette fermée",
+    "La pratique Bézier Game possède quatre nœuds guidés",
+    "Les géométries cibles peuvent être insérées dans un SVG",
+    "L’import SVG conserve une géométrie sûre",
+    "L’import SVG ignore scripts et texte",
+    "Le diagnostic SVG expose les métadonnées de chaque géométrie",
+    "Le diagnostic distingue un fichier fermé d’un fichier ouvert",
+    "Un chemin composé est séparé automatiquement en contours éditables",
+    "La solution experte est nettoyée et conserve les poignées",
+    "Une définition de niveau conserve les règles de l’atelier",
+    "Un pack de niveaux portable est créé puis relu",
+    "Un identifiant de pack invalide est régénéré avant la persistance",
+    "Un pack JSON invalide est refusé",
+    "Une coordonnée non finie refuse la sérialisation",
+    "Un SVG ou un pack trop volumineux est refusé avant le parse",
+    "Une définition dangereuse est nettoyée lors de l’import de pack",
+    "Le tokenizer reconnaît les nombres exponentiels et les commandes compactes",
+    "L’aplatisseur adaptatif prend en charge toutes les commandes SVG",
+    "Les sous-chemins relatifs restent séparés et sans point de fermeture dupliqué",
+    "La cubique aplatie respecte la tolérance géométrique mesurée",
+    "La quadratique aplatie respecte la tolérance géométrique mesurée",
+    "Les raccourcis S et T reproduisent leurs contrôles réfléchis explicites",
+    "Un nouveau sous-chemin annule la réflexion des contrôles précédents",
+    "Un arc circulaire aplati respecte sa tolérance de corde",
+    "Une tolérance plus stricte affine courbes et arcs de façon déterministe",
+    "Les arcs dégénérés deviennent des segments",
+    "Les limites refusent une approximation qui violerait la tolérance",
+    "Les drapeaux d’arc invalides sont refusés",
+    "Chaque arête dérivée conserve son sous-chemin, son segment et son intervalle t",
+    "La provenance des arcs couvre exactement t = 0 à t = 1",
+    "La proximité retrouve la zone éditable d’un segment courbe",
+    "La proximité d’une fermeture Z revient au segment de fermeture",
+    "La proximité continue raffine lignes, quadratiques, cubiques et arcs",
+    "Le raffinement continu est stable malgré la tolérance d’amorçage et reste borné",
+    "Un segment nul ne détourne pas la provenance de l’arête suivante",
+    "La normalisation oriente extérieur, trou et îlot selon leur profondeur",
+    "L’aire signée reste stable après une translation à 10⁹ et 10¹²",
+    "L’aire signée et la normalisation refusent NaN, Infinity et les dérivés non finis",
+    "La normalisation conserve quatre profondeurs et le parent immédiat",
+    "La normalisation borne contours, sommets, paires et imbrication",
+    "Deux régions disjointes restent deux extérieurs déterministes",
+    "La normalisation retire les sommets consécutifs et fermetures dupliqués",
+    "Les auto-intersections localisent leurs deux segments et paramètres source",
+    "La détection distingue chemins ouverts, voisinages et chevauchements",
+    "La recherche d’auto-intersections est déterministe et bornée",
+    "Le diagnostic de contour fournit gravité, message, recommandation et action",
+    "Le diagnostic différencie doublons, croisements et géométries dégénérées",
+    "Les mesures de santé exposent aire signée, périmètre, orientation et régions",
+    "Les chemins ouverts et anneaux invalides sont isolés sans résultat partiel",
+    "Deux anneaux qui se touchent sont déclarés ambigus",
+    "L’inversion d’un anneau conserve la provenance vers le segment source",
+    "Une Shape Cavalier cohérente est construite depuis un chemin composé",
+    "La construction Shape refuse les chemins ouverts au lieu de les ignorer",
+    "La conversion d’un bulge produit les paramètres d’arc SVG attendus",
+    "Une polyline Cavalier devient un chemin M/L/A/Z sans Bézier",
+    "Une polyline ouverte et un bulge négatif conservent leur sémantique",
+    "La conversion Shape conserve les trous et l’aire des arcs",
+    "Le cache par révision n’invalide que le chemin modifié",
+    "Le cache géométrique borne ses entrées et permet la suppression",
+    "Le Worker transfère les Float64Array et exécute un booléen hors du thread principal",
+    "Le Worker décale contours composés et chemins ouverts sans perdre leur topologie",
+    "Le Worker rattache chaque trou à la plus petite région extérieure",
+    "Le Worker refuse les dépassements agrégés d’entrée et de sortie",
+    "Le fuzz reproductible traverse import, flatten, opérations Worker et SVG sans valeur non finie",
+    "Le canal latest-wins annule le calcul précédent et recrée un Worker sain",
+    "L’annulation multicanal termine le Worker, rejoue les autres requêtes et ignore l’ancien",
+    "Un résultat Worker non fini est rejeté",
+    "Une réponse d’une génération Worker obsolète est ignorée",
+    "Le séparateur de chemin normalise deux sous-chemins absolus",
+    "Le séparateur convertit correctement les sous-chemins relatifs",
+    "Un chemin troué conserve sa source de remplissage et la règle evenodd",
+    "La resanitation d’un chemin composé reste idempotente",
+    "Un arc SVG reste dans le bon sous-chemin après normalisation",
+    "Le noyau de l’Académie vectorielle est chargé sans interface",
+    "Le mode sans miroir ne modifie pas la poignée opposée",
+    "Le miroir de l’angle conserve la longueur opposée",
+    "Le miroir angle et longueur effectue une réflexion exacte",
+    "Le diagnostic différencie G0, G1 et la symétrie locale C1",
+    "Une subdivision De Casteljau est G2 ; un nœud C1 local ne l’est pas",
+    "Une cubique droite a une courbure nulle",
+    "Le rapport d’onglet à 30° est correctement calculé",
+    "La simplification à 18 px conserve six nœuds sous le seuil",
+    "Les règles de remplissage distinguent sens, parité et fermeture",
+    "Le winding et l’îlot restent lisibles sans interface",
+    "L’alignement du trait se verrouille hors Figma fermé",
+    "Le réseau Figma distingue couronne, trou, lobe et chevauchement",
+    "Un aperçu Shape Builder ne valide pas la pratique",
+    "L’arrangement Shape Builder distingue trois cellules adjacentes",
+    "Le comparateur aligne Pathfinder, Figma, Affinity et Shape Builder",
+    "Join, Unite et Merge portent sur trois couches distinctes",
+    "Le même trou se lit en Shape Builder, nonzero et régions Figma",
+    "La jointure oriente deux extrémités avant de les concaténer",
+    "Le noyau du cours généraliste est chargé sans interface",
+    "Une Bézier cubique passe exactement par ses deux extrémités",
+    "De Casteljau donne le même point que la forme polynomiale",
+    "La subdivision De Casteljau conserve extrémités et raccord",
+    "Insérer un nœud à t ne change pas la courbe à la tolérance d’aplatissement",
+    "Insérer un nœud sur un segment droit reste colinéaire",
+    "Élever une quadratique en cubique conserve la courbe",
+    "Une cubique aux poignées coïncidentes n’est jamais déduite comme quadratique",
+    "Inverser un chemin ouvert remappe segmentKinds par arête de départ",
+    "Inverser un contour fermé conserve la primitive de chaque arête",
+    "Supprimer un nœud ouvert invalide seulement l’arête fusionnée",
+    "Supprimer un nœud fermé décale les arêtes intactes et invalide la jonction",
+    "Le quart de cercle rationnel est exact, la cubique reste une approximation",
+    "Une tolérance plus stricte augmente la tessellation adaptative",
+    "La moitié de la longueur n’est pas forcément t = 0,5",
+    "Le poids d’une Bézier rationnelle attire la courbe vers le contrôle",
+    "Catmull–Rom interpole les deux points centraux du segment",
+    "La B-spline cubique uniforme produit un point fini dans l’enveloppe locale",
+    "La version par défaut des packs est 2.3",
+    "Le noyau du cours généraliste est chargé sans interface",
+    "Le cours comprend neuf chapitres interactifs",
+    "Le chapitre Miroirs montre Sharp, Smooth et Smart comme assistance",
+    "Le profil Affinity mappe Sharp, Smooth et Smart sans lissage inventé",
+    "Le trou pédagogique vient de la règle de fill, pas du trait",
+    "Le comparateur couvre les cinq outils demandés et sept références complémentaires",
+    "Les poids de Bernstein cubiques forment une partition de l’unité",
+    "Une cubique passe exactement par ses deux extrémités",
+    "Les évaluations de courbe bornent t dans [0, 1]",
+    "La formule cubique et De Casteljau donnent le même point",
+    "La subdivision de De Casteljau conserve la courbe et son point de coupe",
+    "L’aplatissement adaptatif conserve les extrémités",
+    "Une tolérance plus stricte produit au moins autant de segments",
+    "Une cubique parfaitement droite se réduit à un seul segment",
+    "La longueur approchée d’une courbe dépasse sa corde",
+    "La moitié de longueur d’arc retrouve une position et un t cohérents",
+    "Le paramètre t et la fraction de longueur diffèrent sur une courbe asymétrique",
+    "Le cache de mouvement du paramètre se réutilise tant que les points restent identiques",
+    "Une Bézier rationnelle de poids 1 égale la quadratique",
+    "Catmull–Rom interpole les deux points centraux du segment",
+    "La caméra de démonstration borne le zoom et conserve le centre",
+    "La superposition Q / C / CR partage les mêmes quatre points",
+    "Les extrémités Catmull–Rom sont des fantômes",
+    "Le chapitre des familles mentionne les contours OpenType quadratiques et cubiques",
+    "La fiche Paper signale explicitement les fonctions vectorielles encore en évolution",
+    "La fiche Figma distingue bien le réseau vectoriel des chemins orientés",
+    "Le chapitre logiciels distingue Join, Unite et Merge",
+    "Le moteur du parcours autonome est chargé",
+    "Le parcours expose les douze laboratoires de l’Académie",
+    "Le glossaire contient au moins cinquante notions",
+    "Le glossaire indexe les termes des diagnostics et opérations constructives",
+    "Les identifiants du glossaire sont uniques",
+    "La recherche du glossaire ignore les accents",
+    "Le filtre de catégorie du glossaire est strict",
+    "Une session d’évaluation sélectionne douze questions uniques",
+    "La correction théorique calcule le pourcentage exact",
+    "L’évaluation pratique reconnaît quatre seuils validés",
+    "Un exercice sous son seuil bloque l’évaluation finale",
+    "La progression globale agrège cours, Académie, niveaux et évaluation",
+    "Le parcours recommandé contient onze étapes",
+    "La progression globale compte trente-huit unités",
+    "La prochaine action initiale est le chapitre Anatomie",
+    "L’export CSV protège les champs contenant un séparateur",
+    "Un examen local en cours n’est pas écrasé par un autre onglet",
+    "Le rapport du parcours reprend la version produit exposée",
+    "L’export CSV neutralise les préfixes interprétés comme formules",
+    "Le rapport CSV contient les quatre sections pédagogiques",
+    "La migration répétée d’un niveau ne rajoute pas de groupe racine",
+    "L’index spatial retrouve exactement le plus proche voisin",
+    "La comparaison unifiée retourne des tableaux typés et une erreur nulle",
+    "Le score ne conserve pas l’index spatial après calcul",
+    "L’instrumentation de performance enregistre une mesure",
+    "La boucle de frames s’arrête hors HUD, hors auto et sans listener",
+    "Le stockage asynchrone expose IndexedDB avec repli local",
+    "Une préférence JSON nulle est normalisée vers un objet vide",
+    "Un leftover historique marqué n’écrase pas un IndexedDB non vide",
+    "Un fallback marqué remplace aussi un IndexedDB non vide avant nettoyage",
+    "Un snapshot de fallback vide efface IndexedDB sans être confondu avec une absence",
+    "Le journal de secours est remplacé avant nettoyage et reste rejouable après échec",
+    "Un commit IDB supersède explicitement l’ancien journal même si son nettoyage échoue",
+    "Un journal inter-onglet réellement plus récent reste autoritatif",
+    "Un leftover est restauré seulement si IndexedDB est vide",
+    "Sans marqueur, le legacy est migré une seule fois",
+    "Un marqueur sans leftover ne relance pas la migration",
+    "Les raccourcis C/J/L n’interceptent pas un bouton, un textbox ou l’IME",
+    "Une ressource différée en échec peut être retentée",
+    "Les anciennes préférences migrent vers le schéma courant",
+    "La complétion guidée reste un choix explicite",
+    "Le thème bleu Bézier Game est une préférence persistante",
+    "L’apparence du tracé accepte le mode dégradé sans valeur arbitraire",
+    "La progression corrompue est bornée et dépolluée",
+    "Les métriques shadow vectorielles sont bornées et persistantes",
+    "La maîtrise et les difficultés adaptatives persistent sans pollution",
+    "Le passage sans validation persiste sans compter le score",
+    "Les niveaux stockés sont versionnés, dédupliqués et validés",
+    "L’historique extrait borne, annule et rétablit les transactions",
+    "Propriété : l’index spatial égale la recherche exhaustive sur 600 requêtes",
+    "Propriété : assainissement SVG et scoring restent stables sur 240 cas",
+    "Cavalier charge à la demande et valide le corpus géométrique",
+    "L’IoU vectoriel est déterministe et rejette les topologies hors gate D",
+    "La barre de commandes reste entièrement atteignable à 390 px",
+    "L’API de debug expose un dump sans alourdir le DOM initial"
+  ],
+  "functionalScenarios": [
+    "Suite navigateur intégrée",
+    "Flux éditeur, historique, score et modules différés",
+    "Santé du tracé, mesures, aperçu et historique",
+    "Booléens Atelier, ordre, aperçu, régions et historique",
+    "Atelier : snapshot Worker immuable et mutations bloquées pendant le calcul",
+    "Offsets Atelier, formes composées, disparition, aperçu ouvert et historique",
+    "Académie vectorielle : intersections, booléens, offsets et recommandations",
+    "Académie : réponse Worker obsolète ignorée et panneau verrouillé",
+    "Géométrie identique en modes précis, auto et économie sur desktop et mobile",
+    "Accessibilité WCAG des laboratoires et contrôles constructifs",
+    "Coaching après répétition d’un même écart",
+    "Validation assistée distincte de la maîtrise",
+    "Navigation clavier, noms accessibles et reflow 400 %",
+    "Préférences nulles tolérées",
+    "Évaluation locale malformée récupérable",
+    "Échec de persistance signalé dans l’atelier",
+    "Retry réel après indisponibilité CSS",
+    "Récupération IndexedDB après sauvegarde de secours",
+    "Commandes tactiles accessibles à 390 px",
+    "Mode sidecar complet à 280 px",
+    "Cours mobile sans contrôle tronqué",
+    "Le cours redessine la courbe après un drag et superpose les familles",
+    "Le cours zoome, recadre, déplace un point au clavier et masque la théorie",
+    "Lisibilité des libellés critiques dans les deux thèmes",
+    "Le profil Affinity expose Sharp, Smooth et Smart sans lissage inventé",
+    "Le dump de debug et les raccourcis n’interceptent pas un champ",
+    "Version autonome HTTP et file"
+  ],
+  "visualReferences": [
+    "desktop-academy-booleans.png",
+    "desktop-academy-builder-preview.png",
+    "desktop-academy-builder.png",
+    "desktop-academy-compare.png",
+    "desktop-academy-intersections.png",
+    "desktop-academy-offsets.png",
+    "desktop-academy-readings.png",
+    "desktop-academy-regions.png",
+    "desktop-academy-strokes-align.png",
+    "desktop-academy-strokes.png",
+    "desktop-academy-topology.png",
+    "desktop-adaptive-recommendation.png",
+    "desktop-comparison-replay.png",
+    "desktop-course-beyond-overlay.png",
+    "desktop-course-casteljau-insert.png",
+    "desktop-course-circle-compare.png",
+    "desktop-course-curvature-comb.png",
+    "desktop-course-mirrors.png",
+    "desktop-demo-circle.png",
+    "desktop-demo-heart.png",
+    "desktop-demo-house.png",
+    "desktop-directional-correction.png",
+    "desktop-figma-region-preview.png",
+    "desktop-focus-bezier.png",
+    "desktop-focus-dark.png",
+    "desktop-focus-light.png",
+    "desktop-house-closure-feedback.png",
+    "desktop-layout-affinity.png",
+    "desktop-learning-hub.png",
+    "desktop-node-guidance.png",
+    "desktop-path-health.png",
+    "desktop-pen-affinity.png",
+    "desktop-performance-auto.png",
+    "desktop-performance-economy.png",
+    "desktop-performance-precise.png",
+    "desktop-result-deviation.png",
+    "desktop-result-mastery.png",
+    "desktop-stack-dialog.png",
+    "desktop-tutorial-track.png",
+    "desktop-workshop-boolean.png",
+    "desktop-workshop-offset.png",
+    "mobile-focus-dark.png",
+    "mobile-result-mastery.png",
+    "mobile-tutorial-track.png",
+    "sidecar-focus-dark.png",
+    "sidecar-tools-open.png"
+  ],
+  "performanceBudgets": [
+    "Rendu conservé",
+    "Comparaison géométrique",
+    "DOM initial",
+    "Chargement différé",
+    "Atelier différé",
+    "Stockage différé",
+    "Cavalier différé",
+    "Booléen Cavalier",
+    "Offset Cavalier",
+    "Score vectoriel",
+    "Fallbacks score tracés",
+    "Transfert initial structuré",
+    "Worker géométrique différé",
+    "Standalone complet"
+  ],
+  "coverageMinimums": {
+    "browserTests": 215,
+    "functionalScenarios": 27,
+    "visualReferences": 46,
+    "performanceBudgets": 14
+  },
+  "roadmaps": {
+    "vector": [
+      {
+        "id": "VEC-001",
+        "checked": true
+      },
+      {
+        "id": "VEC-002",
+        "checked": true
+      },
+      {
+        "id": "VEC-003",
+        "checked": true
+      },
+      {
+        "id": "VEC-004",
+        "checked": true
+      },
+      {
+        "id": "VEC-101",
+        "checked": true
+      },
+      {
+        "id": "VEC-102",
+        "checked": true
+      },
+      {
+        "id": "VEC-103",
+        "checked": true
+      },
+      {
+        "id": "VEC-104",
+        "checked": true
+      },
+      {
+        "id": "VEC-105",
+        "checked": true
+      },
+      {
+        "id": "VEC-106",
+        "checked": true
+      },
+      {
+        "id": "VEC-201",
+        "checked": true
+      },
+      {
+        "id": "VEC-202",
+        "checked": true
+      },
+      {
+        "id": "VEC-203",
+        "checked": true
+      },
+      {
+        "id": "VEC-204",
+        "checked": true
+      },
+      {
+        "id": "VEC-205",
+        "checked": true
+      },
+      {
+        "id": "VEC-206",
+        "checked": true
+      },
+      {
+        "id": "VEC-301",
+        "checked": true
+      },
+      {
+        "id": "VEC-302",
+        "checked": true
+      },
+      {
+        "id": "VEC-303",
+        "checked": true
+      },
+      {
+        "id": "VEC-304",
+        "checked": true
+      },
+      {
+        "id": "VEC-305",
+        "checked": true
+      },
+      {
+        "id": "VEC-401",
+        "checked": true
+      },
+      {
+        "id": "VEC-402",
+        "checked": true
+      },
+      {
+        "id": "VEC-403",
+        "checked": true
+      },
+      {
+        "id": "VEC-404",
+        "checked": true
+      },
+      {
+        "id": "VEC-405",
+        "checked": true
+      },
+      {
+        "id": "VEC-406",
+        "checked": true
+      },
+      {
+        "id": "VEC-407",
+        "checked": true
+      },
+      {
+        "id": "VEC-501",
+        "checked": true
+      },
+      {
+        "id": "VEC-502",
+        "checked": true
+      },
+      {
+        "id": "VEC-503",
+        "checked": true
+      },
+      {
+        "id": "VEC-504",
+        "checked": true
+      },
+      {
+        "id": "VEC-505",
+        "checked": true
+      },
+      {
+        "id": "VEC-601",
+        "checked": true
+      },
+      {
+        "id": "VEC-602",
+        "checked": true
+      },
+      {
+        "id": "VEC-603",
+        "checked": true
+      },
+      {
+        "id": "VEC-604",
+        "checked": true
+      },
+      {
+        "id": "VEC-605",
+        "checked": true
+      },
+      {
+        "id": "VEC-606",
+        "checked": true
+      },
+      {
+        "id": "VEC-701",
+        "checked": true
+      },
+      {
+        "id": "VEC-702",
+        "checked": true
+      },
+      {
+        "id": "VEC-703",
+        "checked": true
+      },
+      {
+        "id": "VEC-704",
+        "checked": true
+      },
+      {
+        "id": "VEC-705",
+        "checked": true
+      }
+    ],
+    "pedagogy": [
+      {
+        "id": "PED-001",
+        "checked": true
+      },
+      {
+        "id": "PED-002",
+        "checked": true
+      },
+      {
+        "id": "PED-003",
+        "checked": true
+      },
+      {
+        "id": "PED-004",
+        "checked": true
+      },
+      {
+        "id": "PED-101",
+        "checked": true
+      },
+      {
+        "id": "PED-102",
+        "checked": true
+      },
+      {
+        "id": "PED-103",
+        "checked": true
+      },
+      {
+        "id": "PED-104",
+        "checked": true
+      },
+      {
+        "id": "PED-105",
+        "checked": true
+      },
+      {
+        "id": "PED-106",
+        "checked": true
+      },
+      {
+        "id": "PED-201",
+        "checked": true
+      },
+      {
+        "id": "PED-202",
+        "checked": true
+      },
+      {
+        "id": "PED-203",
+        "checked": true
+      },
+      {
+        "id": "PED-204",
+        "checked": true
+      },
+      {
+        "id": "PED-301",
+        "checked": true
+      },
+      {
+        "id": "PED-302",
+        "checked": true
+      },
+      {
+        "id": "PED-303",
+        "checked": true
+      },
+      {
+        "id": "PED-304",
+        "checked": true
+      },
+      {
+        "id": "PED-305",
+        "checked": true
+      },
+      {
+        "id": "PED-401",
+        "checked": true
+      },
+      {
+        "id": "PED-402",
+        "checked": true
+      },
+      {
+        "id": "PED-403",
+        "checked": true
+      }
+    ]
+  }
+}

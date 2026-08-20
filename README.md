@@ -11,7 +11,7 @@ Aucune installation n’est requise :
 - pas de compte utilisateur ;
 - aucune dépendance réseau à l’exécution.
 
-La version 2.3 ajoute un noyau vectoriel dérivé, des diagnostics localisés, les booléens, les offsets signés et trois nouveaux laboratoires. Le SVG/Bézier reste la source de vérité ; Cavalier Contours est local, différé et exécuté dans un Worker pour les opérations constructives.
+La version 2.3 ajoute un noyau vectoriel dérivé, des diagnostics localisés, les booléens, les offsets signés et porte l’Académie à douze laboratoires. Le SVG/Bézier reste la source de vérité ; Cavalier Contours est local, différé et exécuté dans un Worker pour les opérations constructives.
 
 ## Démarrage
 
@@ -23,7 +23,7 @@ Ouvrez directement :
 bezier-lab-standalone.html
 ```
 
-Le fichier fonctionne depuis un disque local, une clé USB ou un hébergement statique. Les sources du cours, de l’Académie et du parcours sont incluses, mais leurs interfaces restent inertes jusqu’à leur première ouverture.
+Le fichier fonctionne depuis un disque local, une clé USB ou un hébergement statique. Les sources du cours, de l’Académie, du parcours et de l’Atelier sont incluses, mais leurs interfaces restent inertes jusqu’à leur première ouverture.
 
 ### Version structurée — recommandée pour l’hébergement
 
@@ -39,9 +39,11 @@ bezier-lab-v2.3-vectoriel/
 ├── state-codecs.js
 ├── editor-history.js
 ├── levels.js
+├── storage-loader.js
 ├── storage.js
 ├── perf.js
 ├── pen-catalog.js
+├── workshop-loader.js
 ├── workshop.js
 ├── app.js
 ├── geometry-loader.js
@@ -60,16 +62,23 @@ bezier-lab-v2.3-vectoriel/
 │   ├── geometry-fixtures.json
 │   ├── vector-fuzz-seeds.json
 │   ├── performance-budget.mjs
+│   ├── full-qa.mjs
+│   ├── qa-proof.mjs
+│   ├── report-consistency.mjs
+│   ├── qa-inventory.json
+│   ├── qa-run.json
 │   ├── visual-regression.mjs
 │   └── smoke.mjs
 ├── css/
 │   ├── academy.css
 │   ├── course.css
-│   └── learning.css
+│   ├── learning.css
+│   └── stack.css
 ├── modules/
 │   ├── academy.js
 │   ├── course.js
-│   └── learning.js
+│   ├── learning.js
+│   └── stack.js
 ├── performance.html
 ├── tests.html
 ├── QA-REPORT.json
@@ -78,7 +87,7 @@ bezier-lab-v2.3-vectoriel/
 └── bezier-lab-standalone.html
 ```
 
-La distribution structurée permet le cache HTTP et le chargement différé des grands modules pédagogiques.
+La distribution structurée permet le cache HTTP et le chargement différé des grands modules pédagogiques, de l’Atelier complet et du moteur IndexedDB.
 
 ### Moteur géométrique constructif
 
@@ -104,7 +113,7 @@ Les opérations longues peuvent passer par `BezierGeometry.createWorkerClient()`
 
 Les deux réparations automatiques volontairement bornées — inverser un contour fermé et retirer les sommets strictement redondants — affichent d'abord un aperçu. **Appliquer** est la seule étape qui modifie le tracé et elle est toujours annulable par l'historique.
 
-Le score IoU vectoriel fonctionne désormais en mode **shadow** sur les formes simples fermées. `BezierGeometry.vectorIou()` mesure les aires de l'intersection et de l'union ; l'application exporte la comparaison raster/vectorielle par niveau et famille sans changer le score affiché. Les formes ouvertes, composées, trouées ou ambiguës conservent le raster. La calibration et les conditions d'une future bascule sont détaillées dans `docs/vector-score-calibration.md`.
+Le score IoU vectoriel fonctionne en mode **shadow** sur les formes simples fermées. `BezierGeometry.vectorIou()` mesure les aires de l'intersection et de l'union ; l'application exporte la comparaison raster/vectorielle par niveau et famille sans changer le score affiché. **Gate D est en NO-GO dans cette livraison : le raster reste l’unique décision utilisateur, même pour une forme éligible au rapport shadow.** Les formes ouvertes, composées, trouées ou ambiguës conservent également le raster. La décision et les conditions d’une éventuelle gate future sont détaillées dans `docs/vector-score-calibration.md`.
 
 L'Atelier SVG permet aussi de sélectionner deux chemins A/B et de prévisualiser union, intersection, soustraction ordonnée ou XOR. Le calcul s'exécute dans le Worker ; appliquer crée des régions SVG explicites et importables, tandis qu'annuler l'aperçu ou l'application conserve un historique local. Les résultats vides et entrées ambiguës sont refusés sans mutation. Le contrat complet est dans `docs/constructive-operations.md`.
 
@@ -114,14 +123,16 @@ Commandes de maintenance :
 
 ```text
 npm run lint
+npm run update:inventory
 npm run qa:fast
 npm run build:geometry
 npm run check:geometry
 npm run build:standalone
+npm run check:reports
 npm run qa
 ```
 
-`qa:fast` enchaîne lint, manifeste, budgets et les smokes critiques (tests navigateur, éditeur, Affinity, Académie, dump/raccourcis, standalone). `qa` ajoute le reste des smokes et les 34 références visuelles. Les deux se lancent en local sur le Mac Mini, via Portly.
+`qa:fast` enchaîne lint, manifeste, budgets, smokes critiques et cohérence de l’inventaire. `qa` exécute ensuite la matrice complète, persiste dans `qa/qa-run.json` le hash SHA-256 exact des sources testées, dérive `QA-REPORT.json`, puis revérifie le standalone et le manifeste. Un rapport ancien ou régénéré sans run complet est refusé. Les deux commandes restent locales au Mac Mini.
 
 `?debug=1` active l’annonce de debug. **Ctrl+Alt+D** copie `BezierLab.dump()` (niveau, profil, tracés, historique, modules) dans la console. Une erreur JavaScript non gérée s’affiche en toast.
 
@@ -131,10 +142,11 @@ Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`.
 
 - passerelle adaptative SVG/Bézier → polylignes avec provenance segment/`t`, normalisation des extérieurs, trous et îlots, cache par révision et Worker annulable ;
 - diagnostics de santé du tracé, auto-intersections localisées, mesures topologiques et réparations sûres prévisualisées puis historisées ;
-- score IoU vectoriel en mode shadow, sans effet sur le score utilisateur tant que la calibration ne justifie pas une bascule ;
+- score IoU vectoriel en mode shadow, Gate D explicitement en NO-GO et raster seul décisionnaire ;
 - Atelier SVG avec union, intersection, soustraction ordonnée, XOR, régions multiples, offsets signés, formes composées et parallèle ouvert en aperçu ;
 - Académie portée à douze laboratoires avec auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets, fill par région Figma et recommandations adaptatives séparées du score du jeu ;
-- corpus fuzz reproductible, matrice QA précis/auto/économie, contrôle WCAG 2.2 AA et budget DOM initial maintenu sous 1 100 éléments grâce à l’hydratation différée des contrôles constructifs ;
+- corpus fuzz reproductible de l’import assaini au second réimport SVG, matrice QA précis/auto/économie, contrôle WCAG 2.2 AA et Atelier entièrement hydraté à la demande ;
+- budgets resserrés à `< 135 Kio` Brotli pour le transfert initial structuré et `< 224 Kio` pour le standalone ;
 - standalone HTTP/`file:`, manifeste SHA-256, rapports de performance et références visuelles synchronisés pour la livraison 2.3.
 
 ## Nouveautés 2.2
@@ -147,7 +159,7 @@ Le bouton **Outils** — ou le raccourci `F` — restaure l’atelier complet. L
 
 ### Progression dans le plateau
 
-Le statut central sert aussi de sélecteur compact : il affiche le niveau courant (`1/8 · Angles nets`) et ouvre le parcours sans réafficher les panneaux avancés.
+Le statut central sert aussi de sélecteur compact : il affiche le niveau courant et ouvre le parcours sans réafficher les panneaux avancés. Le panneau Niveaux propose **Bézier Game** (formes d’origine, parcours par défaut) ou **Bézier Académie** (seize exercices pédagogiques).
 
 Après validation, le score apparaît directement dans le plateau au lieu d’ouvrir une fenêtre modale. Deux décisions restent disponibles : corriger ou continuer. La correction indique le nœud ou les poignées à reprendre, la direction et l’amplitude approximative du déplacement.
 
@@ -184,11 +196,13 @@ La silhouette fermée utilise `Path2D` et un canevas hors écran lorsque le navi
 
 ### Chargement progressif
 
-Au démarrage, seuls l’éditeur, les niveaux, le stockage, la télémétrie et le chargeur sont actifs. Les interfaces suivantes sont matérialisées et chargées à leur première ouverture :
+Au démarrage, seuls l’éditeur, les niveaux, la façade de stockage, la télémétrie et les chargeurs sont actifs. Le moteur IndexedDB s’hydrate après le premier rendu ou à la première sauvegarde. Les interfaces suivantes sont matérialisées et chargées à leur première ouverture :
 
-- cours généraliste — `C` ;
-- Académie vectorielle — `L` ;
-- parcours autonome — `J`.
+- espace plein écran « Apprendre », qui réunit parcours, cours et Académie — bouton livre ou `J` ;
+- accès direct au cours généraliste — `C` ;
+- accès direct à l’Académie vectorielle — `L` ;
+- présentation « Stack » — bouton à couches et glossaire débutant interactif ;
+- Atelier SVG — `A`.
 
 Un survol ou un focus sur le bouton correspondant peut précharger les ressources sans initialiser le module. La version autonome applique le même principe avec des sources intégrées dans des gabarits inertes.
 
@@ -197,8 +211,9 @@ Un survol ou un focus sur le bouton correspondant peut précharger les ressource
 Les préférences et la progression légère restent dans `localStorage`. Les niveaux SVG personnalisés, leurs repères et leurs solutions expertes passent dans IndexedDB, avec :
 
 - migration automatique de l’ancienne clé locale ;
-- sauvegarde de secours en cas d’indisponibilité d’IndexedDB ;
+- journal de secours versionné en cas d’indisponibilité d’IndexedDB, rejoué atomiquement avant toute lecture d’une base redevenue disponible ;
 - hydratation asynchrone après le premier rendu ;
+- barrière partagée avant la première mutation, afin de fusionner les niveaux persistés avec une création ou un import déclenché avant le timer ;
 - API d’estimation du stockage local.
 
 ### Modes de performance
@@ -218,8 +233,10 @@ Le raccourci `Ctrl + Alt + P` affiche le HUD de diagnostic. L’URL `index.html?
 - un stress test à 10, 50, 100 et 200 nœuds ;
 - la mesure du rendu conservé ;
 - la comparaison grille spatiale / recherche exhaustive ;
+- un corpus géométrique à plusieurs paliers (courbes, trous, contacts et densités de sommets), mesuré à froid puis par lots après échauffement ;
+- l’estimation explicitement approximative des allocations d’entrée/sortie et le comptage des fallbacks par raison ;
 - le comptage du DOM initial ;
-- le chargement différé des trois modules ;
+- le chargement différé des trois modules pédagogiques, de l’Atelier et du moteur IndexedDB ;
 - la vérification des budgets internes ;
 - l’export du rapport JSON.
 
@@ -227,27 +244,9 @@ Les résultats varient selon le navigateur, le processeur, le mode d’alimentat
 
 ## Mesures de référence
 
-Mesures obtenues sous Chromium headless 151, viewport 1440 × 1000, dans l’environnement de contrôle de cette livraison :
+`QA-PERFORMANCE.json` est la source de vérité des mesures de livraison et `QA-REPORT.json` celle des résultats navigateur, smokes et visuels. `qa/qa-inventory.json` conserve les identités exactes ; `qa/qa-run.json` prouve leur exécution réussie sur le hash courant. `npm run check:reports` refuse une preuve absente ou périmée, et `npm run update:reports` ne peut dériver le rapport qu’après une QA complète fraîche. Le README ne recopie pas ces compteurs.
 
-| Mesure | Résultat observé |
-|---|---:|
-| Tests navigateur | 181 / 181 |
-| Smokes Playwright automatisés | 25 / 25 |
-| Références visuelles | 34 / 34 |
-| DOM initial structuré | 1 085 éléments |
-| Réduction du DOM initial face à la 2.1 contrôlée | 25,9 % |
-| Modules pédagogiques chargés au démarrage | 0 |
-| Transfert initial structuré estimé, Brotli | 138,0 Kio |
-| Worker géométrique différé, Brotli | 20,1 Kio |
-| Fichier autonome estimé, Brotli | 226,1 Kio |
-| Rendu conservé à 200 nœuds, p95 | 0,10 ms |
-| Comparaison 560 × 1 200, p95 | 0,81 ms |
-| Accélération face à la recherche exhaustive | 5,38× |
-| Score du niveau de référence | 99 / 100 |
-| Score IoU vectoriel, p95 | 0,11 ms |
-| Débordement horizontal aux six breakpoints QA | 0 |
-
-Ces nombres sont des mesures de non-régression dans un environnement donné, pas une garantie universelle.
+Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 135 Kio`, standalone Brotli `< 224 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
 
 ## Fonctions principales
 
@@ -257,13 +256,14 @@ Ces nombres sont des mesures de non-régression dans un environnement donné, pa
 - clic, cliquer-glisser, reprise, ouverture et fermeture ;
 - poignées liées, dissociées ou asymétriques ;
 - profils Figma, Illustrator, Affinity et Bézier Game ;
-- disposition visuelle Figma ou Photoshop ;
-- zoom de 50 à 1 600 %, molette centrée sur le pointeur et déplacement du canevas ;
+- profil Affinity fidèle au geste Plume (clic Sharp, clic-glissé Smooth), avec conversions Sharp / Smooth / Smart sur le nœud sélectionné ;
+- quatre modes synchronisés — Figma, Illustrator, Affinity et Bézier Game — associant disposition et comportement de Plume ;
+- zoom de 50 à 1 600 %, molette centrée sur le pointeur et, sur ordinateur, `Espace` + glisser pour déplacer le canevas ;
 - validation après chaque segment ;
 - message de réussite automatique ;
 - score de contour, silhouette et économie de nœuds ;
 - aide progressive et plan de reprise localisé ;
-- huit niveaux intégrés ;
+- seize niveaux intégrés ;
 - import et édition de niveaux SVG ;
 - packs JSON portables ;
 - solution experte enregistrable.
@@ -274,7 +274,7 @@ Ces nombres sont des mesures de non-régression dans un environnement donné, pa
 - Live Coach et pratiques guidées ;
 - cours généraliste en neuf chapitres ;
 - Académie vectorielle en douze laboratoires, dont auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets et fill par région Figma ;
-- parcours autonome en trente unités (neuf chapitres, douze laboratoires, huit niveaux, une évaluation) ;
+- parcours autonome en trente-huit unités (neuf chapitres, douze laboratoires, seize niveaux, une évaluation) ;
 - évaluation théorique et pratique ;
 - glossaire contextuel ;
 - rapport local avec exports JSON et CSV.
@@ -283,7 +283,7 @@ Ces nombres sont des mesures de non-régression dans un environnement donné, pa
 
 | Action | Raccourci |
 |---|---|
-| Parcours autonome | `J` |
+| Espace Apprendre | `J` |
 | Cours généraliste | `C` |
 | Académie vectorielle | `L` |
 | Tutoriel Plume | `T` |
@@ -295,7 +295,7 @@ Ces nombres sont des mesures de non-régression dans un environnement donné, pa
 | Dissocier les poignées | `Alt/Option` |
 | Annuler / rétablir | `Ctrl/Cmd + Z` / `Ctrl/Cmd + Maj + Z` |
 | Vérifier | `Entrée` |
-| Aide progressive | `H` |
+| Aide | `H` |
 | Zoom | `+` / `−` |
 | Ajuster la cible | `1` |
 | Zoom 100 % | `0` |
@@ -314,6 +314,7 @@ Les raccourcis du canevas sont neutralisés lorsqu’un dialogue pédagogique ou
 - `ACADEMIE.md` : douze laboratoires vectoriels ;
 - `docs/vector-glossary.md` : vocabulaire commun des diagnostics et opérations constructives ;
 - `docs/vector-roadmap-delivery-report.md` : matrice des tickets, contrats, preuves et budgets de la livraison 2.3 ;
+- `docs/pedagogy-roadmap-delivery-report.md` : matrice exhaustive PED, gates et preuves du cursus livré ;
 - `TUTORIEL.md` : profils de Plume ;
 - `ATELIER-NIVEAUX.md` : création de niveaux SVG ;
 - `GUIDE-CORRECTION.md` : aide progressive et plan de reprise ;
@@ -338,7 +339,7 @@ Ouvrez `tests.html`. La suite couvre notamment :
 - schémas versionnés des préférences, de la progression et des niveaux ;
 - historique d’édition extrait et borné ;
 - propriétés géométriques déterministes sur 840 cas ;
-- fuzz reproductible du pipeline import → opération → SVG à partir de huit graines et de régressions minimisées ;
+- fuzz reproductible du pipeline assainissement/import → flatten → normalisation → Worker → SVG → double réimport, couvrant lignes, quadratiques, cubiques, arcs, trous, îlots, ouverts et rejets ;
 - chargement différé ;
 - invariance géométrique des trois modes de performance sur desktop et mobile ;
 - navigation clavier, focus après Worker, annonces live, alternatives textuelles et contrastes des laboratoires.

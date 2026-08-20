@@ -1,11 +1,18 @@
 (function exposeBezierWorkshop(global) {
   "use strict";
 
+  // L’Atelier est un contrôleur différé : l’hôte lui prête l’état et les
+  // services, mais il ne devient jamais une seconde source de vérité.
   const Catalog = global.BezierPenCatalog;
   if (!Catalog) {
     throw new Error("L’atelier n’a pas pu charger le catalogue des profils Plume.");
   }
   const { HINT_LEVELS, PEN_PROFILE_IDS } = Catalog;
+  const BEZIER_GAME_REFERENCES = Object.freeze({
+    house: Object.freeze({ label: "Maison", viewBox: [0, 0, 300, 400], path: "M150 0L300 150V400H0V150Z" }),
+    circle: Object.freeze({ label: "Cercle", viewBox: [0, 0, 220, 220], path: "M0 110C0 50 50 0 110 0S220 50 220 110 170 220 110 220 0 170 0 110Z" }),
+    heart: Object.freeze({ label: "Cœur", viewBox: [-110, -70, 520, 490], path: "M150 60C0-60-100 200 150 300 400 200 300-60 150 60Z" }),
+  });
 
   function create(host) {
     if (!host?.state || !host.$) {
@@ -27,6 +34,7 @@
       downloadBlob,
       exitPractice,
       expectedContourCount,
+      ensureCustomLevelsHydrated,
       finishedPaths,
       getLevelIndexById,
       hideValidationFeedback,
@@ -54,6 +62,46 @@
       persistFailureDetail: persistErrorDetail = (fallback) => fallback,
       appVersion,
     } = host;
+    document.querySelectorAll("[id^='workshop-']").forEach((element) => {
+      const key = element.id.replace(/-([a-z])/g, (_match, letter) => letter.toUpperCase());
+      $[key] = element;
+    });
+    $.workshopSteps = Array.from(document.querySelectorAll("[data-workshop-step]"));
+    $.workshopMarkerModeButtons = Array.from(document.querySelectorAll("[data-workshop-marker-mode]"));
+    $.workshopOperationButtons = Array.from(document.querySelectorAll("[data-workshop-operation]"));
+    // Une hydratation lente ne doit jamais rouvrir un ancien niveau au-dessus
+    // d’un import plus récent : chaque ouverture capture donc son propre token.
+    let workshopOpenRequestToken = 0;
+
+    function referenceCatalogEnabled() {
+      const query = new URLSearchParams(global.location.search);
+      return query.get("reference-shapes") === "1" || query.get("debug") === "1";
+    }
+
+    function ensureReferenceCatalog() {
+      if (!referenceCatalogEnabled() || document.getElementById("workshop-reference-catalog")) return;
+      const actions = $.workshopDialog?.querySelector(".workshop-header-actions");
+      if (!actions) return;
+      const catalog = document.createElement("details");
+      catalog.id = "workshop-reference-catalog";
+      catalog.className = "workshop-reference-catalog";
+      catalog.innerHTML = `<summary>Formes test</summary><div><strong>The Bézier Game</strong><span>Références du tutoriel officiel, pour comparer le comportement.</span>${Object.entries(BEZIER_GAME_REFERENCES).map(([id, shape]) => `<button data-reference-shape="${id}" type="button">${shape.label}</button>`).join("")}<a href="https://bezier.method.ac/" rel="noopener noreferrer" target="_blank">Ouvrir l’original</a></div>`;
+      catalog.addEventListener("click", (event) => {
+        const button = event.target.closest?.("[data-reference-shape]");
+        if (!button) return;
+        const shape = BEZIER_GAME_REFERENCES[button.dataset.referenceShape];
+        if (!shape) return;
+        const analysis = sanitizeSvg(workshopSvgText(`<path d="${shape.path}"/>`, shape.viewBox));
+        openWorkshopReady({ analysis, fileName: `the-bezier-game-${button.dataset.referenceShape}.svg` });
+      });
+      actions.prepend(catalog);
+      if (!document.getElementById("workshop-reference-style")) {
+        const style = document.createElement("style");
+        style.id = "workshop-reference-style";
+        style.textContent = ".workshop-reference-catalog{position:relative}.workshop-reference-catalog summary{min-height:34px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700}.workshop-reference-catalog>div{position:absolute;top:calc(100% + 6px);right:0;z-index:8;display:grid;gap:6px;width:230px;padding:12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--panel-strong);box-shadow:var(--shadow-md)}.workshop-reference-catalog span{color:var(--muted);font-size:10px;line-height:1.4}.workshop-reference-catalog button,.workshop-reference-catalog a{min-height:30px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--ink);font:600 10px var(--font-sans);text-align:left;text-decoration:none}";
+        document.head.appendChild(style);
+      }
+    }
 
     function workshopSvgText(markup, viewBox) {
       const safeViewBox = Array.isArray(viewBox) && viewBox.length === 4 ? viewBox : [0, 0, 1000, 700];
@@ -63,6 +111,31 @@
     function currentCustomLevel() {
       const level = currentLevel();
       return level?.custom ? level : null;
+    }
+
+    function getWorkshopState() {
+      const workshop = state.workshop;
+      return workshop ? clone({
+        fileName: workshop.fileName,
+        editLevelId: workshop.editLevelId,
+        closed: workshop.closed,
+        starts: workshop.starts,
+        ends: workshop.ends,
+        geometryCount: workshop.analysis?.geometryCount || 0,
+        hasSolution: Array.isArray(workshop.solution) && workshop.solution.length > 0,
+        constructive: workshop.constructive ? {
+          a: workshop.constructive.a,
+          b: workshop.constructive.b,
+          operation: workshop.constructive.operation,
+          selecting: workshop.constructive.selecting,
+          preview: workshop.constructive.preview,
+          offsetOperand: workshop.constructive.offsetOperand,
+          offsetDistance: clamp(Number($.workshopOffsetDistance?.value) || 0, -80, 80),
+          offsetPreview: workshop.constructive.offsetPreview,
+          history: workshop.constructive.history.length,
+          revision: workshop.constructive.revision,
+        } : null,
+      }) : null;
     }
 
     function customLevelIndexById(levelId) {
@@ -276,6 +349,15 @@
       $.workshopConstructiveStatus.classList.toggle("is-success", tone === "success");
     }
 
+    function workshopRequestIsCurrent(workshop, constructive, snapshot) {
+      return Boolean(
+        state.workshop === workshop
+        && workshop.constructive === constructive
+        && constructive.pendingToken === snapshot.token
+        && constructive.revision === snapshot.revision,
+      );
+    }
+
     function renderWorkshopConstructiveOverlay() {
       if (!$.workshopConstructiveLayer) return;
       $.workshopConstructiveLayer.replaceChildren();
@@ -301,7 +383,7 @@
 
     function cancelWorkshopConstructivePreview(message = "Aperçu annulé.") {
       const constructive = state.workshop?.constructive;
-      if (!constructive) return false;
+      if (!constructive || constructive.busy) return false;
       constructive.preview = null;
       renderWorkshopConstructiveOverlay();
       setWorkshopConstructiveStatus(message);
@@ -405,6 +487,25 @@
       renderWorkshopConstructiveOverlay();
     }
 
+    function setWorkshopOffsetOperand(index) {
+      const constructive = state.workshop?.constructive;
+      const count = workshopOffsetOperands().length;
+      if (!constructive || constructive.busy || !count) return false;
+      constructive.offsetOperand = clamp(Math.trunc(Number(index) || 0), 0, count - 1);
+      constructive.offsetPreview = null;
+      renderWorkshopConstructiveControls();
+      return true;
+    }
+
+    function setWorkshopOffsetDistance(distanceValue) {
+      const constructive = state.workshop?.constructive;
+      if (!constructive || constructive.busy || !$.workshopOffsetDistance) return false;
+      $.workshopOffsetDistance.value = String(clamp(Number(distanceValue) || 0, -80, 80));
+      constructive.offsetPreview = null;
+      renderWorkshopConstructiveControls();
+      return true;
+    }
+
     function workshopOffsetOperands() {
       const operands = [];
       const seenGroups = new Set();
@@ -455,49 +556,64 @@
       if (!constructive || constructive.busy) return null;
       const distanceValue = clamp(Number($.workshopOffsetDistance.value) || 0, -80, 80);
       if (Math.abs(distanceValue) < 1e-8) return null;
+      const snapshot = Object.freeze({
+        token: ++constructive.requestToken,
+        revision: constructive.revision,
+        operand: constructive.offsetOperand,
+        distance: distanceValue,
+      });
+      const restoreFocus = document.activeElement instanceof HTMLElement
+        && ($.workshopOffsetCard?.contains(document.activeElement) || false)
+        ? document.activeElement
+        : null;
+      constructive.pendingToken = snapshot.token;
       constructive.busy = true;
       constructive.preview = null;
       constructive.offsetPreview = null;
-      const revision = constructive.revision;
       setWorkshopOffsetStatus(`Calcul de la marge ${distanceValue > 0 ? "+" : ""}${distanceValue}…`);
       renderWorkshopConstructiveControls();
       try {
-        const packed = packWorkshopOffsetOperand(constructive.offsetOperand);
+        const packed = packWorkshopOffsetOperand(snapshot.operand);
+        const open = packed.open;
         // Cavalier applique un offset positif vers l’intérieur d’un contour CCW.
         // L’interface expose la convention pédagogique inverse : positif = extérieur.
-        const engineDistance = packed.open ? distanceValue : -distanceValue;
-        const result = packed.open
+        const engineDistance = open ? snapshot.distance : -snapshot.distance;
+        const result = open
           ? await constructive.worker.runLatest("workshop-offset", "open-offset", { contour: packed.contours[0], distance: engineDistance })
           : await constructive.worker.runLatest("workshop-offset", "offset", { contours: packed.contours, distance: engineDistance });
-        if (!state.workshop || state.workshop.constructive !== constructive || revision !== constructive.revision) return null;
-        const regions = packed.open
+        if (!workshopRequestIsCurrent(workshop, constructive, snapshot)) return null;
+        const regions = open
           ? (result.contours || []).map((contour, index) => ({ index, pathData: window.BezierGeometry.packedContourToPathData(contour), holes: 0 }))
           : window.BezierGeometry.workerBooleanResultToRegions(result);
         constructive.offsetPreview = {
-          operand: constructive.offsetOperand,
-          distance: distanceValue,
-          revision,
-          open: packed.open,
+          operand: snapshot.operand,
+          distance: snapshot.distance,
+          revision: snapshot.revision,
+          open,
           regions,
         };
         if (!regions.length) setWorkshopOffsetStatus("La région disparaît à cette distance. Réduisez le retrait pour retrouver un résultat.", "error");
-        else if (packed.open) setWorkshopOffsetStatus(`${regions.length} parallèle${regions.length > 1 ? "s" : ""} en aperçu uniquement ; aucune extrémité ou jointure de trait n’est synthétisée.`, "success");
+        else if (open) setWorkshopOffsetStatus(`${regions.length} parallèle${regions.length > 1 ? "s" : ""} en aperçu uniquement ; aucune extrémité ou jointure de trait n’est synthétisée.`, "success");
         else setWorkshopOffsetStatus(`${regions.length} région${regions.length > 1 ? "s" : ""} décalée${regions.length > 1 ? "s" : ""}. La source reste visible comme zone de sécurité.`, "success");
         return clone(constructive.offsetPreview);
       } catch (error) {
-        if (error?.name !== "AbortError") setWorkshopOffsetStatus(`Décalage impossible : ${error.message}`, "error");
+        if (error?.name !== "AbortError" && workshopRequestIsCurrent(workshop, constructive, snapshot)) {
+          setWorkshopOffsetStatus(`Décalage impossible : ${error.message}`, "error");
+        }
         return null;
       } finally {
-        if (state.workshop?.constructive === constructive && revision === constructive.revision) {
+        if (workshopRequestIsCurrent(workshop, constructive, snapshot)) {
+          constructive.pendingToken = null;
           constructive.busy = false;
           renderWorkshopConstructiveControls();
+          if (restoreFocus?.isConnected && !restoreFocus.disabled) restoreFocus.focus({ preventScroll: true });
         }
       }
     }
 
     function cancelWorkshopOffsetPreview(message = "Aperçu de marge annulé.") {
       const constructive = state.workshop?.constructive;
-      if (!constructive) return false;
+      if (!constructive || constructive.busy) return false;
       constructive.offsetPreview = null;
       setWorkshopOffsetStatus(message);
       renderWorkshopConstructiveControls();
@@ -546,7 +662,7 @@
     function setWorkshopOperands(a, b) {
       const constructive = state.workshop?.constructive;
       const count = workshopGeometryElements().length;
-      if (!constructive || count < 2) return false;
+      if (!constructive || constructive.busy || count < 2) return false;
       constructive.a = clamp(Math.trunc(Number(a) || 0), 0, count - 1);
       constructive.b = clamp(Math.trunc(Number(b) || 0), 0, count - 1);
       constructive.preview = null;
@@ -560,7 +676,7 @@
 
     function setWorkshopBooleanOperation(operation) {
       const constructive = state.workshop?.constructive;
-      if (!constructive || !new Set(["or", "and", "not", "xor"]).has(operation)) return false;
+      if (!constructive || constructive.busy || !new Set(["or", "and", "not", "xor"]).has(operation)) return false;
       constructive.operation = operation;
       constructive.preview = null;
       constructive.offsetPreview = null;
@@ -591,27 +707,38 @@
       const workshop = state.workshop;
       const constructive = workshop?.constructive;
       if (!constructive || constructive.a === constructive.b || constructive.busy) return null;
+      const snapshot = Object.freeze({
+        token: ++constructive.requestToken,
+        revision: constructive.revision,
+        a: constructive.a,
+        b: constructive.b,
+        operation: constructive.operation,
+      });
+      const restoreFocus = document.activeElement instanceof HTMLElement
+        && ($.workshopConstructiveCard?.contains(document.activeElement) || false)
+        ? document.activeElement
+        : null;
+      constructive.pendingToken = snapshot.token;
       constructive.busy = true;
       constructive.preview = null;
       constructive.offsetPreview = null;
-      const revision = constructive.revision;
       setWorkshopConstructiveStatus("Calcul de l’aperçu…");
       renderWorkshopConstructiveControls();
       try {
-        const a = packWorkshopOperand(constructive.a);
-        const b = packWorkshopOperand(constructive.b);
+        const a = packWorkshopOperand(snapshot.a);
+        const b = packWorkshopOperand(snapshot.b);
         const result = await constructive.worker.runLatest("workshop-boolean", "boolean", {
           a,
           b,
-          booleanOperation: constructive.operation,
+          booleanOperation: snapshot.operation,
         });
-        if (!state.workshop || state.workshop.constructive !== constructive || revision !== constructive.revision) return null;
+        if (!workshopRequestIsCurrent(workshop, constructive, snapshot)) return null;
         const regions = window.BezierGeometry.workerBooleanResultToRegions(result);
         constructive.preview = {
-          operation: constructive.operation,
-          a: constructive.a,
-          b: constructive.b,
-          revision,
+          operation: snapshot.operation,
+          a: snapshot.a,
+          b: snapshot.b,
+          revision: snapshot.revision,
           resultInfo: result.resultInfo,
           regions,
         };
@@ -619,12 +746,16 @@
         else setWorkshopConstructiveStatus(`${regions.length} région${regions.length > 1 ? "s" : ""} produite${regions.length > 1 ? "s" : ""}. Vérifiez l’aperçu avant d’appliquer.`, "success");
         return clone(constructive.preview);
       } catch (error) {
-        if (error?.name !== "AbortError") setWorkshopConstructiveStatus(`Aperçu impossible : ${error.message}`, "error");
+        if (error?.name !== "AbortError" && workshopRequestIsCurrent(workshop, constructive, snapshot)) {
+          setWorkshopConstructiveStatus(`Aperçu impossible : ${error.message}`, "error");
+        }
         return null;
       } finally {
-        if (state.workshop?.constructive === constructive && revision === constructive.revision) {
+        if (workshopRequestIsCurrent(workshop, constructive, snapshot)) {
+          constructive.pendingToken = null;
           constructive.busy = false;
           renderWorkshopConstructiveControls();
+          if (restoreFocus?.isConnected && !restoreFocus.disabled) restoreFocus.focus({ preventScroll: true });
         }
       }
     }
@@ -943,7 +1074,7 @@
       workshopConstructiveEventsBound = true;
       $.workshopConstructiveSelect.addEventListener("click", () => {
         const constructive = state.workshop?.constructive;
-        if (!constructive) return;
+        if (!constructive || constructive.busy) return;
         constructive.selecting = !constructive.selecting;
         constructive.selectionSlot = "A";
         setWorkshopConstructiveStatus(constructive.selecting ? "Cliquez une forme pour A, puis une forme pour B." : "Sélection sur l’aperçu désactivée.");
@@ -963,7 +1094,7 @@
       $.workshopConstructiveUndo.addEventListener("click", undoWorkshopBooleanApplication);
       $.workshopOffsetOperand.addEventListener("change", () => {
         const constructive = state.workshop?.constructive;
-        if (!constructive) return;
+        if (!constructive || constructive.busy) return;
         constructive.offsetOperand = clamp(Math.trunc(Number($.workshopOffsetOperand.value) || 0), 0, Math.max(0, workshopOffsetOperands().length - 1));
         constructive.offsetPreview = null;
         setWorkshopOffsetStatus(`Forme ${constructive.offsetOperand + 1} sélectionnée pour le décalage.`);
@@ -971,7 +1102,7 @@
       });
       $.workshopOffsetDistance.addEventListener("input", () => {
         const constructive = state.workshop?.constructive;
-        if (!constructive) return;
+        if (!constructive || constructive.busy) return;
         constructive.offsetPreview = null;
         const distanceValue = clamp(Number($.workshopOffsetDistance.value) || 0, -80, 80);
         setWorkshopOffsetStatus(`Marge réglée à ${distanceValue > 0 ? "+" : ""}${distanceValue}. Lancez l’aperçu.`);
@@ -1017,10 +1148,11 @@
       bindWorkshopConstructiveEvents();
     }
 
-    function openWorkshop({ analysis = null, fileName = "", level = null } = {}) {
+    function openWorkshopReady({ analysis = null, fileName = "", level = null } = {}) {
       if (state.practice?.active) exitPractice({ announce: false });
-      if (state.authoring?.active) return;
+      if (state.authoring?.active) return false;
       hydrateWorkshopConstructiveControls();
+      ensureReferenceCatalog();
       state.workshop?.constructive?.worker?.close?.();
       resetWorkshopFields();
       let safeAnalysis = analysis;
@@ -1052,6 +1184,8 @@
           offsetOperand: 0,
           offsetOptionsSignature: "",
           busy: false,
+          requestToken: 0,
+          pendingToken: null,
           revision: 0,
           history: [],
           optionsSignature: "",
@@ -1090,28 +1224,42 @@
       syncWorkshopRules();
       renderWorkshopPreview();
       if (!$.workshopDialog.open) $.workshopDialog.showModal();
+      return true;
     }
 
-    function openWorkshopForCurrent() {
+    async function openWorkshop(options = {}) {
+      const token = ++workshopOpenRequestToken;
+      await ensureCustomLevelsHydrated();
+      if (token !== workshopOpenRequestToken) return false;
+      return openWorkshopReady(options);
+    }
+
+    async function openWorkshopForCurrent() {
+      const token = ++workshopOpenRequestToken;
+      await ensureCustomLevelsHydrated();
+      if (token !== workshopOpenRequestToken) return false;
       const level = currentCustomLevel();
-      openWorkshop(level ? { level } : {});
+      return openWorkshopReady(level ? { level } : {});
     }
 
     function closeWorkshop() {
+      workshopOpenRequestToken += 1;
       state.workshop?.constructive?.worker?.close?.();
       state.workshop = null;
       if ($.workshopDialog?.open) $.workshopDialog.close();
     }
 
     function setWorkshopMarkerMode(mode) {
-      if (!state.workshop || !new Set(["start", "end"]).has(mode)) return;
-      if (mode === "end" && state.workshop.closed) return;
+      if (!state.workshop || state.workshop.constructive?.busy || !new Set(["start", "end"]).has(mode)) return false;
+      if (mode === "end" && state.workshop.closed) return false;
       state.workshop.markerMode = mode;
       syncWorkshopRules();
+      return true;
     }
 
     function handleWorkshopPreviewPointer(event) {
       if (event.button !== 0 || !state.workshop?.analysis) return;
+      if (state.workshop.constructive?.busy) return;
       event.preventDefault();
       const candidate = workshopEventPoint(event);
       const nearest = nearestWorkshopSample(candidate);
@@ -1136,7 +1284,7 @@
 
     function reverseWorkshopContour() {
       const workshop = state.workshop;
-      if (!workshop?.analysis || workshop.closed) return;
+      if (!workshop?.analysis || workshop.closed || workshop.constructive?.busy) return;
       const index = workshop.activeContour;
       const start = workshop.starts[index];
       const end = workshop.ends[index];
@@ -1147,7 +1295,7 @@
     }
 
     function resetWorkshopMarkers() {
-      if (!state.workshop?.analysis) return;
+      if (!state.workshop?.analysis || state.workshop.constructive?.busy) return;
       ensureWorkshopMarkers({ reset: true });
       renderWorkshopMarkers();
       updateWorkshopValidity();
@@ -1186,6 +1334,7 @@
 
     async function upsertWorkshopLevel({ recordSolution = false } = {}) {
       if (state.workshop?.saving) return null;
+      await ensureCustomLevelsHydrated();
       const level = buildWorkshopLevel();
       if (!level) return null;
       state.workshop.saving = true;
@@ -1313,6 +1462,7 @@
     async function saveAuthoringSolution() {
       if (!state.authoring?.active) return null;
       if (state.authoring.saving) return null;
+      await ensureCustomLevelsHydrated();
       if (!authoringReady()) {
         showToast("Solution incomplète", "Terminez tous les contours avant de l’enregistrer.", "warning");
         return null;
@@ -1361,8 +1511,10 @@
       exitAuthoring({ announce: true, savedMessage: false });
     }
 
-    async function deleteCustomLevel(levelId = currentCustomLevel()?.id) {
-      const index = customLevelIndexById(levelId);
+    async function deleteCustomLevel(levelId = null) {
+      await ensureCustomLevelsHydrated();
+      const targetId = levelId || currentCustomLevel()?.id;
+      const index = customLevelIndexById(targetId);
       if (index < 0) return false;
       const level = state.customLevels[index];
       if (!window.confirm(`Supprimer définitivement le niveau « ${level.title} » de ce navigateur ?`)) return false;
@@ -1399,11 +1551,13 @@
       showToast("Pack exporté", `${levels.length} niveau${levels.length > 1 ? "x" : ""} et leurs solutions ont été inclus.`, "success");
     }
 
-    function exportCustomLevels() {
+    async function exportCustomLevels() {
+      await ensureCustomLevelsHydrated();
       exportLevelPack(state.customLevels, "mes-niveaux");
     }
 
-    function exportCurrentCustomLevel() {
+    async function exportCurrentCustomLevel() {
+      await ensureCustomLevelsHydrated();
       const level = currentCustomLevel();
       if (!level) return;
       exportLevelPack([level], level.title);
@@ -1416,6 +1570,7 @@
         return;
       }
       try {
+        await ensureCustomLevelsHydrated();
         const parsed = parseLevelPack(await file.text());
         const existingIds = new Set(state.levels.map((level) => level.id));
         const imported = parsed.levels.map((level) => {
@@ -1455,7 +1610,7 @@
       try {
         const text = await file.text();
         const analysis = sanitizeSvg(text);
-        openWorkshop({ analysis, fileName: file.name });
+        await openWorkshop({ analysis, fileName: file.name });
       } catch (error) {
         console.error(error);
         showToast("Import impossible", error.message || "Le SVG n’a pas pu être analysé.", "error");
@@ -1464,14 +1619,73 @@
       }
     }
 
+    function runDialogAction(action) {
+      Promise.resolve()
+        .then(action)
+        .catch((error) => {
+          console.error(error);
+          showToast("Action impossible", error?.message || "L’Atelier n’a pas pu terminer cette action.", "error");
+        });
+    }
+
+    function bindWorkshopDialogEvents() {
+      $.workshopPickSvgButton?.addEventListener("click", () => $.fileInput.click());
+      $.workshopEmptyPickButton?.addEventListener("click", () => $.fileInput.click());
+      $.workshopForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        runDialogAction(() => upsertWorkshopLevel({ recordSolution: false }));
+      });
+      $.workshopCloseButton?.addEventListener("click", closeWorkshop);
+      $.workshopCancelButton?.addEventListener("click", closeWorkshop);
+      $.workshopRecordButton?.addEventListener("click", () => runDialogAction(() => upsertWorkshopLevel({ recordSolution: true })));
+      $.workshopDeleteButton?.addEventListener("click", () => {
+        const levelId = state.workshop?.editLevelId;
+        if (levelId) runDialogAction(() => deleteCustomLevel(levelId));
+      });
+      $.workshopMarkerModeButtons.forEach((button) => button.addEventListener("click", () => setWorkshopMarkerMode(button.dataset.workshopMarkerMode)));
+      $.workshopPreview?.addEventListener("pointerdown", handleWorkshopPreviewPointer);
+      bindWorkshopConstructiveEvents();
+      $.workshopReverseButton?.addEventListener("click", reverseWorkshopContour);
+      $.workshopResetMarkersButton?.addEventListener("click", resetWorkshopMarkers);
+      $.workshopClosed?.addEventListener("change", syncWorkshopRules);
+      [$.workshopIdeal, $.workshopMax, $.workshopPassScore, $.workshopTolerance, $.workshopTitle, $.workshopSkill, $.workshopDescription, $.workshopInstruction, $.workshopProfile].forEach((control) => {
+        control?.addEventListener("input", syncWorkshopRules);
+        control?.addEventListener("change", syncWorkshopRules);
+      });
+      $.workshopPreviewFrame?.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        $.workshopPreviewFrame.classList.add("is-drag-over");
+      });
+      $.workshopPreviewFrame?.addEventListener("dragleave", () => $.workshopPreviewFrame.classList.remove("is-drag-over"));
+      $.workshopPreviewFrame?.addEventListener("drop", (event) => {
+        event.preventDefault();
+        $.workshopPreviewFrame.classList.remove("is-drag-over");
+        const file = Array.from(event.dataTransfer?.files || []).find((item) => item.type === "image/svg+xml" || /\.svg$/i.test(item.name));
+        if (file) runDialogAction(() => handleSvgFile(file));
+        else showToast("Fichier non reconnu", "Déposez un fichier SVG dans l’atelier.", "warning");
+      });
+      $.workshopDialog?.addEventListener("close", () => {
+        workshopOpenRequestToken += 1;
+        if (!state.authoring?.active) {
+          state.workshop?.constructive?.worker?.close?.();
+          state.workshop = null;
+        }
+      });
+    }
+
+    bindWorkshopDialogEvents();
     return {
       currentCustomLevel,
+      getWorkshopState,
       updateCustomLevelSection,
       updateAuthoringUi,
       authoringReady,
       cancelWorkshopConstructivePreview,
       renderWorkshopConstructiveControls,
       workshopOffsetOperands,
+      setWorkshopOffsetOperand,
+      setWorkshopOffsetDistance,
       previewWorkshopOffset,
       cancelWorkshopOffsetPreview,
       applyWorkshopOffsetPreview,

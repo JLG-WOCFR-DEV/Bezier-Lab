@@ -2,12 +2,14 @@
 
 - Contrat : `VEC-301` à `VEC-305`
 - Version : 1
-- Date : 2026-08-09
 - Mode livré : `shadow`
+- Gate D : **NO-GO — bascule différée**
 
 ## Décision
 
-Le score visible, les seuils de validation et la maîtrise restent calculés par le mécanisme 2.2. Après une évaluation, un calcul différé compare silencieusement son IoU raster à un IoU vectoriel Cavalier. Le résultat vectoriel n'influence ni l'interface, ni la progression, ni les recommandations.
+Le score visible, les seuils de validation et la maîtrise restent calculés par le mécanisme raster historique. Après une évaluation, un calcul différé compare silencieusement son IoU raster à un IoU vectoriel Cavalier. Le résultat vectoriel n'influence ni l'interface, ni la progression, ni les recommandations.
+
+La Gate D est fermée pour cette livraison. Même une forme simple déclarée `supported` alimente seulement le rapport shadow : aucune famille n’est activée progressivement et aucune réussite ne dépend du score vectoriel.
 
 La pondération de référence reste inchangée : contour `0,64`, silhouette `0,26`, efficacité `0,10`. Les seuils `passScore`, le seuil de maîtrise et les bornes de validation locale ne changent pas dans ce lot.
 
@@ -42,7 +44,7 @@ Le corpus automatisé vérifie :
 - niveau `angles-nets` reproduit exactement : rapport par niveau et famille, score visible inchangé et écart dans la borne de calibration ;
 - correction réelle ramenée à un segment Bézier et à `t ∈ [0,1]`.
 
-Le banc navigateur du 9 août 2026 mesure `geometry.score` à `2,46 ms` p95, `geometry.flatten` à `0,57 ms` p95 et `geometry.boolean` à `0,80 ms` p95 sur la fixture simple, après échauffement. Le chargement initial reste nul : Cavalier est matérialisé seulement au premier score fermé éligible.
+Le banc navigateur publie les mesures courantes de `geometry.score`, `geometry.flatten` et `geometry.boolean` dans `QA-PERFORMANCE.json`, après séries froides et chaudes sur le corpus de complexité. Le chargement initial reste nul : Cavalier est matérialisé seulement au premier score fermé éligible.
 
 ## Rapport exportable
 
@@ -57,6 +59,6 @@ Le banc navigateur du 9 août 2026 mesure `geometry.score` à `2,46 ms` p95, `ge
 
 Le même rapport est inclus dans l'export `bezier-lab-results` version 2. Les dernières métriques shadow sont conservées dans la progression version 3, mais ne sont jamais relues pour décider d'une réussite.
 
-## Condition d'une future bascule
+## Réouverture éventuelle de Gate D
 
-Une famille ne pourra utiliser le score vectoriel visible qu'après : corpus représentatif complet, écarts documentés sous la borne, budgets verts dans les trois modes, prise en charge explicite de sa topologie et absence de déplacement non justifié des seuils de validation.
+Le statut actuel est **NO-GO** et ne constitue pas un plan d’activation. Une décision future distincte ne pourra être instruite qu’après : corpus représentatif complet, écarts documentés sous la borne, budgets verts dans les trois modes, prise en charge explicite de la topologie, audit des fallbacks et absence de déplacement non justifié des seuils de validation.

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="221"
+     height="326"
+     viewBox="0 0 221 326">
+
+  <defs>
+    <marker id="markerCircle"
+            markerWidth="10"
+            markerHeight="10"
+            refX="5"
+            refY="5"
+            orient="auto"
+            markerUnits="strokeWidth">
+      <circle cx="5" cy="5" r="3" fill="currentColor"/>
+    </marker>
+
+    <filter id="innerbevel" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
+      <feSpecularLighting in="blur"
+                          surfaceScale="3"
+                          specularConstant="0.7"
+                          specularExponent="12"
+                          lighting-color="white"
+                          result="spec">
+        <feDistantLight azimuth="225" elevation="45"/>
+      </feSpecularLighting>
+      <feComposite in="spec"
+                   in2="SourceAlpha"
+                   operator="in"
+                   result="specOut"/>
+      <feComposite in="SourceGraphic"
+                   in2="specOut"
+                   operator="arithmetic"
+                   k1="1"
+                   k2="1"
+                   k3="0"
+                   k4="0"/>
+    </filter>
+  </defs>
+
+  <path d="M 71.29 326 C 123.62 326 170.94 290.45 171 230.67 C 170.94 190.06 146.92 152.50 142.42 143.31 C 137.92 132.58 115.69 100.39 115.69 72.04 C 115.69 44.45 137.17 23.76 152.18 23.76 C 167.19 23.76 167.94 36.02 171.70 45.22 C 177.01 58.24 188.39 63.61 197.49 63.61 C 208.87 63.61 221 52.88 221 39.08 C 221 9.20 189.90 0 167.19 0 C 114.17 0 72.48 49.05 72.48 93.50 C 71.73 128.75 89.16 155.57 94.46 168.60 C 103.90 193.12 126.66 224.54 126.66 257.49 C 126.66 284.32 106.18 304.24 84.19 304.24 C 65.22 304.24 61.43 295.81 56.88 282.78 C 52.33 269.76 42.47 258.26 25.79 258.26 C 9.86 258.26 0 272.82 0 283.55 C 0 308.74 27.30 326 71.29 326 L 71.29 326 Z"
+        id="problem"
+        filter="url(#innerbevel)"
+        marker-start="url(#markerCircle)"
+        marker-end="url(#markerCircle)"
+        style="opacity: 0.99;"
+        opacity="1"
+        fill="none"
+        stroke="black"
+        stroke-width="4"
+        stroke-linejoin="round"
+        stroke-linecap="round"/>
+</svg>

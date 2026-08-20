@@ -1067,12 +1067,14 @@
     cameras: {},
     selectedPointIndex: null,
     drag: null,
+    cameraPointers: new Map(),
     animationFrame: 0,
     animationStartedAt: 0,
     animationChapter: null,
     animationRenderedAt: 0,
     demoFrame: 0,
     pendingDemoRender: null,
+    pendingPointFocusIndex: null,
   };
   let returnFocusElement = null;
 
@@ -1161,11 +1163,134 @@
     return true;
   }
 
-  function labPoints() {
-    const item = lab();
-    if (state.chapterId === "beyond") return familyCurveData(item).points;
-    if (state.chapterId === "mirrors") return [item.start, item.left, item.anchor, item.right, item.end];
-    return Array.isArray(item.points) ? item.points : null;
+  function demoSvg() {
+    return elements.stage.querySelector("svg.course-demo-svg, svg.course-svg-command-canvas");
+  }
+
+  function demoPointAtClient(svg, clientX, clientY, view = currentDemoView()) {
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: view.x + (clientX - rect.left) / Math.max(1, rect.width) * view.width,
+      y: view.y + (clientY - rect.top) / Math.max(1, rect.height) * view.height,
+    };
+  }
+
+  function releaseCoursePointerCapture(target, pointerId) {
+    if (!target || !Number.isInteger(pointerId)) return;
+    try {
+      if (!target.hasPointerCapture || target.hasPointerCapture(pointerId)) target.releasePointerCapture?.(pointerId);
+    } catch (_error) { /* capture déjà relâchée ou cible démontée */ }
+  }
+
+  function clearCameraPointers() {
+    state.cameraPointers.forEach((pointer, pointerId) => {
+      releaseCoursePointerCapture(pointer.target, pointerId);
+    });
+    state.cameraPointers.clear();
+  }
+
+  function beginDemoPan(svg, event) {
+    const rect = svg.getBoundingClientRect();
+    const view = currentDemoView();
+    state.drag = {
+      kind: "pan",
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      target: svg,
+      startClient: { x: event.clientX, y: event.clientY },
+      startCenter: { ...demoCamera().center },
+      unitsPerPixelX: view.width / Math.max(1, rect.width),
+      unitsPerPixelY: view.height / Math.max(1, rect.height),
+    };
+    try { svg.setPointerCapture?.(event.pointerId); } catch (_error) { /* capture optionnelle */ }
+    elements.stage.classList.add("is-panning");
+  }
+
+  function beginDemoPinch(svg) {
+    const pointers = Array.from(state.cameraPointers.values()).slice(0, 2);
+    if (pointers.length !== 2) return false;
+    const [first, second] = pointers;
+    const midpoint = {
+      x: (first.clientX + second.clientX) / 2,
+      y: (first.clientY + second.clientY) / 2,
+    };
+    state.drag = {
+      kind: "pinch",
+      target: svg,
+      chapterId: state.chapterId,
+      pointerIds: [first.pointerId, second.pointerId],
+      startDistance: Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY)),
+      startZoom: demoCamera().zoom,
+      anchor: demoPointAtClient(svg, midpoint.x, midpoint.y),
+    };
+    elements.stage.classList.add("is-panning");
+    return true;
+  }
+
+  function updateDemoPinch(event) {
+    const drag = state.drag;
+    if (drag?.kind !== "pinch" || drag.chapterId !== state.chapterId || !drag.target?.isConnected) return false;
+    if (!drag.pointerIds.includes(event.pointerId)) return false;
+    const first = state.cameraPointers.get(drag.pointerIds[0]);
+    const second = state.cameraPointers.get(drag.pointerIds[1]);
+    if (!first || !second) return false;
+    const distance = Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY));
+    const zoom = clamp(drag.startZoom * distance / drag.startDistance, COURSE_CAMERA.min, COURSE_CAMERA.max);
+    const midpoint = {
+      x: (first.clientX + second.clientX) / 2,
+      y: (first.clientY + second.clientY) / 2,
+    };
+    const rect = drag.target.getBoundingClientRect();
+    const fractionX = (midpoint.x - rect.left) / Math.max(1, rect.width);
+    const fractionY = (midpoint.y - rect.top) / Math.max(1, rect.height);
+    const home = demoHome();
+    const width = home.width / zoom;
+    const height = home.height / zoom;
+    const camera = demoCamera();
+    camera.zoom = zoom;
+    camera.center = {
+      x: drag.anchor.x + (0.5 - fractionX) * width,
+      y: drag.anchor.y + (0.5 - fractionY) * height,
+    };
+    camera.panned = true;
+    applyDemoCamera(drag.target);
+    return true;
+  }
+
+  function handleDemoCameraPointerDown(svg, event) {
+    if (!dialog.open || !chapterSupportsCamera() || event.target.closest?.("[data-course-point-index]")) return;
+    if (event.pointerType !== "touch" && event.button !== 0 && event.button !== 1) return;
+    if (state.drag?.kind === "point") return;
+    if (event.pointerType !== "touch") {
+      if (state.drag || state.cameraPointers.size) return;
+      event.preventDefault();
+      stopAnimation();
+      beginDemoPan(svg, event);
+      return;
+    }
+    if (state.cameraPointers.has(event.pointerId)
+      || state.cameraPointers.size >= 2
+      || (state.drag?.kind === "pan" && state.drag.pointerType !== "touch")
+      || (state.drag && !["pan", "pinch"].includes(state.drag.kind))
+      || Array.from(state.cameraPointers.values()).some((pointer) => pointer.target !== svg)) return;
+    event.preventDefault();
+    stopAnimation();
+    const pointer = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      target: svg,
+    };
+    state.cameraPointers.set(event.pointerId, pointer);
+    try { svg.setPointerCapture?.(event.pointerId); } catch (_error) { /* capture optionnelle */ }
+    if (state.cameraPointers.size === 1) beginDemoPan(svg, event);
+    else beginDemoPinch(svg);
+  }
+
+  function bindDemoCameraGestures(svg = demoSvg()) {
+    if (!svg || !chapterSupportsCamera() || svg.dataset.courseCameraGestures === "true") return;
+    svg.dataset.courseCameraGestures = "true";
+    svg.addEventListener("pointerdown", (event) => handleDemoCameraPointerDown(svg, event));
   }
 
   function applyMirrorLab(item, movedIndex) {
@@ -1214,7 +1339,7 @@
     const label = options.label ?? `P${index}`;
     const draggable = options.draggable !== false;
     const selected = draggable && state.selectedPointIndex === index;
-    return `<g class="course-point-group${draggable ? " is-draggable" : ""}${selected ? " is-selected" : ""}"${draggable ? ` data-course-point-index="${index}" tabindex="0" role="slider" aria-label="${escapeHtml(`Point ${label}`)}" aria-valuetext="${escapeHtml(`${Math.round(point.x)}, ${Math.round(point.y)}`)}"` : ""}><circle cx="${point.x}" cy="${point.y}" r="${options.radius || 7}" class="${className}"></circle><text x="${point.x + 12}" y="${point.y - 12}" class="course-point-label" aria-hidden="true">${escapeHtml(label)}</text></g>`;
+    return `<g class="course-point-group${draggable ? " is-draggable" : ""}${selected ? " is-selected" : ""}"${draggable ? ` data-course-point-index="${index}" tabindex="0" role="slider" aria-label="${escapeHtml(`Point ${label}`)}" aria-valuemin="18" aria-valuemax="${VIEWBOX.width - 18}" aria-valuenow="${Math.round(point.x)}" aria-valuetext="${escapeHtml(`${Math.round(point.x)}, ${Math.round(point.y)}`)}"` : ""}><circle cx="${point.x}" cy="${point.y}" r="${options.radius || 7}" class="${className}"></circle><text x="${point.x + 12}" y="${point.y - 12}" class="course-point-label" aria-hidden="true">${escapeHtml(label)}</text></g>`;
   }
 
   function pathForDegree(points, degree) {
@@ -1243,7 +1368,9 @@
     elements.stageToolbar.querySelector("[data-course-zoom='out']")?.addEventListener("click", () => setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step));
     elements.stageToolbar.querySelector("[data-course-zoom='in']")?.addEventListener("click", () => setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step));
     elements.stageToolbar.querySelector("[data-course-zoom-fit]")?.addEventListener("click", () => resetDemoView());
-    applyDemoCamera();
+    const svg = demoSvg();
+    bindDemoCameraGestures(svg);
+    applyDemoCamera(svg);
   }
 
   function setControls(html) {
@@ -1258,8 +1385,18 @@
       const pending = state.pendingDemoRender;
       state.pendingDemoRender = null;
       if (!pending) return;
-      if (window.BezierPerf?.measure) window.BezierPerf.measure("course.interaction", pending);
-      else pending();
+      const focusIndex = state.pendingPointFocusIndex;
+      state.pendingPointFocusIndex = null;
+      const render = () => {
+        pending();
+        if (!Number.isInteger(focusIndex)) return;
+        if (!dialog.open || state.selectedPointIndex !== focusIndex) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && active !== dialog) return;
+        elements.stage.querySelector(`[data-course-point-index="${focusIndex}"]`)?.focus?.({ preventScroll: true });
+      };
+      if (window.BezierPerf?.measure) window.BezierPerf.measure("course.interaction", render);
+      else render();
     });
   }
 
@@ -1267,68 +1404,92 @@
     if (state.demoFrame) cancelAnimationFrame(state.demoFrame);
     state.demoFrame = 0;
     state.pendingDemoRender = null;
+    state.pendingPointFocusIndex = null;
   }
 
   function cancelCourseInteraction() {
+    releaseCoursePointerCapture(state.drag?.target, state.drag?.pointerId);
+    clearCameraPointers();
     elements.stage?.classList.remove("is-panning");
     state.drag = null;
     cancelScheduledDemoRender();
   }
 
-  function bindPointDrag(svg, update) {
+  function bindPointDrag(svg, update, readPoint) {
     if (!svg) return;
     svg.querySelectorAll("[data-course-point-index]").forEach((group) => {
+      const selectPoint = () => {
+        state.selectedPointIndex = Number(group.dataset.coursePointIndex);
+        svg.querySelectorAll("[data-course-point-index]").forEach((candidate) => {
+          candidate.classList.toggle("is-selected", candidate === group);
+        });
+      };
+      group.addEventListener("focus", selectPoint);
       group.addEventListener("pointerdown", (event) => {
+        if (state.drag && state.drag.pointerId !== event.pointerId) return;
         event.preventDefault();
         event.stopPropagation();
+        stopAnimation();
+        selectPoint();
+        group.focus?.({ preventScroll: true });
         try { group.setPointerCapture(event.pointerId); } catch (_error) { /* capture optionnelle */ }
         const rect = svg.getBoundingClientRect();
         const viewBox = svg.viewBox?.baseVal;
         const home = demoHome();
-        state.selectedPointIndex = Number(group.dataset.coursePointIndex);
+        const view = {
+          x: viewBox?.x || 0,
+          y: viewBox?.y || 0,
+          width: viewBox?.width || home.width,
+          height: viewBox?.height || home.height,
+        };
+        const pointer = pointerToView(event, rect, view, home);
+        const current = readPoint?.(state.selectedPointIndex);
         state.drag = {
           kind: "point",
+          pointerId: event.pointerId,
+          target: group,
           index: state.selectedPointIndex,
           rect,
           home,
-          view: {
-            x: viewBox?.x || 0,
-            y: viewBox?.y || 0,
-            width: viewBox?.width || home.width,
-            height: viewBox?.height || home.height,
-          },
+          view,
+          // Le clic peut commencer sur le bord du gros point. Garder cette
+          // distance évite que son centre « saute » sous le pointeur au 1er move.
+          grabOffset: current ? { x: current.x - pointer.x, y: current.y - pointer.y } : { x: 0, y: 0 },
           update,
         };
       });
-    });
-    svg.addEventListener("pointerdown", (event) => {
-      if (!chapterSupportsCamera()) return;
-      if (event.target.closest("[data-course-point-index]")) return;
-      if (event.button !== 0 && event.button !== 1) return;
-      event.preventDefault();
-      const rect = svg.getBoundingClientRect();
-      const view = currentDemoView();
-      state.drag = {
-        kind: "pan",
-        pointerId: event.pointerId,
-        startClient: { x: event.clientX, y: event.clientY },
-        startCenter: { ...demoCamera().center },
-        unitsPerPixelX: view.width / Math.max(1, rect.width),
-        unitsPerPixelY: view.height / Math.max(1, rect.height),
-      };
-      elements.stage.classList.add("is-panning");
+      group.addEventListener("keydown", (event) => {
+        if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+        const pointIndex = Number(group.dataset.coursePointIndex);
+        const current = readPoint?.(pointIndex);
+        if (!current || !Number.isFinite(current.x) || !Number.isFinite(current.y)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        selectPoint();
+        const home = demoHome();
+        const step = event.shiftKey ? 10 : 1;
+        const next = {
+          x: clamp(current.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0), 18, home.width - 18),
+          y: clamp(current.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0), 18, home.height - 18),
+        };
+        group.setAttribute("aria-valuenow", String(Math.round(next.x)));
+        group.setAttribute("aria-valuetext", `${Math.round(next.x)}, ${Math.round(next.y)}`);
+        state.pendingPointFocusIndex = state.selectedPointIndex;
+        update(pointIndex, next, event);
+      });
     });
     applyDemoCamera(svg);
   }
 
-  function pointerToView(event, rect, view = VIEWBOX, home = VIEWBOX) {
+  function pointerToView(event, rect, view = VIEWBOX, home = VIEWBOX, offset = { x: 0, y: 0 }) {
     const originX = Number.isFinite(view.x) ? view.x : 0;
     const originY = Number.isFinite(view.y) ? view.y : 0;
     const width = view.width || home.width || VIEWBOX.width;
     const height = view.height || home.height || VIEWBOX.height;
     return {
-      x: clamp(originX + (event.clientX - rect.left) / Math.max(1, rect.width) * width, 18, (home.width || VIEWBOX.width) - 18),
-      y: clamp(originY + (event.clientY - rect.top) / Math.max(1, rect.height) * height, 18, (home.height || VIEWBOX.height) - 18),
+      x: clamp(originX + (event.clientX - rect.left) / Math.max(1, rect.width) * width + offset.x, 18, (home.width || VIEWBOX.width) - 18),
+      y: clamp(originY + (event.clientY - rect.top) / Math.max(1, rect.height) * height + offset.y, 18, (home.height || VIEWBOX.height) - 18),
     };
   }
 
@@ -1357,7 +1518,7 @@
     bindPointDrag(svg, (index, point) => {
       item.points[index] = point;
       scheduleDemoRender(() => renderAnatomy({ controls: false }));
-    });
+    }, (index) => item.points[index]);
     if (!controls) return;
     const elevateControl = item.degree === 2
       ? `<button class="button ${elevated ? "button-quiet" : "button-secondary"}" data-course-elevate-quadratic type="button">${elevated ? "Retirer l’élévation" : "Élever en cubique"}</button>`
@@ -1454,7 +1615,7 @@
     bindPointDrag(svg, (index, nextPoint) => {
       item.points[index] = nextPoint;
       scheduleDemoRender(() => renderCasteljau({ controls: false }));
-    });
+    }, (index) => item.points[index]);
     if (!controls) return;
     setControls(`<div class="course-control-stack"><div class="course-control-row"><label class="course-range-control"><span>Paramètre t <output>${Math.round(item.t * 100)} %</output></span><input type="range" min="0" max="1" step="0.001" value="${item.t}"/></label><button class="button button-secondary course-play-button" type="button">${item.playing ? "Pause" : "Animer"}</button><button class="button ${item.inserted ? "button-quiet" : "button-secondary"}" data-course-insert-node type="button">${item.inserted ? "Retirer le nœud" : "Insérer le nœud"}</button><button class="button button-quiet course-reset-demo" type="button">Réinitialiser</button></div><p class="course-control-note" data-course-insert-note="${item.inserted ? "true" : "false"}">${item.inserted ? `B(t) est devenu un nœud. Écart max ${deviation.toExponential(1)} — la courbe est inchangée.` : "Insérer le nœud place B(t) sur le chemin sans modifier la silhouette. C’est le même geste que le clic sur le trait dans l’éditeur."}</p></div>`);
     const range = elements.controls.querySelector("input[type=range]");
@@ -1503,7 +1664,7 @@
     bindPointDrag(svg, (index, nextPoint) => {
       item.points[index] = nextPoint;
       scheduleDemoRender(() => renderParameter({ controls: false }));
-    });
+    }, (index) => item.points[index]);
     if (!controls) return;
     setControls(`<div class="course-control-row"><label class="course-range-control"><span>Temps de l’animation <output>${Math.round(item.phase * 100)} %</output></span><input type="range" min="0" max="1" step="0.001" value="${item.phase}"/></label><button class="button button-secondary course-play-button" type="button">${item.playing ? "Pause" : "Animer"}</button><label class="course-check"><input type="checkbox" id="course-tangent-toggle" ${item.showTangent ? "checked" : ""}/><span>Afficher la tangente</span></label></div>`);
     const range = elements.controls.querySelector("input[type=range]");
@@ -1623,7 +1784,7 @@
       bindPointDrag(svg, (pointIndex, nextPoint) => {
         item.points[pointIndex] = { x: nextPoint.x, y: clamp(nextPoint.y, 18, 420) };
         scheduleDemoRender(() => renderSvg({ controls: false }));
-      });
+      }, (pointIndex) => item.points[pointIndex]);
     }
     if (!controls) return;
     setControls(`<div class="course-control-row"><div class="course-control-block"><span>Commande principale</span><div class="course-segmented is-scrollable" role="radiogroup">${["L", "Q", "C", "A", "compound"].map((command) => `<button data-svg-command="${command}" class="${item.command === command ? "is-active" : ""}" aria-checked="${item.command === command}" role="radio" type="button">${command === "compound" ? "Composé" : command}</button>`).join("")}</div></div><label class="course-check"><input id="course-svg-relative" type="checkbox" ${item.relative ? "checked" : ""} ${item.command === "compound" ? "disabled" : ""}/><span>Relatif</span></label><label class="course-check"><input id="course-svg-close" type="checkbox" ${item.closed || item.command === "compound" ? "checked" : ""} ${item.command === "compound" ? "disabled" : ""}/><span>Fermer avec Z</span></label></div>`);
@@ -1763,9 +1924,9 @@
     );
     const svg = elements.stage.querySelector("svg");
     if (!split) {
+      const pointKeys = ["start", "left", "anchor", "right", "end"];
       bindPointDrag(svg, (index, point) => {
-        const keys = ["start", "left", "anchor", "right", "end"];
-        const key = keys[index];
+        const key = pointKeys[index];
         if (key === "anchor") {
           const dx = point.x - item.anchor.x;
           const dy = point.y - item.anchor.y;
@@ -1777,7 +1938,7 @@
           applyMirrorLab(item, index);
         }
         scheduleDemoRender(() => renderMirrors({ controls: false }));
-      });
+      }, (index) => item[pointKeys[index]]);
     }
     if (!controls) return;
     const profileButtons = mirrorProfiles().map((entry) => `<button data-mirror-profile="${entry.id}" class="${item.profile === entry.id ? "is-active" : ""}" aria-checked="${item.profile === entry.id}" role="radio" type="button">${entry.label}</button>`).join("");
@@ -2000,7 +2161,7 @@
       bindPointDrag(svg, (index, nextPoint) => {
         dragPoints[index] = nextPoint;
         scheduleDemoRender(() => renderBeyond({ controls: false }));
-      });
+      }, (index) => dragPoints[index]);
     }
     if (!controls) return;
     const familyButtons = Object.entries(FAMILY_META).map(([id, definition]) => `<button data-course-family="${id}" class="${item.family === id ? "is-active" : ""}" aria-checked="${item.family === id}" role="radio" type="button">${escapeHtml(definition.label)}</button>`).join("");
@@ -2065,7 +2226,11 @@
     const percent = count / CHAPTER_ORDER.length * 100;
     elements.headerCount.textContent = `${count} / ${CHAPTER_ORDER.length} chapitres`;
     elements.headerProgressBar.style.width = `${percent}%`;
-    elements.entryProgress.textContent = `${count} / ${CHAPTER_ORDER.length}`;
+    // Le compteur de la fiche d’entrée est facultatif : l’espace Apprendre
+    // remplace désormais les anciennes fiches Cours et Académie de l’inspecteur.
+    if (elements.entryProgress) {
+      elements.entryProgress.textContent = `${count} / ${CHAPTER_ORDER.length}`;
+    }
     elements.openButton?.classList.toggle("has-course-progress", count > 0);
     elements.sessionButton?.classList.toggle("has-course-progress", count > 0);
   }
@@ -2105,6 +2270,7 @@
   }
 
   function renderChapter() {
+    cancelCourseInteraction();
     stopAnimation();
     const item = chapter();
     const index = CHAPTER_ORDER.indexOf(item.id);
@@ -2264,8 +2430,18 @@
   });
 
   document.addEventListener("pointermove", (event) => {
-    if (!state.drag) return;
+    const cameraPointer = state.cameraPointers.get(event.pointerId);
+    if (cameraPointer) {
+      cameraPointer.clientX = event.clientX;
+      cameraPointer.clientY = event.clientY;
+    }
+    if (updateDemoPinch(event)) {
+      event.preventDefault();
+      return;
+    }
+    if (!state.drag || state.drag.pointerId !== event.pointerId) return;
     if (state.drag.kind === "pan") {
+      event.preventDefault();
       const camera = demoCamera();
       camera.center = {
         x: state.drag.startCenter.x - (event.clientX - state.drag.startClient.x) * state.drag.unitsPerPixelX,
@@ -2276,21 +2452,48 @@
       return;
     }
     if (typeof state.drag.update === "function") {
-      state.drag.update(state.drag.index, pointerToView(event, state.drag.rect, state.drag.view, state.drag.home), event);
+      if (event.pointerType === "touch") event.preventDefault();
+      state.drag.update(
+        state.drag.index,
+        pointerToView(event, state.drag.rect, state.drag.view, state.drag.home, state.drag.grabOffset),
+        event,
+      );
     }
-  });
-  document.addEventListener("pointerup", () => {
+  }, { passive: false });
+
+  function finishCoursePointer(event) {
+    const drag = state.drag;
+    const ownsDrag = drag?.kind === "pinch"
+      ? drag.pointerIds.includes(event.pointerId)
+      : drag?.pointerId === event.pointerId;
+    if (!ownsDrag) {
+      const cameraPointer = state.cameraPointers.get(event.pointerId);
+      if (cameraPointer) {
+        releaseCoursePointerCapture(cameraPointer.target, event.pointerId);
+        state.cameraPointers.delete(event.pointerId);
+      }
+      return;
+    }
+    const restorePointFocus = drag.kind === "point" ? drag.index : null;
+    releaseCoursePointerCapture(drag.target, event.pointerId);
+    clearCameraPointers();
     elements.stage.classList.remove("is-panning");
     state.drag = null;
-  });
-  document.addEventListener("pointercancel", () => {
-    elements.stage.classList.remove("is-panning");
-    state.drag = null;
-  });
+    if (Number.isInteger(restorePointFocus)) {
+      requestAnimationFrame(() => {
+        if (!dialog.open || state.selectedPointIndex !== restorePointFocus) return;
+        elements.stage.querySelector(`[data-course-point-index="${restorePointFocus}"]`)?.focus?.({ preventScroll: true });
+      });
+    }
+  }
+
+  document.addEventListener("pointerup", finishCoursePointer);
+  document.addEventListener("pointercancel", finishCoursePointer);
   elements.stage.addEventListener("wheel", (event) => {
     if (!dialog.open || !chapterSupportsCamera()) return;
     event.preventDefault();
-    const svg = elements.stage.querySelector("svg.course-demo-svg, svg.course-svg-command-canvas");
+    if (state.drag) return;
+    const svg = demoSvg();
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
     const view = currentDemoView();
@@ -2301,91 +2504,83 @@
     setDemoZoom(demoCamera().zoom * Math.exp(-event.deltaY * 0.00135), { anchor });
   }, { passive: false });
 
+  const COURSE_KEYBOARD_WIDGET_ROLES = new Set([
+    "application", "button", "checkbox", "combobox", "grid", "gridcell", "link", "listbox",
+    "menu", "menubar", "menuitem", "menuitemcheckbox", "menuitemradio", "option", "radio",
+    "scrollbar", "searchbox", "slider", "spinbutton", "switch", "tab", "tablist", "textbox",
+    "tree", "treegrid", "treeitem",
+  ]);
+
+  function courseElementOwnsKeyboard(candidate) {
+    if (!(candidate instanceof Element)) return false;
+    if (candidate.closest(
+      "button, a[href], input, textarea, select, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable='false'])",
+    )) return true;
+    const roleOwner = candidate.closest("[role]");
+    if (!roleOwner) return false;
+    return String(roleOwner.getAttribute("role") || "")
+      .toLowerCase()
+      .split(/\s+/)
+      .some((role) => COURSE_KEYBOARD_WIDGET_ROLES.has(role));
+  }
+
+  function courseHasProtectedKeyboardOwner(event) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return true;
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    return [...path, event.target, document.activeElement].some(courseElementOwnsKeyboard);
+  }
+
   document.addEventListener("keydown", (event) => {
-    const inputType = event.target instanceof HTMLInputElement ? event.target.type : "";
-    const typing = event.target instanceof HTMLTextAreaElement || event.target?.isContentEditable || (event.target instanceof HTMLInputElement && !["range", "checkbox", "radio", "button"].includes(inputType));
-    if (dialog.open) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        closeCourse();
-        return;
-      }
-      if (!typing && /^[1-9]$/.test(event.key)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setChapter(CHAPTER_ORDER[Number(event.key) - 1]);
-        return;
-      }
-      if (!typing && event.altKey && event.key === "ArrowLeft") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        elements.previousButton.click();
-        return;
-      }
-      if (!typing && event.altKey && event.key === "ArrowRight") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        elements.nextButton.click();
-        return;
-      }
-      if (!typing && !event.altKey && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
-        const points = labPoints();
-        const index = state.selectedPointIndex;
-        if (points && Number.isInteger(index) && points[index]) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          const step = event.shiftKey ? 10 : 1;
-          const home = demoHome();
-          const deltaX = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
-          const deltaY = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
-          points[index] = {
-            x: clamp(points[index].x + deltaX, 18, home.width - 18),
-            y: clamp(points[index].y + deltaY, 18, home.height - 18),
-          };
-          if (state.chapterId === "mirrors") {
-            const item = lab();
-            const keys = ["start", "left", "anchor", "right", "end"];
-            if (index === 2) {
-              const dx = points[index].x - item.anchor.x;
-              const dy = points[index].y - item.anchor.y;
-              item.anchor = points[index];
-              item.left = { x: item.left.x + dx, y: item.left.y + dy };
-              item.right = { x: item.right.x + dx, y: item.right.y + dy };
-            } else {
-              item[keys[index]] = points[index];
-              applyMirrorLab(item, index);
-            }
-          }
-          scheduleDemoRender(() => renderDemo({ controls: false }));
-        }
-        return;
-      }
-      if (!typing && (event.key === "+" || event.key === "=") && chapterSupportsCamera()) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step);
-        return;
-      }
-      if (!typing && event.key === "-" && chapterSupportsCamera()) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step);
-        return;
-      }
-      if (!typing && event.key === "0" && chapterSupportsCamera()) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        resetDemoView();
-        return;
-      }
-      if (!typing && event.code === "Space" && ["casteljau", "parameter"].includes(state.chapterId)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        elements.controls.querySelector(".course-play-button")?.click();
-        return;
-      }
-      if (!typing) event.stopImmediatePropagation();
+    if (!dialog.open || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closeCourse();
+      return;
+    }
+    if (courseHasProtectedKeyboardOwner(event)) return;
+    const commandModifier = event.ctrlKey || event.metaKey;
+    if (!commandModifier && !event.altKey && /^[1-9]$/.test(event.key)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setChapter(CHAPTER_ORDER[Number(event.key) - 1]);
+      return;
+    }
+    if (!commandModifier && event.altKey && event.key === "ArrowLeft") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      elements.previousButton.click();
+      return;
+    }
+    if (!commandModifier && event.altKey && event.key === "ArrowRight") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      elements.nextButton.click();
+      return;
+    }
+    if (!commandModifier && !event.altKey && (event.key === "+" || event.key === "=") && chapterSupportsCamera()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step);
+      return;
+    }
+    if (!commandModifier && !event.altKey && event.key === "-" && chapterSupportsCamera()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step);
+      return;
+    }
+    if (!commandModifier && !event.altKey && event.key === "0" && chapterSupportsCamera()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      resetDemoView();
+      return;
+    }
+    if (!commandModifier && !event.altKey && !event.shiftKey && event.code === "Space" && ["casteljau", "parameter"].includes(state.chapterId)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      elements.controls.querySelector(".course-play-button")?.click();
+      return;
     }
   }, true);
 

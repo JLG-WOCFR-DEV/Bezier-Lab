@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="400"
+     height="256"
+     viewBox="0 0 400 256">
+
+  <defs>
+    <marker id="markerCircle"
+            markerWidth="10"
+            markerHeight="10"
+            refX="5"
+            refY="5"
+            orient="auto"
+            markerUnits="strokeWidth">
+      <circle cx="5" cy="5" r="3" fill="currentColor"/>
+    </marker>
+
+    <filter id="innerbevel" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
+      <feSpecularLighting in="blur"
+                          surfaceScale="3"
+                          specularConstant="0.7"
+                          specularExponent="12"
+                          lighting-color="white"
+                          result="spec">
+        <feDistantLight azimuth="225" elevation="45"/>
+      </feSpecularLighting>
+      <feComposite in="spec"
+                   in2="SourceAlpha"
+                   operator="in"
+                   result="specOut"/>
+      <feComposite in="SourceGraphic"
+                   in2="specOut"
+                   operator="arithmetic"
+                   k1="1"
+                   k2="1"
+                   k3="0"
+                   k4="0"/>
+    </filter>
+  </defs>
+
+  <path d="M 400 58.76 C 374.62 58.76 344.57 52.75 335.89 42.74 C 327.21 32.72 315.19 0 285.14 0 C 255.09 0 230.38 14.02 230.38 53.42 C 230.38 92.82 245.08 140.23 255.76 162.27 C 196.33 103.51 114.86 99.50 0 172.96 L 57.43 255.76 L 334.56 255.76 C 334.56 180.30 310.52 146.91 285.14 98.83 C 315.19 98.83 331.89 78.80 331.89 78.80 L 362.60 78.80 C 389.98 78.59 400 58.76 400 58.76 Z"
+        id="problem"
+        filter="url(#innerbevel)"
+        marker-start="url(#markerCircle)"
+        marker-end="url(#markerCircle)"
+        style="opacity: 0.99;"
+        opacity="1"
+        fill="none"
+        stroke="black"
+        stroke-width="4"
+        stroke-linejoin="round"
+        stroke-linecap="round"/>
+</svg>

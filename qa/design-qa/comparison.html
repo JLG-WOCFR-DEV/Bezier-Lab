@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparaison visuelle — corrections du 15 août</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; background: #101014; color: #f4f2ee; font: 600 14px/1.4 system-ui, sans-serif; }
+    h1 { margin: 0 0 20px; font-size: 20px; }
+    section { margin-bottom: 28px; }
+    h2 { margin: 0 0 10px; color: #d8ba58; font-size: 14px; }
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    figure { margin: 0; padding: 10px; border: 1px solid #393941; border-radius: 12px; background: #18181d; }
+    figcaption { margin-bottom: 8px; color: #aaa8b0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    img { display: block; width: 100%; height: 520px; object-fit: contain; background: #08080a; }
+    .circle img { height: 430px; }
+  </style>
+</head>
+<body>
+  <h1>Source et implémentation dans la même vue</h1>
+  <section>
+    <h2>Dock, message et commandes d’en-tête</h2>
+    <div class="comparison">
+      <figure><figcaption>Source annotée</figcaption><img src="source-focus-dock.png" alt="Capture source annotée du dock"></figure>
+      <figure><figcaption>Implémentation corrigée</figcaption><img src="header-dock-focus-1478x930.png" alt="Capture de l’implémentation corrigée"></figure>
+    </div>
+  </section>
+  <section class="circle">
+    <h2>Tutoriel pratique du cercle</h2>
+    <div class="comparison">
+      <figure><figcaption>Référence Bézier Game fournie</figcaption><img src="source-circle-blueprint.png" alt="Référence du cercle et de ses poignées"></figure>
+      <figure><figcaption>Solution fantôme implémentée</figcaption><img src="tutorial-circle-blueprint-1478x930.png" alt="Tutoriel du cercle avec repères exacts"></figure>
+    </div>
+  </section>
+</body>
+</html>

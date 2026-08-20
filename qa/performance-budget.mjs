@@ -72,18 +72,101 @@ try {
     value: item.querySelector("code")?.textContent || "",
     passed: item.classList.contains("is-pass"),
   })));
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const actionAlignment = await page.locator(".actions").evaluate((actions) => {
+    const controls = Array.from(actions.children, (element) => element.getBoundingClientRect());
+    const [run, exportButton, editor] = controls;
+    const centerX = (rect) => (rect.left + rect.right) / 2;
+    const centerY = (rect) => (rect.top + rect.bottom) / 2;
+    const wrapped = editor.top > run.top + 2;
+    return {
+      wrapped,
+      error: wrapped
+        ? Math.abs(centerX(editor) - (Math.min(run.left, exportButton.left) + Math.max(run.right, exportButton.right)) / 2)
+        : Math.max(...controls.map(centerY)) - Math.min(...controls.map(centerY)),
+    };
+  });
+  if (actionAlignment.error > 1) {
+    throw new Error(`Les actions du banc de performance ne sont pas centrées : ${JSON.stringify(actionAlignment)}`);
+  }
   if (runtimeErrors.length) throw new Error(runtimeErrors.join("\n"));
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
 }
 
+function tagAttribute(tag, name) {
+  const pattern = `\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>\x60]+))`;
+  const match = tag.match(new RegExp(pattern, "i"));
+  return match?.[1] ?? match?.[2] ?? match?.[3] ?? null;
+}
+
+function localAsset(value) {
+  const source = String(value || "").trim();
+  if (!source || /^(?:[a-z]+:|\/\/|#|data:)/i.test(source)) return null;
+  let pathname;
+  try {
+    pathname = decodeURIComponent(source.split(/[?#]/, 1)[0]);
+  } catch {
+    throw new Error(`URL locale invalide dans index.html : ${source}`);
+  }
+  const normalized = path.posix.normalize(`/${pathname.replace(/\\/g, "/")}`).replace(/^\/+/, "");
+  return normalized || null;
+}
+
+const indexMarkup = await readFile(path.join(root, "index.html"), "utf8");
+const initialAssets = [
+  "index.html",
+  ...Array.from(indexMarkup.matchAll(/<link\b[^>]*>/gi), ([tag]) => {
+    const relations = new Set((tagAttribute(tag, "rel") || "").toLowerCase().split(/\s+/).filter(Boolean));
+    return ["stylesheet", "preload", "modulepreload", "prefetch"].some((relation) => relations.has(relation))
+      ? localAsset(tagAttribute(tag, "href"))
+      : null;
+  }),
+  ...Array.from(indexMarkup.matchAll(/<script\b[^>]*>/gi), ([tag]) => localAsset(tagAttribute(tag, "src"))),
+].filter(Boolean);
+const uniqueInitialAssets = Array.from(new Set(initialAssets));
+const forbiddenInitialAssets = new Set([
+  "storage.js",
+  "workshop.js",
+  "geometry-worker.js",
+  "vendor/cavalier-contours/cavalier-contours.iife.js",
+  "modules/course.js",
+  "modules/academy.js",
+  "modules/learning.js",
+  "modules/level-demo.js",
+  "modules/feedback-position.js",
+  "modules/stack.js",
+  "modules/scene-reset.js",
+  "css/course.css",
+  "css/academy.css",
+  "css/learning.css",
+  "css/level-demo.css",
+  "css/feedback-position.css",
+  "css/stack.css",
+  "css/scene-reset.css",
+  "css/tutorial.css",
+  "css/result.css",
+]);
+const eagerDeferredAssets = uniqueInitialAssets.filter((file) => forbiddenInitialAssets.has(file));
+if (eagerDeferredAssets.length) {
+  throw new Error(`Modules différés réintroduits dans index.html : ${eagerDeferredAssets.join(", ")}`);
+}
+for (const loader of ["storage-loader.js", "workshop-loader.js", "geometry-loader.js", "feature-loader.js"]) {
+  if (!uniqueInitialAssets.includes(loader)) throw new Error(`Chargeur initial manquant dans index.html : ${loader}`);
+}
+
 const payloadGroups = {
-  initial: ["index.html", "styles.css", "core.js", "geometry-core.js", "state-codecs.js", "editor-history.js", "levels.js", "storage.js", "perf.js", "pen-catalog.js", "workshop.js", "app.js", "geometry-loader.js", "feature-loader.js"],
+  initial: uniqueInitialAssets,
+  storage: ["storage.js"],
+  workshop: ["workshop.js"],
   geometryWorker: ["geometry-worker.js", "vendor/cavalier-contours/cavalier-contours.iife.js"],
   course: ["modules/course.js", "css/course.css"],
   academy: ["modules/academy.js", "css/academy.css"],
   learning: ["modules/learning.js", "css/learning.css"],
+  levelDemo: ["modules/level-demo.js", "css/level-demo.css"],
+  feedbackPosition: ["modules/feedback-position.js", "css/feedback-position.css"],
+  resultPresentation: ["css/result.css"],
   standalone: ["bezier-lab-standalone.html"],
 };
 
@@ -106,9 +189,9 @@ for (const [group, files] of Object.entries(payloadGroups)) payload[group] = awa
 budgets.push(
   {
     title: "Transfert initial structuré",
-    detail: "Brotli < 150 Kio",
+    detail: "Brotli < 135 Kio",
     value: `${(payload.initial.brotli / 1024).toFixed(1)} Kio`,
-    passed: payload.initial.brotli < 150 * 1024,
+    passed: payload.initial.brotli < 135 * 1024,
   },
   {
     title: "Worker géométrique différé",
@@ -118,9 +201,9 @@ budgets.push(
   },
   {
     title: "Standalone complet",
-    detail: "Brotli < 230 Kio",
+    detail: "Brotli < 224 Kio",
     value: `${(payload.standalone.brotli / 1024).toFixed(1)} Kio`,
-    passed: payload.standalone.brotli < 230 * 1024,
+    passed: payload.standalone.brotli < 224 * 1024,
   },
 );
 const generatedAt = new Date().toISOString();
@@ -149,6 +232,10 @@ const qaPerformance = {
     constructiveControlsDeferred: true,
   },
   lazyLoading: benchmark.lazyLoading,
+  benchmark: {
+    stress: benchmark.stress,
+    comparison: benchmark.comparison,
+  },
   geometry: benchmark.geometry,
   payload,
 };
@@ -157,6 +244,46 @@ if (update) {
   await writeFile(path.join(root, "PERFORMANCE-RESULTS.json"), `${JSON.stringify(performanceResults, null, 2)}\n`, "utf8");
   await writeFile(path.join(root, "QA-PERFORMANCE.json"), `${JSON.stringify(qaPerformance, null, 2)}\n`, "utf8");
   console.log("✓ Rapports de performance 2.3 mis à jour");
+} else {
+  const stored = JSON.parse(await readFile(path.join(root, "QA-PERFORMANCE.json"), "utf8"));
+  const storedCorpus = (stored.geometry?.corpus || []).map((fixture) => ({
+    id: fixture.id,
+    family: fixture.family,
+    vertices: fixture.vertices,
+    estimatedInputBytes: fixture.estimatedInputBytes,
+    outputBuffers: fixture.outputBuffers,
+  }));
+  const currentCorpus = (benchmark.geometry?.corpus || []).map((fixture) => ({
+    id: fixture.id,
+    family: fixture.family,
+    vertices: fixture.vertices,
+    estimatedInputBytes: fixture.estimatedInputBytes,
+    outputBuffers: fixture.outputBuffers,
+  }));
+  const synchronized = JSON.stringify(stored.payload) === JSON.stringify(payload)
+    && stored.dom?.initial === benchmark.lazyLoading.initialDom
+    && stored.lazyLoading?.workshopInitiallyLoaded === benchmark.lazyLoading.workshopInitiallyLoaded
+    && stored.lazyLoading?.workshopDeferred === benchmark.lazyLoading.workshopDeferred
+    && stored.lazyLoading?.workshopStatus === benchmark.lazyLoading.workshopStatus
+    && stored.lazyLoading?.storageInitiallyLoaded === benchmark.lazyLoading.storageInitiallyLoaded
+    && stored.lazyLoading?.storageDeferred === benchmark.lazyLoading.storageDeferred
+    && stored.lazyLoading?.storageStatus === benchmark.lazyLoading.storageStatus
+    && JSON.stringify(stored.lazyLoading?.featureStatuses) === JSON.stringify(benchmark.lazyLoading.featureStatuses)
+    && stored.geometry?.initialStatus === benchmark.geometry.initialStatus
+    && stored.geometry?.engine === benchmark.geometry.engine
+    && stored.geometry?.version === benchmark.geometry.version
+    && JSON.stringify(storedCorpus) === JSON.stringify(currentCorpus)
+    && JSON.stringify(stored.geometry?.fallbacks) === JSON.stringify(benchmark.geometry.fallbacks)
+    && stored.geometry?.allocationsApprox?.estimatedInputBytes === benchmark.geometry.allocationsApprox?.estimatedInputBytes
+    && stored.geometry?.allocationsApprox?.estimatedOutputBytes === benchmark.geometry.allocationsApprox?.estimatedOutputBytes
+    && JSON.stringify((stored.budgets || []).map(({ title, detail }) => ({ title, detail })))
+      === JSON.stringify(budgets.map(({ title, detail }) => ({ title, detail })));
+  budgets.push({
+    title: "Rapport performance synchronisé",
+    detail: "métriques structurelles identiques à QA-PERFORMANCE.json",
+    value: synchronized ? "à jour" : "dérive détectée",
+    passed: synchronized,
+  });
 }
 
 for (const budget of budgets) console.log(`${budget.passed ? "✓" : "✗"} ${budget.title}: ${budget.value} (${budget.detail})`);

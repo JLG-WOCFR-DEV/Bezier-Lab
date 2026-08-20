@@ -310,6 +310,10 @@
     const latest = new Map();
     const stats = { requests: 0, completed: 0, cancelled: 0, staleResponses: 0, restarts: 0 };
 
+    // Le contrat est « latest wins » par canal. Remplacer une requête termine
+    // le Worker, puis rejoue les autres canaux depuis leurs snapshots : aucun
+    // buffer transféré (donc détaché) ne doit être réutilisé directement.
+
     function workerUrl() {
       const inlineWorker = document.getElementById(INLINE_WORKER_SOURCE_ID);
       if (!inlineWorker) return new URL(WORKER_SOURCE, document.baseURI).href;
@@ -322,6 +326,29 @@
       return blobUrl;
     }
 
+    function cloneWorkerValue(value, seen = new Map()) {
+      if (!value || typeof value !== "object") return value;
+      if (seen.has(value)) return seen.get(value);
+      if (value instanceof ArrayBuffer) {
+        const copy = value.slice(0);
+        seen.set(value, copy);
+        return copy;
+      }
+      if (ArrayBuffer.isView(value)) {
+        const copy = value instanceof DataView
+          ? new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
+          : new value.constructor(value);
+        seen.set(value, copy);
+        return copy;
+      }
+      const copy = Array.isArray(value) ? [] : {};
+      seen.set(value, copy);
+      Object.entries(value).forEach(([key, item]) => {
+        copy[key] = cloneWorkerValue(item, seen);
+      });
+      return copy;
+    }
+
     function settle(record, method, value) {
       record.signal?.removeEventListener("abort", record.onAbort);
       record[method](value);
@@ -332,13 +359,18 @@
       pending.clear();
     }
 
+    function retireWorker() {
+      const retired = worker;
+      if (!retired) return false;
+      worker = null;
+      generation += 1;
+      stats.restarts += 1;
+      try { retired.terminate(); } catch (_error) { /* le Worker est déjà considéré comme retiré */ }
+      return true;
+    }
+
     function stopWorker(error = null) {
-      if (worker) {
-        worker.terminate();
-        worker = null;
-        generation += 1;
-        stats.restarts += 1;
-      }
+      retireWorker();
       if (error) rejectPending(error);
     }
 
@@ -347,15 +379,16 @@
       if (worker) return worker;
       const epoch = generation;
       const factory = options.workerFactory || ((url) => new global.Worker(url, { name: "bezier-geometry" }));
-      worker = factory(workerUrl());
-      worker.addEventListener("message", (event) => {
+      const activeWorker = factory(workerUrl());
+      worker = activeWorker;
+      activeWorker.addEventListener("message", (event) => {
         const message = event.data || {};
-        if (message.generation !== epoch) {
+        if (worker !== activeWorker || generation !== epoch || message.generation !== epoch) {
           stats.staleResponses += 1;
           return;
         }
         const record = pending.get(message.id);
-        if (!record) {
+        if (!record || record.generation !== epoch) {
           stats.staleResponses += 1;
           return;
         }
@@ -376,18 +409,64 @@
         settle(record, "resolve", message.result);
       });
       const fail = (event) => {
+        if (worker !== activeWorker || generation !== epoch) {
+          stats.staleResponses += 1;
+          return;
+        }
         const message = event?.message || "Le Worker géométrique s’est interrompu.";
         stopWorker(new Error(message));
       };
-      worker.addEventListener("error", fail);
-      worker.addEventListener("messageerror", fail);
-      return worker;
+      activeWorker.addEventListener("error", fail);
+      activeWorker.addEventListener("messageerror", fail);
+      return activeWorker;
+    }
+
+    function postRecord(activeWorker, record, payload) {
+      const epoch = generation;
+      record.generation = epoch;
+      activeWorker.postMessage({
+        id: record.id,
+        generation: epoch,
+        operation: record.operation,
+        payload,
+        engineUrl: new URL(SOURCE, document.baseURI).href,
+      }, collectTransferables(payload));
+    }
+
+    function replayPending() {
+      if (closed || pending.size === 0) return;
+      let activeWorker;
+      try {
+        activeWorker = ensureWorker();
+      } catch (error) {
+        rejectPending(error);
+        return;
+      }
+      for (const record of Array.from(pending.values())) {
+        if (!pending.has(record.id)) continue;
+        try {
+          postRecord(activeWorker, record, cloneWorkerValue(record.payloadSnapshot));
+        } catch (error) {
+          pending.delete(record.id);
+          settle(record, "reject", error);
+        }
+      }
+    }
+
+    function abortRecord(id, record) {
+      if (!pending.has(id)) return;
+      stats.cancelled += 1;
+      pending.delete(id);
+      settle(record, "reject", createAbortError());
+      if (retireWorker()) replayPending();
     }
 
     function request(operation, payload = {}, requestOptions = {}) {
       if (requestOptions.signal?.aborted) return Promise.reject(createAbortError());
+      let payloadSnapshot;
       let activeWorker;
       try {
+        payloadSnapshot = cloneWorkerValue(payload);
         activeWorker = ensureWorker();
       } catch (error) {
         return Promise.reject(error);
@@ -396,24 +475,21 @@
       const epoch = generation;
       stats.requests += 1;
       return new Promise((resolve, reject) => {
-        const record = { resolve, reject, signal: requestOptions.signal, onAbort: null };
-        record.onAbort = () => {
-          if (!pending.has(id)) return;
-          stats.cancelled += 1;
-          pending.delete(id);
-          settle(record, "reject", createAbortError());
-          if (pending.size === 0) stopWorker();
+        const record = {
+          id,
+          operation,
+          payloadSnapshot,
+          generation: epoch,
+          resolve,
+          reject,
+          signal: requestOptions.signal,
+          onAbort: null,
         };
+        record.onAbort = () => abortRecord(id, record);
         pending.set(id, record);
         requestOptions.signal?.addEventListener("abort", record.onAbort, { once: true });
         try {
-          activeWorker.postMessage({
-            id,
-            generation: epoch,
-            operation,
-            payload,
-            engineUrl: new URL(SOURCE, document.baseURI).href,
-          }, collectTransferables(payload));
+          postRecord(activeWorker, record, payload);
         } catch (error) {
           pending.delete(id);
           settle(record, "reject", error);

@@ -1,39 +1,958 @@
 {
   "format": "bezier-lab-qa-report",
   "version": "2.3.22",
-  "generatedAt": "2026-08-14T23:41:49.000Z",
+  "runStatus": "passed",
+  "generatedAt": "2026-08-17T13:31:40.297Z",
   "environment": {
-    "browser": "Chromium headless 151",
-    "platform": "macOS",
-    "functionalViewport": {
+    "browser": "Chromium headless",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "viewport": {
       "width": 1440,
       "height": 1000,
       "dpr": 1
     },
-    "note": "Contrôle local de non-régression ; les mesures de temps dépendent du matériel."
+    "note": "Mesure locale de non-régression ; les temps ne sont pas des garanties indépendantes du matériel."
+  },
+  "sourceProof": {
+    "algorithm": "SHA-256",
+    "digest": "ed76eaf634e65c9541fe9488bdb00a63bb1356e105051cf8a5f01d7587d7966f",
+    "files": 183
   },
   "summary": {
     "passed": true,
     "browserTests": {
-      "passed": 193,
+      "passed": 213,
       "failed": 0
     },
     "functionalScenarios": {
-      "passed": 25,
+      "passed": 27,
       "failed": 0
     },
     "visualReferences": {
-      "passed": 34,
+      "passed": 45,
       "failed": 0
     },
     "performanceBudgets": {
-      "passed": 11,
+      "passed": 14,
       "failed": 0
     },
-    "roadmap": {
-      "from": "VEC-102",
-      "to": "VEC-705",
-      "uncheckedTickets": 0
+    "roadmaps": {
+      "vector": {
+        "first": "VEC-001",
+        "last": "VEC-705",
+        "total": 44,
+        "unchecked": 0
+      },
+      "pedagogy": {
+        "first": "PED-001",
+        "last": "PED-403",
+        "total": 22,
+        "unchecked": 0
+      }
+    }
+  },
+  "ticketEvidence": {
+    "VEC-001": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "ADR : rôle de Cavalier, limites, fallback et politique de version",
+      "exitCriterion": "Le modèle canonique, les formats dérivés et les cas non pris en charge sont documentés.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fondation | VEC-001 à VEC-004 | ADR, bundle local/licence, fixtures et banc `geometry.*` sont versionnés. Le rapport de performance expose temps froids/chauds par complexité, octets d’entrée estimés, buffers de sortie réels par opération/fixture et agrégés, ainsi que les fallbacks ventilés par raison. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Cavalier charge à la demande et valide le corpus géométrique"
+        }
+      ]
+    },
+    "VEC-002": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Stratégie hors ligne : code vendored ou bundle interne ciblé, licences incluses",
+      "exitCriterion": "La version structurée et le standalone fonctionnent sans réseau ; la taille est mesurée.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fondation | VEC-001 à VEC-004 | ADR, bundle local/licence, fixtures et banc `geometry.*` sont versionnés. Le rapport de performance expose temps froids/chauds par complexité, octets d’entrée estimés, buffers de sortie réels par opération/fixture et agrégés, ainsi que les fallbacks ventilés par raison. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Version autonome HTTP et file"
+        }
+      ]
+    },
+    "VEC-003": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Corpus géométrique de référence : niveaux existants, trous, intersections, formes dégénérées",
+      "exitCriterion": "Les fixtures couvrent formes ouvertes/fermées, orientations, trous et auto-intersections.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fondation | VEC-001 à VEC-004 | ADR, bundle local/licence, fixtures et banc `geometry.*` sont versionnés. Le rapport de performance expose temps froids/chauds par complexité, octets d’entrée estimés, buffers de sortie réels par opération/fixture et agrégés, ainsi que les fallbacks ventilés par raison. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Cavalier charge à la demande et valide le corpus géométrique"
+        }
+      ]
+    },
+    "VEC-004": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Benchmark Cavalier et budgets `geometry.*` dans le HUD/perf",
+      "exitCriterion": "Le rapport exporte les temps froids/chauds par palier de complexité, les octets d’entrée estimés, les `byteLength` des buffers de sortie réels par opération/fixture et leur agrégat, ainsi que le nombre de fallbacks ventilé par raison stable.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fondation | VEC-001 à VEC-004 | ADR, bundle local/licence, fixtures et banc `geometry.*` sont versionnés. Le rapport de performance expose temps froids/chauds par complexité, octets d’entrée estimés, buffers de sortie réels par opération/fixture et agrégés, ainsi que les fallbacks ventilés par raison. |",
+      "qa": [
+        {
+          "type": "performanceBudget",
+          "name": "Booléen Cavalier"
+        },
+        {
+          "type": "performanceBudget",
+          "name": "Offset Cavalier"
+        }
+      ]
+    },
+    "VEC-101": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Aplatissement adaptatif des lignes, quadratiques, cubiques et arcs SVG",
+      "exitCriterion": "Écart maximal mesuré ≤ tolérance demandée ; aucune récursion non bornée.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Passerelle | VEC-101 à VEC-106 | Flatten adaptatif, provenance segment/`t`, normalisation déterministe, SVG `M/L/A/Z`, cache par révision et Worker `Float64Array` annulable sont couverts dans `tests.html` et documentés dans `docs/geometry-flattening.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’aplatisseur adaptatif prend en charge toutes les commandes SVG"
+        }
+      ]
+    },
+    "VEC-102": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Métadonnées de provenance `{path, segment, t0, t1}` sur les sommets dérivés",
+      "exitCriterion": "Un résultat de proximité peut être ramené à une zone éditable du chemin source.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Passerelle | VEC-101 à VEC-106 | Flatten adaptatif, provenance segment/`t`, normalisation déterministe, SVG `M/L/A/Z`, cache par révision et Worker `Float64Array` annulable sont couverts dans `tests.html` et documentés dans `docs/geometry-flattening.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Chaque arête dérivée conserve son sous-chemin, son segment et son intervalle t"
+        }
+      ]
+    },
+    "VEC-103": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Normalisation des contours : fermeture, doublons, sens, extérieur/trous",
+      "exitCriterion": "Anneaux et chemins composés produisent des `Shape` cohérentes et déterministes.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Passerelle | VEC-101 à VEC-106 | Flatten adaptatif, provenance segment/`t`, normalisation déterministe, SVG `M/L/A/Z`, cache par révision et Worker `Float64Array` annulable sont couverts dans `tests.html` et documentés dans `docs/geometry-flattening.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "La normalisation oriente extérieur, trou et îlot selon leur profondeur"
+        }
+      ]
+    },
+    "VEC-104": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Conversion Cavalier → SVG `M/L/A/Z`, sans convertir automatiquement en Bézier",
+      "exitCriterion": "Les arcs `bulge` sont rendus par des commandes `A` et les trous conservent leur sens.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Passerelle | VEC-101 à VEC-106 | Flatten adaptatif, provenance segment/`t`, normalisation déterministe, SVG `M/L/A/Z`, cache par révision et Worker `Float64Array` annulable sont couverts dans `tests.html` et documentés dans `docs/geometry-flattening.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Une polyline Cavalier devient un chemin M/L/A/Z sans Bézier"
+        }
+      ]
+    },
+    "VEC-105": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Cache par révision géométrique et invalidation locale",
+      "exitCriterion": "Déplacer une poignée n'invalide que le chemin concerné.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Passerelle | VEC-101 à VEC-106 | Flatten adaptatif, provenance segment/`t`, normalisation déterministe, SVG `M/L/A/Z`, cache par révision et Worker `Float64Array` annulable sont couverts dans `tests.html` et documentés dans `docs/geometry-flattening.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le cache par révision n’invalide que le chemin modifié"
+        }
+      ]
+    },
+    "VEC-106": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Worker géométrique et transfert par `Float64Array`",
+      "exitCriterion": "Les opérations longues sont annulables et les réponses obsolètes sont ignorées.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Passerelle | VEC-101 à VEC-106 | Flatten adaptatif, provenance segment/`t`, normalisation déterministe, SVG `M/L/A/Z`, cache par révision et Worker `Float64Array` annulable sont couverts dans `tests.html` et documentés dans `docs/geometry-flattening.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’annulation multicanal termine le Worker, rejoue les autres requêtes et ignore l’ancien"
+        }
+      ]
+    },
+    "VEC-201": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Détection d'auto-intersections et localisation sur le tracé",
+      "exitCriterion": "Chaque intersection sélectionne ou centre les segments concernés.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Diagnostics | VEC-201 à VEC-206 | Auto-intersections localisées, rapport topologique, projection continue, overlay activable, mesures et deux réparations sûres sont vérifiés par les tests navigateur et les smokes Atelier. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Les auto-intersections localisent leurs deux segments et paramètres source"
+        }
+      ]
+    },
+    "VEC-202": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Diagnostic de fermeture, sens, trous, sommets répétés et segments redondants",
+      "exitCriterion": "Chaque problème a un message, une gravité et une action recommandée.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Diagnostics | VEC-201 à VEC-206 | Auto-intersections localisées, rapport topologique, projection continue, overlay activable, mesures et deux réparations sûres sont vérifiés par les tests navigateur et les smokes Atelier. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le diagnostic de contour fournit gravité, message, recommandation et action"
+        }
+      ]
+    },
+    "VEC-203": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Point le plus proche continu et vecteur de correction",
+      "exitCriterion": "Le plan de correction n'est plus limité aux 360 échantillons fixes.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Diagnostics | VEC-201 à VEC-206 | Auto-intersections localisées, rapport topologique, projection continue, overlay activable, mesures et deux réparations sûres sont vérifiés par les tests navigateur et les smokes Atelier. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "La proximité continue raffine lignes, quadratiques, cubiques et arcs"
+        }
+      ]
+    },
+    "VEC-204": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Overlay “Santé du tracé” dans l'éditeur et l'Atelier SVG",
+      "exitCriterion": "L'overlay est lisible au clavier, non bloquant et désactivable.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Diagnostics | VEC-201 à VEC-206 | Auto-intersections localisées, rapport topologique, projection continue, overlay activable, mesures et deux réparations sûres sont vérifiés par les tests navigateur et les smokes Atelier. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Santé du tracé, mesures, aperçu et historique"
+        }
+      ]
+    },
+    "VEC-205": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Mesures : aire signée, périmètre, orientation et nombre de régions",
+      "exitCriterion": "Les valeurs se mettent à jour après interaction sans ralentir le drag.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Diagnostics | VEC-201 à VEC-206 | Auto-intersections localisées, rapport topologique, projection continue, overlay activable, mesures et deux réparations sûres sont vérifiés par les tests navigateur et les smokes Atelier. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Les mesures de santé exposent aire signée, périmètre, orientation et régions"
+        }
+      ]
+    },
+    "VEC-206": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Actions sûres : inverser le sens et supprimer les sommets strictement redondants",
+      "exitCriterion": "Chaque action est prévisualisée, annulable et couverte par l'historique.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Diagnostics | VEC-201 à VEC-206 | Auto-intersections localisées, rapport topologique, projection continue, overlay activable, mesures et deux réparations sûres sont vérifiés par les tests navigateur et les smokes Atelier. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’inversion d’un anneau conserve la provenance vers le segment source"
+        },
+        {
+          "type": "functionalScenario",
+          "name": "Santé du tracé, mesures, aperçu et historique"
+        }
+      ]
+    },
+    "VEC-301": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "IoU vectoriel par aire de l'intersection et de l'union",
+      "exitCriterion": "Résultat déterministe sur les formes simples ; raster conservé en fallback.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Score | VEC-301 à VEC-305 | IoU par aires `and`/`or`, shadow exportable, fallback raster, calibration inchangée, correction localisée et métriques `geometry.*` sont couverts par `docs/vector-score-calibration.md` et le banc de performance. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’IoU vectoriel est déterministe et rejette les topologies hors gate D"
+        }
+      ]
+    },
+    "VEC-302": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Mode “shadow” : comparer score actuel et score vectoriel sans changer le résultat utilisateur",
+      "exitCriterion": "Rapport des écarts par niveau et par famille de forme exportable.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Score | VEC-301 à VEC-305 | IoU par aires `and`/`or`, shadow exportable, fallback raster, calibration inchangée, correction localisée et métriques `geometry.*` sont couverts par `docs/vector-score-calibration.md` et le banc de performance. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Flux éditeur, historique, score et modules différés"
+        }
+      ]
+    },
+    "VEC-303": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Calibration des tolérances et pondérations du score",
+      "exitCriterion": "Pas de déplacement des seuils de validation sans corpus et justification documentée.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Score | VEC-301 à VEC-305 | IoU par aires `and`/`or`, shadow exportable, fallback raster, calibration inchangée, correction localisée et métriques `geometry.*` sont couverts par `docs/vector-score-calibration.md` et le banc de performance. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’IoU vectoriel est déterministe et rejette les topologies hors gate D"
+        }
+      ]
+    },
+    "VEC-304": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Correction localisée ramenée au segment Bézier et à `t`",
+      "exitCriterion": "Le marqueur indique le bon segment, la direction et une amplitude bornée.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Score | VEC-301 à VEC-305 | IoU par aires `and`/`or`, shadow exportable, fallback raster, calibration inchangée, correction localisée et métriques `geometry.*` sont couverts par `docs/vector-score-calibration.md` et le banc de performance. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "La proximité retrouve la zone éditable d’un segment courbe"
+        }
+      ]
+    },
+    "VEC-305": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Instrumentation `geometry.flatten`, `geometry.boolean`, `geometry.score`",
+      "exitCriterion": "Le benchmark vérifie rendu p95 ≤ 8 ms et comparaison p95 ≤ 60 ms.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Score | VEC-301 à VEC-305 | IoU par aires `and`/`or`, shadow exportable, fallback raster, calibration inchangée, correction localisée et métriques `geometry.*` sont couverts par `docs/vector-score-calibration.md` et le banc de performance. |",
+      "qa": [
+        {
+          "type": "performanceBudget",
+          "name": "Score vectoriel"
+        }
+      ]
+    },
+    "VEC-401": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Sélection de deux formes ou régions pour une opération",
+      "exitCriterion": "Sélection clavier/pointeur claire, ordre des opérandes visible.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Booléens Atelier, ordre, aperçu, régions et historique"
+        }
+      ]
+    },
+    "VEC-402": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Union",
+      "exitCriterion": "Prévisualisation, appliquer/annuler, résultat importable et historique complet.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Booléens Atelier, ordre, aperçu, régions et historique"
+        }
+      ]
+    },
+    "VEC-403": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Intersection",
+      "exitCriterion": "Même contrat que l'union, avec état vide explicite.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Booléens Atelier, ordre, aperçu, régions et historique"
+        }
+      ]
+    },
+    "VEC-404": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Soustraction avant/arrière",
+      "exitCriterion": "L'ordre A−B/B−A est visible et inversable avant validation.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Booléens Atelier, ordre, aperçu, régions et historique"
+        }
+      ]
+    },
+    "VEC-405": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Exclusion XOR",
+      "exitCriterion": "Régions et trous sont restitués avec la bonne orientation.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le Worker rattache chaque trou à la plus petite région extérieure"
+        }
+      ]
+    },
+    "VEC-406": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Décomposer le résultat en régions indépendantes",
+      "exitCriterion": "Chaque région devient un objet explicite sans perte silencieuse.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Deux régions disjointes restent deux extérieurs déterministes"
+        }
+      ]
+    },
+    "VEC-407": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Gestion des échecs numériques et géométries ambiguës",
+      "exitCriterion": "Aucun résultat partiel n'est appliqué ; message et fallback actionnables.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Booléens | VEC-401 à VEC-407 | Sélection A/B, quatre opérations, ordre visible, résultats vides, régions multiples, historique et refus atomique sont rejoués dans les smokes fonctionnels et décrits dans `docs/constructive-operations.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Les chemins ouverts et anneaux invalides sont isolés sans résultat partiel"
+        }
+      ]
+    },
+    "VEC-501": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Décalage intérieur/extérieur d'un contour fermé",
+      "exitCriterion": "Curseur signé, prévisualisation et disparition de région gérées proprement.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Offsets | VEC-501 à VEC-505 | Marge/retrait, trous et îlots, overlay, parallèle ouvert et création explicite annulable sont rejoués dans les smokes et décrits dans `docs/offsets.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Offsets Atelier, formes composées, disparition, aperçu ouvert et historique"
+        }
+      ]
+    },
+    "VEC-502": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Décalage de formes composées avec trous et îlots",
+      "exitCriterion": "Les relations extérieur/trou restent cohérentes après offset.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Offsets | VEC-501 à VEC-505 | Marge/retrait, trous et îlots, overlay, parallèle ouvert et création explicite annulable sont rejoués dans les smokes et décrits dans `docs/offsets.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le Worker décale contours composés et chemins ouverts sans perdre leur topologie"
+        }
+      ]
+    },
+    "VEC-503": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Zone de sécurité et marge pédagogique",
+      "exitCriterion": "Overlay non destructif, valeur numérique et exemples intégrés.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Offsets | VEC-501 à VEC-505 | Marge/retrait, trous et îlots, overlay, parallèle ouvert et création explicite annulable sont rejoués dans les smokes et décrits dans `docs/offsets.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Offsets Atelier, formes composées, disparition, aperçu ouvert et historique"
+        }
+      ]
+    },
+    "VEC-504": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Décalage d'un chemin ouvert en mode aperçu",
+      "exitCriterion": "Extrémités explicitement documentées ; aucun faux support onglet/biseau.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Offsets | VEC-501 à VEC-505 | Marge/retrait, trous et îlots, overlay, parallèle ouvert et création explicite annulable sont rejoués dans les smokes et décrits dans `docs/offsets.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le Worker décale contours composés et chemins ouverts sans perdre leur topologie"
+        }
+      ]
+    },
+    "VEC-505": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Conversion volontaire d'un offset en nouvelle géométrie SVG",
+      "exitCriterion": "Le résultat est nommé, annulable et distinct du chemin source.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Offsets | VEC-501 à VEC-505 | Marge/retrait, trous et îlots, overlay, parallèle ouvert et création explicite annulable sont rejoués dans les smokes et décrits dans `docs/offsets.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Offsets Atelier, formes composées, disparition, aperçu ouvert et historique"
+        }
+      ]
+    },
+    "VEC-601": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Laboratoire “Réparer une auto-intersection”",
+      "exitCriterion": "Comprendre/pratiquer/maîtriser, explication textuelle et feedback localisé.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Académie | VEC-601 à VEC-606 | Douze laboratoires, trois phases, provenance, quatre booléens, disparition d’offset, remplissages déterministes et recommandation adaptative sont vérifiés par le smoke Académie et `ACADEMIE.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Académie vectorielle : intersections, booléens, offsets et recommandations"
+        }
+      ]
+    },
+    "VEC-602": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Laboratoire booléen : union, intersection, soustraction, XOR",
+      "exitCriterion": "Les quatre opérations sont manipulables avec lecture des régions produites.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Académie | VEC-601 à VEC-606 | Douze laboratoires, trois phases, provenance, quatre booléens, disparition d’offset, remplissages déterministes et recommandation adaptative sont vérifiés par le smoke Académie et `ACADEMIE.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Académie vectorielle : intersections, booléens, offsets et recommandations"
+        }
+      ]
+    },
+    "VEC-603": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Laboratoire offset : squelette, marge et disparition d'une région",
+      "exitCriterion": "Le lien entre signe, orientation et trous est visible et expliqué.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Académie | VEC-601 à VEC-606 | Douze laboratoires, trois phases, provenance, quatre booléens, disparition d’offset, remplissages déterministes et recommandation adaptative sont vérifiés par le smoke Académie et `ACADEMIE.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Académie vectorielle : intersections, booléens, offsets et recommandations"
+        }
+      ]
+    },
+    "VEC-604": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Exercices de sens des contours et trous",
+      "exitCriterion": "Validation déterministe pour `nonzero` et `evenodd`.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Académie | VEC-601 à VEC-606 | Douze laboratoires, trois phases, provenance, quatre booléens, disparition d’offset, remplissages déterministes et recommandation adaptative sont vérifiés par le smoke Académie et `ACADEMIE.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Les règles de remplissage distinguent sens, parité et fermeture"
+        }
+      ]
+    },
+    "VEC-605": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Intégration au parcours adaptatif et aux compétences",
+      "exitCriterion": "Les erreurs récurrentes recommandent le laboratoire approprié sans bruit.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Académie | VEC-601 à VEC-606 | Douze laboratoires, trois phases, provenance, quatre booléens, disparition d’offset, remplissages déterministes et recommandation adaptative sont vérifiés par le smoke Académie et `ACADEMIE.md`. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Coaching après répétition d’un même écart"
+        }
+      ]
+    },
+    "VEC-606": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Documentation, glossaire et limites connues",
+      "exitCriterion": "README, Académie, cours et sources restent cohérents.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Académie | VEC-601 à VEC-606 | Douze laboratoires, trois phases, provenance, quatre booléens, disparition d’offset, remplissages déterministes et recommandation adaptative sont vérifiés par le smoke Académie et `ACADEMIE.md`. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le glossaire indexe les termes des diagnostics et opérations constructives"
+        }
+      ]
+    },
+    "VEC-701": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Tests de propriété et fuzz sur assainissement/import → flatten → normalisation → opération Worker → SVG → réimport",
+      "exitCriterion": "Le corpus seedé couvre `L/Q/C/A/Z`, trous, îlots, chemins ouverts et rejets ; chaque opération est répétée, bornée et réimportée deux fois pour vérifier déterminisme, topologie, finitude et refus atomique.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Durcissement | VEC-701 | Le corpus seedé traverse réellement assainissement/import `L/Q/C/A/Z`, flatten, normalisation, opération Worker, SVG puis deux réimports. Il couvre trous, îlots, chemins ouverts et rejets, répète les opérations et impose déterminisme, finitude, bornes et refus atomique. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le fuzz reproductible traverse import, flatten, opérations Worker et SVG sans valeur non finie"
+        }
+      ]
+    },
+    "VEC-702": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "QA fonctionnelle desktop/mobile et modes précis/auto/économie",
+      "exitCriterion": "Smoke, visual regression et standalone passent dans les trois modes.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Livraison multi-mode | VEC-702 | Le smoke compare une signature géométrique exacte dans les modes Précis, Automatique et Économie sur desktop/mobile ; le nombre courant de références visuelles vient du rapport QA généré. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Géométrie identique en modes précis, auto et économie sur desktop et mobile"
+        },
+        {
+          "type": "functionalScenario",
+          "name": "Version autonome HTTP et file"
+        },
+        {
+          "type": "visualReference",
+          "name": "desktop-performance-precise.png"
+        },
+        {
+          "type": "visualReference",
+          "name": "desktop-performance-auto.png"
+        },
+        {
+          "type": "visualReference",
+          "name": "desktop-performance-economy.png"
+        }
+      ]
+    },
+    "VEC-703": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Accessibilité des nouveaux contrôles et overlays",
+      "exitCriterion": "WCAG 2.2 AA, ordre de focus, annonces et alternatives textuelles vérifiés.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Accessibilité | VEC-703 | Le smoke vérifie navigation clavier, états pressés, focus initial et restauré après Worker, `aria-busy`, zones live, descriptions, alternative d’intersection, overlays non bloquants et contraste AA. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Accessibilité WCAG des laboratoires et contrôles constructifs"
+        }
+      ]
+    },
+    "VEC-704": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Budgets de taille et chargement différé",
+      "exitCriterion": "Pas de dépendance réseau ; Atelier et moteur IndexedDB absents du premier rendu ; transfert initial Brotli `< 135 Kio` et standalone Brotli `< 220 Kio`, sans relever les seuils pour absorber une régression.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Budgets | VEC-704 | `qa/performance-budget.mjs` échoue sur dépassement du DOM, des p95, du transfert initial `< 135 Kio`, du Worker différé ou du standalone `< 220 Kio`. Atelier et moteur IndexedDB sont absents du premier rendu ; leurs sources restent disponibles hors ligne. |",
+      "qa": [
+        {
+          "type": "performanceBudget",
+          "name": "Atelier différé"
+        },
+        {
+          "type": "performanceBudget",
+          "name": "Stockage différé"
+        },
+        {
+          "type": "performanceBudget",
+          "name": "Transfert initial structuré"
+        },
+        {
+          "type": "performanceBudget",
+          "name": "Standalone complet"
+        }
+      ]
+    },
+    "VEC-705": {
+      "roadmap": "ROADMAP-VECTORIEL.md",
+      "deliverable": "Mise à jour standalone, manifeste, rapports QA et changelog",
+      "exitCriterion": "Build déterministe ; rapport vert dérivé uniquement d’un run complet hashé ; chaque ticket pointe vers un critère et une preuve QA nommée.",
+      "deliveryReport": "docs/vector-roadmap-delivery-report.md",
+      "deliveryClaim": "| Artefacts | VEC-705 | `npm run qa` ne publie `QA-REPORT.json` qu’après lint, manifeste, budgets, fonctionnel et visuel réussis ; `qa/qa-run.json` lie ces résultats au hash des sources. Les 66 tickets portent chacun critère, claim de livraison et preuve QA nommée vérifiée. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Version autonome HTTP et file"
+        }
+      ]
+    },
+    "PED-001": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Zoom et pan des démos du cours : molette, pincement, boutons, recadrer",
+      "exitCriterion": "Chaque chapitre manipulable peut être inspecté ; le recadrage restaure le viewBox d’origine ; clavier et reduced-motion respectés.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Confort et inspection | `PED-001`, `PED-002`, `PED-003`, `PED-004` | Zoom/pan des démos, zoom éditeur 0,5–16×, nudge clavier et mode manipulation seule. | Parcours directs molette, pincement et boutons ; viewports 390 px et 1440 px après zoom ; focus clavier et reduced-motion vérifiés par la QA locale. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Cours mobile sans contrôle tronqué"
+        }
+      ]
+    },
+    "PED-002": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Zoom éditeur jusqu’à 16×, ancré sous le pointeur",
+      "exitCriterion": "La molette conserve l’ancre ; pincement, boutons +/− et readout suivent ; le chapitre 04 et l’éditeur partagent le plafond 16×.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Confort et inspection | `PED-001`, `PED-002`, `PED-003`, `PED-004` | Zoom/pan des démos, zoom éditeur 0,5–16×, nudge clavier et mode manipulation seule. | Parcours directs molette, pincement et boutons ; viewports 390 px et 1440 px après zoom ; focus clavier et reduced-motion vérifiés par la QA locale. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Le cours zoome, recadre, déplace un point au clavier et masque la théorie"
+        }
+      ]
+    },
+    "PED-003": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Nudge clavier des points (flèches, Maj = pas large) dans le cours et l’éditeur",
+      "exitCriterion": "Un point sélectionné se déplace au clavier ; le SVG se redessine ; les raccourcis ne volent pas les champs.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Confort et inspection | `PED-001`, `PED-002`, `PED-003`, `PED-004` | Zoom/pan des démos, zoom éditeur 0,5–16×, nudge clavier et mode manipulation seule. | Parcours directs molette, pincement et boutons ; viewports 390 px et 1440 px après zoom ; focus clavier et reduced-motion vérifiés par la QA locale. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Le cours zoome, recadre, déplace un point au clavier et masque la théorie"
+        }
+      ]
+    },
+    "PED-004": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Mode « manipuler seulement » dans le dialogue du cours",
+      "exitCriterion": "Théorie et quiz se masquent sans démonter la démo ; l’état est annoncé et restaurable.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Confort et inspection | `PED-001`, `PED-002`, `PED-003`, `PED-004` | Zoom/pan des démos, zoom éditeur 0,5–16×, nudge clavier et mode manipulation seule. | Parcours directs molette, pincement et boutons ; viewports 390 px et 1440 px après zoom ; focus clavier et reduced-motion vérifiés par la QA locale. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Le cours zoome, recadre, déplace un point au clavier et masque la théorie"
+        }
+      ]
+    },
+    "PED-101": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Chapitre de cours « Chemin, contour, remplissage » : trois couches, même silhouette, trois lectures",
+      "exitCriterion": "Quiz : le trou vient-il du trait ou de la règle de fill ? La démo superpose chemin, stroke et fill de façon distincte.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fill, contour et régions | `PED-101`, `PED-102`, `PED-103`, `PED-104`, `PED-105`, `PED-106` | Chapitre chemin/contour/remplissage, alignement, winding/îlot/ouvert, régions Figma, peinture de région et vocabulaire commun. | Chapitre `fill`, laboratoires `strokes`, `compound`, `regions`, profil Figma, `ACADEMIE.md`, `COURS-BEZIER.md` et `docs/vector-glossary.md` ; tests de fermeture, règles de fill, historique et alternatives textuelles. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le trou pédagogique vient de la règle de fill, pas du trait"
+        }
+      ]
+    },
+    "PED-102": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Labo d’alignement du contour : centré (SVG toujours) vs intérieur / extérieur (Figma, Illustrator, Affinity sur chemin fermé)",
+      "exitCriterion": "Un chemin ouvert n’offre pas d’alignement intérieur ; le texte distingue alignement et offset du chemin ; SVG/Ai et Figma sont commutables sur la même géométrie.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fill, contour et régions | `PED-101`, `PED-102`, `PED-103`, `PED-104`, `PED-105`, `PED-106` | Chapitre chemin/contour/remplissage, alignement, winding/îlot/ouvert, régions Figma, peinture de région et vocabulaire commun. | Chapitre `fill`, laboratoires `strokes`, `compound`, `regions`, profil Figma, `ACADEMIE.md`, `COURS-BEZIER.md` et `docs/vector-glossary.md` ; tests de fermeture, règles de fill, historique et alternatives textuelles. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’alignement du trait se verrouille hors Figma fermé"
+        }
+      ]
+    },
+    "PED-103": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Étendre `compound` : rayons de winding visibles, îlot dans un trou, sous-chemin ouvert",
+      "exitCriterion": "SVG ferme implicitement au fill ; le labo continue d’exiger une fermeture pour un trou éditable ; l’îlot et le winding sont lisibles au clavier.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fill, contour et régions | `PED-101`, `PED-102`, `PED-103`, `PED-104`, `PED-105`, `PED-106` | Chapitre chemin/contour/remplissage, alignement, winding/îlot/ouvert, régions Figma, peinture de région et vocabulaire commun. | Chapitre `fill`, laboratoires `strokes`, `compound`, `regions`, profil Figma, `ACADEMIE.md`, `COURS-BEZIER.md` et `docs/vector-glossary.md` ; tests de fermeture, règles de fill, historique et alternatives textuelles. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le winding et l’îlot restent lisibles sans interface"
+        }
+      ]
+    },
+    "PED-104": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Labo « régions Figma » : fill appliqué à une région cliquée, pas à un `fill-rule` global",
+      "exitCriterion": "UI dédiée (seau / liste de régions) distincte des boutons nonzero/evenodd ; un réseau à plusieurs boucles ; explication de pourquoi Figma exige une autre interface.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fill, contour et régions | `PED-101`, `PED-102`, `PED-103`, `PED-104`, `PED-105`, `PED-106` | Chapitre chemin/contour/remplissage, alignement, winding/îlot/ouvert, régions Figma, peinture de région et vocabulaire commun. | Chapitre `fill`, laboratoires `strokes`, `compound`, `regions`, profil Figma, `ACADEMIE.md`, `COURS-BEZIER.md` et `docs/vector-glossary.md` ; tests de fermeture, règles de fill, historique et alternatives textuelles. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le réseau Figma distingue couronne, trou, lobe et chevauchement"
+        }
+      ]
+    },
+    "PED-105": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Profil Figma de l’éditeur : peindre ou vider une région fermée",
+      "exitCriterion": "Une seule branche reste éditable ; la limite « pas un Shape Builder » est annoncée ; aperçu puis historique.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fill, contour et régions | `PED-101`, `PED-102`, `PED-103`, `PED-104`, `PED-105`, `PED-106` | Chapitre chemin/contour/remplissage, alignement, winding/îlot/ouvert, régions Figma, peinture de région et vocabulaire commun. | Chapitre `fill`, laboratoires `strokes`, `compound`, `regions`, profil Figma, `ACADEMIE.md`, `COURS-BEZIER.md` et `docs/vector-glossary.md` ; tests de fermeture, règles de fill, historique et alternatives textuelles. |",
+      "qa": [
+        {
+          "type": "visualReference",
+          "name": "desktop-figma-region-preview.png"
+        },
+        {
+          "type": "functionalScenario",
+          "name": "Santé du tracé, mesures, aperçu et historique"
+        }
+      ]
+    },
+    "PED-106": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Glossaire, `COURS-BEZIER.md` et `ACADEMIE.md` : région, winding, alignement, fill-rule vs fill par région",
+      "exitCriterion": "Les trois documents emploient les mêmes termes ; les limites Figma / SVG sont datées.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Fill, contour et régions | `PED-101`, `PED-102`, `PED-103`, `PED-104`, `PED-105`, `PED-106` | Chapitre chemin/contour/remplissage, alignement, winding/îlot/ouvert, régions Figma, peinture de région et vocabulaire commun. | Chapitre `fill`, laboratoires `strokes`, `compound`, `regions`, profil Figma, `ACADEMIE.md`, `COURS-BEZIER.md` et `docs/vector-glossary.md` ; tests de fermeture, règles de fill, historique et alternatives textuelles. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le glossaire indexe les termes des diagnostics et opérations constructives"
+        }
+      ]
+    },
+    "PED-201": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Labo Shape Builder : clic pour garder, Alt-clic pour retirer, glisser pour fusionner des cellules",
+      "exitCriterion": "Aperçu puis appliquer ; ce n’est pas Pathfinder (une opération sur A et B) mais une sélection de cellules de l’arrangement ; aucun apply pendant le drag.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Assemblage | `PED-201`, `PED-202`, `PED-203`, `PED-204` | Shape Builder, comparateur Pathfinder/Figma, Join ≠ Unite ≠ Merge et trois lectures d’un trou. | Laboratoires `builder`, `compare`, `topology`, `readings` ; clic pour garder, Alt-clic pour retirer, glisser pour fusionner, aucune application pendant le glisser, aperçu Worker et historique. Chaque calcul capture opération/distance/cellules dans un snapshot à jeton ; une réponse obsolète ne peut pas écrire dans le labo courant. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "L’arrangement Shape Builder distingue trois cellules adjacentes"
+        }
+      ]
+    },
+    "PED-202": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Comparateur : même géométrie, Pathfinder/Illustrator, booléens Figma, Shape Builder ; mention Affinity Geometry",
+      "exitCriterion": "Unite / Minus / Intersect / Exclude, calque résultat Figma et peinture de cellules sont relus côte à côte.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Assemblage | `PED-201`, `PED-202`, `PED-203`, `PED-204` | Shape Builder, comparateur Pathfinder/Figma, Join ≠ Unite ≠ Merge et trois lectures d’un trou. | Laboratoires `builder`, `compare`, `topology`, `readings` ; clic pour garder, Alt-clic pour retirer, glisser pour fusionner, aucune application pendant le glisser, aperçu Worker et historique. Chaque calcul capture opération/distance/cellules dans un snapshot à jeton ; une réponse obsolète ne peut pas écrire dans le labo courant. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le comparateur aligne Pathfinder, Figma, Affinity et Shape Builder"
+        }
+      ]
+    },
+    "PED-203": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Pont topologie : Join ≠ Unite ≠ Merge de régions Figma",
+      "exitCriterion": "Le module `topology` et un schéma de cours distinguent concaténer des chemins, fusionner des aires et fusionner des régions.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Assemblage | `PED-201`, `PED-202`, `PED-203`, `PED-204` | Shape Builder, comparateur Pathfinder/Figma, Join ≠ Unite ≠ Merge et trois lectures d’un trou. | Laboratoires `builder`, `compare`, `topology`, `readings` ; clic pour garder, Alt-clic pour retirer, glisser pour fusionner, aucune application pendant le glisser, aperçu Worker et historique. Chaque calcul capture opération/distance/cellules dans un snapshot à jeton ; une réponse obsolète ne peut pas écrire dans le labo courant. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Join, Unite et Merge portent sur trois couches distinctes"
+        }
+      ]
+    },
+    "PED-204": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Défi parcours : assembler une forme en trou par Shape Builder, puis la relire en `nonzero` et en régions Figma",
+      "exitCriterion": "Les trois lectures du même trou valident la phase « Maîtriser » sans toucher au score des niveaux.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Assemblage | `PED-201`, `PED-202`, `PED-203`, `PED-204` | Shape Builder, comparateur Pathfinder/Figma, Join ≠ Unite ≠ Merge et trois lectures d’un trou. | Laboratoires `builder`, `compare`, `topology`, `readings` ; clic pour garder, Alt-clic pour retirer, glisser pour fusionner, aucune application pendant le glisser, aperçu Worker et historique. Chaque calcul capture opération/distance/cellules dans un snapshot à jeton ; une réponse obsolète ne peut pas écrire dans le labo courant. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le même trou se lit en Shape Builder, nonzero et régions Figma"
+        }
+      ]
+    },
+    "PED-301": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Chapitre cours « Miroirs » : le même geste rejoué sur Figma, Illustrator et Affinity",
+      "exitCriterion": "Sharp / Smooth / Smart est montré ; Smart est annoncé comme assistance, jamais comme magie.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Miroirs et conversions | `PED-301`, `PED-302`, `PED-303`, `PED-304`, `PED-305` | Profils Miroirs, insertion à `t`, élévation quadratique, cercle rationnel/cubique, peigne G2 et profil Affinity. | Chapitre Miroirs et gestes éditeur ; tests de coïncidence avant/après, conservation des extrémités, distinction G1/G2 et raccourcis protégés dans les widgets. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Le chapitre Miroirs montre Sharp, Smooth et Smart comme assistance"
+        }
+      ]
+    },
+    "PED-302": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Insérer un nœud sur un segment à `t` sans changer la courbe (subdivision De Casteljau)",
+      "exitCriterion": "Cours + geste éditeur ; la courbe avant/après coïncide à la tolérance du flatten.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Miroirs et conversions | `PED-301`, `PED-302`, `PED-303`, `PED-304`, `PED-305` | Profils Miroirs, insertion à `t`, élévation quadratique, cercle rationnel/cubique, peigne G2 et profil Affinity. | Chapitre Miroirs et gestes éditeur ; tests de coïncidence avant/après, conservation des extrémités, distinction G1/G2 et raccourcis protégés dans les widgets. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Insérer un nœud à t ne change pas la courbe à la tolérance d’aplatissement"
+        }
+      ]
+    },
+    "PED-303": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Élévation quadratique → cubique exacte, et cercle : cubique approchée vs rationnelle",
+      "exitCriterion": "La cubique élevée superpose la quadratique ; le quart de cercle rationnel est distingué de l’approximation cubique.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Miroirs et conversions | `PED-301`, `PED-302`, `PED-303`, `PED-304`, `PED-305` | Profils Miroirs, insertion à `t`, élévation quadratique, cercle rationnel/cubique, peigne G2 et profil Affinity. | Chapitre Miroirs et gestes éditeur ; tests de coïncidence avant/après, conservation des extrémités, distinction G1/G2 et raccourcis protégés dans les widgets. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Élever une quadratique en cubique conserve la courbe"
+        }
+      ]
+    },
+    "PED-304": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Peigne de courbure / G2, labo court après miroirs",
+      "exitCriterion": "G1 et G2 sont distingués visuellement et en texte ; C1 local ne prétend pas G2.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Miroirs et conversions | `PED-301`, `PED-302`, `PED-303`, `PED-304`, `PED-305` | Profils Miroirs, insertion à `t`, élévation quadratique, cercle rationnel/cubique, peigne G2 et profil Affinity. | Chapitre Miroirs et gestes éditeur ; tests de coïncidence avant/après, conservation des extrémités, distinction G1/G2 et raccourcis protégés dans les widgets. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "Une subdivision De Casteljau est G2 ; un nœud C1 local ne l’est pas"
+        }
+      ]
+    },
+    "PED-305": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Profil Affinity jouable : Sharp, Smooth, Smart visible",
+      "exitCriterion": "Le mode Plume reste distinct des trois conversions du nœud sélectionné ; Smart n’invente pas de lissage propriétaire non documenté.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Miroirs et conversions | `PED-301`, `PED-302`, `PED-303`, `PED-304`, `PED-305` | Profils Miroirs, insertion à `t`, élévation quadratique, cercle rationnel/cubique, peigne G2 et profil Affinity. | Chapitre Miroirs et gestes éditeur ; tests de coïncidence avant/après, conservation des extrémités, distinction G1/G2 et raccourcis protégés dans les widgets. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Le profil Affinity expose Sharp, Smooth et Smart sans lissage inventé"
+        }
+      ]
+    },
+    "PED-401": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Recaler `PARCOURS-AUTONOME.md` : 12 laboratoires, 9 chapitres et 16 niveaux",
+      "exitCriterion": "Les 38 unités, les étapes 01–11 et l’évaluation finale correspondent au produit.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Parcours, QA et livraison | `PED-401`, `PED-402`, `PED-403` | Parcours de 38 unités, QA responsive/fonctionnelle/visuelle et distribution hors ligne synchronisée. | Tests, smokes et références visuelles sont exécutés avant publication ; `qa/qa-run.json` lie le résultat au hash des sources, puis standalone et manifeste sont revérifiés. |",
+      "qa": [
+        {
+          "type": "browserTest",
+          "name": "La progression globale compte trente-huit unités"
+        }
+      ]
+    },
+    "PED-402": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Tests navigateur, smokes et références visuelles : fill Figma, alignement, Shape Builder",
+      "exitCriterion": "`npm run qa` vert ; une référence overlay activé et les références par défaut inchangées.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Parcours, QA et livraison | `PED-401`, `PED-402`, `PED-403` | Parcours de 38 unités, QA responsive/fonctionnelle/visuelle et distribution hors ligne synchronisée. | Tests, smokes et références visuelles sont exécutés avant publication ; `qa/qa-run.json` lie le résultat au hash des sources, puis standalone et manifeste sont revérifiés. |",
+      "qa": [
+        {
+          "type": "visualReference",
+          "name": "desktop-academy-builder-preview.png"
+        },
+        {
+          "type": "functionalScenario",
+          "name": "Académie vectorielle : intersections, booléens, offsets et recommandations"
+        }
+      ]
+    },
+    "PED-403": {
+      "roadmap": "ROADMAP-PEDAGOGIE.md",
+      "deliverable": "Standalone, `MANIFEST.sha256`, README, changelog",
+      "exitCriterion": "`npm run check:standalone` passe et les compteurs publiés proviennent d’un run complet lié au hash des sources.",
+      "deliveryReport": "docs/pedagogy-roadmap-delivery-report.md",
+      "deliveryClaim": "| Parcours, QA et livraison | `PED-401`, `PED-402`, `PED-403` | Parcours de 38 unités, QA responsive/fonctionnelle/visuelle et distribution hors ligne synchronisée. | Tests, smokes et références visuelles sont exécutés avant publication ; `qa/qa-run.json` lie le résultat au hash des sources, puis standalone et manifeste sont revérifiés. |",
+      "qa": [
+        {
+          "type": "functionalScenario",
+          "name": "Version autonome HTTP et file"
+        }
+      ]
     }
   },
   "geometry": {
@@ -54,12 +973,13 @@
     "generatedCases": 24,
     "reducedRegressions": 3,
     "pipeline": [
-      "import",
+      "sanitize-import",
       "flatten",
       "normalize",
       "worker-operation",
       "svg",
-      "flatten"
+      "sanitize-reimport",
+      "flatten-twice"
     ],
     "finite": true,
     "deterministic": true,
@@ -84,6 +1004,12 @@
   },
   "accessibility": {
     "target": "WCAG 2.2 AA",
+    "passed": true,
+    "verifiedScenarios": [
+      "Accessibilité WCAG des laboratoires et contrôles constructifs",
+      "Navigation clavier, noms accessibles et reflow 400 %",
+      "Cours mobile sans contrôle tronqué"
+    ],
     "keyboard": true,
     "focusRestoredAfterWorker": true,
     "pressedStates": true,
@@ -96,19 +1022,56 @@
   },
   "performance": {
     "budgetsPassed": true,
-    "initialDom": 1059,
+    "initialDom": 860,
     "initialModules": 0,
-    "renderP95Ms": 0.1,
-    "compareP95Ms": 0.8,
-    "booleanP95Ms": 0.1,
-    "offsetP95Ms": 0.1,
-    "vectorScoreP95Ms": 0.1,
-    "initialBrotliKiB": 144.2,
-    "workerAndEngineBrotliKiB": 20.1,
-    "standaloneBrotliKiB": 229.3,
+    "featureStatuses": {
+      "academy": "idle",
+      "course": "idle",
+      "learning": "idle",
+      "level-demo": "idle",
+      "feedback-position": "idle",
+      "stack": "idle",
+      "scene-reset": "idle",
+      "curriculum": "idle"
+    },
+    "workshopDeferred": true,
+    "workshopStatus": "idle",
+    "workshopInitiallyLoaded": false,
+    "storageDeferred": true,
+    "storageStatus": "idle",
+    "storageInitiallyLoaded": false,
+    "geometryInitialStatus": "idle",
+    "renderP95Ms": 0.19999998807907104,
+    "compareP95Ms": 0.800000011920929,
+    "booleanP95Ms": 0.08333333333333333,
+    "offsetP95Ms": 0.8000000019868215,
+    "vectorScoreP95Ms": 0.20000002086162566,
+    "initialBrotliKiB": 134.2,
+    "workerAndEngineBrotliKiB": 20.7,
+    "workshopBrotliKiB": 15.6,
+    "standaloneBrotliKiB": 220,
+    "allocationsApprox": {
+      "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
+      "estimatedInputBytes": 19008,
+      "estimatedOutputBytes": 18624,
+      "heapDeltaBytes": 5530948
+    },
+    "scoreFallbacks": {
+      "attempts": 60,
+      "supported": 30,
+      "total": 30,
+      "byReason": {
+        "compound-shape": 15,
+        "open-contour": 15
+      }
+    },
     "source": "QA-PERFORMANCE.json"
   },
   "distribution": {
+    "passed": true,
+    "verifiedScenarios": [
+      "Version autonome HTTP et file"
+    ],
     "structuredPassed": true,
     "standaloneHttpPassed": true,
     "standaloneFilePassed": true,
@@ -118,6 +1081,8 @@
   },
   "commands": {
     "build": "npm run build:standalone",
-    "verification": "npm run qa"
+    "verification": "npm run qa",
+    "refreshInventory": "npm run update:inventory",
+    "refreshReports": "npm run update:reports (après un run QA frais)"
   }
 }

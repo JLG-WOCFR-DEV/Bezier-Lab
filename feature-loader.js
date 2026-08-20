@@ -1,13 +1,16 @@
 (function attachBezierFeatureLoader(global) {
   "use strict";
 
+  // Un module différé n’entre dans le DOM qu’à sa première ouverture.
+  // Un échec est retiré du cache pour qu’un second clic retente réellement
+  // le chargement de ses styles, de son script et de ses dépendances.
   const FEATURES = Object.freeze({
     academy: Object.freeze({
       template: "academy-template",
       css: "css/academy.css",
       script: "modules/academy.js",
       api: "BezierAcademy",
-      openButtons: ["academy-button", "academy-session-button"],
+      openButtons: ["academy-session-button"],
       shortcut: "l",
     }),
     course: Object.freeze({
@@ -15,7 +18,7 @@
       css: "css/course.css",
       script: "modules/course.js",
       api: "BezierCourse",
-      openButtons: ["course-button", "course-session-button"],
+      openButtons: ["course-session-button"],
       shortcut: "c",
     }),
     learning: Object.freeze({
@@ -26,6 +29,40 @@
       dependencies: ["course", "academy"],
       openButtons: ["learning-button", "learning-session-button"],
       shortcut: "j",
+    }),
+    "level-demo": Object.freeze({
+      template: null,
+      css: "css/level-demo.css",
+      script: "modules/level-demo.js",
+      api: "BezierLevelDemo",
+      openButtons: [],
+    }),
+    "feedback-position": Object.freeze({
+      template: null,
+      css: "css/feedback-position.css",
+      script: "modules/feedback-position.js",
+      api: "BezierFeedbackPosition",
+      openButtons: [],
+    }),
+    stack: Object.freeze({
+      template: null,
+      css: "css/stack.css",
+      script: "modules/stack.js",
+      api: "BezierStack",
+      openButtons: ["stack-button"],
+    }),
+    "scene-reset": Object.freeze({
+      css: "css/scene-reset.css",
+      script: "modules/scene-reset.js",
+      api: "BezierSceneReset",
+      openButtons: ["clear-button"],
+    }),
+    curriculum: Object.freeze({
+      template: null,
+      css: null,
+      script: "levels.js",
+      api: "BEZIER_FULL_CURRICULUM",
+      openButtons: [],
     }),
   });
 
@@ -160,6 +197,8 @@
 
   function materializeTemplate(feature, definition) {
     if (document.getElementById(`${feature}-dialog`)) return;
+    // Certains petits modules, comme Stack, construisent eux-mêmes leur DOM.
+    if (!definition.template) return;
     const template = document.getElementById(definition.template);
     if (!(template instanceof HTMLTemplateElement)) throw new Error(`Gabarit ${definition.template} introuvable`);
     const fragment = template.content.cloneNode(true);
@@ -178,7 +217,7 @@
         await Promise.all(definition.dependencies.map(loadFeature));
       }
       materializeTemplate(feature, definition);
-      await loadStylesheet(definition.css, feature);
+      if (definition.css) await loadStylesheet(definition.css, feature);
       await loadScript(definition.script, feature);
       const api = global[definition.api];
       if (!api) throw new Error(`Le module ${feature} ne s’est pas initialisé`);
@@ -275,7 +314,45 @@
     load: loadFeature,
     open: openFeature,
     preload: preloadFeature,
+    loadStyle: (feature, href) => loadStylesheet(href, feature),
     isLoaded: (feature) => Boolean(global[FEATURES[feature]?.api]),
+    status: (feature) => {
+      if (!FEATURES[feature]) return "invalid";
+      if (global[FEATURES[feature].api]) return "loaded";
+      if (promises.has(feature) || cssPromises.has(feature) || scriptPromises.has(feature)) return "loading";
+      if (preloaded.has(feature)) return "preloaded";
+      return "idle";
+    },
     loaded: () => Object.keys(FEATURES).filter((feature) => Boolean(global[FEATURES[feature].api])),
   });
+
+  const featureStatuses = Object.fromEntries(Object.keys(FEATURES).map((feature) => [feature, global.BezierFeatures.status(feature)]));
+  const geometryStatus = global.BezierGeometry?.status?.() || "invalid";
+  const storageStatus = global.BezierStorage?.deferred === true ? global.BezierStorage?.status?.() || "invalid" : "eager";
+  const workshopStatus = global.BezierWorkshop?.deferred === true ? global.BezierWorkshop?.status?.() || "invalid" : "eager";
+  global.BezierBootMetrics = Object.freeze({
+    ...(global.BezierBootMetrics || {}),
+    storageStatus,
+    storageDeferred: storageStatus === "idle",
+    storageInitiallyLoaded: storageStatus !== "idle",
+    workshopStatus,
+    workshopDeferred: workshopStatus === "idle",
+    workshopInitiallyLoaded: workshopStatus !== "idle",
+    featureStatuses,
+    initiallyLoaded: Object.entries(featureStatuses).filter(([, status]) => status !== "idle").map(([feature]) => feature),
+    geometryStatus,
+    geometryInitiallyLoaded: geometryStatus !== "idle",
+    initialDom: document.getElementsByTagName("*").length,
+    finalized: true,
+  });
+
+  // Après le snapshot initial, la démonstration peut être chargée sans alourdir ce premier rendu.
+  if (new URLSearchParams(location.search).get("testState") !== "clean") {
+    loadFeature("level-demo").then((demo) => demo.start()).catch(() => {});
+  }
+  const loadCurriculum = () => loadFeature("curriculum")
+    .then((levels) => global.BezierLab?.registerBuiltInLevels?.(levels))
+    .catch((error) => console.error("Le parcours complet n’a pas pu être chargé.", error));
+  if ("requestIdleCallback" in global) global.requestIdleCallback(loadCurriculum, { timeout: 800 });
+  else global.setTimeout(loadCurriculum, 0);
 })(window);

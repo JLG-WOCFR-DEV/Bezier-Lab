@@ -4,6 +4,12 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const SAFE_LEVEL_ID = /^[a-z0-9][a-z0-9._:-]{0,127}$/i;
   const RESERVED_LEVEL_IDS = new Set(["__proto__", "constructor", "prototype"]);
+  const EDITABLE_SEGMENT_KINDS = new Set(["quadratic", "cubic"]);
+  const QUADRATIC_CONTROL_EPSILON = 1e-9;
+
+  // `segmentKinds[i]` décrit le segment qui part du nœud i. Cette métadonnée
+  // doit suivre chaque insertion, suppression ou inversion : deux poignées
+  // confondues ne suffisent jamais à transformer implicitement une cubique en Q.
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -78,12 +84,78 @@
     return String(Math.round(value * 1000) / 1000);
   }
 
-  function buildSegment(previous, current) {
+  function explicitSegmentKind(path, startIndex) {
+    const value = path?.segmentKinds?.[startIndex];
+    if (value == null) return null;
+    if (EDITABLE_SEGMENT_KINDS.has(value)) return value;
+    throw new Error(`Primitive de segment inconnue à l’index ${startIndex}.`);
+  }
+
+  function segmentEndIndex(path, startIndex) {
+    const count = path.points.length;
+    const closeIndex = path.closed
+      ? clamp(Number.isInteger(path.closeIndex) ? path.closeIndex : 0, 0, Math.max(0, count - 2))
+      : 0;
+    if (path.closed && closeIndex > 0 && startIndex === count - 1) return closeIndex;
+    if (path.closed && closeIndex === 0) return (startIndex + 1) % count;
+    return startIndex + 1;
+  }
+
+  function classifyEditableSegment(path, startIndex) {
+    if (!path || !Array.isArray(path.points) || path.points.length < 2) {
+      throw new Error("La classification exige un chemin d’au moins deux nœuds.");
+    }
+    const safeStartIndex = Math.trunc(Number(startIndex));
+    const endIndex = segmentEndIndex(path, safeStartIndex);
+    if (!Number.isInteger(safeStartIndex) || safeStartIndex < 0 || safeStartIndex >= path.points.length || !path.points[endIndex]) {
+      throw new Error("L’index de segment est hors limites.");
+    }
+    const start = path.points[safeStartIndex];
+    const end = path.points[endIndex];
+    const previousOut = start.out || start;
+    const currentIn = end.in || end;
+    const explicitKind = explicitSegmentKind(path, safeStartIndex);
+    if (explicitKind === "quadratic") {
+      if (![start.x, start.y, end.x, end.y, previousOut.x, previousOut.y, currentIn.x, currentIn.y].every(Number.isFinite)) {
+        throw new Error(`Le segment quadratique ${safeStartIndex} contient une coordonnée non finie.`);
+      }
+      if (distance(previousOut, currentIn) > QUADRATIC_CONTROL_EPSILON) {
+        throw new Error(`Le segment quadratique ${safeStartIndex} n’a pas de contrôle unique prouvé.`);
+      }
+      return {
+        kind: "quadratic",
+        explicit: true,
+        startIndex: safeStartIndex,
+        endIndex,
+        control: point(previousOut.x, previousOut.y),
+      };
+    }
+    const straight = explicitKind !== "cubic"
+      && isCollapsed(previousOut, start)
+      && isCollapsed(currentIn, end);
+    return {
+      kind: straight ? "line" : "cubic",
+      explicit: explicitKind === "cubic",
+      startIndex: safeStartIndex,
+      endIndex,
+      control: null,
+    };
+  }
+
+  function buildSegment(previous, current, descriptor = null) {
     const previousOut = previous.out || previous;
     const currentIn = current.in || current;
-    const straight = isCollapsed(previousOut, previous) && isCollapsed(currentIn, current);
+    if (descriptor?.kind === "quadratic") {
+      return [
+        "Q",
+        formatNumber(descriptor.control.x),
+        formatNumber(descriptor.control.y),
+        formatNumber(current.x),
+        formatNumber(current.y),
+      ].join(" ");
+    }
 
-    if (straight) {
+    if (descriptor?.kind === "line") {
       return `L ${formatNumber(current.x)} ${formatNumber(current.y)}`;
     }
 
@@ -111,25 +183,25 @@
     if (path.closed && closeIndex > 0 && points.length > closeIndex + 1) {
       const branch = [`M ${formatNumber(points[0].x)} ${formatNumber(points[0].y)}`];
       for (let index = 1; index <= closeIndex; index += 1) {
-        branch.push(buildSegment(points[index - 1], points[index]));
+        branch.push(buildSegment(points[index - 1], points[index], classifyEditableSegment(path, index - 1)));
       }
 
       const loop = [`M ${formatNumber(points[closeIndex].x)} ${formatNumber(points[closeIndex].y)}`];
       for (let index = closeIndex + 1; index < points.length; index += 1) {
-        loop.push(buildSegment(points[index - 1], points[index]));
+        loop.push(buildSegment(points[index - 1], points[index], classifyEditableSegment(path, index - 1)));
       }
-      loop.push(buildSegment(points[points.length - 1], points[closeIndex]));
+      loop.push(buildSegment(points[points.length - 1], points[closeIndex], classifyEditableSegment(path, points.length - 1)));
       loop.push("Z");
       return `${branch.join(" ")} ${loop.join(" ")}`;
     }
 
     const commands = [`M ${formatNumber(points[0].x)} ${formatNumber(points[0].y)}`];
     for (let index = 1; index < points.length; index += 1) {
-      commands.push(buildSegment(points[index - 1], points[index]));
+      commands.push(buildSegment(points[index - 1], points[index], classifyEditableSegment(path, index - 1)));
     }
 
     if (path.closed && points.length > 1) {
-      commands.push(buildSegment(points[points.length - 1], points[0]));
+      commands.push(buildSegment(points[points.length - 1], points[0], classifyEditableSegment(path, points.length - 1)));
       commands.push("Z");
     }
 
@@ -157,10 +229,92 @@
     };
   }
 
-  function segmentEndIndex(path, startIndex) {
-    const count = path.points.length;
-    if (path.closed && !(Number(path.closeIndex) > 0)) return (startIndex + 1) % count;
-    return startIndex + 1;
+  function copyEditablePointWithMetadata(source) {
+    return {
+      ...source,
+      x: Number(source.x),
+      y: Number(source.y),
+      in: point(source.in?.x ?? source.x, source.in?.y ?? source.y),
+      out: point(source.out?.x ?? source.x, source.out?.y ?? source.y),
+      linked: Boolean(source.linked),
+      mirror: source.mirror || "none",
+    };
+  }
+
+  function segmentCount(path) {
+    const count = Array.isArray(path?.points) ? path.points.length : 0;
+    if (count < 2) return 0;
+    return path.closed ? count : count - 1;
+  }
+
+  function remapSegmentKinds(sourcePath, nextPath, originalIndices, { reversed = false } = {}) {
+    if (!Array.isArray(sourcePath.segmentKinds)) return null;
+    const sourceEdges = new Map();
+    for (let startIndex = 0; startIndex < segmentCount(sourcePath); startIndex += 1) {
+      const endIndex = segmentEndIndex(sourcePath, startIndex);
+      sourceEdges.set(`${startIndex}:${endIndex}`, sourcePath.segmentKinds[startIndex] ?? null);
+    }
+    const nextKinds = new Array(segmentCount(nextPath)).fill(null);
+    for (let startIndex = 0; startIndex < nextKinds.length; startIndex += 1) {
+      const endIndex = segmentEndIndex(nextPath, startIndex);
+      const originalStart = originalIndices[startIndex];
+      const originalEnd = originalIndices[endIndex];
+      const edgeKey = reversed
+        ? `${originalEnd}:${originalStart}`
+        : `${originalStart}:${originalEnd}`;
+      if (sourceEdges.has(edgeKey)) nextKinds[startIndex] = sourceEdges.get(edgeKey);
+    }
+    return nextKinds;
+  }
+
+  function reverseEditablePath(path) {
+    if (!path || !Array.isArray(path.points)) throw new Error("Le chemin à inverser est invalide.");
+    if (path.closed && Number(path.closeIndex) > 0) {
+      throw new Error("La fermeture intérieure Figma ne peut pas être inversée comme un contour simple.");
+    }
+    const originalIndices = path.points.map((_item, index) => index).reverse();
+    const points = originalIndices.map((index) => {
+      const source = copyEditablePointWithMetadata(path.points[index]);
+      return {
+        ...source,
+        in: point(source.out.x, source.out.y),
+        out: point(source.in.x, source.in.y),
+      };
+    });
+    const nextPath = {
+      ...path,
+      points,
+      closeIndex: 0,
+    };
+    const segmentKinds = remapSegmentKinds(path, nextPath, originalIndices, { reversed: true });
+    if (segmentKinds) nextPath.segmentKinds = segmentKinds;
+    return nextPath;
+  }
+
+  function removeEditablePoint(path, pointIndex) {
+    if (!path || !Array.isArray(path.points)) throw new Error("Le chemin à modifier est invalide.");
+    const index = Math.trunc(Number(pointIndex));
+    if (!Number.isInteger(index) || index < 0 || index >= path.points.length) {
+      throw new Error("L’index du nœud à supprimer est hors limites.");
+    }
+    const originalIndices = path.points.map((_item, candidateIndex) => candidateIndex)
+      .filter((candidateIndex) => candidateIndex !== index);
+    const points = originalIndices.map((candidateIndex) => copyEditablePointWithMetadata(path.points[candidateIndex]));
+    const closed = Boolean(path.closed) && points.length >= 2;
+    const previousCloseIndex = path.closed
+      ? clamp(Number.isInteger(path.closeIndex) ? path.closeIndex : 0, 0, Math.max(0, path.points.length - 2))
+      : 0;
+    const shiftedCloseIndex = index < previousCloseIndex ? previousCloseIndex - 1 : previousCloseIndex;
+    const nextPath = {
+      ...path,
+      points,
+      closed,
+      finished: points.length < 2 ? false : path.finished !== false,
+      closeIndex: closed ? clamp(shiftedCloseIndex, 0, Math.max(0, points.length - 2)) : 0,
+    };
+    const segmentKinds = remapSegmentKinds(path, nextPath, originalIndices);
+    if (segmentKinds) nextPath.segmentKinds = segmentKinds;
+    return nextPath;
   }
 
   function insertNodeAtT(path, segmentIndex, t) {
@@ -183,7 +337,20 @@
     if (!Geometry?.splitCubic) throw new Error("Le noyau géométrique est requis pour subdiviser un segment.");
     const start = copyEditablePoint(path.points[startIndex]);
     const end = copyEditablePoint(path.points[endIndex]);
-    const straight = isCollapsed(start.out, start) && isCollapsed(end.in, end);
+    const descriptor = classifyEditableSegment(path, startIndex);
+    if (descriptor.kind === "quadratic") {
+      if (!Geometry.elevateQuadraticToCubic) {
+        throw new Error("Le noyau géométrique est requis pour subdiviser une quadratique.");
+      }
+      const elevated = Geometry.elevateQuadraticToCubic([
+        point(start.x, start.y),
+        descriptor.control,
+        point(end.x, end.y),
+      ]);
+      start.out = point(elevated[1].x, elevated[1].y);
+      end.in = point(elevated[2].x, elevated[2].y);
+    }
+    const straight = descriptor.kind === "line";
     const split = Geometry.splitCubic([
       point(start.x, start.y),
       start.out,
@@ -208,14 +375,23 @@
     });
     const insertedIndex = endIndex === 0 ? points.length : startIndex + 1;
     points.splice(insertedIndex, 0, inserted);
+    let segmentKinds = null;
+    if (Array.isArray(path.segmentKinds)) {
+      segmentKinds = path.segmentKinds.slice();
+      const splitKind = descriptor.explicit || descriptor.kind === "quadratic" ? "cubic" : null;
+      segmentKinds[startIndex] = splitKind;
+      segmentKinds.splice(insertedIndex, 0, splitKind);
+    }
+    const nextPath = {
+      ...path,
+      points,
+      closed: Boolean(path.closed),
+      finished: path.finished !== false,
+      closeIndex: Number(path.closeIndex) || 0,
+    };
+    if (segmentKinds) nextPath.segmentKinds = segmentKinds;
     return {
-      path: {
-        ...path,
-        points,
-        closed: Boolean(path.closed),
-        finished: path.finished !== false,
-        closeIndex: Number(path.closeIndex) || 0,
-      },
+      path: nextPath,
       insertedIndex,
       t: parameter,
     };
@@ -230,20 +406,19 @@
       throw new Error("Le noyau géométrique est requis pour élever une quadratique.");
     }
     const points = path.points.map(copyEditablePoint);
-    const lastStart = path.closed && !(Number(path.closeIndex) > 0)
-      ? points.length - 1
-      : points.length - 2;
+    const segmentKinds = Array.isArray(path.segmentKinds) ? path.segmentKinds.slice() : [];
+    const lastStart = path.closed ? points.length - 1 : points.length - 2;
     let elevated = 0;
     for (let startIndex = 0; startIndex <= lastStart; startIndex += 1) {
       const endIndex = segmentEndIndex({ ...path, points }, startIndex);
       if (!points[endIndex]) continue;
+      const descriptor = classifyEditableSegment({ ...path, points }, startIndex);
+      if (descriptor.kind !== "quadratic") continue;
       const start = points[startIndex];
       const end = points[endIndex];
-      if (distance(start.out, end.in) > 0.5) continue;
-      if (isCollapsed(start.out, start) && isCollapsed(end.in, end)) continue;
       const cubic = Geometry.elevateQuadraticToCubic([
         point(start.x, start.y),
-        start.out,
+        descriptor.control,
         point(end.x, end.y),
       ]);
       start.out = point(cubic[1].x, cubic[1].y);
@@ -251,6 +426,8 @@
       start.linked = false;
       end.linked = false;
       if (start.mirror !== "none") start.mirror = "none";
+      if (end.mirror !== "none") end.mirror = "none";
+      segmentKinds[startIndex] = "cubic";
       elevated += 1;
     }
     if (!elevated) throw new Error("Aucun segment quadratique à élever.");
@@ -261,6 +438,7 @@
         closed: Boolean(path.closed),
         finished: path.finished !== false,
         closeIndex: Number(path.closeIndex) || 0,
+        segmentKinds,
       },
       elevated,
     };
@@ -520,6 +698,17 @@
     if (lowerIndex === upperIndex) return sorted[lowerIndex];
     const weight = position - lowerIndex;
     return sorted[lowerIndex] * (1 - weight) + sorted[upperIndex] * weight;
+  }
+
+  // Convertit un écart local en bande de couleur sans modifier le score.
+  // Les verts sont confortables, l’orange approche la tolérance et les deux
+  // rouges la dépassent. Une mesure invalide reste volontairement rouge.
+  function deviationBand(distanceValue, toleranceValue) {
+    const localDistance = Number(distanceValue);
+    const tolerance = Number(toleranceValue);
+    if (!Number.isFinite(localDistance) || localDistance < 0 || !Number.isFinite(tolerance) || tolerance <= 0) return 4;
+    const ratio = localDistance / tolerance;
+    return ratio <= .35 ? 0 : ratio <= .7 ? 1 : ratio <= 1 ? 2 : ratio <= 1.4 ? 3 : 4;
   }
 
   function average(values) {
@@ -1125,7 +1314,8 @@
     for (const candidate of solution.slice(0, maximumPaths)) {
       if (!candidate || !Array.isArray(candidate.points)) continue;
       const points = [];
-      for (const rawPoint of candidate.points.slice(0, maximumPoints)) {
+      const rawPoints = candidate.points.slice(0, maximumPoints);
+      for (const rawPoint of rawPoints) {
         const anchor = finitePoint(rawPoint);
         if (!anchor) continue;
         const incoming = finitePoint(rawPoint.in) || clone(anchor);
@@ -1143,13 +1333,39 @@
         });
       }
       if (points.length < 2) continue;
+      if (candidate.segmentKinds != null && points.length !== rawPoints.length) continue;
       const closeIndex = clamp(Number.isInteger(candidate.closeIndex) ? candidate.closeIndex : 0, 0, Math.max(0, points.length - 2));
-      paths.push({
+      const sanitizedPath = {
         points,
         closed: Boolean(candidate.closed),
         finished: candidate.finished !== false,
         closeIndex,
-      });
+      };
+      if (candidate.segmentKinds != null) {
+        if (!Array.isArray(candidate.segmentKinds)) continue;
+        const segmentCount = sanitizedPath.closed ? points.length : points.length - 1;
+        const segmentKinds = new Array(segmentCount).fill(null);
+        let invalid = false;
+        for (let index = 0; index < candidate.segmentKinds.length; index += 1) {
+          const kind = candidate.segmentKinds[index];
+          if (kind == null) continue;
+          if (index >= segmentCount || !EDITABLE_SEGMENT_KINDS.has(kind)) {
+            invalid = true;
+            break;
+          }
+          segmentKinds[index] = kind;
+        }
+        if (invalid) continue;
+        sanitizedPath.segmentKinds = segmentKinds;
+        try {
+          for (let index = 0; index < segmentCount; index += 1) {
+            if (segmentKinds[index] === "quadratic") classifyEditableSegment(sanitizedPath, index);
+          }
+        } catch (_error) {
+          continue;
+        }
+      }
+      paths.push(sanitizedPath);
     }
     return paths.length ? paths : null;
   }
@@ -1269,12 +1485,14 @@
     average,
     buildCompoundPath,
     buildSubpath,
+    classifyEditableSegment,
     compareSampleSets,
     createSpatialIndex,
     clamp,
     clone,
     constrainPoint,
     countNodes,
+    deviationBand,
     insertNodeAtT,
     elevateQuadraticSegments,
     distance,
@@ -1288,6 +1506,8 @@
     percentile,
     point,
     reflectHandle,
+    removeEditablePoint,
+    reverseEditablePath,
     round,
     sanitizeLevelDefinition,
     sanitizeSolution,

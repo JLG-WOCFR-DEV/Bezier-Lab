@@ -17,6 +17,13 @@
     maxInputSegments: 10000,
     maxPoints: 100000,
   });
+  const DEFAULT_TOPOLOGY_LIMITS = Object.freeze({
+    maxContours: 4096,
+    maxVertices: 250000,
+    maxCandidatePairs: 2000000,
+    maxContainmentTests: 2000000,
+    maxContainmentEdges: 4000000,
+  });
   const PARAMETER_COUNTS = Object.freeze({ M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 });
   const TAU = Math.PI * 2;
 
@@ -594,13 +601,46 @@
   }
 
   function signedArea(points) {
-    let twiceArea = 0;
-    for (let index = 0; index < points.length; index += 1) {
-      const currentPoint = points[index];
-      const nextPoint = points[(index + 1) % points.length];
-      twiceArea += currentPoint.x * nextPoint.y - nextPoint.x * currentPoint.y;
+    if (!Array.isArray(points)) throw new Error("Les points de l’aire signée doivent former un tableau.");
+    if (!points.length) return 0;
+    const origin = points[0];
+    if (!Number.isFinite(origin?.x) || !Number.isFinite(origin?.y)) {
+      throw new Error("Le calcul d’aire exige des coordonnées finies.");
     }
-    return twiceArea * 0.5;
+
+    // Trianguler dans un repère local évite l’annulation catastrophique de la
+    // formule shoelace lorsque toute une petite forme est fortement translatée.
+    // La compensation de Neumaier conserve ensuite les termes de faible aire.
+    let twiceArea = 0;
+    let compensation = 0;
+    for (let index = 1; index < points.length; index += 1) {
+      const currentPoint = points[index];
+      if (!Number.isFinite(currentPoint?.x) || !Number.isFinite(currentPoint?.y)) {
+        throw new Error("Le calcul d’aire exige des coordonnées finies.");
+      }
+      if (index >= points.length - 1) continue;
+      const nextPoint = points[index + 1];
+      if (!Number.isFinite(nextPoint?.x) || !Number.isFinite(nextPoint?.y)) {
+        throw new Error("Le calcul d’aire exige des coordonnées finies.");
+      }
+      const currentX = currentPoint.x - origin.x;
+      const currentY = currentPoint.y - origin.y;
+      const nextX = nextPoint.x - origin.x;
+      const nextY = nextPoint.y - origin.y;
+      const term = currentX * nextY - nextX * currentY;
+      if (!Number.isFinite(term)) throw new Error("Le calcul d’aire a produit une valeur non finie.");
+      const nextArea = twiceArea + term;
+      compensation += Math.abs(twiceArea) >= Math.abs(term)
+        ? (twiceArea - nextArea) + term
+        : (term - nextArea) + twiceArea;
+      if (!Number.isFinite(nextArea) || !Number.isFinite(compensation)) {
+        throw new Error("Le calcul d’aire a produit une valeur non finie.");
+      }
+      twiceArea = nextArea;
+    }
+    const area = (twiceArea + compensation) * 0.5;
+    if (!Number.isFinite(area)) throw new Error("Le calcul d’aire a produit une valeur non finie.");
+    return Object.is(area, -0) ? 0 : area;
   }
 
   function cloneVertex(vertex) {
@@ -805,28 +845,66 @@
       || a.branches[1].t - b.branches[1].t);
   }
 
-  function ringSelfIntersects(points, epsilon) {
-    const edgeCount = points.length;
-    for (let first = 0; first < edgeCount; first += 1) {
-      const firstNext = (first + 1) % edgeCount;
-      for (let second = first + 1; second < edgeCount; second += 1) {
-        const secondNext = (second + 1) % edgeCount;
-        if (first === second || firstNext === second || secondNext === first) continue;
-        if (segmentsIntersect(points[first], points[firstNext], points[second], points[secondNext], epsilon)) return true;
+  function inspectRingBoundaries(candidates, epsilon, maxCandidatePairs) {
+    const edges = [];
+    candidates.forEach((candidate, ringIndex) => {
+      candidate.ringIndex = ringIndex;
+      candidate.bounds = {
+        minX: Infinity,
+        minY: Infinity,
+        maxX: -Infinity,
+        maxY: -Infinity,
+      };
+      for (let edgeIndex = 0; edgeIndex < candidate.points.length; edgeIndex += 1) {
+        const start = candidate.points[edgeIndex];
+        const end = candidate.points[(edgeIndex + 1) % candidate.points.length];
+        const minX = Math.min(start.x, end.x);
+        const minY = Math.min(start.y, end.y);
+        const maxX = Math.max(start.x, end.x);
+        const maxY = Math.max(start.y, end.y);
+        candidate.bounds.minX = Math.min(candidate.bounds.minX, minX);
+        candidate.bounds.minY = Math.min(candidate.bounds.minY, minY);
+        candidate.bounds.maxX = Math.max(candidate.bounds.maxX, maxX);
+        candidate.bounds.maxY = Math.max(candidate.bounds.maxY, maxY);
+        edges.push({ ringIndex, edgeIndex, start, end, minX, minY, maxX, maxY });
       }
-    }
-    return false;
-  }
+    });
 
-  function ringsIntersect(firstPoints, secondPoints, epsilon) {
-    for (let first = 0; first < firstPoints.length; first += 1) {
-      const firstNext = (first + 1) % firstPoints.length;
-      for (let second = 0; second < secondPoints.length; second += 1) {
-        const secondNext = (second + 1) % secondPoints.length;
-        if (segmentsIntersect(firstPoints[first], firstPoints[firstNext], secondPoints[second], secondPoints[secondNext], epsilon)) return true;
+    edges.sort((a, b) => a.minX - b.minX
+      || a.minY - b.minY
+      || a.ringIndex - b.ringIndex
+      || a.edgeIndex - b.edgeIndex);
+    const selfIntersections = new Set();
+    const boundaryIntersections = new Map();
+    let candidatePairs = 0;
+    const recordBoundaryIntersection = (firstRing, secondRing) => {
+      if (!boundaryIntersections.has(firstRing)) boundaryIntersections.set(firstRing, new Set());
+      if (!boundaryIntersections.has(secondRing)) boundaryIntersections.set(secondRing, new Set());
+      boundaryIntersections.get(firstRing).add(secondRing);
+      boundaryIntersections.get(secondRing).add(firstRing);
+    };
+
+    for (let firstIndex = 0; firstIndex < edges.length; firstIndex += 1) {
+      const first = edges[firstIndex];
+      for (let secondIndex = firstIndex + 1; secondIndex < edges.length; secondIndex += 1) {
+        const second = edges[secondIndex];
+        if (second.minX > first.maxX + epsilon) break;
+        if (first.ringIndex === second.ringIndex) {
+          const edgeCount = candidates[first.ringIndex].points.length;
+          const distance = Math.abs(first.edgeIndex - second.edgeIndex);
+          if (distance === 1 || distance === edgeCount - 1) continue;
+        }
+        candidatePairs += 1;
+        if (candidatePairs > maxCandidatePairs) {
+          throw new Error("Budget de paires candidates de normalisation dépassé.");
+        }
+        if (second.minY > first.maxY + epsilon || second.maxY < first.minY - epsilon) continue;
+        if (!segmentsIntersect(first.start, first.end, second.start, second.end, epsilon)) continue;
+        if (first.ringIndex === second.ringIndex) selfIntersections.add(first.ringIndex);
+        else recordBoundaryIntersection(first.ringIndex, second.ringIndex);
       }
     }
-    return false;
+    return { selfIntersections, boundaryIntersections };
   }
 
   function reverseClosedVertices(points) {
@@ -848,15 +926,30 @@
     if (!Array.isArray(subpaths)) throw new Error("Les sous-chemins à normaliser doivent former un tableau.");
     const positionEpsilon = Number(options.positionEpsilon ?? 1e-8);
     const areaEpsilon = Number(options.areaEpsilon ?? 1e-8);
+    const maxContours = Math.trunc(Number(options.maxContours ?? DEFAULT_TOPOLOGY_LIMITS.maxContours));
+    const maxVertices = Math.trunc(Number(options.maxVertices ?? DEFAULT_TOPOLOGY_LIMITS.maxVertices));
+    const maxCandidatePairs = Math.trunc(Number(options.maxCandidatePairs ?? DEFAULT_TOPOLOGY_LIMITS.maxCandidatePairs));
+    const maxContainmentTests = Math.trunc(Number(options.maxContainmentTests ?? DEFAULT_TOPOLOGY_LIMITS.maxContainmentTests));
+    const maxContainmentEdges = Math.trunc(Number(options.maxContainmentEdges ?? DEFAULT_TOPOLOGY_LIMITS.maxContainmentEdges));
     if (!Number.isFinite(positionEpsilon) || positionEpsilon <= 0) throw new Error("La tolérance de position doit être strictement positive.");
     if (!Number.isFinite(areaEpsilon) || areaEpsilon < 0) throw new Error("La tolérance d’aire est invalide.");
+    if (!Number.isFinite(maxContours) || maxContours < 1) throw new Error("La limite de contours est invalide.");
+    if (!Number.isFinite(maxVertices) || maxVertices < 2) throw new Error("La limite agrégée de sommets est invalide.");
+    if (!Number.isFinite(maxCandidatePairs) || maxCandidatePairs < 1) throw new Error("Le budget de paires candidates est invalide.");
+    if (!Number.isFinite(maxContainmentTests) || maxContainmentTests < 1) throw new Error("Le budget de tests d’imbrication est invalide.");
+    if (!Number.isFinite(maxContainmentEdges) || maxContainmentEdges < 1) throw new Error("Le budget d’arêtes d’imbrication est invalide.");
+    if (subpaths.length > maxContours) throw new Error(`La normalisation dépasse la limite de ${maxContours} contours.`);
 
     const openContours = [];
     const rejected = [];
     const candidates = [];
+    let inputVertices = 0;
     subpaths.forEach((subpath, pathIndex) => {
       const closed = Boolean(subpath?.closed);
-      const points = removeRepeatedVertices(Array.isArray(subpath?.points) ? subpath.points : [], closed, positionEpsilon);
+      const inputPoints = Array.isArray(subpath?.points) ? subpath.points : [];
+      inputVertices += inputPoints.length;
+      if (inputVertices > maxVertices) throw new Error(`La normalisation dépasse la limite agrégée de ${maxVertices} sommets.`);
+      const points = removeRepeatedVertices(inputPoints, closed, positionEpsilon);
       if (!closed) {
         if (points.length >= 2) openContours.push({ path: pathIndex, points, closed: false });
         else rejected.push({ path: pathIndex, reason: "open-too-short" });
@@ -871,24 +964,49 @@
         rejected.push({ path: pathIndex, reason: "degenerate-area" });
         return;
       }
-      if (ringSelfIntersects(points, positionEpsilon)) {
-        rejected.push({ path: pathIndex, reason: "self-intersection" });
-        return;
-      }
       candidates.push({ path: pathIndex, points, originalArea: area, absoluteArea: Math.abs(area) });
     });
 
+    const { selfIntersections, boundaryIntersections } = inspectRingBoundaries(
+      candidates,
+      positionEpsilon,
+      maxCandidatePairs,
+    );
+    selfIntersections.forEach((ringIndex) => {
+      rejected.push({ path: candidates[ringIndex].path, reason: "self-intersection" });
+    });
+
     const accepted = [];
-    const byArea = candidates.slice().sort((a, b) => b.absoluteArea - a.absoluteArea || a.path - b.path);
+    const byArea = candidates
+      .filter((candidate) => !selfIntersections.has(candidate.ringIndex))
+      .sort((a, b) => b.absoluteArea - a.absoluteArea || a.path - b.path);
+    let containmentTests = 0;
+    let containmentEdges = 0;
     for (const candidate of byArea) {
-      if (accepted.some((other) => ringsIntersect(candidate.points, other.points, positionEpsilon))) {
+      const collidingRings = boundaryIntersections.get(candidate.ringIndex);
+      if (collidingRings && accepted.some((other) => collidingRings.has(other.ringIndex))) {
         rejected.push({ path: candidate.path, reason: "ambiguous-boundary" });
         continue;
       }
-      const parents = accepted
-        .filter((other) => other.absoluteArea > candidate.absoluteArea + areaEpsilon
-          && pointInRing(candidate.points[0], other.points, positionEpsilon) === "inside")
-        .sort((a, b) => a.absoluteArea - b.absoluteArea || a.path - b.path);
+      const parents = [];
+      for (const other of accepted) {
+        containmentTests += 1;
+        if (containmentTests > maxContainmentTests) {
+          throw new Error("Budget de tests d’imbrication de normalisation dépassé.");
+        }
+        if (other.absoluteArea <= candidate.absoluteArea + areaEpsilon) continue;
+        const sample = candidate.points[0];
+        if (sample.x < other.bounds.minX - positionEpsilon
+          || sample.x > other.bounds.maxX + positionEpsilon
+          || sample.y < other.bounds.minY - positionEpsilon
+          || sample.y > other.bounds.maxY + positionEpsilon) continue;
+        containmentEdges += other.points.length;
+        if (containmentEdges > maxContainmentEdges) {
+          throw new Error("Budget d’arêtes d’imbrication de normalisation dépassé.");
+        }
+        if (pointInRing(sample, other.points, positionEpsilon) === "inside") parents.push(other);
+      }
+      parents.sort((a, b) => a.absoluteArea - b.absoluteArea || a.path - b.path);
       const parent = parents[0] || null;
       const depth = parent ? parent.depth + 1 : 0;
       const shouldBeCounterClockwise = depth % 2 === 0;
@@ -898,6 +1016,8 @@
         : reverseClosedVertices(candidate.points);
       const area = signedArea(points);
       accepted.push({
+        ringIndex: candidate.ringIndex,
+        bounds: candidate.bounds,
         path: candidate.path,
         points,
         closed: true,
@@ -913,7 +1033,7 @@
 
     const contours = accepted
       .sort((a, b) => a.path - b.path)
-      .map(({ absoluteArea: _absoluteArea, ...contour }) => contour);
+      .map(({ absoluteArea: _absoluteArea, ringIndex: _ringIndex, bounds: _bounds, ...contour }) => contour);
     rejected.sort((a, b) => a.path - b.path || a.reason.localeCompare(b.reason));
     openContours.sort((a, b) => a.path - b.path);
     return { contours, openContours, rejected };

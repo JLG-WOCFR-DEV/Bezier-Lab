@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="620"
+     height="241"
+     viewBox="0 0 620 241">
+
+  <defs>
+    <marker id="markerCircle"
+            markerWidth="10"
+            markerHeight="10"
+            refX="5"
+            refY="5"
+            orient="auto"
+            markerUnits="strokeWidth">
+      <circle cx="5" cy="5" r="3" fill="currentColor"/>
+    </marker>
+
+    <filter id="innerbevel" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/>
+      <feSpecularLighting in="blur"
+                          surfaceScale="3"
+                          specularConstant="0.7"
+                          specularExponent="12"
+                          lighting-color="white"
+                          result="spec">
+        <feDistantLight azimuth="225" elevation="45"/>
+      </feSpecularLighting>
+      <feComposite in="spec"
+                   in2="SourceAlpha"
+                   operator="in"
+                   result="specOut"/>
+      <feComposite in="SourceGraphic"
+                   in2="specOut"
+                   operator="arithmetic"
+                   k1="1"
+                   k2="1"
+                   k3="0"
+                   k4="0"/>
+    </filter>
+  </defs>
+
+  <path d="M 602 163 C 595 128 560 69 414 69 C 413 70 381 18 381 18 C 376 7 308 1 253 1 C 138 1 41 101 17 163 L 1 163 L 1 188 L 45 188 C 45 217 69 241 98 241 C 127 241 150 217 150 188 L 440 188 C 440 217 463.5 241 493 241 C 522 241 545 217 545 188 L 619 188 L 619 163 Z"
+        id="problem"
+        filter="url(#innerbevel)"
+        marker-start="url(#markerCircle)"
+        marker-end="url(#markerCircle)"
+        style="opacity: 0.99;"
+        opacity="1"
+        fill="none"
+        stroke="black"
+        stroke-width="4"
+        stroke-linejoin="round"
+        stroke-linecap="round"/>
+</svg>

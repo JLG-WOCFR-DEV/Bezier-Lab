@@ -1,6 +1,7 @@
 (function startBezierLab() {
   "use strict";
 
+  // Ce fichier orchestre l’interface ; les calculs purs et modules lourds restent séparés.
   const Core = window.BezierCore;
   const StateCodecs = window.BezierStateCodecs;
   const EditorHistory = window.BezierEditorHistory;
@@ -22,7 +23,8 @@
     HINT_LEVELS,
     PRACTICE_SEQUENCES,
   } = Catalog;
-  const debugRequested = new URLSearchParams(window.location.search).get("debug") === "1";
+  const locationParams = new URLSearchParams(window.location.search);
+  const debugRequested = locationParams.get("debug") === "1";
   const APP_VERSION = "2.3.22";
   let lastRuntimeError = null;
   let workshop = null;
@@ -37,6 +39,7 @@
     clone,
     constrainPoint,
     countNodes,
+    deviationBand,
     insertNodeAtT,
     elevateQuadraticSegments,
     distance,
@@ -44,6 +47,8 @@
     percentile,
     point,
     reflectHandle,
+    removeEditablePoint,
+    reverseEditablePath,
     round,
     sanitizeLevelDefinition,
     sanitizeSolution,
@@ -54,6 +59,8 @@
     scoreFromSamples,
   } = Core;
 
+  // 100 % logique correspond à l’ancien rendu physique à 64 %.
+  const CAMERA_REFERENCE_SCALE = 0.64;
   const CAMERA_LIMITS = Object.freeze({ min: 0.5, max: 16, step: 1.25 });
   const SIDECAR_MAX_WIDTH = 720;
   const VALIDATION = Object.freeze({
@@ -82,6 +89,8 @@
   });
   const UI_DENSITIES = new Set(["compact", "auto", "comfortable"]);
   const PERFORMANCE_MODES = new Set(["precise", "auto", "economy"]);
+  const THEME_SEQUENCE = Object.freeze(["dark", "light", "bezier"]);
+  const THEME_LABELS = Object.freeze({ dark: "Sombre", light: "Clair", bezier: "Bleu Bézier Game" });
 
   const STORAGE = Object.freeze({
     progress: "bezier-lab-progress-v1",
@@ -105,6 +114,7 @@
     comparisonReplaySolution: document.getElementById("comparison-replay-solution"),
     comparisonReplayUser: document.getElementById("comparison-replay-user"),
     userPath: document.getElementById("user-path"),
+    resultQualityLayer: document.getElementById("result-quality-layer"),
     previewPath: document.getElementById("preview-path"),
     validationProbePath: document.getElementById("validation-probe-path"),
     handlesLayer: document.getElementById("handles-layer"),
@@ -126,6 +136,7 @@
     stageResultPractice: document.getElementById("stage-result-practice"),
     stageResultCorrect: document.getElementById("stage-result-correct"),
     stageResultNext: document.getElementById("stage-result-next"),
+    stageMessageLane: document.getElementById("stage-message-lane"),
     stageNodeCounter: document.getElementById("stage-node-counter"),
     practiceCoach: document.getElementById("practice-coach"),
     practiceProfileMark: document.getElementById("practice-profile-mark"),
@@ -146,8 +157,8 @@
     levelDescription: document.getElementById("level-description"),
     levelInstruction: document.getElementById("level-instruction"),
     levelList: document.getElementById("level-list"),
-    stageLevelPopover: document.getElementById("stage-level-popover"),
-    stageLevelList: document.getElementById("stage-level-list"),
+    stageLevelPrevious: document.getElementById("stage-level-previous"),
+    stageLevelNext: document.getElementById("stage-level-next"),
     nodesUsed: document.getElementById("nodes-used"),
     nodesMax: document.getElementById("nodes-max"),
     nodesIdeal: document.getElementById("nodes-ideal"),
@@ -155,15 +166,14 @@
     budgetTrack: document.querySelector(".budget-track"),
     budgetStatus: document.getElementById("budget-status"),
     stageStatus: document.getElementById("stage-status"),
-    contextHelp: document.getElementById("context-help"),
+    stageProgressMessage: document.getElementById("stage-progress-message"),
     checkButton: document.getElementById("check-button"),
     checkButtonLabel: document.querySelector("#check-button > span"),
     showSolutionButton: document.getElementById("show-solution-button"),
+    hintLevelControl: document.querySelector(".hint-level-control"),
     hintButtonLabel: document.getElementById("hint-button-label"),
-    hintLevelButtons: Array.from(document.querySelectorAll("#hint-level-switcher [data-hint-level]")),
     undoButton: document.getElementById("undo-button"),
     redoButton: document.getElementById("redo-button"),
-    clearButton: document.getElementById("clear-button"),
     restartLevelButton: document.getElementById("restart-level-button"),
     resetProgressButton: document.getElementById("reset-progress-button"),
     exportResultsButton: document.getElementById("export-results-button"),
@@ -190,11 +200,9 @@
     themeButton: document.getElementById("theme-button"),
     shortcutsButton: document.getElementById("shortcuts-button"),
     tutorialButton: document.getElementById("tutorial-button"),
+    pathStyleButtons: Array.from(document.querySelectorAll("[data-path-style-choice]")),
     profileTutorialButton: document.getElementById("profile-tutorial-button"),
     profilePracticeButton: document.getElementById("profile-practice-button"),
-    profileContextChip: document.getElementById("profile-context-chip"),
-    profileContextLabel: document.getElementById("profile-context-label"),
-    profileContextMark: document.querySelector(".profile-context-mark"),
     stageProfileLabel: document.getElementById("stage-profile-label"),
     breakButtonText: document.querySelector("#break-button > span:last-child"),
     penProfileButtons: Array.from(document.querySelectorAll(".pen-profile-choice[data-pen-profile]")),
@@ -205,6 +213,8 @@
     profileOpenBehavior: document.getElementById("profile-open-behavior"),
     profileCloseBehavior: document.getElementById("profile-close-behavior"),
     profileHandleBehavior: document.getElementById("profile-handle-behavior"),
+    guidedAutoFinishRow: document.getElementById("guided-auto-finish-row"),
+    guidedAutoFinish: document.getElementById("guided-auto-finish"),
     figmaMirroringTemplate: document.getElementById("figma-mirroring-template"),
     figmaMirroring: document.getElementById("figma-mirroring"),
     affinityNodesTemplate: document.getElementById("affinity-nodes-template"),
@@ -229,8 +239,6 @@
     tutorialSteps: document.getElementById("tutorial-steps"),
     tutorialStepCount: document.getElementById("tutorial-step-count"),
     tutorialFidelityNote: document.querySelector("#tutorial-fidelity-note p"),
-    tutorialUseProfileButton: document.getElementById("tutorial-use-profile-button"),
-    tutorialPracticeButton: document.getElementById("tutorial-practice-button"),
     layoutButtons: Array.from(document.querySelectorAll("[data-layout-choice]")),
     snapButton: document.getElementById("snap-button"),
     breakButton: document.getElementById("break-button"),
@@ -380,10 +388,8 @@
     }
   }
 
-  // Large custom SVG levels are loaded asynchronously from IndexedDB after
-  // the editor has painted. storage.js migrates the legacy localStorage key.
   const savedCustomLevels = [];
-  const isolatedTestState = new URLSearchParams(window.location.search).get("testState") === "clean";
+  const isolatedTestState = locationParams.get("testState") === "clean";
   const savedProgress = StateCodecs.decodeProgress(isolatedTestState ? null : readStorage(STORAGE.progress, null));
   const savedSettings = StateCodecs.decodeSettings(isolatedTestState ? null : readStorage(STORAGE.settings, null), {
     viewportWidth: window.innerWidth,
@@ -424,6 +430,7 @@
     settings: savedSettings,
     modifiers: {
       snap: false,
+      snapHeld: false,
       breakHandles: false,
     },
     hintUsed: false,
@@ -516,6 +523,10 @@
     return PEN_PROFILE_IDS.has(state.settings.penProfile) ? state.settings.penProfile : "bezier-game";
   }
 
+  function guidedAutoFinishEnabled() {
+    return currentPenProfileId() === "bezier-game" && state.settings.guidedAutoFinish === true;
+  }
+
   function currentPenProfileDefinition() {
     return PEN_PROFILES[currentPenProfileId()];
   }
@@ -542,19 +553,18 @@
     return "smooth";
   }
 
+  function affinityKindForPoint(pathPoint) {
+    if (!pathPoint) return null;
+    const hasHandle = distance(pathPoint.in, pathPoint) > 0.8 || distance(pathPoint.out, pathPoint) > 0.8;
+    return hasHandle ? affinityKindFromMirror(pointMirrorMode(pathPoint)) : "sharp";
+  }
+
   function mirrorFromAffinityKind(kind) {
     return AFFINITY_NODE_KINDS[kind] || "angle";
   }
 
-  function currentAffinityNodeKind() {
-    return AFFINITY_KIND_IDS.has(state.settings.affinityNodeKind)
-      ? state.settings.affinityNodeKind
-      : "sharp";
-  }
-
   function profileMirrorMode(profileId = currentPenProfileId()) {
     if (profileId === "figma") return state.settings.figmaMirrorMode;
-    if (profileId === "affinity") return mirrorFromAffinityKind(currentAffinityNodeKind());
     return "angle";
   }
 
@@ -856,7 +866,7 @@
     };
     $.root.dataset.practice = "true";
     setPenProfile(safeProfileId, { announce: false });
-    loadLevel(getLevelIndexById(sequence.levelId));
+    loadLevel(sequence.levelId);
     setMode("pen");
     hideValidationFeedback({ clearMarker: true, clearReport: true });
     renderPracticeCoach();
@@ -885,7 +895,7 @@
     if ($.practiceCoach) $.practiceCoach.hidden = true;
 
     setPenProfile(saved.profileId, { announce: false });
-    loadLevel(getLevelIndexById(saved.levelId));
+    loadLevel(saved.levelId);
     state.paths = clone(saved.geometry?.paths || []);
     state.activePathIndex = Number.isInteger(saved.geometry?.activePathIndex) ? saved.geometry.activePathIndex : null;
     state.selected = saved.geometry?.selected ? clone(saved.geometry.selected) : null;
@@ -998,13 +1008,17 @@
       if (end && isNearStagePoint(state.hoverPoint, end, GUIDED.magnetRadiusPx)) {
         const missing = Math.max(0, expected - activePath.points.length);
         if (missing > 0) return { icon: "!", label: `${missing} nœud${missing > 1 ? "s" : ""} avant la fin`, tone: "warning" };
-        return { icon: "✓", label: currentLevel().closed ? "Fermer automatiquement" : "Terminer automatiquement", tone: "success" };
+        return {
+          icon: "✓",
+          label: currentLevel().closed || guidedAutoFinishEnabled() ? "Terminer au repère" : "Repère atteint · Entrée",
+          tone: "success",
+        };
       }
     }
 
     return state.activePathIndex === null
-      ? { icon: "+", label: "Commencer un tracé", tone: "default" }
-      : { icon: "+", label: "Ajouter un nœud", tone: "default" };
+      ? { icon: "●", label: "Commencer un tracé", tone: "default" }
+      : { icon: "●", label: "Ajouter un nœud", tone: "default" };
   }
 
   function hidePenCursorHud() {
@@ -1045,31 +1059,6 @@
     $.penCursorHud.style.setProperty("--cursor-y", `${round(y, 1)}px`);
   }
 
-  function profileContextHelp() {
-    const profileId = currentPenProfileId();
-    if (state.authoring?.active) return '<kbd>Plume</kbd> tracez la solution · <kbd>Entrée</kbd> termine ouvert · fermez sur le premier nœud';
-    if (state.mode === "edit") {
-      const mirror = profileId === "figma"
-        ? " · miroir dans Propriétés"
-        : (profileId === "affinity" ? " · Sharp / Smooth / Smart" : "");
-      return `<kbd>Glisser</kbd> déplacer · <kbd>Clic trait</kbd> insérer · <kbd>Alt</kbd> dissocier · <kbd>Suppr.</kbd> retirer un nœud${mirror}`;
-    }
-    if (profileId === "figma") {
-      return '<kbd>Clic</kbd> angle · <kbd>Glisser</kbd> courbe · <kbd>Échap</kbd> laisser ouvert · cliquez un nœud pour fermer';
-    }
-    if (profileId === "illustrator") {
-      return '<kbd>Clic</kbd> angle · <kbd>Glisser</kbd> courbe · <kbd>Alt</kbd> casser · <kbd>Échap</kbd> finir avec aperçu';
-    }
-    if (profileId === "affinity") {
-      return '<kbd>Sharp</kbd> clic · <kbd>Smooth</kbd> glisser · <kbd>Smart</kbd> assistance · <kbd>Échap</kbd> laisser ouvert';
-    }
-    return '<kbd>Repère</kbd> départ/fin · <kbd>Glisser</kbd> ajuste la fermeture · <kbd>Maj</kbd> 45° · validation automatique';
-  }
-
-  function updateContextHelp() {
-    if ($.contextHelp) $.contextHelp.innerHTML = profileContextHelp();
-  }
-
   function profileLevelInstruction(level = currentLevel()) {
     const profileId = currentPenProfileId();
     const base = level?.instruction || "Placez vos nœuds aux changements de direction, puis ajustez les poignées.";
@@ -1085,12 +1074,12 @@
     }
     if (profileId === "affinity") {
       return level?.closed
-        ? `${base} En profil Affinity, fermez sur le premier nœud. Sharp, Smooth et Smart se choisissent dans Propriétés ; Smart n’invente pas de courbe au clic.`
-        : `${base} Terminez ouvert par Échap, Entrée ou Ctrl/Cmd-clic. Smart propose un lissage seulement si une poignée existe déjà.`;
+        ? `${base} En profil Affinity, fermez sur le premier nœud. Sélectionnez un nœud pour le convertir en Sharp, Smooth ou Smart.`
+        : `${base} Terminez ouvert par Échap, Entrée ou Ctrl/Cmd-clic. Sharp, Smooth et Smart convertissent le nœud sélectionné.`;
     }
     return level?.closed
-      ? `${base} Commencez dans le repère Départ, puis revenez dans ce même repère : la fermeture s’aimante et la validation démarre.`
-      : `${base} Commencez au repère Départ et atteignez le repère Fin : le dernier nœud s’y aimante et le niveau se termine automatiquement.`;
+      ? `${base} Commencez dans le repère Départ, puis revenez dans ce même repère : la fermeture s’aimante.`
+      : `${base} Commencez au repère Départ et atteignez le repère Fin : le dernier nœud s’y aimante${guidedAutoFinishEnabled() ? " et termine le contour automatiquement" : ". Appuyez ensuite sur Entrée pour terminer"}.`;
   }
 
   function updateLevelInstruction() {
@@ -1168,21 +1157,23 @@
     }
     if ($.tutorialStepCount) $.tutorialStepCount.textContent = `${profile.steps.length} étapes`;
     if ($.tutorialFidelityNote) $.tutorialFidelityNote.textContent = profile.fidelity;
-    if ($.tutorialUseProfileButton) $.tutorialUseProfileButton.textContent = `Utiliser ${profile.label}`;
-    if ($.tutorialPracticeButton) {
-      const label = $.tutorialPracticeButton.querySelector("span");
-      if (label) label.textContent = `Pratiquer ${profile.label}`;
-      $.tutorialPracticeButton.setAttribute("aria-label", `Lancer la pratique guidée ${profile.label}`);
-    }
   }
 
-  function openTutorial(profileId = currentPenProfileId()) {
+  async function openTutorial(profileId = currentPenProfileId()) {
+    $.tutorialDialog.returnFocus = document.activeElement;
+    try {
+      await window.BezierFeatures?.loadStyle?.("tutorial", "css/tutorial.css");
+    } catch (error) {
+      console.error(error);
+      showToast("Tutoriel sans mise en forme", "La feuille du tutoriel n’a pas pu être chargée.", "warning");
+    }
     renderTutorialProfile(profileId);
     openDialogWithFocus($.tutorialDialog, "#tutorial-title");
   }
 
   function openDialogWithFocus(dialog, targetSelector) {
     if (!dialog || dialog.open) return;
+    dialog.returnFocus ||= document.activeElement;
     dialog.showModal();
     dialog.querySelector(targetSelector)?.focus({ preventScroll: true });
   }
@@ -1255,11 +1246,26 @@
     if (profileId === "affinity") hydrateAffinityNodes();
   }
 
+  function revealAffinityNodeControls() {
+    if (currentPenProfileId() === "affinity") $.affinityNodes?.scrollIntoView({ block: "nearest" });
+  }
+
   function updatePenProfileUi() {
     const profileId = currentPenProfileId();
     hydratePenProfileControls(profileId);
     const profile = PEN_PROFILES[profileId];
     $.root.dataset.penProfile = profileId;
+    $.toolButtons.forEach((button) => {
+      const unavailable = profileId === "bezier-game" && button.dataset.mode === "edit";
+      const active = button.dataset.mode === state.mode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-disabled", String(unavailable));
+      if (unavailable) button.title = "Indisponible en mode Bézier Game : utilisez Annuler pour corriger";
+      else if (button.dataset.mode === "edit") button.removeAttribute("title");
+    });
+    $.stage.classList.toggle("is-pen-mode", state.mode === "pen");
+    $.stage.classList.toggle("is-edit-mode", state.mode === "edit");
     $.penProfileButtons.forEach((button) => {
       const active = button.dataset.penProfile === profileId;
       button.classList.toggle("is-active", active);
@@ -1267,18 +1273,29 @@
       button.disabled = Boolean(state.practice?.active || state.authoring?.active);
     });
     if ($.profilePracticeButton) $.profilePracticeButton.disabled = Boolean(state.practice?.active || state.authoring?.active);
-    if ($.profileContextLabel) $.profileContextLabel.textContent = profile.label;
-    if ($.profileContextMark) $.profileContextMark.textContent = profile.mark;
     updateStageLevelLabel();
     if ($.profileBehaviorMark) $.profileBehaviorMark.textContent = profile.mark;
     if ($.profileBehaviorName) $.profileBehaviorName.textContent = profile.label;
     if ($.profileBehaviorSubtitle) $.profileBehaviorSubtitle.textContent = profile.subtitle;
-    if ($.profileBehaviorSummary) $.profileBehaviorSummary.textContent = profile.summary;
-    if ($.profileOpenBehavior) $.profileOpenBehavior.textContent = profile.openBehavior;
+    if ($.profileBehaviorSummary) {
+      $.profileBehaviorSummary.textContent = profileId === "bezier-game" && !guidedAutoFinishEnabled()
+        ? "Le départ et l’arrivée restent magnétiques, mais vous confirmez la fin avec Entrée. Le jeu ne termine donc pas le tracé à votre place."
+        : profile.summary;
+    }
+    if ($.profileOpenBehavior) {
+      $.profileOpenBehavior.textContent = profileId === "bezier-game" && !guidedAutoFinishEnabled()
+        ? "Arrivée magnétique, confirmation par Entrée"
+        : profile.openBehavior;
+    }
     if ($.profileCloseBehavior) $.profileCloseBehavior.textContent = profile.closeBehavior;
     if ($.profileHandleBehavior) $.profileHandleBehavior.textContent = profile.handleBehavior;
     if ($.figmaMirroring) $.figmaMirroring.hidden = profileId !== "figma";
     if ($.affinityNodes) $.affinityNodes.hidden = profileId !== "affinity";
+    if ($.guidedAutoFinishRow) $.guidedAutoFinishRow.hidden = profileId !== "bezier-game";
+    if ($.guidedAutoFinish) {
+      $.guidedAutoFinish.checked = guidedAutoFinishEnabled();
+      $.guidedAutoFinish.disabled = Boolean(state.practice?.active || state.authoring?.active);
+    }
 
     let mirrorMode = state.settings.figmaMirrorMode;
     const selectedPoint = state.selected
@@ -1290,31 +1307,32 @@
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-checked", String(active));
     });
-    let nodeKind = currentAffinityNodeKind();
-    if (profileId === "affinity" && selectedPoint) nodeKind = affinityKindFromMirror(pointMirrorMode(selectedPoint));
+    const canConvertAffinityNode = profileId === "affinity" && Boolean(selectedPoint);
+    const nodeKind = canConvertAffinityNode ? affinityKindForPoint(selectedPoint) : null;
     $.affinityNodeButtons.forEach((button) => {
       const active = button.dataset.affinityNode === nodeKind;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-checked", String(active));
+      button.disabled = !canConvertAffinityNode;
     });
     if ($.affinityNodeStatus) {
-      $.affinityNodeStatus.textContent = nodeKind === "smart"
-        ? affinitySmartAssistCopy()
-        : (nodeKind === "sharp"
-          ? "Sharp : poignées indépendantes. Un clic sans glisser ne crée aucune courbe."
-          : "Smooth : poignées colinéaires, longueurs libres. C’est G1, pas G2.");
+      $.affinityNodeStatus.textContent = !canConvertAffinityNode
+        ? "Sélectionnez un nœud. Clic crée Sharp ; clic-glissé crée Smooth."
+        : (nodeKind === "smart"
+          ? affinitySmartAssistCopy()
+          : (nodeKind === "sharp"
+            ? "Sharp : angle ou poignées indépendantes."
+            : "Smooth : poignées colinéaires, longueurs libres. C’est G1, pas G2."));
     }
     if ($.breakButtonText) {
       $.breakButtonText.textContent = profileId === "figma"
         ? "Miroir temporairement libre"
         : (profileId === "affinity" ? "Convertir en Sharp" : "Poignées dissociées");
     }
-    if ($.profileContextChip) $.profileContextChip.title = `${profile.label} — ouvrir le tutoriel comparatif`;
     if ($.profilePracticeButton) {
       const label = $.profilePracticeButton.querySelector("span");
       if (label) label.textContent = `Pratiquer ${profile.label}`;
     }
-    updateContextHelp();
     updateLevelInstruction();
     updateFigmaRegionPaintUi();
     saveSettings();
@@ -1324,15 +1342,34 @@
     if (!PEN_PROFILE_IDS.has(profileId)) return;
     const changed = state.settings.penProfile !== profileId;
     state.settings.penProfile = profileId;
+    applyLayout();
     state.tutorialProfile = profileId;
+    // Bézier Game corrige un point posé par Annuler ou Recommencer.
+    if (profileId === "bezier-game") state.mode = "pen";
     setModifier("breakHandles", false);
     updatePenProfileUi();
     renderScene();
+    revealAffinityNodeControls();
     if (changed && announce) {
       const profile = PEN_PROFILES[profileId];
       showToast(`Plume ${profile.label}`, profile.summary, "info");
     }
     window.requestAnimationFrame(() => $.stage.focus({ preventScroll: true }));
+  }
+
+  function setGuidedAutoFinish(enabled, { announce = true } = {}) {
+    state.settings.guidedAutoFinish = Boolean(enabled);
+    updatePenProfileUi();
+    renderScene();
+    if (announce) {
+      showToast(
+        state.settings.guidedAutoFinish ? "Complétion automatique activée" : "Confirmation manuelle activée",
+        state.settings.guidedAutoFinish
+          ? "Atteindre le repère Fin terminera immédiatement une courbe ouverte."
+          : "Le repère Fin aimante toujours le point, puis Entrée confirme la fin du tracé.",
+        "info",
+      );
+    }
   }
 
   function setFigmaMirrorMode(mode, { announce = true } = {}) {
@@ -1365,31 +1402,33 @@
   }
 
   function setAffinityNodeKind(kind, { announce = true } = {}) {
-    if (!AFFINITY_KIND_IDS.has(kind)) return;
-    state.settings.affinityNodeKind = kind;
-    const mode = mirrorFromAffinityKind(kind);
+    if (!AFFINITY_KIND_IDS.has(kind) || currentPenProfileId() !== "affinity") return false;
     const selected = state.selected;
     const pathPoint = selected ? state.paths[selected.pathIndex]?.points?.[selected.pointIndex] : null;
-    const before = pathPoint ? snapshot() : null;
+    if (!pathPoint) {
+      updatePenProfileUi();
+      return false;
+    }
+    state.settings.affinityNodeKind = kind;
+    const mode = mirrorFromAffinityKind(kind);
+    const before = snapshot();
     let appliedAssist = false;
     let hasCurve = false;
-    if (pathPoint) {
-      const outLength = distance(pathPoint.out, pathPoint);
-      const inLength = distance(pathPoint.in, pathPoint);
-      hasCurve = Math.max(outLength, inLength) > 0.8;
-      setPointMirrorMode(pathPoint, mode);
-      const referenceType = outLength > 0.8 ? "out" : (inLength > 0.8 ? "in" : null);
-      if (referenceType && mode !== "none") {
-        const oppositeType = referenceType === "out" ? "in" : "out";
-        const targetLength = mode === "angle-length"
-          ? distance(pathPoint[referenceType], pathPoint)
-          : distance(pathPoint[oppositeType], pathPoint);
-        pathPoint[oppositeType] = reflectHandle(pathPoint, pathPoint[referenceType], targetLength);
-        appliedAssist = kind === "smart";
-      }
-      invalidateScore();
-      if (before) commitTransaction(before);
+    const outLength = distance(pathPoint.out, pathPoint);
+    const inLength = distance(pathPoint.in, pathPoint);
+    hasCurve = Math.max(outLength, inLength) > 0.8;
+    setPointMirrorMode(pathPoint, mode);
+    const referenceType = outLength > 0.8 ? "out" : (inLength > 0.8 ? "in" : null);
+    if (referenceType && mode !== "none") {
+      const oppositeType = referenceType === "out" ? "in" : "out";
+      const targetLength = mode === "angle-length"
+        ? distance(pathPoint[referenceType], pathPoint)
+        : distance(pathPoint[oppositeType], pathPoint);
+      pathPoint[oppositeType] = reflectHandle(pathPoint, pathPoint[referenceType], targetLength);
+      appliedAssist = kind === "smart";
     }
+    invalidateScore();
+    commitTransaction(before);
     updatePenProfileUi();
     renderScene();
     notifyPractice("node-kind-changed", {
@@ -1409,6 +1448,7 @@
         showToast("Nœud Affinity", labels[kind], "info");
       }
     }
+    return true;
   }
 
   function figmaRegionEditable() {
@@ -1506,17 +1546,27 @@
     return JSON.stringify((levels || []).map((level) => [level.id, level.updatedAt]));
   }
 
+  let customLevelsHydrated = false;
+  let storageHydrationPromise = null;
+  let storageHydrationTimer = null;
+  let storageHydrationIdleCallback = null;
+  let storageHydrationScheduled = true;
+
+  function mergeCustomLevelSnapshots(stored, pending) {
+    const merged = new Map((stored || []).map((level) => [level.id, level]));
+    for (const level of pending || []) merged.set(level.id, level);
+    return Array.from(merged.values());
+  }
+
   async function saveCustomLevels() {
     state.persistFailure = { quotaExceeded: false };
     if (!PersistentStorage?.saveCustomLevels) {
       return writeCustomLevelsFallback();
     }
     try {
+      await ensureCustomLevelsHydrated();
       const result = await PersistentStorage.saveCustomLevels(state.customLevels);
       state.persistFailure = { quotaExceeded: Boolean(result?.quotaExceeded) };
-      if (result?.backend === "indexeddb") {
-        try { localStorage.removeItem(STORAGE.customLevels); } catch (_error) {}
-      }
       return result?.persisted !== false && (result?.count || 0) === state.customLevels.length;
     } catch (error) {
       console.warn("IndexedDB indisponible, repli vers localStorage", error);
@@ -1525,43 +1575,97 @@
   }
 
   async function hydrateCustomLevels() {
-    if (!PersistentStorage?.loadCustomLevels) return;
-    const before = customLevelsSignature(state.customLevels);
-    try {
-      const stored = await PersistentStorage.loadCustomLevels();
-      if (customLevelsSignature(state.customLevels) !== before) {
-        document.dispatchEvent(new CustomEvent("bezier:storage-ready", { detail: { levels: state.customLevels.length, skipped: true } }));
-        return;
-      }
-      const decoded = StateCodecs.decodeCustomLevels(stored, sanitizeLevelDefinition);
-      const hydrated = decoded.levels;
-      for (const error of decoded.errors) console.warn(`Niveau IndexedDB ${error.index} ignoré`, error.message);
-      const currentId = currentLevel()?.id || builtInLevels[0].id;
-      const requestedId = state.settings.lastLevelId;
-      const changed = JSON.stringify(hydrated.map((level) => [level.id, level.updatedAt])) !==
-        JSON.stringify(state.customLevels.map((level) => [level.id, level.updatedAt]));
-      state.customLevels = hydrated;
-      state.levels = builtInLevels.concat(hydrated);
-      const requestedIndex = state.levels.findIndex((level) => level.id === requestedId);
-      const currentIndex = state.levels.findIndex((level) => level.id === currentId);
-      const nextIndex = requestedIndex >= 0 ? requestedIndex : Math.max(0, currentIndex);
-      if (changed || nextIndex !== state.levelIndex) {
-        const nextId = state.levels[nextIndex]?.id;
-        const currentStillPresent = currentIndex >= 0;
-        if (!currentStillPresent) {
-          loadLevel(Math.max(0, requestedIndex >= 0 ? requestedIndex : 0));
-        } else if (nextId && nextId !== currentId && countNodes(state.paths) === 0) {
-          loadLevel(nextIndex);
-        } else {
-          state.levelIndex = currentIndex;
-          renderLevelList();
-          workshop.updateCustomLevelSection();
-        }
-      }
-      document.dispatchEvent(new CustomEvent("bezier:storage-ready", { detail: { levels: hydrated.length } }));
-    } catch (error) {
-      console.warn("Hydratation IndexedDB impossible", error);
+    if (customLevelsHydrated) return state.customLevels;
+    if (!PersistentStorage?.loadCustomLevels) {
+      customLevelsHydrated = true;
+      return state.customLevels;
     }
+    const before = customLevelsSignature(state.customLevels);
+    const pendingAtStart = state.customLevels.slice();
+    const stored = await PersistentStorage.loadCustomLevels();
+    const decoded = StateCodecs.decodeCustomLevels(stored, sanitizeLevelDefinition);
+    const pending = customLevelsSignature(state.customLevels) === before ? pendingAtStart : state.customLevels;
+    const hydrated = pending.length ? mergeCustomLevelSnapshots(decoded.levels, pending) : decoded.levels;
+    for (const error of decoded.errors) console.warn(`Niveau IndexedDB ${error.index} ignoré`, error.message);
+    const currentId = currentLevel()?.id || builtInLevels[0].id;
+    const requestedId = state.settings.lastLevelId;
+    const changed = customLevelsSignature(hydrated) !== customLevelsSignature(state.customLevels);
+    state.customLevels = hydrated;
+    state.levels = builtInLevels.concat(hydrated);
+    customLevelsHydrated = true;
+    const requestedIndex = state.levels.findIndex((level) => level.id === requestedId);
+    const currentIndex = state.levels.findIndex((level) => level.id === currentId);
+    const nextIndex = requestedIndex >= 0 ? requestedIndex : Math.max(0, currentIndex);
+    if (changed || nextIndex !== state.levelIndex) {
+      const nextId = state.levels[nextIndex]?.id;
+      const currentStillPresent = currentIndex >= 0;
+      if (!currentStillPresent) {
+        loadLevel(Math.max(0, requestedIndex >= 0 ? requestedIndex : 0));
+      } else if (nextId && nextId !== currentId && countNodes(state.paths) === 0) {
+        loadLevel(nextIndex);
+      } else {
+        state.levelIndex = currentIndex;
+        renderLevelList();
+        workshop.updateCustomLevelSection();
+      }
+    }
+    document.dispatchEvent(new CustomEvent("bezier:storage-ready", {
+      detail: { levels: hydrated.length, merged: pending.length > 0 },
+    }));
+    return hydrated;
+  }
+
+  function ensureCustomLevelsHydrated() {
+    storageHydrationScheduled = false;
+    if (storageHydrationTimer !== null) {
+      window.clearTimeout(storageHydrationTimer);
+      storageHydrationTimer = null;
+    }
+    if (storageHydrationIdleCallback !== null && typeof window.cancelIdleCallback === "function") {
+      window.cancelIdleCallback(storageHydrationIdleCallback);
+      storageHydrationIdleCallback = null;
+    }
+    if (customLevelsHydrated) return Promise.resolve(state.customLevels);
+    if (!storageHydrationPromise) {
+      storageHydrationPromise = hydrateCustomLevels().catch((error) => {
+        storageHydrationPromise = null;
+        throw error;
+      });
+    }
+    return storageHydrationPromise;
+  }
+
+  function scheduleCustomLevelHydration() {
+    const afterLoad = () => {
+      if (!storageHydrationScheduled) return;
+      storageHydrationTimer = window.setTimeout(() => {
+        storageHydrationTimer = null;
+        if (!storageHydrationScheduled) return;
+        const hydrate = () => {
+          storageHydrationIdleCallback = null;
+          ensureCustomLevelsHydrated().catch((error) => {
+            console.warn("Hydratation IndexedDB impossible", error);
+          });
+        };
+        if (typeof window.requestIdleCallback === "function") {
+          storageHydrationIdleCallback = window.requestIdleCallback(hydrate, { timeout: 1000 });
+        } else {
+          hydrate();
+        }
+      }, 750);
+    };
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
+  }
+
+  function runWorkshopUiAction(action) {
+    return Promise.resolve()
+      .then(action)
+      .catch((error) => {
+        console.error(error);
+        showToast("Atelier indisponible", error?.message || "L’action n’a pas pu être terminée.", "error");
+        return null;
+      });
   }
 
   function createSvg(tag, attributes = {}) {
@@ -1579,9 +1683,7 @@
       if (Number.isFinite(box.x) && Number.isFinite(box.y) && box.width > 0 && box.height > 0) {
         return { x: box.x, y: box.y, width: box.width, height: box.height };
       }
-    } catch (_error) {
-      // getBBox can fail briefly while a level is being inserted.
-    }
+    } catch (_error) { /* le SVG peut être entre deux rendus */ }
     const [x, y, width, height] = currentLevel().viewBox;
     return { x, y, width, height };
   }
@@ -1624,8 +1726,10 @@
     };
 
     reserveTopBelow($.commandIsland, 12);
-    reserveTopBelow($.stageStatus, 14);
+    reserveTopBelow($.stageStatus.parentNode, 14);
     reserveBottomAbove($.bottomCommandDock, 14);
+    // Réserver la ligne fixe des messages au-dessus des commandes.
+    reserveBottomAbove($.stageMessageLane, 14);
 
     if (stageRect.width >= 760) {
       if (state.settings.leftPanelOpen) reserveLeftOf($.levelPanel);
@@ -1642,10 +1746,11 @@
   }
 
   function homeViewBoxForBounds(bounds) {
+    const levelPadding = clamp(Number(currentLevel()?.cameraPadding) || 1, 1, 1.6);
     const stageRect = $.stage.getBoundingClientRect();
     if (stageRect.width <= 0 || stageRect.height <= 0) {
-      const padX = Math.max(28, bounds.width * 0.12);
-      const padY = Math.max(28, bounds.height * 0.18);
+      const padX = Math.max(28, bounds.width * 0.12) * levelPadding;
+      const padY = Math.max(28, bounds.height * 0.18) * levelPadding;
       let width = bounds.width + padX * 2;
       let height = bounds.height + padY * 2;
       const aspect = Math.max(0.25, stageAspectRatio());
@@ -1659,8 +1764,8 @@
     const insets = stageSafeInsets();
     const safeWidth = Math.max(120, stageRect.width - insets.left - insets.right);
     const safeHeight = Math.max(120, stageRect.height - insets.top - insets.bottom);
-    const padX = Math.max(22, bounds.width * 0.085);
-    const padY = Math.max(22, bounds.height * 0.105);
+    const padX = Math.max(22, bounds.width * 0.085) * levelPadding;
+    const padY = Math.max(22, bounds.height * 0.105) * levelPadding;
     const contentWidth = bounds.width + padX * 2;
     const contentHeight = bounds.height + padY * 2;
     const scale = Math.max(0.0001, Math.min(safeWidth / contentWidth, safeHeight / contentHeight));
@@ -1678,9 +1783,10 @@
   function applyCameraViewBox() {
     const [homeX, homeY, homeWidth, homeHeight] = state.camera.homeViewBox;
     const zoom = clamp(state.camera.zoom, CAMERA_LIMITS.min, CAMERA_LIMITS.max);
+    const renderScale = zoom * CAMERA_REFERENCE_SCALE;
     state.camera.zoom = zoom;
-    const width = homeWidth / zoom;
-    const height = homeHeight / zoom;
+    const width = homeWidth / renderScale;
+    const height = homeHeight / renderScale;
     const center = state.camera.center || point(homeX + homeWidth / 2, homeY + homeHeight / 2);
     const viewBox = [center.x - width / 2, center.y - height / 2, width, height];
     $.stage.setAttribute("viewBox", viewBox.map((value) => round(value, 3)).join(" "));
@@ -1825,6 +1931,7 @@
     }
     state.settings.focusMode = state.settings.focusMode === false;
     applyFocusMode({ refit: true });
+    if (state.settings.focusMode === false) revealAffinityNodeControls();
     saveSettings();
   }
 
@@ -1884,42 +1991,62 @@
   }
 
   function applyTheme() {
-    $.root.dataset.theme = state.settings.theme;
+    const theme = THEME_SEQUENCE.includes(state.settings.theme) ? state.settings.theme : "dark";
+    state.settings.theme = theme;
+    $.root.dataset.theme = theme;
+    const nextTheme = THEME_SEQUENCE[(THEME_SEQUENCE.indexOf(theme) + 1) % THEME_SEQUENCE.length];
+    const label = `Thème actif : ${THEME_LABELS[theme]}. Passer au thème ${THEME_LABELS[nextTheme]}`;
+    $.themeButton?.setAttribute("aria-label", label);
+    $.themeButton?.setAttribute("title", label);
+    const themeLabel = document.getElementById("theme-button-label");
+    if (themeLabel) themeLabel.textContent = label;
+    const themeColor = document.getElementById("theme-color-meta");
+    if (themeColor) themeColor.setAttribute("content", theme === "light" ? "#f1f0ec" : theme === "bezier" ? "#1b2432" : "#09090b");
     saveSettings();
   }
 
   function toggleTheme() {
-    state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
+    const currentIndex = THEME_SEQUENCE.indexOf(state.settings.theme);
+    state.settings.theme = THEME_SEQUENCE[(Math.max(0, currentIndex) + 1) % THEME_SEQUENCE.length];
     applyTheme();
   }
 
-  function applyLayout({ announce = false } = {}) {
-    const layout = new Set(["figma", "photoshop"]).has(state.settings.layout)
-      ? state.settings.layout
-      : "figma";
+  function applyPathStyle() {
+    const pathStyle = state.settings.pathStyle === "gradient" ? "gradient" : "solid";
+    state.settings.pathStyle = pathStyle;
+    // L’attribut HTML permet au CSS de changer la peinture du chemin sans
+    // toucher aux coordonnées SVG : l’apparence change, pas le dessin.
+    $.root.dataset.pathStyle = pathStyle;
+    $.pathStyleButtons.forEach((button) => {
+      const active = button.dataset.pathStyleChoice === pathStyle;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    saveSettings();
+  }
+
+  function setPathStyle(pathStyle) {
+    if (pathStyle !== "solid" && pathStyle !== "gradient") return;
+    state.settings.pathStyle = pathStyle;
+    applyPathStyle();
+  }
+
+  function applyLayout() {
+    // Les deux menus affichent un seul état : le mode de Plume actif.
+    const layout = currentPenProfileId();
     state.settings.layout = layout;
     $.root.dataset.layout = layout;
     $.layoutButtons.forEach((button) => {
       const active = button.dataset.layoutChoice === layout;
       button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-checked", String(active));
     });
     saveSettings();
-
-    if (announce) {
-      const label = layout === "photoshop" ? "Photoshop" : "Figma";
-      const description = layout === "photoshop"
-        ? "La barre d’outils passe en colonne à gauche du plan de travail."
-        : "Les outils sont regroupés dans un dock flottant sous la zone de dessin.";
-      showToast(`Disposition ${label}`, description, "info");
-    }
   }
 
   function setLayout(layout) {
-    if (!new Set(["figma", "photoshop"]).has(layout) || state.settings.layout === layout) return;
-    state.settings.layout = layout;
-    applyLayout({ announce: true });
-    window.requestAnimationFrame(() => $.stage.focus({ preventScroll: true }));
+    // Le menu du haut partage la mutation du radiogroupe de droite.
+    setPenProfile(layout);
   }
 
   function effectiveUiDensity(density = state.settings.uiDensity) {
@@ -2049,6 +2176,7 @@
     if (side === "left") state.settings.leftPanelOpen = Boolean(open);
     if (side === "right") state.settings.rightPanelOpen = Boolean(open);
     applyPanelState({ announce, refit: true });
+    if (side === "right" && open) revealAffinityNodeControls();
     window.requestAnimationFrame(() => $.stage.focus({ preventScroll: true }));
   }
 
@@ -2060,22 +2188,24 @@
   }
 
   function showToast(title, message, type = "info") {
+    if ($.stageResultSheet && !$.stageResultSheet.hidden) return;
     const key = `${type}:${title}:${message}`;
-    $.toastRegion.querySelectorAll(".toast").forEach((item) => {
-      if (item.dataset.toastKey === key) item.remove();
-    });
-    while ($.toastRegion.children.length >= 3) $.toastRegion.firstElementChild?.remove();
+    document.querySelectorAll(".toast").forEach((item) => item.remove());
+    // Toutes les notifications partagent la ligne fixe du bas.
+    hideValidationFeedback();
 
     const toast = document.createElement("div");
     toast.className = `toast is-${type}`;
     toast.dataset.toastKey = key;
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
     toast.innerHTML = `
       <span class="toast-dot" aria-hidden="true"></span>
       <div><strong></strong><p></p></div>
     `;
     toast.querySelector("strong").textContent = title;
     toast.querySelector("p").textContent = message;
-    $.toastRegion.appendChild(toast);
+    ($.stageMessageLane || $.toastRegion).appendChild(toast);
     window.setTimeout(() => {
       if (!toast.isConnected) return;
       toast.classList.add("is-leaving");
@@ -2084,7 +2214,18 @@
   }
 
   function setMode(mode) {
-    if (!new Set(["pen", "edit"]).has(mode)) return;
+    if (!["pen", "edit", "hand"].includes(mode)) return;
+    if (mode === "edit" && currentPenProfileId() === "bezier-game") {
+      state.mode = "pen";
+      updatePenProfileUi();
+      showToast(
+        "Sélection indisponible dans ce mode",
+        "Bézier Game fige les nœuds et les poignées après leur pose. Utilisez Annuler ou Effacer pour recommencer.",
+        "info",
+      );
+      $.stage.focus({ preventScroll: true });
+      return;
+    }
     state.mode = mode;
     $.toolButtons.forEach((button) => {
       const active = button.dataset.mode === mode;
@@ -2093,7 +2234,7 @@
     });
     $.stage.classList.toggle("is-pen-mode", mode === "pen");
     $.stage.classList.toggle("is-edit-mode", mode === "edit");
-    updateContextHelp();
+    $.stage.classList.toggle("is-pan-ready", (mode === "hand" || state.camera.spaceHeld) && !state.drag);
     updatePenProfileUi();
     renderScene();
     $.stage.focus({ preventScroll: true });
@@ -2103,14 +2244,37 @@
     state.modifiers[name] = Boolean(enabled);
     if (name === "snap") {
       $.snapButton.setAttribute("aria-pressed", String(state.modifiers.snap));
-    } else {
+    } else if (name === "breakHandles") {
       $.breakButton.setAttribute("aria-pressed", String(state.modifiers.breakHandles));
     }
+    if (name !== "breakHandles") scheduleHoverRender();
   }
 
   function getLevelIndexById(id) {
     const index = state.levels.findIndex((level) => level.id === id);
     return index >= 0 ? index : 0;
+  }
+
+  function registerBuiltInLevels(levels) {
+    if (!Array.isArray(levels) || levels.length < 2 || builtInLevels.length === levels.length && builtInLevels[0]?.id === levels[0].id) return false;
+    const currentId = currentLevel()?.id;
+    const jump = builtInLevels.length === 1 && currentId === builtInLevels[0]?.id && state.settings.lastLevelId !== currentId
+      ? state.settings.lastLevelId
+      : "";
+    builtInLevels.splice(0, builtInLevels.length, ...levels);
+    state.levels = builtInLevels.concat(state.customLevels);
+    if (jump && state.levels.some((level) => level.id === jump)) {
+      loadLevel(getLevelIndexById(jump));
+    } else {
+      const keep = state.levels.findIndex((level) => level.id === currentId);
+      if (keep >= 0) {
+        state.levelIndex = keep;
+        renderLevelList();
+        updateStageLevelLabel();
+      } else loadLevel(0);
+    }
+    document.dispatchEvent(new CustomEvent("bezier:curriculum-loaded", { detail: { count: builtInLevels.length } }));
+    return true;
   }
 
   function updateSolutionButton() {
@@ -2121,26 +2285,15 @@
     state.hintLevel = hintLevel;
     state.showSolution = hintLevel > 0;
     $.showSolutionButton.disabled = Boolean(state.authoring?.active) || !available;
-    $.showSolutionButton.setAttribute("aria-pressed", String(available && hintLevel > 0));
+    $.showSolutionButton.value = String(hintLevel);
     $.showSolutionButton.dataset.hintLevel = String(hintLevel);
+    $.hintLevelControl.dataset.hintLevel = String(hintLevel);
     const accessible = available
-      ? `Aide progressive : ${hint.label}. ${hint.description}. Appuyez pour passer au niveau suivant.`
-      : "Aucune solution experte enregistrée pour ce niveau";
-    if ($.hintButtonLabel) $.hintButtonLabel.textContent = hint.button;
-    else {
-      const label = $.showSolutionButton.querySelector("span");
-      if (label) label.textContent = hint.button;
-    }
+      ? `Difficulté : ${$.showSolutionButton.options[hintLevel].textContent}. ${hint.description}.`
+      : "Difficulté indisponible : aucune solution experte enregistrée pour ce niveau";
+    $.hintButtonLabel.textContent = "Difficulté";
     $.showSolutionButton.setAttribute("aria-label", accessible);
     $.showSolutionButton.title = accessible;
-
-    $.hintLevelButtons.forEach((button) => {
-      const buttonLevel = Number(button.dataset.hintLevel);
-      const active = available && buttonLevel === hintLevel;
-      button.disabled = !available || Boolean(state.authoring?.active);
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-checked", String(active));
-    });
   }
 
   function setHintLevel(level, { announce = false } = {}) {
@@ -2165,6 +2318,7 @@
   }
 
   function loadLevel(index) {
+    if (typeof index === "string") index = (window.ensureBezierLevel?.(index), getLevelIndexById(index));
     const safeIndex = clamp(Number(index) || 0, 0, state.levels.length - 1);
     state.levelIndex = safeIndex;
     state.settings.lastLevelId = currentLevel().id;
@@ -2197,7 +2351,6 @@
     state.coaching = { levelId: currentLevel().id, key: null, count: 0, message: "" };
     clearFinishState();
     hideStageResult();
-    closeStageLevelPopover();
     hideValidationFeedback({ clearMarker: true, clearReport: true });
 
     const level = currentLevel();
@@ -2261,13 +2414,14 @@
         renderPracticeCoach();
         positionPracticeCoach();
       }
+      document.dispatchEvent(new CustomEvent("bezier:level-loaded"));
     });
   }
 
   function restartLevel() {
     const levelIndex = state.levelIndex;
+    $.stageFrame.dataset.replayDemo = "1";
     loadLevel(levelIndex);
-    showToast("Niveau recommencé", "Le tracé et l’historique ont été effacés.", "info");
   }
 
   function clearStage({ announce = true } = {}) {
@@ -2325,7 +2479,47 @@
       item.appendChild(button);
       $.levelList.appendChild(item);
     });
-    renderStageLevelList();
+    window.syncBezierLevelTrack?.("", state.practice?.active || state.authoring?.active);
+  }
+
+  function updateStageLevelNavigation() {
+    if (!$.stageLevelPrevious || !$.stageLevelNext || !state.levels.length) return;
+    const navigationLocked = Boolean(state.practice?.active || state.authoring?.active);
+    const previousLevel = state.levels[state.levelIndex - 1];
+    const nextLevel = state.levels[state.levelIndex + 1];
+
+    $.stageLevelPrevious.disabled = navigationLocked || !previousLevel;
+    $.stageLevelNext.disabled = navigationLocked || !nextLevel;
+    $.stageLevelPrevious.setAttribute(
+      "aria-label",
+      previousLevel ? `Niveau précédent : ${previousLevel.title}` : "Premier niveau atteint",
+    );
+    $.stageLevelNext.setAttribute(
+      "aria-label",
+      nextLevel ? `Niveau suivant : ${nextLevel.title}` : "Dernier niveau atteint",
+    );
+    $.stageLevelPrevious.title = previousLevel ? `Niveau précédent : ${previousLevel.title}` : "Premier niveau atteint";
+    $.stageLevelNext.title = nextLevel ? `Niveau suivant : ${nextLevel.title}` : "Dernier niveau atteint";
+  }
+
+  function changeLevelByStep(direction) {
+    if (state.practice?.active || state.authoring?.active) return false;
+    const step = direction < 0 ? -1 : 1;
+    const targetIndex = state.levelIndex + step;
+    if (targetIndex < 0 || targetIndex >= state.levels.length) return false;
+
+    const level = currentLevel();
+    if (!progressFor(level.id).completed) {
+      const destination = step > 0 ? "suivant" : "précédent";
+      const accepted = window.confirm(
+        `Le niveau « ${level.title} » n’est pas encore réussi. Passer quand même au niveau ${destination} ? ` +
+        "Vous poursuivez sans l’avoir validé, en connaissance de cause.",
+      );
+      if (!accepted) return false;
+    }
+
+    loadLevel(targetIndex);
+    return true;
   }
 
   function updateStageLevelLabel() {
@@ -2338,63 +2532,8 @@
     } else {
       $.stageProfileLabel.textContent = `${state.levelIndex + 1}/${state.levels.length} · ${level.title}`;
     }
-    $.stageStatus?.setAttribute("aria-label", `Choisir un niveau. Niveau ${state.levelIndex + 1} sur ${state.levels.length} : ${level.title}`);
-  }
-
-  function renderStageLevelList() {
-    if (!$.stageLevelList) return;
-    $.stageLevelList.replaceChildren();
-    state.levels.forEach((level, index) => {
-      const progress = progressFor(level.id);
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "stage-level-option";
-      button.classList.toggle("is-active", index === state.levelIndex);
-      button.classList.toggle("is-mastered", Boolean(progress.mastered));
-      if (index === state.levelIndex) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
-      button.dataset.levelIndex = String(index);
-      button.disabled = Boolean(state.practice?.active || state.authoring?.active);
-
-      const marker = document.createElement("span");
-      marker.className = "stage-level-option-index";
-      marker.textContent = progress.mastered ? "M" : progress.completed ? "✓" : String(index + 1).padStart(2, "0");
-      const name = document.createElement("strong");
-      name.textContent = level.title;
-      const score = document.createElement("span");
-      score.className = "stage-level-option-score";
-      score.textContent = level.custom ? "SVG" : Number.isFinite(progress.bestScore) ? String(progress.bestScore) : "—";
-      button.append(marker, name, score);
-      button.setAttribute(
-        "aria-label",
-        `${level.title}${progress.mastered ? ", maîtrisé sans aide" : progress.completed ? ", validé" : ""}${Number.isFinite(progress.bestScore) ? `, meilleur score ${progress.bestScore}` : ""}`,
-      );
-      button.addEventListener("click", () => loadLevel(index));
-      item.appendChild(button);
-      $.stageLevelList.appendChild(item);
-    });
-  }
-
-  function closeStageLevelPopover({ restoreFocus = false } = {}) {
-    if (!$.stageLevelPopover || !$.stageStatus) return;
-    $.stageLevelPopover.hidden = true;
-    $.stageStatus.setAttribute("aria-expanded", "false");
-    if (restoreFocus) $.stageStatus.focus({ preventScroll: true });
-  }
-
-  function toggleStageLevelPopover() {
-    if (!$.stageLevelPopover || state.practice?.active || state.authoring?.active) return;
-    const opening = $.stageLevelPopover.hidden;
-    if (!opening) {
-      closeStageLevelPopover();
-      return;
-    }
-    renderStageLevelList();
-    $.stageLevelPopover.hidden = false;
-    $.stageStatus.setAttribute("aria-expanded", "true");
-    const current = $.stageLevelList.querySelector("[aria-current='step']");
-    current?.focus({ preventScroll: true });
+    $.stageStatus?.setAttribute("aria-label", `Niveau ${state.levelIndex + 1} sur ${state.levels.length} : ${level.title}`);
+    updateStageLevelNavigation();
   }
 
   function renderTargetHelpers() {
@@ -2412,6 +2551,9 @@
       const canFinish = Boolean(activePath && activePath.points.length >= expectedNodes);
       if (start) {
         const closingTarget = Boolean(level.closed && canFinish);
+        // Le texte est attaché à gauche du cercle, jamais posé sur le tracé.
+        const labelX = start.x - 25;
+        const labelY = start.y - 4;
         const halo = createSvg("circle", {
           cx: start.x,
           cy: start.y,
@@ -2425,12 +2567,24 @@
           class: `target-start-marker is-guided guided-marker-pulse ${closingTarget ? "is-active-target" : ""}`.trim(),
         });
         const label = createSvg("text", {
-          x: start.x + 20,
-          y: start.y - 18,
+          x: labelX,
+          y: labelY,
+          "text-anchor": "end",
           class: "target-start-label guided-marker-label",
         });
-        label.textContent = closingTarget ? "Fermer ici" : "Départ";
-        $.targetStartLayer.append(halo, marker, label);
+        label.textContent = closingTarget ? "Fermez ici" : completedContours > 0 ? `Tracé ${completedContours + 1}` : "Départ";
+        const instruction = createSvg("text", {
+          x: labelX,
+          y: labelY + 13,
+          "text-anchor": "end",
+          class: "guided-start-instruction",
+        });
+        instruction.textContent = closingTarget
+          ? "Cliquez sur le cercle de départ"
+          : completedContours > 0
+            ? "Nouveau contour séparé"
+            : "Cliquez dans ce cercle";
+        $.targetStartLayer.append(halo, marker, label, instruction);
       }
 
       if (!level.closed) {
@@ -2454,7 +2608,7 @@
             y: end.y - 18,
             class: "target-end-label guided-marker-label",
           });
-          label.textContent = endReady ? "Fin — relâchez ici" : "Fin";
+          label.textContent = endReady ? "Fin — Entrée" : "Fin";
           $.targetStartLayer.append(halo, marker, label);
         }
       }
@@ -2572,16 +2726,14 @@
     if (state.authoring?.active) {
       const ready = workshop.authoringReady();
       $.stageStatus.className = `stage-status ${ready ? "is-complete" : "is-active"}`;
-      $.stageStatus.querySelector("span:last-child").textContent = ready
+      setStageProgressMessage(ready
         ? "Solution experte complète — enregistrez-la dans la barre inférieure"
-        : "Solution experte — tracez tous les contours de la cible";
+        : "Solution experte — tracez tous les contours de la cible");
       return;
     }
     const activePath = Number.isInteger(state.activePathIndex) ? state.paths[state.activePathIndex] : null;
     const profileId = currentPenProfileId();
-    let message = profileId === "bezier-game"
-      ? "Placez le premier point dans le repère de départ"
-      : "Cliquez pour placer le premier point";
+    let message = "";
     let statusClass = "";
 
     if (activePath) {
@@ -2596,7 +2748,7 @@
           : "Échap ou Ctrl/Cmd-clic hors du chemin pour laisser ouvert";
       } else if (profileId === "affinity") {
         message = currentLevel().closed
-          ? "Sharp / Smooth / Smart dans Propriétés · fermez sur le premier nœud"
+          ? "Sélectionnez un nœud pour le convertir · fermez sur le premier nœud"
           : "Échap, Entrée ou Ctrl/Cmd-clic pour laisser ouvert";
       } else if (currentLevel().closed) {
         message = "Revenez dans le repère de départ pour fermer et valider";
@@ -2627,7 +2779,14 @@
     }
 
     $.stageStatus.className = `stage-status ${statusClass}`.trim();
-    $.stageStatus.querySelector("span:last-child").textContent = message;
+    setStageProgressMessage(message);
+  }
+
+  function setStageProgressMessage(message) {
+    if (!$.stageProgressMessage) return;
+    const text = String(message || "").trim();
+    $.stageProgressMessage.textContent = text;
+    $.stageProgressMessage.hidden = !text;
   }
 
   function setSvgAttributes(element, attributes) {
@@ -2746,7 +2905,13 @@
   function renderHandlesAndAnchors() {
     const seenAnchors = new Set();
     const seenHandles = new Set();
+    const expected = expectedContourCount();
+    // Sur une forme composée, seuls les points du contour en cours restent visibles.
+    const isolatedPathIndex = expected > 1 && finishedPaths().length < expected
+      ? state.activePathIndex ?? state.paths.length
+      : null;
     state.paths.forEach((pathItem, pathIndex) => {
+      if (isolatedPathIndex !== null && pathIndex !== isolatedPathIndex) return;
       pathItem.points.forEach((_pathPoint, pointIndex) => {
         updateRetainedPoint(pathIndex, pointIndex, seenAnchors, seenHandles);
       });
@@ -2850,14 +3015,8 @@
     if (!pathItem?.closed || pathItem.points.length < 3 || (pathItem.closeIndex || 0) !== 0) return false;
     const before = snapshot();
     const count = pathItem.points.length;
-    pathItem.points = pathItem.points.slice().reverse().map((pathPoint) => {
-      const reversed = clone(pathPoint);
-      reversed.in = clone(pathPoint.out || pathPoint);
-      reversed.out = clone(pathPoint.in || pathPoint);
-      return reversed;
-    });
+    state.paths[pathIndex] = reverseEditablePath(pathItem);
     if (state.selected?.pathIndex === pathIndex) state.selected.pointIndex = count - 1 - state.selected.pointIndex;
-    pathItem.closeIndex = 0;
     state.healthPreview = null;
     invalidateScore();
     commitTransaction(before);
@@ -2867,7 +3026,7 @@
   }
 
   function removeSafeVertices(pathIndex, actionId) {
-    const pathItem = state.paths[pathIndex];
+    let pathItem = state.paths[pathIndex];
     if (!pathItem?.points?.length) return 0;
     const minimum = pathItem.closed ? 3 : 2;
     const removable = [];
@@ -2885,7 +3044,10 @@
     }
     if (!removable.length) return 0;
     const before = snapshot();
-    removable.slice().sort((a, b) => b - a).forEach((index) => pathItem.points.splice(index, 1));
+    removable.slice().sort((a, b) => b - a).forEach((index) => {
+      pathItem = removeEditablePoint(pathItem, index);
+    });
+    state.paths[pathIndex] = pathItem;
     state.selected = null;
     state.healthPreview = null;
     invalidateScore();
@@ -3027,12 +3189,11 @@
 
       const used = countNodes(state.paths);
       $.emptyState.classList.toggle("is-hidden", used > 0);
-      $.clearButton.disabled = used === 0;
       const hasFinishedPath = state.paths.some((pathItem) => pathItem.points.length >= 2 && pathItem.finished);
       $.checkButton.disabled = Boolean(state.practice?.active || state.authoring?.active) || !hasFinishedPath || state.activePathIndex !== null;
       const finishReady = Boolean(state.finishState?.valid && !$.checkButton.disabled);
       $.checkButton.classList.toggle("is-ready-success", finishReady);
-      if ($.checkButtonLabel) $.checkButtonLabel.textContent = finishReady ? "Voir le score" : "Vérifier";
+      if ($.checkButtonLabel) $.checkButtonLabel.textContent = finishReady ? "Score" : "Vérifier";
       $.targetLayer.classList.toggle("is-hidden", !state.settings.targetVisible);
       $.targetZoneLayer.classList.toggle("is-hidden", !state.settings.targetVisible);
       $.targetStartLayer.style.display = state.settings.targetVisible ? "" : "none";
@@ -3214,6 +3375,9 @@
       }
     }
 
+    // Maj contraint le segment fantôme avant le clic, comme dans un éditeur.
+    if (!previewClass && modifierSnap()) endpointIn = endpoint = constrainPoint(last, endpoint, 45);
+
     const previousOut = last.out || last;
     const hasOut = distance(previousOut, last) > 0.8;
     const hasIn = distance(endpointIn, endpoint) > 0.8;
@@ -3233,7 +3397,7 @@
   }
 
   function handlePanPointerDown(event) {
-    const wantsPan = event.button === 1 || (event.button === 0 && state.camera.spaceHeld);
+    const wantsPan = event.button === 1 || (event.button === 0 && (state.camera.spaceHeld || state.mode === "hand"));
     if (!wantsPan || state.drag) return;
     event.preventDefault();
     event.stopPropagation();
@@ -3261,12 +3425,13 @@
   }
 
   function setSpacePanning(enabled) {
+    // Espace transforme le prochain glisser en déplacement de vue.
     state.camera.spaceHeld = Boolean(enabled);
-    $.stage.classList.toggle("is-pan-ready", state.camera.spaceHeld && !state.drag);
+    $.stage.classList.toggle("is-pan-ready", (state.camera.spaceHeld || state.mode === "hand") && !state.drag);
   }
 
   function modifierSnap(event) {
-    return Boolean(event.shiftKey || state.modifiers.snap);
+    return Boolean(event?.shiftKey || state.modifiers.snap || state.modifiers.snapHeld);
   }
 
   function modifierBreak(event) {
@@ -3355,7 +3520,8 @@
       const enoughNodes = activePath.points.length + 1 >= expectedNodes;
       if (expectedEnd && enoughNodes && isNearStagePoint(rawAnchor, expectedEnd, GUIDED.magnetRadiusPx)) {
         anchor = point(expectedEnd.x, expectedEnd.y);
-        guidedAutoFinish = true;
+        // L’aimantation place le point ; Entrée confirme ensuite la fin.
+        guidedAutoFinish = guidedAutoFinishEnabled();
         guidedMagnet = "end";
       }
     }
@@ -3396,31 +3562,25 @@
     invalidateScore();
     try {
       $.stage.setPointerCapture(event.pointerId);
-    } catch (_error) {
-      // Pointer capture is an enhancement; global pointer events still handle most cases.
-    }
+    } catch (_error) { /* les événements globaux prennent le relais */ }
     renderScene();
   }
 
   function reverseOpenPathDirection(pathItem) {
-    pathItem.points = pathItem.points
-      .slice()
-      .reverse()
-      .map((pathPoint) => ({
-        ...pathPoint,
-        in: clone(pathPoint.out),
-        out: clone(pathPoint.in),
-      }));
+    return reverseEditablePath(pathItem);
   }
 
   function resumeOpenPath(pathIndex, pointIndex) {
     if (state.activePathIndex !== null) return false;
-    const pathItem = state.paths[pathIndex];
+    let pathItem = state.paths[pathIndex];
     if (!pathItem || pathItem.closed || !pathItem.finished || pathItem.points.length < 2) return false;
     const lastIndex = pathItem.points.length - 1;
     if (pointIndex !== 0 && pointIndex !== lastIndex) return false;
     const before = snapshot();
-    if (pointIndex === 0) reverseOpenPathDirection(pathItem);
+    if (pointIndex === 0) {
+      pathItem = reverseOpenPathDirection(pathItem);
+      state.paths[pathIndex] = pathItem;
+    }
     pathItem.finished = false;
     state.activePathIndex = pathIndex;
     state.selected = { pathIndex, pointIndex: pathItem.points.length - 1 };
@@ -3550,6 +3710,15 @@
       }
     }
 
+    if (profileId === "bezier-game") {
+      showToast(
+        "Point déjà posé",
+        "Dans Bézier Game, un nœud terminé ne se déplace plus. Annulez la dernière pose ou recommencez le tracé.",
+        "info",
+      );
+      return;
+    }
+
     if (
       state.mode === "pen" &&
       profileIsOrientedPath(profileId) &&
@@ -3610,6 +3779,14 @@
     const handleType = hit.dataset.handleType;
     const pathPoint = state.paths[pathIndex]?.points?.[pointIndex];
     if (!pathPoint || !new Set(["in", "out"]).has(handleType)) return;
+    if (currentPenProfileId() === "bezier-game") {
+      showToast(
+        "Poignée déjà posée",
+        "Ce mode reproduit le jeu : les poignées se règlent pendant la pose, puis restent figées.",
+        "info",
+      );
+      return;
+    }
 
     state.selected = { pathIndex, pointIndex };
     const oppositeType = handleType === "in" ? "out" : "in";
@@ -3801,7 +3978,7 @@
     if (drag.kind === "pan") {
       state.drag = null;
       $.stage.classList.remove("is-panning");
-      $.stage.classList.toggle("is-pan-ready", state.camera.spaceHeld);
+      $.stage.classList.toggle("is-pan-ready", state.camera.spaceHeld || state.mode === "hand");
       try {
         $.stage.releasePointerCapture(event.pointerId);
       } catch (_error) {}
@@ -3880,7 +4057,7 @@
           incomingLength,
           outgoingLength,
           mirrorMode: pointMirrorMode(createdPoint),
-          nodeKind: affinityKindFromMirror(pointMirrorMode(createdPoint)),
+          nodeKind: affinityKindForPoint(createdPoint),
         });
         if (drag.profileId === "bezier-game") {
           notifyPractice("node-count", {
@@ -3893,6 +4070,9 @@
       if (drag.pointIndex === 0) validateAnchorPoint(drag.pathIndex, drag.pointIndex);
       else validateSegment(drag.pathIndex, drag.pointIndex);
       if (drag.autoFinish) window.requestAnimationFrame(() => handleFinishedPath(drag.pathIndex));
+      else if (drag.guidedMagnet === "end") {
+        showToast("Repère Fin atteint", "Le point est aimanté. Appuyez sur Entrée pour confirmer la fin du tracé.", "info");
+      }
     } else if (drag.kind === "handle") {
       const adjustedPoint = state.paths[drag.pathIndex]?.points?.[drag.pointIndex];
       if (adjustedPoint) {
@@ -3904,7 +4084,7 @@
           incomingLength: distance(adjustedPoint.in, adjustedPoint),
           outgoingLength: distance(adjustedPoint.out, adjustedPoint),
           mirrorMode: pointMirrorMode(adjustedPoint),
-          nodeKind: affinityKindFromMirror(pointMirrorMode(adjustedPoint)),
+          nodeKind: affinityKindForPoint(adjustedPoint),
           hasCurve: Math.max(distance(adjustedPoint.in, adjustedPoint), distance(adjustedPoint.out, adjustedPoint)) > 0.8,
         });
       }
@@ -3935,9 +4115,6 @@
       modifierCommand(event) &&
       event.button === 0
     ) {
-      // Illustrator assigns two meanings to Ctrl/Cmd here: a click away ends the
-      // path, while a drag creates a point with unequal but collinear handles.
-      // Create provisionally, then resolve the gesture on pointerup.
       event.preventDefault();
       createAnchor(event);
       if (state.drag?.kind === "create") state.drag.commandClickCandidate = true;
@@ -4023,7 +4200,7 @@
       if (expectedEnd && !isNearStagePoint(last, expectedEnd, GUIDED.magnetRadiusPx)) {
         showGuidedGateFeedback(last, expectedEnd, {
           title: "Atteignez le repère final",
-          message: "Le contour ouvert se termine automatiquement seulement lorsque son dernier nœud rejoint le repère d’arrivée.",
+          message: "Placez le dernier nœud dans le repère d’arrivée, puis confirmez avec Entrée.",
           zone: "à l’arrivée",
         });
         return false;
@@ -4075,7 +4252,7 @@
 
   function nudgeSelectedPoint(event) {
     const selected = state.selected;
-    if (!selected || state.drag || state.practice?.active || state.authoring?.active) return false;
+    if (!selected || state.drag || state.practice?.active || state.authoring?.active || currentPenProfileId() === "bezier-game") return false;
     const pathPoint = state.paths[selected.pathIndex]?.points?.[selected.pointIndex];
     if (!pathPoint) return false;
     const step = stageUnitsForPixels(event.shiftKey ? 10 : 1);
@@ -4101,12 +4278,13 @@
 
   function deleteSelectedPoint() {
     const selected = state.selected;
-    if (!selected) return;
-    const pathItem = state.paths[selected.pathIndex];
+    if (!selected || currentPenProfileId() === "bezier-game") return;
+    let pathItem = state.paths[selected.pathIndex];
     if (!pathItem?.points?.[selected.pointIndex]) return;
 
     const before = snapshot();
-    pathItem.points.splice(selected.pointIndex, 1);
+    pathItem = removeEditablePoint(pathItem, selected.pointIndex);
+    state.paths[selected.pathIndex] = pathItem;
     if (pathItem.points.length === 0) {
       state.paths.splice(selected.pathIndex, 1);
       if (state.activePathIndex === selected.pathIndex) state.activePathIndex = null;
@@ -4794,20 +4972,8 @@
     const targetPoint = report.worst.targetPoint;
     if (!userPoint || !targetPoint) return;
 
-    if (report.valid) {
-      const ring = createSvg("circle", {
-        cx: userPoint.x,
-        cy: userPoint.y,
-        r: 9,
-        class: "validation-success-ring",
-      });
-      const check = createSvg("path", {
-        d: `M ${userPoint.x - 4} ${userPoint.y} l 3 3 6 -7`,
-        class: "validation-success-check",
-      });
-      $.validationMarkerLayer.append(ring, check);
-      return;
-    }
+    // La ligne de message suffit : aucun second « OK » sur le tracé.
+    if (report.valid) return;
 
     const directional = report.directional === true;
     const dx = targetPoint.x - userPoint.x;
@@ -4872,52 +5038,8 @@
 
   function positionValidationFeedback(report) {
     if (!report?.worst || !$.validationFeedback || $.validationFeedback.hidden) return;
-    const matrix = $.stage.getScreenCTM();
-    if (!matrix) return;
-    const frameRect = $.stageFrame.getBoundingClientRect();
-    const anchor = report.worst.userPoint || report.worst.zonePoint || report.worst.targetPoint;
-    if (!anchor) return;
-    const screen = new DOMPoint(anchor.x, anchor.y).matrixTransform(matrix);
-    const anchorX = screen.x - frameRect.left;
-    const anchorY = screen.y - frameRect.top;
-    const feedbackWidth = Math.min($.validationFeedback.offsetWidth || 350, frameRect.width - 20);
-    const feedbackHeight = $.validationFeedback.offsetHeight || 58;
-    const desktopPanels = window.innerWidth > 820;
-    const leftSafe = desktopPanels && state.settings.leftPanelOpen && $.levelPanel
-      ? Math.max(10, $.levelPanel.getBoundingClientRect().right - frameRect.left + 12)
-      : 10;
-    const rightSafe = desktopPanels && state.settings.rightPanelOpen && $.inspectorPanel
-      ? Math.min(frameRect.width - 10, $.inspectorPanel.getBoundingClientRect().left - frameRect.left - 12)
-      : frameRect.width - 10;
-    const availableWidth = rightSafe - leftSafe;
-
-    const topControls = [$.commandIsland, $.brandCluster]
-      .map((element) => visibleRelativeRect(element, frameRect))
-      .filter(Boolean);
-    const bottomDock = visibleRelativeRect($.bottomCommandDock, frameRect);
-    const topSafe = Math.max(10, ...topControls.map((rect) => rect.bottom + 10));
-    const bottomSafe = Math.min(
-      frameRect.height - 10,
-      bottomDock ? bottomDock.top - 10 : frameRect.height - 10,
-    );
-    const maxTop = Math.max(topSafe, bottomSafe - feedbackHeight);
-
-    let side = anchorX < leftSafe + availableWidth / 2 ? "right" : "left";
-    let left = side === "right" ? anchorX + 18 : anchorX - feedbackWidth - 18;
-    let top = anchorY - feedbackHeight / 2;
-
-    if (availableWidth < feedbackWidth + 34 || window.innerWidth <= 820) {
-      side = "center";
-      left = clamp((frameRect.width - feedbackWidth) / 2, 10, Math.max(10, frameRect.width - feedbackWidth - 10));
-      top = clamp(top, topSafe, maxTop);
-    } else {
-      left = clamp(left, leftSafe, Math.max(leftSafe, rightSafe - feedbackWidth));
-      top = clamp(top, topSafe, maxTop);
-    }
-
-    $.validationFeedback.dataset.side = side;
-    $.validationFeedback.style.setProperty("--feedback-left", `${round(left, 1)}px`);
-    $.validationFeedback.style.setProperty("--feedback-top", `${round(top, 1)}px`);
+    // La ligne fixe garde les nœuds et poignées accessibles.
+    $.validationFeedback.dataset.feedbackAnchor = "message-lane";
   }
 
   function hideValidationFeedback({ clearMarker = false, clearReport = false } = {}) {
@@ -4927,8 +5049,11 @@
       $.validationFeedback.hidden = true;
       $.validationFeedback.classList.remove("is-success", "is-error", "is-info", "is-finish-success");
       $.validationFeedback.removeAttribute("data-side");
+      $.validationFeedback.removeAttribute("data-feedback-anchor");
       $.validationFeedback.style.removeProperty("--feedback-left");
       $.validationFeedback.style.removeProperty("--feedback-top");
+      $.validationFeedback.style.removeProperty("--feedback-arrow-x");
+      $.validationFeedback.style.removeProperty("--feedback-arrow-y");
     }
     if (clearMarker) $.validationMarkerLayer.replaceChildren();
     if (clearReport) state.validationReport = null;
@@ -4943,6 +5068,7 @@
     duration = null,
   } = {}) {
     if (!report) return;
+    document.querySelectorAll(".toast").forEach((item) => item.remove());
     window.clearTimeout(state.validationTimer);
     state.validationReport = report;
     const maxPixels = Number.isFinite(report.maxPixels) ? Math.max(1, Math.round(report.maxPixels)) : null;
@@ -5017,7 +5143,7 @@
     return state.paths.filter((pathItem) => pathItem.finished && pathItem.points.length >= 2);
   }
 
-  function showFinishSuccess(report) {
+  function showFinishSuccess(report, pathItem) {
     const level = currentLevel();
     const nodes = countNodes(state.paths);
     const idealNote = nodes === level.idealNodes
@@ -5039,11 +5165,18 @@
     }, 980);
 
     const guidedFinish = currentPenProfileId() === "bezier-game";
-    showValidationReport(report, {
+    const closeIndex = pathItem?.closed
+      ? clamp(Number(pathItem.closeIndex) || 0, 0, Math.max(0, pathItem.points.length - 1))
+      : Math.max(0, (pathItem?.points?.length || 1) - 1);
+    const endpoint = pathItem?.points?.[closeIndex];
+    const anchoredReport = endpoint
+      ? { ...report, feedbackAnchor: point(endpoint.x, endpoint.y) }
+      : report;
+    showValidationReport(anchoredReport, {
       title: guidedFinish ? "Niveau complété" : "Forme réussie",
       message: guidedFinish
-        ? `Le dernier point a rejoint son repère et le tracé reste entièrement dans la zone de tolérance${idealNote}. Ouvrez le score pour finaliser le niveau.`
-        : `Le tracé reste entièrement dans la zone de tolérance${idealNote}. Ouvrez le score pour finaliser le niveau.`,
+        ? `Fermeture réussie : tout le tracé est dans la tolérance${idealNote}. Ouvrez le score pour terminer.`
+        : `Tout le tracé est dans la tolérance${idealNote}. Ouvrez le score pour terminer.`,
       tone: "success",
       completion: true,
       duration: 5600,
@@ -5077,9 +5210,12 @@
 
     if (remaining > 0) {
       if (contourReport.valid) {
+        const nextContourMessage = level.id === "anneau-double"
+          ? "Grand cercle fermé. Ses points sont masqués pour libérer le centre. Cliquez sur le repère intérieur « Tracé 2 » et dessinez un nouveau cercle fermé."
+          : `${remaining} contour${remaining > 1 ? "s" : ""} reste${remaining > 1 ? "nt" : ""} à tracer. Cliquez dans le canevas pour continuer.`;
         showValidationReport(contourReport, {
-          title: "Contour validé",
-          message: `${remaining} contour${remaining > 1 ? "s" : ""} reste${remaining > 1 ? "nt" : ""} à tracer. Cliquez dans le canevas pour continuer.`,
+          title: level.id === "anneau-double" ? "Premier cercle terminé" : "Contour validé",
+          message: nextContourMessage,
           tone: "success",
           duration: 3400,
         });
@@ -5098,7 +5234,7 @@
     const userSamples = sampleUserPath(VALIDATION.finalSamples);
     const finalReport = analyzeSamples(userSamples, { bidirectional: true, label: "tracé complet" });
     if (finalReport.valid) {
-      showFinishSuccess(finalReport);
+      showFinishSuccess(finalReport, pathItem);
     } else {
       clearFinishState();
       showValidationReport(finalReport, {
@@ -5392,7 +5528,7 @@
 
   function evaluatePath() {
     if (state.authoring?.active) {
-      workshop.saveAuthoringSolution();
+      runWorkshopUiAction(() => workshop.saveAuthoringSolution());
       return null;
     }
     if (state.practice?.active) {
@@ -5462,7 +5598,7 @@
     showValidationReport(deviation, { persistent: true });
     recordAttempt(score);
     updateScorePanel();
-    showStageResult(score);
+    void showStageResult(score);
     renderStatus();
     void scheduleVectorShadow({
       level: clone(level),
@@ -5561,11 +5697,12 @@
     const level = currentLevel();
     const previous = progressFor(level.id);
     state.progress.levels[level.id] = {
-      bestScore: Number.isFinite(previous.bestScore) ? Math.max(previous.bestScore, score.final) : score.final,
+      bestScore: score.passed ? Math.max(previous.bestScore || 0, score.final) : previous.bestScore,
       lastScore: score.final,
       attempts: (previous.attempts || 0) + 1,
       completed: Boolean(previous.completed || score.passed),
       mastered: Boolean(previous.mastered || score.mastered),
+      skipped: previous.skipped,
       bestUnassistedScore: score.hintUsed
         ? (Number.isFinite(previous.bestUnassistedScore) ? previous.bestUnassistedScore : null)
         : (Number.isFinite(previous.bestUnassistedScore) ? Math.max(previous.bestUnassistedScore, score.final) : score.final),
@@ -5615,8 +5752,45 @@
   function hideStageResult() {
     if (!$.stageResultSheet) return;
     stopComparisonReplay();
+    $.resultQualityLayer?.replaceChildren();
     $.stageResultSheet.hidden = true;
     $.stageFrame?.classList.remove("has-stage-result");
+  }
+
+  function renderResultQuality(score) {
+    if (!$.resultQualityLayer) return;
+    $.resultQualityLayer.replaceChildren();
+    const samples = state.lastDiagnostic?.userSamples || [];
+    const distances = score?.distances || [];
+    const tolerance = validationTolerance();
+    if (samples.length < 2 || distances.length < samples.length || !Number.isFinite(tolerance) || tolerance <= 0) return;
+
+    const commands = Array.from({ length: 5 }, () => []);
+    const maximumStep = Math.max(tolerance * 4, targetDiagonal() / 80);
+    let previousBand = -1;
+    for (let index = 1; index < samples.length; index += 1) {
+      const previous = samples[index - 1];
+      const current = samples[index];
+      // Un grand saut signale le passage à un autre contour : il ne faut pas
+      // inventer une ligne colorée entre deux formes indépendantes.
+      if (distance(previous, current) > maximumStep) {
+        previousBand = -1;
+        continue;
+      }
+      const band = deviationBand(Math.max(distances[index - 1], distances[index]), tolerance);
+      commands[band].push(previousBand === band
+        ? `L ${round(current.x, 2)} ${round(current.y, 2)}`
+        : `M ${round(previous.x, 2)} ${round(previous.y, 2)} L ${round(current.x, 2)} ${round(current.y, 2)}`);
+      previousBand = band;
+    }
+    commands.forEach((segments, band) => {
+      if (!segments.length) return;
+      $.resultQualityLayer.appendChild(createSvg("path", {
+        class: `result-quality-path result-quality-band-${band}`,
+        d: segments.join(" "),
+        "data-quality-band": band,
+      }));
+    });
   }
 
   function setReplayPath(element, pathData) {
@@ -5686,32 +5860,44 @@
     else startComparisonReplay();
   }
 
-  function showStageResult(score) {
+  async function showStageResult(score) {
+    document.querySelectorAll(".toast").forEach((item) => item.remove());
+    hideValidationFeedback();
     if (!$.stageResultSheet) return;
+    try {
+      await window.BezierFeatures?.loadStyle?.("result", "css/result.css");
+    } catch (error) { console.warn(error); }
+    if (state.lastScore !== score) return;
     stopComparisonReplay();
     hideValidationFeedback({ clearMarker: false, clearReport: false });
+    const passed = score.passed;
     const descriptor = scoreDescriptor(score.final);
     const firstCorrection = score.correctionPlan?.[0];
-    $.stageResultSheet.classList.toggle("is-success", Boolean(score.passed));
+    const idealNodes = currentLevel().idealNodes;
+    const nodeSummary = score.nodes === idealNodes
+      ? `${score.nodes} nœud${score.nodes > 1 ? "s" : ""} utilisé${score.nodes > 1 ? "s" : ""} · solution idéale`
+      : `${score.nodes} nœuds utilisés · idéal ${idealNodes}`;
+    $.stageResultSheet.classList.toggle("is-success", passed);
     $.stageResultScore.textContent = score.final;
     $.stageResultKicker.textContent = score.mastered
       ? "Maîtrise confirmée"
-      : score.passed && score.hintUsed
+      : passed && score.hintUsed
         ? "Niveau validé avec aide"
-        : score.passed
+        : passed
           ? "Niveau validé"
-          : "À ajuster";
-    $.stageResultTitle.textContent = descriptor.title;
+          : "Score invalide";
+    $.stageResultTitle.textContent = passed ? descriptor.title : "Score insuffisant";
     if (firstCorrection) {
       const zone = firstCorrection.zone.replace(/^./, (letter) => letter.toUpperCase());
-      $.stageResultSummary.textContent = `${zone} : ${firstCorrection.direction}.`;
-    } else if (score.nodes > currentLevel().idealNodes) {
-      $.stageResultSummary.textContent = `${score.nodes} nœuds utilisés, idéalement ${currentLevel().idealNodes}.`;
+      $.stageResultSummary.textContent = `${nodeSummary}. ${zone} : ${firstCorrection.direction}.`;
+    } else if (score.nodes > idealNodes) {
+      $.stageResultSummary.textContent = `${nodeSummary}. Vous pouvez simplifier le tracé.`;
     } else if (score.mastered) {
-      $.stageResultSummary.textContent = `Réussi sans aide avec ${score.nodes} nœud${score.nodes > 1 ? "s" : ""}.`;
+      $.stageResultSummary.textContent = `${nodeSummary}. Réussi sans aide.`;
     } else {
-      $.stageResultSummary.textContent = "Le contour reste dans la zone de tolérance.";
+      $.stageResultSummary.textContent = `${nodeSummary}. Le contour reste dans la zone de tolérance.`;
     }
+    if (!passed) $.stageResultSummary.textContent += " Passer ne compte pas comme une réussite : ce niveau restera à corriger.";
     $.stageResultCoach.hidden = !score.coachingMessage;
     $.stageResultCoach.textContent = score.coachingMessage ? `Conseil · ${score.coachingMessage}` : "";
     const replayAvailable = Array.isArray(currentLevel().solution) && currentLevel().solution.length > 0;
@@ -5725,15 +5911,18 @@
     $.stageResultPractice.title = score.recommendation
       ? `${score.recommendation.count} difficultés liées à ${score.recommendation.label}. Ouvrir ${score.recommendation.levelTitle}.`
       : "";
-    $.stageResultCorrect.textContent = firstCorrection ? "Corriger" : "Optimiser";
-    $.stageResultNext.textContent = state.levelIndex < state.levels.length - 1
-      ? (score.passed ? "Niveau suivant" : "Passer")
+    $.stageResultCorrect.textContent = passed ? "Réessayer" : firstCorrection ? "Corriger" : "Réessayer";
+    const canAdvance = state.levelIndex < state.levels.length - 1;
+    $.stageResultNext.textContent = canAdvance
+      ? (passed ? "Niveau suivant" : "Passer sans valider")
       : "Recommencer";
+    $.stageResultNext.className = `button ${!passed && canAdvance ? "button-danger" : "button-primary"}`;
+    renderResultQuality(score);
     $.stageResultSheet.hidden = false;
     $.stageFrame?.classList.add("has-stage-result");
     $.checkButton.disabled = true;
-    if ($.checkButtonLabel) $.checkButtonLabel.textContent = "Score affiché";
-    const primaryAction = score.passed ? $.stageResultNext : $.stageResultCorrect;
+    if ($.checkButtonLabel) $.checkButtonLabel.textContent = "Score";
+    const primaryAction = passed ? $.stageResultNext : $.stageResultCorrect;
     primaryAction?.focus({ preventScroll: true });
   }
 
@@ -5882,12 +6071,17 @@
     const nativeControl = target instanceof Element
       ? target.closest("a, button, select, summary, [role='button'], [role='checkbox'], [role='radio'], [role='slider'], [role='tab']")
       : null;
-    if (nativeControl) return;
+    if (nativeControl && (state.activePathIndex === null || event.key !== "Enter" && event.key !== "Escape")) return;
+
+    if (event.key === "Shift") {
+      setModifier("snapHeld", true);
+      return;
+    }
 
     const modifier = event.ctrlKey || event.metaKey;
     if (modifier && event.shiftKey && event.key.toLowerCase() === "e") {
       event.preventDefault();
-      workshop.exportCustomLevels();
+      runWorkshopUiAction(() => workshop.exportCustomLevels());
       return;
     }
     if (event.code === "Space" && !modifier) {
@@ -5941,7 +6135,7 @@
     if (!modifier && event.key.toLowerCase() === "a") {
       event.preventDefault();
       if (state.authoring?.active) showToast("Solution experte active", "Terminez ou annulez l’enregistrement avant d’ouvrir l’atelier.", "info");
-      else workshop.openWorkshopForCurrent();
+      else runWorkshopUiAction(() => workshop.openWorkshopForCurrent());
       return;
     }
     if (!modifier && event.key === "[") {
@@ -5978,16 +6172,13 @@
     if (event.key === "Enter") {
       event.preventDefault();
       if (state.activePathIndex !== null) finishActivePath({ reason: "enter" });
-      else if (state.authoring?.active) workshop.saveAuthoringSolution();
+      else if (state.authoring?.active) runWorkshopUiAction(() => workshop.saveAuthoringSolution());
       else if ($.stageResultSheet && !$.stageResultSheet.hidden) $.stageResultNext?.click();
       else if (!$.checkButton.disabled) evaluatePath();
       return;
     }
     if (event.key === "Escape") {
-      if ($.stageLevelPopover && !$.stageLevelPopover.hidden) {
-        event.preventDefault();
-        closeStageLevelPopover({ restoreFocus: true });
-      } else if ($.stageResultSheet && !$.stageResultSheet.hidden) {
+      if ($.stageResultSheet && !$.stageResultSheet.hidden) {
         event.preventDefault();
         hideStageResult();
         setMode("edit");
@@ -6020,38 +6211,12 @@
 
   function handleKeyUp(event) {
     if (event.code === "Space") setSpacePanning(false);
+    if (event.key === "Shift") setModifier("snapHeld", false);
   }
 
   function bindEvents() {
-    $.stageStatus?.addEventListener("click", toggleStageLevelPopover);
-    $.stageStatus?.addEventListener("keydown", (event) => {
-      if (event.key.toLowerCase() !== "t" || event.ctrlKey || event.metaKey || event.altKey) return;
-      event.preventDefault();
-      openTutorial();
-    });
-    $.stageLevelPopover?.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeStageLevelPopover({ restoreFocus: true });
-        return;
-      }
-      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-      const options = Array.from($.stageLevelList.querySelectorAll("button:not(:disabled)"));
-      if (!options.length) return;
-      event.preventDefault();
-      const currentIndex = Math.max(0, options.indexOf(document.activeElement));
-      const nextIndex = event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? options.length - 1
-          : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
-      options[nextIndex].focus({ preventScroll: true });
-    });
-    document.addEventListener("pointerdown", (event) => {
-      if ($.stageLevelPopover?.hidden) return;
-      if ($.stageLevelPopover.contains(event.target) || $.stageStatus?.contains(event.target)) return;
-      closeStageLevelPopover();
-    });
+    $.stageLevelPrevious?.addEventListener("click", () => changeLevelByStep(-1));
+    $.stageLevelNext?.addEventListener("click", () => changeLevelByStep(1));
     $.stageResultCorrect?.addEventListener("click", () => {
       const first = state.correctionPlan?.[0];
       if (first) focusCorrectionItem(first, { announce: false });
@@ -6062,6 +6227,7 @@
       }
     });
     $.stageResultNext?.addEventListener("click", () => {
+      if ($.stageResultNext.className.includes("danger")) (state.progress.levels[currentLevel().id] ??= {}).skipped = true, saveProgress();
       hideStageResult();
       loadLevel(state.levelIndex < state.levels.length - 1 ? state.levelIndex + 1 : state.levelIndex);
     });
@@ -6080,45 +6246,34 @@
     bindAffinityNodeEvents();
     $.tutorialButton?.addEventListener("click", () => openTutorial());
     $.profileTutorialButton?.addEventListener("click", () => openTutorial());
-    $.profileContextChip?.addEventListener("click", () => openTutorial());
     $.tutorialProfileButtons.forEach((button) => {
       button.addEventListener("click", () => renderTutorialProfile(button.dataset.tutorialProfile));
       button.addEventListener("keydown", handleTutorialTabKey);
     });
-    $.tutorialUseProfileButton?.addEventListener("click", () => {
-      setPenProfile(state.tutorialProfile);
-      state.settings.tutorialVersion = 2;
-      saveSettings();
-      if ($.tutorialDialog?.open) $.tutorialDialog.close();
-    });
     $.profilePracticeButton?.addEventListener("click", () => startPractice(currentPenProfileId()));
-    $.tutorialPracticeButton?.addEventListener("click", () => {
-      const profileId = state.tutorialProfile;
-      state.settings.tutorialVersion = Math.max(2, state.settings.tutorialVersion || 0);
-      saveSettings();
-      if ($.tutorialDialog?.open) $.tutorialDialog.close();
-      startPractice(profileId);
-    });
+    $.guidedAutoFinish?.addEventListener("change", () => setGuidedAutoFinish($.guidedAutoFinish.checked));
     $.practiceCloseButton?.addEventListener("click", () => exitPractice());
     $.practiceRestartButton?.addEventListener("click", restartPractice);
     $.practiceFinishButton?.addEventListener("click", () => exitPractice());
     $.tutorialDialog?.addEventListener("close", () => {
       state.settings.tutorialVersion = Math.max(2, state.settings.tutorialVersion || 0);
       saveSettings();
+      const target = $.tutorialDialog.returnFocus;
+      $.tutorialDialog.returnFocus = null;
+      if (target?.isConnected) target.focus({ preventScroll: true });
     });
 
     $.toolButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
     $.layoutButtons.forEach((button) => button.addEventListener("click", () => setLayout(button.dataset.layoutChoice)));
-    $.hintLevelButtons.forEach((button) => button.addEventListener("click", () => setHintLevel(Number(button.dataset.hintLevel), { announce: true })));
+    $.pathStyleButtons.forEach((button) => button.addEventListener("click", () => setPathStyle(button.dataset.pathStyleChoice)));
     $.uiDensityButtons.forEach((button) => button.addEventListener("click", () => setUiDensity(button.dataset.uiDensity)));
     $.performanceModeButtons.forEach((button) => button.addEventListener("click", () => setPerformanceMode(button.dataset.performanceMode)));
     $.undoButton.addEventListener("click", undo);
     $.redoButton.addEventListener("click", redo);
-    $.clearButton.addEventListener("click", () => clearStage());
     $.restartLevelButton.addEventListener("click", restartLevel);
     $.resetProgressButton.addEventListener("click", resetProgress);
     $.checkButton.addEventListener("click", evaluatePath);
-    $.showSolutionButton.addEventListener("click", toggleSolution);
+    $.showSolutionButton.addEventListener("change", () => setHintLevel(Number($.showSolutionButton.value), { announce: true }));
     $.exportResultsButton.addEventListener("click", exportResults);
     $.themeButton.addEventListener("click", toggleTheme);
     $.shortcutsButton.addEventListener("click", () => openDialogWithFocus($.shortcutsDialog, "#shortcuts-title"));
@@ -6126,7 +6281,20 @@
     $.breakButton.addEventListener("click", () => setModifier("breakHandles", !state.modifiers.breakHandles));
     $.zoomOutButton.addEventListener("click", () => zoomBy(1 / CAMERA_LIMITS.step));
     $.zoomInButton.addEventListener("click", () => zoomBy(CAMERA_LIMITS.step));
-    $.zoomFitButton.addEventListener("click", () => fitCameraToTarget({ announce: true }));
+    let zoomDrag = 0;
+    $.zoomFitButton.addEventListener("pointerdown", (event) => {
+      if (event.button) return;
+      zoomDrag = 0;
+      $.zoomFitButton.setPointerCapture(event.pointerId);
+    });
+    $.zoomFitButton.addEventListener("pointermove", (event) => {
+      if (!event.buttons) return;
+      zoomDrag += Math.abs(event.movementX);
+      if (zoomDrag >= 4) setZoom(state.camera.zoom * Math.exp(event.movementX * 0.007));
+    });
+    $.zoomFitButton.addEventListener("click", () => {
+      if (zoomDrag < 4) fitCameraToTarget({ announce: true });
+    });
     $.focusStageButton.addEventListener("click", toggleStageFocus);
     $.commandIsland?.addEventListener("click", (event) => {
       const button = event.target instanceof Element ? event.target.closest("button") : null;
@@ -6191,71 +6359,29 @@
     });
     $.handlesLayer.addEventListener("pointerdown", handleHandlePointerDown);
 
-    $.workshopButton?.addEventListener("click", workshop.openWorkshopForCurrent);
-    $.workshopSessionButton?.addEventListener("click", workshop.openWorkshopForCurrent);
+    $.workshopButton?.addEventListener("click", () => runWorkshopUiAction(() => workshop.openWorkshopForCurrent()));
+    $.workshopSessionButton?.addEventListener("click", () => runWorkshopUiAction(() => workshop.openWorkshopForCurrent()));
     $.importButton.addEventListener("click", () => $.fileInput.click());
-    $.workshopPickSvgButton?.addEventListener("click", () => $.fileInput.click());
-    $.workshopEmptyPickButton?.addEventListener("click", () => $.fileInput.click());
-    $.fileInput.addEventListener("change", () => workshop.handleSvgFile($.fileInput.files?.[0]));
+    $.fileInput.addEventListener("change", () => runWorkshopUiAction(() => workshop.handleSvgFile($.fileInput.files?.[0])));
     $.importPackButton?.addEventListener("click", () => $.levelPackFileInput.click());
-    $.levelPackFileInput?.addEventListener("change", () => workshop.handleLevelPackFile($.levelPackFileInput.files?.[0]));
-    $.exportLevelsButton?.addEventListener("click", workshop.exportCustomLevels);
+    $.levelPackFileInput?.addEventListener("change", () => runWorkshopUiAction(() => workshop.handleLevelPackFile($.levelPackFileInput.files?.[0])));
+    $.exportLevelsButton?.addEventListener("click", () => runWorkshopUiAction(() => workshop.exportCustomLevels()));
     $.editCustomLevelButton?.addEventListener("click", () => {
       const level = workshop.currentCustomLevel();
-      if (level) workshop.openWorkshop({ level });
+      if (level) runWorkshopUiAction(() => workshop.openWorkshop({ level }));
     });
-    $.exportCurrentLevelButton?.addEventListener("click", workshop.exportCurrentCustomLevel);
-    $.deleteCustomLevelButton?.addEventListener("click", () => workshop.deleteCustomLevel());
-
-    $.workshopForm?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      workshop.upsertWorkshopLevel({ recordSolution: false });
-    });
-    $.workshopCloseButton?.addEventListener("click", workshop.closeWorkshop);
-    $.workshopCancelButton?.addEventListener("click", workshop.closeWorkshop);
-    $.workshopRecordButton?.addEventListener("click", () => workshop.upsertWorkshopLevel({ recordSolution: true }));
-    $.workshopDeleteButton?.addEventListener("click", () => {
-      const levelId = state.workshop?.editLevelId;
-      if (levelId) workshop.deleteCustomLevel(levelId);
-    });
-    $.workshopMarkerModeButtons.forEach((button) => button.addEventListener("click", () => workshop.setWorkshopMarkerMode(button.dataset.workshopMarkerMode)));
-    $.workshopPreview?.addEventListener("pointerdown", workshop.handleWorkshopPreviewPointer);
-    workshop.bindWorkshopConstructiveEvents();
-    $.workshopReverseButton?.addEventListener("click", workshop.reverseWorkshopContour);
-    $.workshopResetMarkersButton?.addEventListener("click", workshop.resetWorkshopMarkers);
-    $.workshopClosed?.addEventListener("change", workshop.syncWorkshopRules);
-    [$.workshopIdeal, $.workshopMax, $.workshopPassScore, $.workshopTolerance, $.workshopTitle, $.workshopSkill, $.workshopDescription, $.workshopInstruction, $.workshopProfile].forEach((control) => {
-      control?.addEventListener("input", workshop.syncWorkshopRules);
-      control?.addEventListener("change", workshop.syncWorkshopRules);
-    });
-    $.workshopPreviewFrame?.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "copy";
-      $.workshopPreviewFrame.classList.add("is-drag-over");
-    });
-    $.workshopPreviewFrame?.addEventListener("dragleave", () => $.workshopPreviewFrame.classList.remove("is-drag-over"));
-    $.workshopPreviewFrame?.addEventListener("drop", (event) => {
-      event.preventDefault();
-      $.workshopPreviewFrame.classList.remove("is-drag-over");
-      const file = Array.from(event.dataTransfer?.files || []).find((item) => item.type === "image/svg+xml" || /\.svg$/i.test(item.name));
-      if (file) workshop.handleSvgFile(file);
-      else showToast("Fichier non reconnu", "Déposez un fichier SVG dans l’atelier.", "warning");
-    });
-    $.workshopDialog?.addEventListener("close", () => {
-      if (!state.authoring?.active) {
-        state.workshop?.constructive?.worker?.close?.();
-        state.workshop = null;
-      }
-    });
+    $.exportCurrentLevelButton?.addEventListener("click", () => runWorkshopUiAction(() => workshop.exportCurrentCustomLevel()));
+    $.deleteCustomLevelButton?.addEventListener("click", () => runWorkshopUiAction(() => workshop.deleteCustomLevel()));
 
     $.authorCancelButton?.addEventListener("click", workshop.cancelAuthoring);
-    $.authorSaveButton?.addEventListener("click", workshop.saveAuthoringSolution);
+    $.authorSaveButton?.addEventListener("click", () => runWorkshopUiAction(() => workshop.saveAuthoringSolution()));
 
     document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("keyup", handleKeyUp);
     window.addEventListener("resize", scheduleCameraRefit);
     window.addEventListener("blur", () => {
       setSpacePanning(false);
+      setModifier("snapHeld", false);
       if (state.drag) {
         const synthetic = { pointerId: state.drag.pointerId };
         endPointerDrag(synthetic);
@@ -6267,6 +6393,7 @@
     $.root.dataset.authoring = "false";
     applyTheme();
     applyLayout();
+    applyPathStyle();
     applyUiDensity();
     applyPerformanceMode();
     applyFocusMode({ refit: false });
@@ -6300,12 +6427,27 @@
     setModifier("breakHandles", false);
     setMode("pen");
     loadLevel(getLevelIndexById(state.settings.lastLevelId));
-    hydrateCustomLevels();
+    const storageStatus = PersistentStorage?.deferred === true
+      ? PersistentStorage?.status?.() || "invalid"
+      : "eager";
+    const workshopStatus = window.BezierWorkshop?.deferred === true
+      ? window.BezierWorkshop?.status?.() || "invalid"
+      : "eager";
+    window.BezierBootMetrics = {
+      storageStatus,
+      storageDeferred: storageStatus === "idle",
+      storageInitiallyLoaded: storageStatus !== "idle",
+      workshopStatus,
+      workshopDeferred: workshopStatus === "idle",
+      workshopInitiallyLoaded: workshopStatus !== "idle",
+    };
+    scheduleCustomLevelHydration();
     installRuntimeErrorReporting();
     if (debugRequested) showToast("Debug", "Ctrl+Alt+D copie l’état dans la console.", "info");
     /** API de test et de debug. `dump()` est le résumé unique à inspecter. */
     window.BezierLab = Object.freeze({
       version: APP_VERSION,
+      registerBuiltInLevels,
       dump: dumpLabState,
       copyDump: copyLabDump,
       getState: () => clone({
@@ -6338,14 +6480,14 @@
         customLevels: state.customLevels,
         regionPaintPreview: Boolean(state.regionPaintPreview),
       }),
-      loadLevel: (idOrIndex) => {
-        const index = typeof idOrIndex === "string" ? getLevelIndexById(idOrIndex) : Number(idOrIndex);
-        loadLevel(index);
-      },
+      loadLevel,
+      setLevelTrack: (id) => window.applyBezierLevelTrack?.(id),
+      restartLevel,
       evaluate: evaluatePath,
       fit: () => fitCameraToTarget(),
       zoomTo: (value) => setZoom(Number(value) || 1),
       setProfile: (profileId) => setPenProfile(profileId, { announce: false }),
+      setGuidedAutoFinish: (enabled) => setGuidedAutoFinish(enabled, { announce: false }),
       setMirrorMode: (mode) => setFigmaMirrorMode(mode, { announce: false }),
       setAffinityNodeKind: (kind) => setAffinityNodeKind(kind, { announce: false }),
       previewFigmaRegion: () => toggleFigmaRegionPreview(),
@@ -6379,65 +6521,36 @@
       startPractice: (profileId) => startPractice(profileId),
       restartPractice,
       exitPractice: () => exitPractice({ announce: false }),
-      openWorkshop: (levelId = null) => {
+      openWorkshop: async (levelId = null) => {
+        await ensureCustomLevelsHydrated();
         const level = levelId ? state.levels[getLevelIndexById(levelId)] : workshop.currentCustomLevel();
-        workshop.openWorkshop(level?.custom ? { level } : {});
+        return workshop.openWorkshop(level?.custom ? { level } : {});
       },
-      importSvgText: (svgText, fileName = "niveau.svg") => {
+      importSvgText: async (svgText, fileName = "niveau.svg") => {
         const analysis = sanitizeSvg(svgText);
-        workshop.openWorkshop({ analysis, fileName });
+        await workshop.openWorkshop({ analysis, fileName });
         return clone(analysis);
       },
-      getWorkshopState: () => state.workshop ? clone({
-        fileName: state.workshop.fileName,
-        editLevelId: state.workshop.editLevelId,
-        closed: state.workshop.closed,
-        starts: state.workshop.starts,
-        ends: state.workshop.ends,
-        geometryCount: state.workshop.analysis?.geometryCount || 0,
-        hasSolution: Array.isArray(state.workshop.solution) && state.workshop.solution.length > 0,
-        constructive: state.workshop.constructive ? {
-          a: state.workshop.constructive.a,
-          b: state.workshop.constructive.b,
-          operation: state.workshop.constructive.operation,
-          selecting: state.workshop.constructive.selecting,
-          preview: state.workshop.constructive.preview,
-          offsetOperand: state.workshop.constructive.offsetOperand,
-          offsetDistance: clamp(Number($.workshopOffsetDistance?.value) || 0, -80, 80),
-          offsetPreview: state.workshop.constructive.offsetPreview,
-          history: state.workshop.constructive.history.length,
-          revision: state.workshop.constructive.revision,
-        } : null,
-      }) : null,
+      getWorkshopState: workshop.getWorkshopState,
       setWorkshopOperands: workshop.setWorkshopOperands,
       setWorkshopBooleanOperation: workshop.setWorkshopBooleanOperation,
       previewWorkshopBoolean: workshop.previewWorkshopBoolean,
       applyWorkshopBooleanPreview: workshop.applyWorkshopBooleanPreview,
       cancelWorkshopConstructivePreview: workshop.cancelWorkshopConstructivePreview,
       undoWorkshopBooleanApplication: workshop.undoWorkshopBooleanApplication,
-      setWorkshopOffsetOperand: (index) => {
-        const constructive = state.workshop?.constructive;
-        const count = workshop.workshopOffsetOperands().length;
-        if (!constructive || !count) return false;
-        constructive.offsetOperand = clamp(Math.trunc(Number(index) || 0), 0, count - 1);
-        constructive.offsetPreview = null;
-        workshop.renderWorkshopConstructiveControls();
-        return true;
-      },
-      setWorkshopOffsetDistance: (distanceValue) => {
-        if (!state.workshop?.constructive || !$.workshopOffsetDistance) return false;
-        $.workshopOffsetDistance.value = String(clamp(Number(distanceValue) || 0, -80, 80));
-        state.workshop.constructive.offsetPreview = null;
-        workshop.renderWorkshopConstructiveControls();
-        return true;
-      },
+      setWorkshopOffsetOperand: workshop.setWorkshopOffsetOperand,
+      setWorkshopOffsetDistance: workshop.setWorkshopOffsetDistance,
       previewWorkshopOffset: workshop.previewWorkshopOffset,
       applyWorkshopOffsetPreview: workshop.applyWorkshopOffsetPreview,
       cancelWorkshopOffsetPreview: workshop.cancelWorkshopOffsetPreview,
       exportLevels: workshop.exportCustomLevels,
-      startSolutionAuthoring: workshop.startAuthoringSolution,
+      startSolutionAuthoring: async (levelId) => {
+        await ensureCustomLevelsHydrated();
+        return workshop.startAuthoringSolution(levelId);
+      },
       saveSolution: workshop.saveAuthoringSolution,
       cancelSolution: workshop.cancelAuthoring,
+      readyForStorage: ensureCustomLevelsHydrated,
       runPerformanceBenchmark,
       insertNodeAtParameter: (pathIndex, segmentIndex, t) => insertNodeOnSegment(pathIndex, segmentIndex, t, { announce: false }),
       elevateQuadraticPath: (pathIndex) => elevateQuadraticOnPath(pathIndex, { announce: false }),
@@ -6464,6 +6577,7 @@
     downloadBlob,
     exitPractice,
     expectedContourCount,
+    ensureCustomLevelsHydrated,
     finishedPaths,
     getLevelIndexById,
     hideValidationFeedback,

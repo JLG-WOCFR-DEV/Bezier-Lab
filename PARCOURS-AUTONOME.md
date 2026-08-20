@@ -1,8 +1,8 @@
-# Parcours autonome — Bézier Lab 2.3
+# Espace Apprendre — Bézier Lab 2.3
 
-Ce document décrit l’organisation pédagogique du centre d’apprentissage accessible avec la touche `J`. Le centre rassemble les contenus déjà présents dans Bézier Lab sans les dupliquer : il ordonne le cours, l’Académie et les exercices, puis calcule un état de progression commun.
+Ce document décrit l’organisation pédagogique de l’espace plein écran accessible avec le bouton livre ou la touche `J`. Son menu réunit trois onglets — parcours d’apprentissage, cours généraliste et Académie vectorielle — sans dupliquer leurs contenus, puis calcule un état de progression commun. Le bouton « Retour au jeu » est l’unique action de sortie dans son en-tête.
 
-Les compteurs ci-dessous sont ceux du produit : neuf chapitres, douze laboratoires, huit niveaux et une évaluation.
+Les compteurs ci-dessous sont ceux du produit : neuf chapitres, douze laboratoires, seize niveaux et une évaluation.
 
 ## Finalité
 
@@ -23,17 +23,17 @@ Les compteurs ci-dessous sont ceux du produit : neuf chapitres, douze laboratoir
 - comparer les principaux modèles d’édition de Figma, Illustrator, Affinity, Penpot et autres environnements vectoriels ;
 - exporter un rapport local attestant des chapitres, laboratoires et niveaux réalisés.
 
-## Les 30 unités suivies
+## Les 38 unités suivies
 
-La progression globale repose sur trente unités indépendantes :
+La progression globale repose sur trente-huit unités indépendantes :
 
 | Composante | Unités | Validation |
 |---|---:|---|
 | Cours généraliste | 9 | question de fin de chapitre réussie |
 | Académie vectorielle | 12 | phase « Maîtriser » réussie |
-| Niveaux pratiques | 8 | niveau marqué comme terminé |
+| Niveaux pratiques | 16 | niveau marqué comme terminé |
 | Évaluation finale | 1 | théorie, pratique et résultat global validés |
-| **Total** | **30** | |
+| **Total** | **38** | |
 
 Un score pratique élevé ne valide donc pas automatiquement la théorie, et l’inverse est également vrai. Les laboratoires n’altèrent jamais le score, la maîtrise ou la tentative des niveaux de dessin.
 
@@ -208,7 +208,7 @@ Le rapport local contient :
 - la version de Bézier Lab ;
 - la date de génération ;
 - le nom ou identifiant local, lorsqu’il est renseigné ;
-- le pourcentage global et le détail des 30 unités ;
+- le pourcentage global et le détail des 38 unités ;
 - l’état de chaque chapitre ;
 - les trois phases de chaque laboratoire ;
 - le meilleur score et les tentatives de chaque niveau ;

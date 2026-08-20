@@ -160,7 +160,13 @@
         }
 
         test("Le moteur est chargé", () => assert(Core && typeof Core.buildCompoundPath === "function"));
-        test("Huit niveaux intégrés sont disponibles", () => equal(levels.length, 8));
+        test("Seize niveaux intégrés sont disponibles", () => equal(levels.length, 16));
+        test("Quatorze niveaux Bézier Game d’origine sont disponibles", () => {
+          const gameLevels = Array.from(window.BEZIER_GAME_LEVELS || []);
+          equal(gameLevels.length, 14);
+          assert(gameLevels[0]?.id === "bg-angle" && gameLevels[0]?.tutorial === true);
+          assert(new Set([...levels, ...gameLevels].map((level) => level.id)).size === 30);
+        });
         test("Les identifiants de niveau sont uniques", () => equal(new Set(levels.map((level) => level.id)).size, levels.length));
         test("Clamp borne correctement une valeur", () => equal(Core.clamp(14, 0, 10), 10));
         test("La contrainte angulaire suit le pas de 45°", () => {
@@ -200,6 +206,10 @@
           equal(Core.countNodes([{ points: [{}, {}] }, { points: [{}, {}, {}] }]), 5);
         });
         test("Le percentile interpole les valeurs", () => equal(Core.percentile([0, 10], .5), 5));
+        test("Les écarts locaux suivent le dégradé vert, orange puis rouge", () => {
+          equal([0, .35, .36, .7, .71, 1, 1.01, 1.4, 1.41].map((ratio) => Core.deviationBand(ratio * 10, 10)), [0, 0, 1, 1, 2, 2, 3, 3, 4]);
+          equal(Core.deviationBand(Number.NaN, 10), 4);
+        });
         test("Deux échantillonnages identiques obtiennent 100/100", () => {
           const samples = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
           const score = Core.scoreFromSamples({ targetSamples: samples, userSamples: samples, diagonal: 20, silhouetteIou: 1, nodes: 3, idealNodes: 3 });
@@ -219,6 +229,28 @@
         });
         test("Chaque niveau possède un repère de départ compatible avec le profil Bézier Game", () => {
           assert(levels.every((level) => Array.isArray(level.starts) && level.starts.length > 0));
+          const ring = levels.find((level) => level.id === "anneau-double");
+          equal(ring?.starts?.length, 2);
+          equal(ring?.solution?.length, 2);
+          assert(ring?.description.includes("deuxième cercle fermé dessiné séparément"));
+          assert(ring?.instruction.includes("nouveau repère intérieur"));
+        });
+        test("La maison enseigne deux pentes à 45° et le cœur démarre en haut", () => {
+          const house = levels.find((level) => level.id === "angles-nets");
+          const heart = levels.find((level) => level.id === "coeur-cuspide");
+          equal(house?.demo, "click");
+          const housePoints = house?.solution?.[0]?.points || [];
+          for (const [start, end] of [[housePoints[1], housePoints[2]], [housePoints[2], housePoints[3]]]) {
+            assert(start && end && Math.abs(Math.abs(end.x - start.x) - Math.abs(end.y - start.y)) < 0.001,
+              "Chaque pente du toit doit réellement former un angle de 45°.");
+          }
+          equal((house?.targetMarkup.match(/-?\d+(?:\.\d+)?/g) || []).map(Number),
+            [250, 520, 250, 320, 500, 70, 750, 320, 750, 520],
+            "Le modèle gris doit reprendre la même maison à 45° que la solution.");
+          equal(heart?.demo, "handles");
+          equal(heart?.starts?.[0], { x: 500, y: 200 });
+          equal(coordinates(heart?.solution?.[0]?.points || [])[0], { x: 500, y: 200 });
+          equal(heart?.idealNodes, 2);
         });
         test("Les quatre niveaux de pratique guidée sont disponibles", () => {
           const ids = new Set(levels.map((level) => level.id));
@@ -565,6 +597,66 @@
           assert(normalized.contours[1].signedArea < 0);
           assert(normalized.contours[2].signedArea > 0);
         });
+        test("L’aire signée reste stable après une translation à 10⁹ et 10¹²", () => {
+          const squareAt = (origin) => [
+            { x: origin, y: origin },
+            { x: origin + 10, y: origin },
+            { x: origin + 10, y: origin + 10 },
+            { x: origin, y: origin + 10 },
+          ];
+          for (const origin of [0, 1e9, 1e12]) {
+            equal(Geometry.signedArea(squareAt(origin)), 100, `Aire instable à l’origine ${origin}.`);
+            const normalized = Geometry.normalizeContours([{ closed: true, points: squareAt(origin) }]);
+            equal(normalized.rejected, []);
+            equal(normalized.contours[0].area, 100);
+          }
+        });
+        test("L’aire signée et la normalisation refusent NaN, Infinity et les dérivés non finis", () => {
+          assertThrows(() => Geometry.signedArea([
+            { x: 0, y: 0 }, { x: Number.NaN, y: 1 }, { x: 1, y: 0 },
+          ]), /finie|fini/);
+          assertThrows(() => Geometry.signedArea([
+            { x: 0, y: 0 }, { x: Number.POSITIVE_INFINITY, y: 1 }, { x: 1, y: 0 },
+          ]), /finie|fini/);
+          assertThrows(() => Geometry.signedArea([
+            { x: 0, y: 0 }, { x: 1e308, y: 0 }, { x: 0, y: 1e308 },
+          ]), /non finie|non fini/);
+          assertThrows(() => Geometry.normalizeContours([{ closed: true, points: [
+            { x: 0, y: 0 }, { x: 10, y: Number.NaN }, { x: 0, y: 10 },
+          ] }]), /finie|fini/);
+        });
+        test("La normalisation conserve quatre profondeurs et le parent immédiat", () => {
+          const normalized = Geometry.normalizeContours(Geometry.flattenPathData(
+            "M0 0H120V120H0Z M10 10V110H110V10Z M30 30H90V90H30Z M40 40V80H80V40Z",
+          ));
+          equal(normalized.rejected, []);
+          equal(normalized.contours.map(({ role, depth, parent }) => ({ role, depth, parent })), [
+            { role: "exterior", depth: 0, parent: null },
+            { role: "hole", depth: 1, parent: 0 },
+            { role: "exterior", depth: 2, parent: 1 },
+            { role: "hole", depth: 3, parent: 2 },
+          ]);
+        });
+        test("La normalisation borne contours, sommets, paires et imbrication", () => {
+          const square = (x, y, size) => ({ closed: true, points: [
+            { x, y }, { x: x + size, y }, { x: x + size, y: y + size }, { x, y: y + size },
+          ] });
+          assertThrows(() => Geometry.normalizeContours([square(0, 0, 10), square(20, 0, 10)], {
+            maxContours: 1,
+          }), /limite de 1 contours/);
+          assertThrows(() => Geometry.normalizeContours([square(0, 0, 10)], {
+            maxVertices: 3,
+          }), /limite agrégée de 3 sommets/);
+          assertThrows(() => Geometry.normalizeContours([square(0, 0, 20), square(5, 5, 10)], {
+            maxCandidatePairs: 1,
+          }), /paires candidates/);
+          assertThrows(() => Geometry.normalizeContours([
+            square(0, 0, 100), square(10, 10, 80), square(20, 20, 60),
+          ], { maxContainmentTests: 1 }), /tests d’imbrication/);
+          assertThrows(() => Geometry.normalizeContours([square(0, 0, 100), square(10, 10, 80)], {
+            maxContainmentEdges: 3,
+          }), /arêtes d’imbrication/);
+        });
         test("Deux régions disjointes restent deux extérieurs déterministes", () => {
           const path = "M0 0H20V20H0Z M100 0V30H130V0Z";
           const first = Geometry.normalizeContours(Geometry.flattenPathData(path));
@@ -778,6 +870,10 @@
             equal(result.positive.length, 1);
             equal(result.negative.length, 0);
             equal(result.regions.length, 1);
+            assert(result.regions[0].positive === result.positive[0],
+              "La région duplique son contour positif au lieu de partager l’objet packé.");
+            assert(result.regions[0].positive.x.buffer === result.positive[0].x.buffer,
+              "La région duplique le buffer positif transféré.");
             const svgRegions = window.BezierGeometry.workerBooleanResultToRegions(result);
             equal(svgRegions.length, 1);
             assert(/^M/.test(svgRegions[0].pathData) && /Z$/.test(svgRegions[0].pathData), "Le résultat Worker n’est pas reconverti en région SVG.");
@@ -798,6 +894,9 @@
             equal(holeRegions.length, 1);
             equal(holeRegions[0].holes, 1);
             equal((holeRegions[0].pathData.match(/M/g) || []).length, 2);
+            assert(withHole.regions[0].positive === withHole.positive[0]);
+            assert(withHole.regions[0].negative[0] === withHole.negative[0],
+              "Le trou de région ne partage pas l’objet packé négatif.");
           } finally {
             client.close();
           }
@@ -827,12 +926,93 @@
             client.close();
           }
         });
+        test("Le Worker rattache chaque trou à la plus petite région extérieure", async () => {
+          const client = window.BezierGeometry.createWorkerClient();
+          try {
+            const packed = [
+              [[0, 0], [120, 0], [120, 120], [0, 120]],
+              [[10, 10], [10, 110], [110, 110], [110, 10]],
+              [[30, 30], [90, 30], [90, 90], [30, 90]],
+              [[40, 40], [40, 80], [80, 80], [80, 40]],
+            ].map((points) => window.BezierGeometry.packContour(points));
+            const result = await client.offset(packed, 1);
+            equal(result.regions.length, 2);
+            equal(result.regions.map((region) => region.negative.length), [1, 1]);
+            assert(result.regions[0].negative[0] === result.negative[0]);
+            assert(result.regions[1].negative[0] === result.negative[1]);
+          } finally {
+            client.close();
+          }
+        });
+        test("Le Worker refuse les dépassements agrégés d’entrée et de sortie", async () => {
+          const makePacked = (size) => ({
+            x: new Float64Array(size),
+            y: new Float64Array(size),
+            bulge: new Float64Array(size),
+            closed: true,
+          });
+          const inputClient = window.BezierGeometry.createWorkerClient();
+          try {
+            const inputError = await inputClient.offset([makePacked(125000), makePacked(125001)], 0)
+              .then(() => null, (error) => error);
+            assert(inputError && /entrée Worker.*250000 sommets/i.test(inputError.message),
+              `Dépassement d’entrée inattendu : ${inputError?.message}`);
+          } finally {
+            inputClient.close();
+          }
+
+          const workerSource = await fetch("geometry-worker.js").then((response) => {
+            assert(response.ok, `Source Worker indisponible : HTTP ${response.status}`);
+            return response.text();
+          });
+          const fakeEngine = `
+            self.CavalierContours = {
+              VERSION: "0.1.1",
+              plineClosed() {
+                return {
+                  isClosed: true,
+                  boolean() {
+                    const make = () => ({
+                      isClosed: true,
+                      toFlatArrays() {
+                        return {
+                          x: new Float64Array(125001),
+                          y: new Float64Array(125001),
+                          bulge: new Float64Array(125001),
+                        };
+                      },
+                    });
+                    return { posPlines: [{ pline: make() }, { pline: make() }], negPlines: [], resultInfo: {} };
+                  },
+                };
+              },
+              plineOpen() { return { isClosed: false }; },
+            };
+          `;
+          const workerUrl = URL.createObjectURL(new Blob([fakeEngine, workerSource], { type: "text/javascript" }));
+          const outputClient = window.BezierGeometry.createWorkerClient({
+            workerFactory: () => new Worker(workerUrl),
+          });
+          try {
+            const outputError = await outputClient.boolean(
+              window.BezierGeometry.packContour([[0, 0], [1, 0], [1, 1], [0, 1]]),
+              window.BezierGeometry.packContour([[0, 0], [1, 0], [1, 1], [0, 1]]),
+              "or",
+            ).then(() => null, (error) => error);
+            assert(outputError && /sortie Worker.*250000 sommets/i.test(outputError.message),
+              `Dépassement de sortie inattendu : ${outputError?.message}`);
+          } finally {
+            outputClient.close();
+            URL.revokeObjectURL(workerUrl);
+          }
+        });
         test("Le fuzz reproductible traverse import, flatten, opérations Worker et SVG sans valeur non finie", async () => {
           const corpus = await fetch("qa/vector-fuzz-seeds.json").then((response) => {
             assert(response.ok, `Corpus fuzz indisponible : HTTP ${response.status}`);
             return response.json();
           });
           equal(corpus.generator, "mulberry32");
+          assert(corpus.version >= 2, "Le corpus fuzz doit décrire le pipeline SVG complet.");
           assert(corpus.seeds.length >= 8 && corpus.casesPerSeed >= 3, "Le corpus fuzz est trop réduit.");
 
           function randomFromSeed(seed) {
@@ -847,45 +1027,124 @@
           }
 
           function rectanglePath([x, y, width, height]) {
-            return `M${x} ${y}H${x + width}V${y + height}H${x}Z`;
+            return `M ${x} ${y} L ${x + width} ${y} L ${x + width} ${y + height} L ${x} ${y + height} Z`;
           }
 
-          function importedContour(pathData) {
-            const flattened = Geometry.flattenPathData(pathData, { tolerance: .2, maxDepth: 18, maxPoints: 12000 });
+          function organicPath([x, y, width, height]) {
+            const radius = Math.max(2, Math.min(width, height) * .12);
+            const number = (value) => String(Math.round(value * 1000) / 1000);
+            return [
+              `M ${number(x)} ${number(y + radius)}`,
+              `L ${number(x)} ${number(y + height * .3)}`,
+              `Q ${number(x - radius * .12)} ${number(y + height * .42)} ${number(x)} ${number(y + height * .56)}`,
+              `L ${number(x)} ${number(y + height - radius)}`,
+              `A ${number(radius)} ${number(radius)} 0 0 0 ${number(x + radius)} ${number(y + height)}`,
+              `L ${number(x + width * .35)} ${number(y + height)}`,
+              `C ${number(x + width * .45)} ${number(y + height + radius * .08)} ${number(x + width * .65)} ${number(y + height - radius * .08)} ${number(x + width * .78)} ${number(y + height)}`,
+              `L ${number(x + width - radius)} ${number(y + height)}`,
+              `A ${number(radius)} ${number(radius)} 0 0 0 ${number(x + width)} ${number(y + height - radius)}`,
+              `L ${number(x + width)} ${number(y + radius)}`,
+              `A ${number(radius)} ${number(radius)} 0 0 0 ${number(x + width - radius)} ${number(y)}`,
+              `L ${number(x + width * .72)} ${number(y)}`,
+              `Q ${number(x + width * .5)} ${number(y - radius * .12)} ${number(x + width * .25)} ${number(y)}`,
+              `L ${number(x + radius)} ${number(y)}`,
+              `A ${number(radius)} ${number(radius)} 0 0 0 ${number(x)} ${number(y + radius)}`,
+              "Z",
+            ].join(" ");
+          }
+
+          function sanitizePathData(pathData, label, expectedCommands = []) {
+            const imported = Core.sanitizeSvg(
+              `<svg viewBox="-2000 -2000 6000 6000"><path fill-rule="evenodd" d="${pathData}"/></svg>`,
+            );
+            const host = document.createElementNS(Core.SVG_NS, "svg");
+            host.innerHTML = imported.markup;
+            const pathDataList = Array.from(host.querySelectorAll("path[data-geometry-index]"))
+              .map((path) => path.getAttribute("d"));
+            assert(pathDataList.length === imported.geometryCount && pathDataList.every(Boolean),
+              `${label} n’a pas traversé la sanitation SVG.`);
+            const sanitizedSource = pathDataList.join(" ");
+            for (const command of expectedCommands) {
+              assert(new RegExp(`(?:^|\\s)${command}(?:\\s|$)`).test(sanitizedSource),
+                `${label} a perdu la commande ${command} pendant l’import.`);
+            }
+            return pathDataList;
+          }
+
+          function importPathSet(pathData, label, expectedCommands = []) {
+            const pathDataList = sanitizePathData(pathData, label, expectedCommands);
+            const flattened = pathDataList.flatMap((candidate) => Geometry.flattenPathData(candidate, {
+              tolerance: .2,
+              maxDepth: 18,
+              maxPoints: corpus.pipeline.maxFlattenPoints,
+            }));
             const normalized = Geometry.normalizeContours(flattened);
+            const points = [...normalized.contours, ...normalized.openContours]
+              .flatMap((contour) => contour.points);
+            assert(points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)),
+              `${label} contient une coordonnée non finie.`);
+            assert(normalized.contours.every((contour) => Number.isFinite(contour.area)
+              && Number.isFinite(contour.signedArea)), `${label} contient une aire non finie.`);
+            return normalized;
+          }
+
+          function importedContour(pathData, label, expectedCommands = []) {
+            const normalized = importPathSet(pathData, label, expectedCommands);
             assert(normalized.rejected.length === 0 && normalized.openContours.length === 0 && normalized.contours.length === 1,
-              `Import généré non normalisable : ${pathData}`);
+              `${label} n’est pas un opérande fermé simple.`);
             return normalized.contours[0];
+          }
+
+          function topologySignature(normalized) {
+            return {
+              contours: normalized.contours.map(({ role, depth, parent, orientation }) => ({ role, depth, parent, orientation })),
+              open: normalized.openContours.length,
+              rejected: normalized.rejected.map(({ reason }) => reason),
+            };
+          }
+
+          function canonicalPathData(normalized) {
+            return normalized.contours.map((contour) => window.BezierGeometry.packedContourToPathData(
+              window.BezierGeometry.packContour(contour),
+            )).join(" ");
           }
 
           function finiteSvg(regions, label) {
             assert(Array.isArray(regions), `${label} ne renvoie pas une liste de régions.`);
             for (const region of regions) {
               assert(/^M/.test(region.pathData) && !/(?:NaN|Infinity)/.test(region.pathData), `${label} contient une sortie SVG non finie.`);
-              const roundTrip = Geometry.flattenPathData(region.pathData, { tolerance: .2, maxDepth: 18, maxPoints: 24000 });
-              assert(roundTrip.flatMap((subpath) => subpath.points).every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)),
-                `${label} ne survit pas au round-trip SVG.`);
+              const firstImport = importPathSet(region.pathData, `${label}, premier round-trip`);
+              assert(firstImport.rejected.length === 0 && firstImport.openContours.length === 0,
+                `${label} ne survit pas au premier round-trip SVG.`);
+              const firstCanonical = canonicalPathData(firstImport);
+              const secondImport = importPathSet(firstCanonical, `${label}, second round-trip`);
+              equal(topologySignature(secondImport), topologySignature(firstImport),
+                `${label} change de topologie au second round-trip.`);
+              equal(canonicalPathData(secondImport), firstCanonical,
+                `${label} n’est pas déterministe après deux round-trips.`);
             }
           }
 
-          async function runBoolean(client, aRect, bRect, operation) {
-            const a = importedContour(rectanglePath(aRect));
-            const b = importedContour(rectanglePath(bRect));
+          async function runBoolean(client, firstPath, secondPath, operation, label, expectedCommands = []) {
+            const aPath = Array.isArray(firstPath) ? rectanglePath(firstPath) : firstPath;
+            const bPath = Array.isArray(secondPath) ? rectanglePath(secondPath) : secondPath;
+            const a = importedContour(aPath, `${label}, opérande A`, expectedCommands);
+            const b = importedContour(bPath, `${label}, opérande B`, expectedCommands);
             const result = await client.boolean(
               window.BezierGeometry.packContour(a),
               window.BezierGeometry.packContour(b),
               operation,
             );
             const regions = window.BezierGeometry.workerBooleanResultToRegions(result);
-            finiteSvg(regions, `booléen ${operation}`);
+            finiteSvg(regions, label);
             return regions;
           }
 
-          async function runOffset(client, rect, distance) {
-            const contour = importedContour(rectanglePath(rect));
+          async function runOffset(client, pathData, distance, label, expectedCommands = []) {
+            const contour = importedContour(pathData, `${label}, source`, expectedCommands);
             const result = await client.offset([window.BezierGeometry.packContour(contour)], distance);
             const regions = window.BezierGeometry.workerBooleanResultToRegions(result);
-            finiteSvg(regions, `offset ${distance}`);
+            finiteSvg(regions, label);
             return regions;
           }
 
@@ -898,46 +1157,74 @@
               for (let index = 0; index < corpus.casesPerSeed; index += 1) {
                 const x = Math.round((random() - .5) * 6000) / 10;
                 const y = Math.round((random() - .5) * 6000) / 10;
-                const width = 30 + Math.round(random() * 1400) / 10;
-                const height = 30 + Math.round(random() * 1400) / 10;
-                const a = [x, y, width, height];
-                const b = [
-                  x + width * (.2 + random() * .6),
-                  y + height * (.2 + random() * .6),
-                  20 + random() * 120,
-                  20 + random() * 120,
-                ];
+                const width = 60 + Math.round(random() * 1200) / 10;
+                const height = 60 + Math.round(random() * 1200) / 10;
+                const a = organicPath([x, y, width, height]);
+                const b = organicPath([
+                  x + width * (.15 + random() * .1),
+                  y + height * (.15 + random() * .1),
+                  width * (.55 + random() * .15),
+                  height * (.55 + random() * .15),
+                ]);
                 const operation = ["or", "and", "not", "xor"][(seed + index) % 4];
-                const curve = `M${x} ${y}C${x + random() * width} ${y - height},${x + width} ${y + height * 2},${x + width} ${y + height}Q${x + width / 2} ${y - height},${x} ${y + height}A${Math.max(2, width / 3)} ${Math.max(2, height / 3)} 27 0 1 ${x} ${y}`;
-                const flattened = Geometry.flattenPathData(curve, { tolerance: .15, maxDepth: 18, maxPoints: 24000 });
-                assert(flattened.flatMap((subpath) => subpath.points).every((point) => Number.isFinite(point.x) && Number.isFinite(point.y)),
-                  `Seed ${seed}, cas ${index} : aplatissement non fini.`);
-
-                const first = await runBoolean(client, a, b, operation);
-                const second = await runBoolean(client, a, b, operation);
+                const label = `Seed ${seed}, cas ${index}, booléen ${operation}`;
+                const first = await runBoolean(client, a, b, operation, label, corpus.pipeline.requiredSourceCommands);
+                const second = await runBoolean(client, a, b, operation, label, corpus.pipeline.requiredSourceCommands);
                 equal(first, second, `Seed ${seed}, cas ${index} : booléen non déterministe.`);
-                const offsetDistance = 1 + Math.round(random() * Math.min(width, height) / 5);
-                const firstOffset = await runOffset(client, a, offsetDistance);
-                const secondOffset = await runOffset(client, a, offsetDistance);
+                const offsetDistance = -Math.max(.5, Math.round(Math.min(width, height) * 30) / 1000);
+                const offsetLabel = `Seed ${seed}, cas ${index}, offset ${offsetDistance}`;
+                const firstOffset = await runOffset(client, a, offsetDistance, offsetLabel,
+                  corpus.pipeline.requiredSourceCommands);
+                const secondOffset = await runOffset(client, a, offsetDistance, offsetLabel,
+                  corpus.pipeline.requiredSourceCommands);
                 equal(firstOffset, secondOffset, `Seed ${seed}, cas ${index} : offset non déterministe.`);
                 generatedCases += 1;
               }
             }
 
             for (const regression of corpus.reducedRegressions) {
-              const first = await runBoolean(client, regression.a, regression.b, regression.operation);
-              const second = await runBoolean(client, regression.a, regression.b, regression.operation);
+              const first = await runBoolean(client, regression.a, regression.b, regression.operation, regression.id);
+              const second = await runBoolean(client, regression.a, regression.b, regression.operation, regression.id);
               equal(first, second, `${regression.id} n’est pas déterministe.`);
               equal(first.length, regression.expectedRegions, `${regression.id} produit un nombre de régions inattendu.`);
               if (Number.isInteger(regression.expectedHoles)) {
                 equal(first.reduce((sum, region) => sum + region.holes, 0), regression.expectedHoles, `${regression.id} perd ses trous.`);
               }
             }
+
+            for (const topologyCase of corpus.topologyCases) {
+              const normalized = importPathSet(topologyCase.pathData, topologyCase.id);
+              equal(normalized.contours.map((contour) => contour.role), topologyCase.expectedRoles,
+                `${topologyCase.id} change les rôles topologiques.`);
+              equal(normalized.contours.map((contour) => contour.depth), topologyCase.expectedDepths,
+                `${topologyCase.id} change les profondeurs.`);
+              equal(normalized.contours.map((contour) => contour.parent), topologyCase.expectedParents,
+                `${topologyCase.id} change les parents.`);
+              equal(normalized.openContours.length, topologyCase.expectedOpen,
+                `${topologyCase.id} change le nombre de contours ouverts.`);
+              equal(normalized.rejected.map(({ reason }) => reason), topologyCase.expectedRejected,
+                `${topologyCase.id} change les rejets.`);
+            }
+
+            const openCase = corpus.topologyCases.find((candidate) => candidate.expectedOpen > 0);
+            const openNormalized = importPathSet(openCase.pathData, `${openCase.id}, refus Worker`);
+            const closed = importedContour(rectanglePath([0, 0, 20, 20]), "opérande fermé de contrôle");
+            const openError = await client.boolean(
+              window.BezierGeometry.packContour(openNormalized.openContours[0], { closed: false }),
+              window.BezierGeometry.packContour(closed),
+              "and",
+            ).then(() => null, (error) => error);
+            assert(openError && /contours fermés/.test(openError.message),
+              `Le Worker n’a pas refusé atomiquement l’ouvert : ${openError?.message}`);
+            assertThrows(() => Core.sanitizeSvg(
+              '<svg viewBox="0 0 10 10"><path d="M 0 0 L Infinity 2 Z"/></svg>',
+            ), /Aucun chemin|compatible/);
           } finally {
             client.close();
           }
           assert(generatedCases >= 24, `Seulement ${generatedCases} cas générés.`);
-          assert(performance.now() - started < 15000, "Le fuzz borné dépasse 15 secondes.");
+          assert(performance.now() - started < corpus.pipeline.maxDurationMs,
+            `Le fuzz borné dépasse ${corpus.pipeline.maxDurationMs} ms.`);
         });
         test("Le canal latest-wins annule le calcul précédent et recrée un Worker sain", async () => {
           const client = window.BezierGeometry.createWorkerClient();
@@ -953,7 +1240,7 @@
             client.close();
           }
         });
-        test("L’abort d’un canal Worker ne rejette pas un autre canal", async () => {
+        test("L’annulation multicanal termine le Worker, rejoue les autres requêtes et ignore l’ancien", async () => {
           class FakeWorker {
             constructor() {
               this.listeners = new Map();
@@ -973,21 +1260,41 @@
                 callback({ data: { id, generation: message.generation, result } });
               }
             }
+            fail(message = "ancien Worker en erreur") {
+              for (const callback of this.listeners.get("error") || []) callback({ message });
+            }
             terminate() { this.terminated = true; }
           }
-          const worker = new FakeWorker();
-          const client = window.BezierGeometry.createWorkerClient({ workerFactory: () => worker });
+          const workers = [];
+          const client = window.BezierGeometry.createWorkerClient({
+            workerFactory: () => {
+              const candidate = new FakeWorker();
+              workers.push(candidate);
+              return candidate;
+            },
+          });
           try {
             const channelA = client.runLatest("academy-offset", "ping", { value: "offset" });
             const channelB = client.runLatest("academy-boolean", "ping", { value: "boolean" });
-            const idB = worker.messages[1].id;
+            const firstWorker = workers[0];
+            const idB = firstWorker.messages[1].id;
             const replacedA = client.runLatest("academy-offset", "ping", { value: "offset-2" });
             equal(await channelA.then(() => "ok", (error) => error.name), "AbortError");
-            assert(!worker.terminated, "L’abort d’un canal a terminé le Worker.");
-            worker.respond(idB, { value: "boolean" });
+            equal(workers.length, 2, "Le Worker annulé n’a pas été remplacé.");
+            assert(firstWorker.terminated, "Le calcul synchrone obsolète continue dans l’ancien Worker.");
+            const replayWorker = workers[1];
+            equal(replayWorker.messages.map((message) => message.id), [idB, firstWorker.messages[0].id + 2],
+              "La requête de l’autre canal n’a pas été rejouée avant la nouvelle requête.");
+
+            firstWorker.respond(idB, { value: "périmé" });
+            firstWorker.fail();
+            replayWorker.respond(idB, { value: "boolean" });
             equal((await channelB).value, "boolean");
-            worker.respond(worker.messages[2].id, { value: "offset-2" });
+            replayWorker.respond(replayWorker.messages[1].id, { value: "offset-2" });
             equal((await replacedA).value, "offset-2");
+            const status = client.status();
+            assert(status.restarts >= 1 && status.staleResponses >= 2 && status.pending === 0,
+              `Statut d’annulation inattendu : ${JSON.stringify(status)}`);
           } finally {
             client.close();
           }
@@ -1325,15 +1632,23 @@
             closed: false,
             finished: true,
             closeIndex: 0,
+            segmentKinds: ["quadratic"],
             points: [
               { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 40, y: 90 }, linked: false, mirror: "none" },
               { x: 120, y: 10, in: { x: 40, y: 90 }, out: { x: 120, y: 10 }, linked: false, mirror: "none" },
             ],
           };
+          const immutableSnapshot = JSON.stringify(path);
+          const before = Core.buildCompoundPath([path]);
+          equal(before, "M 0 0 Q 40 90 120 10");
           const elevated = Core.elevateQuadraticSegments(path);
           equal(elevated.elevated, 1);
           equal(elevated.path.points.length, 2);
-          assert(Geometry.pathsCoincide("M 0 0 Q 40 90 120 10", Core.buildCompoundPath([elevated.path]), { tolerance: Geometry.DEFAULT_OPTIONS.tolerance }));
+          equal(elevated.path.segmentKinds, ["cubic"]);
+          equal(JSON.stringify(path), immutableSnapshot, "L’élévation a muté le chemin source.");
+          assert(Geometry.pathsCoincide(before, Core.buildCompoundPath([elevated.path]), {
+            tolerance: Geometry.DEFAULT_OPTIONS.tolerance,
+          }));
           assertThrows(() => Core.elevateQuadraticSegments({
             ...path,
             points: [
@@ -1341,6 +1656,103 @@
               { x: 120, y: 10, in: { x: 120, y: 10 }, out: { x: 120, y: 10 }, linked: false, mirror: "none" },
             ],
           }), /quadratique/);
+        });
+        test("Une cubique aux poignées coïncidentes n’est jamais déduite comme quadratique", () => {
+          const cubic = {
+            closed: false,
+            finished: true,
+            closeIndex: 0,
+            segmentKinds: ["cubic"],
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 40, y: 90 }, linked: false, mirror: "none" },
+              { x: 120, y: 10, in: { x: 40, y: 90 }, out: { x: 120, y: 10 }, linked: false, mirror: "none" },
+            ],
+          };
+          const before = Core.buildCompoundPath([cubic]);
+          const snapshot = JSON.stringify(cubic);
+          assert(before.includes("C 40 90 40 90 120 10"), "La primitive cubique explicite a été réécrite.");
+          assertThrows(() => Core.elevateQuadraticSegments(cubic), /quadratique/);
+          equal(JSON.stringify(cubic), snapshot, "Le refus a muté la cubique source.");
+          equal(Core.buildCompoundPath([cubic]), before, "Le refus n’est pas byte-for-byte stable.");
+
+          const legacyCubic = { ...cubic };
+          delete legacyCubic.segmentKinds;
+          const legacyBefore = Core.buildCompoundPath([legacyCubic]);
+          assertThrows(() => Core.elevateQuadraticSegments(legacyCubic), /quadratique/);
+          equal(Core.buildCompoundPath([legacyCubic]), legacyBefore);
+        });
+        test("Inverser un chemin ouvert remappe segmentKinds par arête de départ", () => {
+          const path = {
+            closed: false,
+            finished: true,
+            closeIndex: 0,
+            segmentKinds: ["quadratic", "cubic"],
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 40, y: 80 }, linked: false, mirror: "none" },
+              { x: 100, y: 0, in: { x: 40, y: 80 }, out: { x: 130, y: -40 }, linked: false, mirror: "none" },
+              { x: 200, y: 10, in: { x: 170, y: 60 }, out: { x: 200, y: 10 }, linked: false, mirror: "none" },
+            ],
+          };
+          const snapshot = JSON.stringify(path);
+          const reversed = Core.reverseEditablePath(path);
+          equal(reversed.segmentKinds, ["cubic", "quadratic"]);
+          equal(Core.buildCompoundPath([reversed]), "M 200 10 C 170 60 130 -40 100 0 Q 40 80 0 0");
+          equal(JSON.stringify(path), snapshot, "L’inversion a muté le chemin source.");
+        });
+        test("Inverser un contour fermé conserve la primitive de chaque arête", () => {
+          const path = {
+            closed: true,
+            finished: true,
+            closeIndex: 0,
+            segmentKinds: ["quadratic", "cubic", "cubic"],
+            points: [
+              { x: 0, y: 0, in: { x: -30, y: 20 }, out: { x: 40, y: 80 }, linked: false, mirror: "none" },
+              { x: 100, y: 0, in: { x: 40, y: 80 }, out: { x: 130, y: -40 }, linked: false, mirror: "none" },
+              { x: 200, y: 10, in: { x: 170, y: 60 }, out: { x: 120, y: 100 }, linked: false, mirror: "none" },
+            ],
+          };
+          const reversed = Core.reverseEditablePath(path);
+          equal(reversed.segmentKinds, ["cubic", "quadratic", "cubic"]);
+          assert(Core.buildCompoundPath([reversed]).includes("Q 40 80 0 0"), "La quadratique a été rattachée à la mauvaise arête.");
+          equal(reversed.points.map((item) => [item.x, item.y]), [[200, 10], [100, 0], [0, 0]]);
+        });
+        test("Supprimer un nœud ouvert invalide seulement l’arête fusionnée", () => {
+          const path = {
+            closed: false,
+            finished: true,
+            closeIndex: 0,
+            segmentKinds: ["quadratic", "cubic", "quadratic"],
+            points: [
+              { x: 0, y: 0, in: { x: 0, y: 0 }, out: { x: 40, y: 80 }, linked: false, mirror: "none" },
+              { x: 100, y: 0, in: { x: 40, y: 80 }, out: { x: 130, y: -40 }, linked: false, mirror: "none" },
+              { x: 200, y: 10, in: { x: 170, y: 60 }, out: { x: 240, y: 90 }, linked: false, mirror: "none" },
+              { x: 300, y: 20, in: { x: 240, y: 90 }, out: { x: 300, y: 20 }, linked: false, mirror: "none" },
+            ],
+          };
+          const withoutP1 = Core.removeEditablePoint(path, 1);
+          equal(withoutP1.segmentKinds, [null, "quadratic"]);
+          equal(Core.buildCompoundPath([withoutP1]), "M 0 0 C 40 80 170 60 200 10 Q 240 90 300 20");
+          const withoutFirst = Core.removeEditablePoint(path, 0);
+          equal(withoutFirst.segmentKinds, ["cubic", "quadratic"], "Les indices de départ n’ont pas été décalés après suppression du premier nœud.");
+        });
+        test("Supprimer un nœud fermé décale les arêtes intactes et invalide la jonction", () => {
+          const path = {
+            closed: true,
+            finished: true,
+            closeIndex: 0,
+            segmentKinds: ["quadratic", "cubic", "quadratic", "cubic"],
+            points: [
+              { x: 0, y: 0, in: { x: -30, y: 20 }, out: { x: 40, y: 80 }, linked: false, mirror: "none" },
+              { x: 100, y: 0, in: { x: 40, y: 80 }, out: { x: 130, y: -40 }, linked: false, mirror: "none" },
+              { x: 200, y: 10, in: { x: 170, y: 60 }, out: { x: 240, y: 90 }, linked: false, mirror: "none" },
+              { x: 300, y: 20, in: { x: 240, y: 90 }, out: { x: -60, y: 50 }, linked: false, mirror: "none" },
+            ],
+          };
+          const withoutP1 = Core.removeEditablePoint(path, 1);
+          equal(withoutP1.segmentKinds, [null, "quadratic", "cubic"]);
+          assert(Core.buildCompoundPath([withoutP1]).endsWith("C -60 50 -30 20 0 0 Z"));
+          const withoutP0 = Core.removeEditablePoint(path, 0);
+          equal(withoutP0.segmentKinds, ["cubic", "quadratic", null]);
         });
         test("Le quart de cercle rationnel est exact, la cubique reste une approximation", () => {
           const compare = Course.quarterCircleCompare({ x: 0, y: 0 }, 1, 160);
@@ -1649,7 +2061,7 @@
           equal(steps[8].units.map((unit) => unit.id), ["intersections", "booleans", "builder", "compare", "readings", "offsets"]);
           equal(steps[10].id, "assessment");
         });
-        test("La progression globale compte trente unités", () => {
+        test("La progression globale compte trente-huit unités", () => {
           const chapters = CourseCatalog.chapters;
           const progress = Learning.computeProgress({ course: { completed: {} }, academy: { progress: {} }, game: { levels: {} }, assessment: { passed: false } }, {
             chapters,
@@ -1658,8 +2070,8 @@
           });
           equal(chapters.length, 9);
           equal(LearningCatalog.academyModules.length, 12);
-          equal(levels.length, 8);
-          equal(progress.total, 30);
+          equal(levels.length, 16);
+          equal(progress.total, 38);
           equal(LearningCatalog.examQuestions.length, 30);
         });
         test("La prochaine action initiale est le chapitre Anatomie", () => {
@@ -1787,18 +2199,195 @@
           equal(Core.normalizeStoredRecord(null), {});
           equal(Core.normalizeStoredRecord(["invalide"]), {});
         });
-        test("Un marqueur de migration empêche d’écraser IndexedDB", async () => {
+        test("Un leftover historique marqué n’écrase pas un IndexedDB non vide", async () => {
           const calls = [];
           const result = await window.BezierStorageCore.restoreLegacySnapshot({
             marker: { value: true },
             existingCount: 2,
             legacyLevels: [{ id: "fallback-only" }],
+            snapshotRole: "leftover",
+            legacyPresent: true,
             replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
             writeMarker: async () => calls.push(["marker"]),
             cleanupLegacy: () => calls.push(["cleanup"]),
           });
           equal(result, { migrated: false, count: 0 });
           equal(calls, [["cleanup"]]);
+        });
+        test("Un fallback marqué remplace aussi un IndexedDB non vide avant nettoyage", async () => {
+          const calls = [];
+          const result = await window.BezierStorageCore.restoreLegacySnapshot({
+            marker: { value: true },
+            existingCount: 2,
+            legacyLevels: [{ id: "fallback-latest" }],
+            snapshotRole: "fallback",
+            legacyPresent: true,
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
+            writeMarker: async () => calls.push(["marker"]),
+            cleanupLegacy: () => calls.push(["cleanup"]),
+          });
+          equal(result, { migrated: true, count: 1 });
+          equal(calls, [["replace", ["fallback-latest"]], ["cleanup"]]);
+        });
+        test("Un snapshot de fallback vide efface IndexedDB sans être confondu avec une absence", async () => {
+          const calls = [];
+          const result = await window.BezierStorageCore.restoreLegacySnapshot({
+            marker: { value: true },
+            existingCount: 2,
+            legacyLevels: [],
+            snapshotRole: "fallback",
+            legacyPresent: true,
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.length]),
+            writeMarker: async () => calls.push(["marker"]),
+            cleanupLegacy: () => calls.push(["cleanup"]),
+          });
+          equal(result, { migrated: true, count: 0 });
+          equal(calls, [["replace", 0], ["cleanup"]]);
+        });
+        test("Le journal de secours est remplacé avant nettoyage et reste rejouable après échec", async () => {
+          const StorageCore = window.BezierStorageCore;
+          const journal = StorageCore.createFallbackJournal([{ id: "journal-latest" }], {
+            id: "journal-test",
+            writtenAt: "2026-08-15T10:00:00.000Z",
+          });
+          equal(StorageCore.parseFallbackJournal(JSON.stringify(journal)), journal);
+
+          const calls = [];
+          const reconciled = await StorageCore.reconcileFallbackJournal({
+            journal,
+            replaceLevels: async (levelsToRestore) => calls.push(["replace", levelsToRestore.map((level) => level.id)]),
+            cleanupJournal: async (applied) => calls.push(["cleanup", applied.id]),
+          });
+          equal(reconciled, {
+            reconciled: true,
+            applied: true,
+            count: 1,
+            journalId: "journal-test",
+            reason: "missing-commit",
+          });
+          equal(calls, [["replace", ["journal-latest"]], ["cleanup", "journal-test"]]);
+
+          const failedCalls = [];
+          const failure = await StorageCore.reconcileFallbackJournal({
+            journal,
+            replaceLevels: async () => {
+              failedCalls.push(["replace"]);
+              throw new Error("IndexedDB indisponible");
+            },
+            cleanupJournal: async () => failedCalls.push(["cleanup"]),
+          }).then(() => null, (error) => error);
+          assert(failure && /IndexedDB indisponible/.test(failure.message));
+          equal(failedCalls, [["replace"]], "Le journal a été nettoyé malgré l’échec du remplacement.");
+        });
+        test("Un commit IDB supersède explicitement l’ancien journal même si son nettoyage échoue", async () => {
+          const StorageCore = window.BezierStorageCore;
+          const legacyA = [{ id: "legacy-a" }];
+          const legacyToken = StorageCore.storedLevelsToken(legacyA);
+          const journal = StorageCore.createFallbackJournal([{ id: "snapshot-a" }], {
+            id: "journal-a",
+            writtenAt: "2026-08-15T10:00:00.000Z",
+          });
+          const commit = StorageCore.createLevelsCommit({
+            id: "commit-b",
+            writtenAt: "2026-08-15T10:00:01.000Z",
+            source: "indexeddb",
+            supersedesJournalId: journal.id,
+            supersedesLegacyToken: legacyToken,
+          });
+          equal(StorageCore.parseLevelsCommit({ key: "custom-levels-commit-v1", value: commit }), commit);
+          equal(StorageCore.planFallbackReconciliation(journal, commit), { action: "skip", reason: "superseded" });
+          equal(StorageCore.reconcileLegacySnapshotRole({
+            snapshotRole: "fallback",
+            commit,
+            legacyLevels: legacyA,
+            legacyPresent: true,
+          }), "leftover", "Le legacy A supersédé serait rejoué avant la lecture du commit B.");
+          equal(StorageCore.reconcileLegacySnapshotRole({
+            snapshotRole: "fallback",
+            commit,
+            legacyLevels: [{ id: "legacy-c" }],
+            legacyPresent: true,
+          }), "fallback", "Un autre onglet a écrit C mais son snapshot a été confondu avec A.");
+          const calls = [];
+          const result = await StorageCore.reconcileFallbackJournal({
+            journal,
+            commit,
+            replaceLevels: async () => calls.push(["replace"]),
+            cleanupJournal: async (_applied, outcome) => {
+              calls.push(["cleanup", outcome]);
+              try { throw new DOMException("Nettoyage refusé", "SecurityError"); } catch (_error) { /* échec toléré comme en production */ }
+            },
+          });
+          equal(result, {
+            reconciled: true,
+            applied: false,
+            count: 0,
+            journalId: "journal-a",
+            reason: "superseded",
+          });
+          equal(calls, [["cleanup", { applied: false, reason: "superseded" }]], "L’ancien journal a réécrit le snapshot B.");
+          const backupB = [{ id: "snapshot-b" }];
+          equal(StorageCore.selectFallbackLevels({
+            journal,
+            legacyLevels: legacyA,
+            legacyPresent: true,
+            backupLevels: backupB,
+            ignoredJournalId: journal.id,
+            ignoredLegacyToken: legacyToken,
+          }), backupB, "Un cleanup refusé a fait retomber le chargement sur A.");
+          equal(StorageCore.selectFallbackLevels({
+            journal: null,
+            legacyLevels: legacyA,
+            legacyPresent: true,
+            backupLevels: legacyA,
+            ignoredLegacyToken: legacyToken,
+          }), [], "La copie backup obsolète de A a été rendue après l’échec IDB.");
+          equal(StorageCore.selectFallbackLevels({
+            journal,
+            legacyLevels: [],
+            legacyPresent: false,
+            backupLevels: journal.levels,
+            ignoredJournalId: journal.id,
+            ignoredJournalToken: StorageCore.storedLevelsToken(journal.levels),
+          }), [], "La copie backup de l’ancien journal A a été rendue après l’échec IDB.");
+        });
+        test("Un journal inter-onglet réellement plus récent reste autoritatif", async () => {
+          const StorageCore = window.BezierStorageCore;
+          const commit = StorageCore.createLevelsCommit({
+            id: "commit-b",
+            writtenAt: "2026-08-15T10:00:01.000Z",
+            source: "indexeddb",
+            supersedesJournalId: "journal-a",
+          });
+          const journal = StorageCore.createFallbackJournal([{ id: "snapshot-c" }], {
+            id: "journal-c",
+            writtenAt: "2026-08-15T10:00:02.000Z",
+          });
+          const legacyToken = StorageCore.storedLevelsToken([{ id: "legacy-a" }]);
+          equal(StorageCore.planFallbackReconciliation(journal, commit), { action: "apply", reason: "newer-than-commit" });
+          const calls = [];
+          const result = await StorageCore.reconcileFallbackJournal({
+            journal,
+            commit,
+            legacyToken,
+            replaceLevels: async (levelsToRestore, options) => calls.push([
+              "replace",
+              levelsToRestore.map((level) => level.id),
+              options.commit,
+            ]),
+            cleanupJournal: async (applied, outcome) => calls.push(["cleanup", applied.id, outcome]),
+          });
+          assert(result.applied && result.reason === "newer-than-commit");
+          equal(calls[0][0], "replace");
+          equal(calls[0][1], ["snapshot-c"]);
+          equal(calls[0][2], StorageCore.createLevelsCommit({
+            id: "journal-c",
+            writtenAt: "2026-08-15T10:00:02.000Z",
+            source: "fallback-journal",
+            journalId: "journal-c",
+            supersedesLegacyToken: legacyToken,
+          }));
+          equal(calls[1], ["cleanup", "journal-c", { applied: true, reason: "newer-than-commit" }]);
         });
         test("Un leftover est restauré seulement si IndexedDB est vide", async () => {
           const calls = [];
@@ -1893,18 +2482,32 @@
         test("Les anciennes préférences migrent vers le schéma courant", () => {
           const settings = window.BezierStateCodecs.decodeSettings({
             penProfile: "bezier",
+            layout: "photoshop",
             theme: "sepia",
             tutorialVersion: -4,
             leftPanelOpen: "oui",
             lastLevelId: "<script>",
           }, { viewportWidth: 700, defaultLevelId: "angles-nets" });
-          equal(settings.version, 4);
+          equal(settings.version, 7);
           equal(settings.penProfile, "bezier-game");
+          equal(settings.layout, "illustrator");
           equal(settings.theme, "dark");
           equal(settings.tutorialVersion, 0);
           equal(settings.focusMode, true);
+          equal(settings.guidedAutoFinish, false);
           equal(settings.leftPanelOpen, false);
           equal(settings.lastLevelId, "angles-nets");
+        });
+        test("La complétion guidée reste un choix explicite", () => {
+          equal(window.BezierStateCodecs.decodeSettings({ guidedAutoFinish: true }).guidedAutoFinish, true);
+          equal(window.BezierStateCodecs.decodeSettings({ guidedAutoFinish: "oui" }).guidedAutoFinish, false);
+        });
+        test("Le thème bleu Bézier Game est une préférence persistante", () => {
+          equal(window.BezierStateCodecs.decodeSettings({ theme: "bezier" }).theme, "bezier");
+        });
+        test("L’apparence du tracé accepte le mode dégradé sans valeur arbitraire", () => {
+          equal(window.BezierStateCodecs.decodeSettings({ pathStyle: "gradient" }).pathStyle, "gradient");
+          equal(window.BezierStateCodecs.decodeSettings({ pathStyle: "arc-en-ciel-inconnu" }).pathStyle, "solid");
         });
         test("La progression corrompue est bornée et dépolluée", () => {
           const progress = window.BezierStateCodecs.decodeProgress({
@@ -1923,6 +2526,7 @@
                 attempts: 0,
                 completed: false,
                 mastered: false,
+                skipped: false,
                 lastMetrics: { contour: 100, nodes: 4 },
               },
             },
@@ -1969,6 +2573,19 @@
           equal(progress.skillErrors, {
             tangents: { count: 3, lastSeenAt: "2026-08-03T08:00:00.000Z", recommendedLevelId: "cercle-equilibre" },
           });
+        });
+        test("Le passage sans validation persiste sans compter le score", () => {
+          const progress = window.BezierStateCodecs.decodeProgress({
+            levels: {
+              "angles-nets": { skipped: true, completed: false, bestScore: 41 },
+              "maison-simple": { skipped: "oui", completed: true, bestScore: 90 },
+            },
+          });
+          equal(progress.levels["angles-nets"].skipped, true);
+          equal(progress.levels["angles-nets"].completed, false);
+          equal(progress.levels["angles-nets"].bestScore, 41);
+          equal(progress.levels["maison-simple"].skipped, false);
+          equal(progress.levels["maison-simple"].completed, true);
         });
         test("Les niveaux stockés sont versionnés, dédupliqués et validés", () => {
           const valid = {
@@ -2184,11 +2801,12 @@
             });
             equal(existingProfiles, ["figma", "illustrator", "bezier-game"]);
             lab.setProfile("affinity");
-            lab.setAffinityNodeKind("smart");
+            equal(lab.setAffinityNodeKind("smart"), false);
             const affinity = lab.getState();
             equal(affinity.settings.penProfile, "affinity");
-            equal(affinity.settings.affinityNodeKind, "smart");
+            equal(affinity.settings.affinityNodeKind, "sharp");
             assert(frame.contentDocument.getElementById("affinity-nodes") && !frame.contentDocument.getElementById("affinity-nodes").hidden, "Le sélecteur Sharp / Smooth / Smart n’est pas visible");
+            assert(Array.from(frame.contentDocument.querySelectorAll("[data-affinity-node]")).every((button) => button.disabled), "Les conversions Affinity doivent attendre un nœud sélectionné");
             assert(frame.contentDocument.getElementById("figma-mirroring").hidden, "Le miroir Figma reste visible sur Affinity");
             lab.setProfile("illustrator");
             equal(lab.previewFigmaRegion(), false);

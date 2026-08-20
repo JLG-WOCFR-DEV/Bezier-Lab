@@ -42,7 +42,7 @@ Le bundle et les deux licences sont stockés sous `vendor/cavalier-contours/`. `
 - version structurée : ajout dynamique d'un `<script>` local ;
 - version autonome : matérialisation d'une source intégrée et inerte.
 
-Le bundle généré mesure environ 73,6 Ko non compressé. Le standalone passe d'environ 963 Ko à 1,04 Mo, soit une augmentation d'environ 77 Ko, sans coût d'exécution initial du moteur.
+Les poids générés sont mesurés par la QA et consignés dans `QA-PERFORMANCE.json`, unique source de vérité. Le moteur et l’Atelier restent hors du chemin critique ; les gates Brotli sont `< 135 Kio` pour le transfert structuré initial et `< 224 Kio` pour le standalone.
 
 ### Contrat de chargement
 
@@ -64,13 +64,13 @@ const square = engine.plineClosed([
 
 Chaque arête dérivée conserve `{path, segment, t0, t1}` sur son sommet de départ. La fermeture `Z` possède sa propre provenance et `BezierGeometry.closestPointOnFlattenedPath()` restitue le segment et l’intervalle paramétrique d’une proximité. Le raffinement continu sur la courbe canonique reste séparé de cette indexation aplatie.
 
-La normalisation supprime les répétitions consécutives, rejette les anneaux dégénérés ou ambigus, établit la profondeur d’emboîtement et impose le sens attendu par Cavalier : extérieur anti-horaire, trou horaire. `shapeFromPathData()` refuse les chemins ouverts ou rejetés afin de ne jamais construire une `Shape` partielle.
+La normalisation supprime les répétitions consécutives, calcule l’aire dans un repère local avec somme compensée, rejette les anneaux dégénérés ou ambigus, établit la profondeur d’emboîtement et impose le sens attendu par Cavalier : extérieur anti-horaire, trou horaire. Un balayage spatial et des budgets agrégés bornent contours, sommets, paires candidates et tests de contenance. `shapeFromPathData()` refuse les chemins ouverts, rejetés ou hors budget afin de ne jamais construire une `Shape` partielle.
 
 La sortie Cavalier est sérialisée en commandes SVG `M/L/A/Z`. Le `bulge` reste un arc circulaire natif `A` et les contours d’une `Shape` gardent leur sens extérieur/trou ; aucune conversion automatique vers une courbe Bézier éditable n’a lieu.
 
 Le rendu retenu met en cache le `d` de chaque chemin avec une révision indépendante. Un drag n’invalide que son `pathIndex`; les mutations structurelles vident le cache. Cette étape ne déclenche aucun calcul Cavalier dans `pointermove`.
 
-Les calculs longs sont envoyés à `geometry-worker.js` sous forme de tableaux `Float64Array` transférés. Le client associe chaque requête à un identifiant et une génération. Un canal `latest-wins` termine le Worker pour annuler réellement le calcul précédent, rejette sa promesse avec `AbortError`, recrée une instance saine et ignore toute réponse obsolète. Dans le standalone, le Blob Worker est composé depuis les sources inertes intégrées ; Cavalier n’est pas matérialisé sur le thread principal.
+Les calculs longs sont envoyés à `geometry-worker.js` sous forme de tableaux `Float64Array` transférés. Le client associe chaque requête à un identifiant et une génération. Un canal `latest-wins` termine le Worker pour annuler réellement le calcul précédent, rejette sa promesse avec `AbortError`, recrée une instance saine et rejoue les autres canaux en vol depuis leurs snapshots. Les erreurs et réponses de l’ancienne instance sont ignorées par identité/génération. Dans le standalone, le Blob Worker est composé depuis les sources inertes intégrées ; Cavalier n’est pas matérialisé sur le thread principal.
 
 ### Diagnostics et correction continue
 
@@ -82,7 +82,7 @@ L'overlay « Santé du tracé » consomme ce rapport dans l'éditeur et l'Atelie
 
 ### Score vectoriel contrôlé
 
-`vectorIou()` calcule l'aire de l'intersection et de l'union Cavalier pour deux formes simples fermées. Les trous, formes composées, chemins ouverts et rejets restent au raster. L'intégration est d'abord exclusivement `shadow` : elle calcule après le score historique, persiste et exporte l'écart par niveau et famille, mais ne change aucune décision utilisateur. La tolérance, les pondérations inchangées et la condition d'une future Gate D sont documentées dans `docs/vector-score-calibration.md`.
+`vectorIou()` calcule l'aire de l'intersection et de l'union Cavalier pour deux formes simples fermées. Les trous, formes composées, chemins ouverts et rejets restent au raster. L'intégration est exclusivement `shadow` : elle calcule après le score historique, persiste et exporte l'écart par niveau et famille, mais ne change aucune décision utilisateur. Gate D est en **NO-GO** et aucune activation progressive n’appartient à cette livraison. Les conditions d’une éventuelle décision future sont documentées dans `docs/vector-score-calibration.md`.
 
 ### Édition constructive
 

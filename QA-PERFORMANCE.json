@@ -1,7 +1,7 @@
 {
   "format": "bezier-lab-performance-qa",
   "version": "2.3",
-  "generatedAt": "2026-08-14T22:31:43.682Z",
+  "generatedAt": "2026-08-20T14:09:57.368Z",
   "environment": {
     "browser": "Chromium headless",
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
@@ -16,31 +16,43 @@
     {
       "title": "Rendu conservé",
       "detail": "p95 à 200 nœuds ≤ 8 ms",
-      "value": "0.10 ms",
+      "value": "0.11 ms",
       "passed": true
     },
     {
       "title": "Comparaison géométrique",
       "detail": "p95 ≤ 60 ms",
-      "value": "0.70 ms",
+      "value": "0.71 ms",
       "passed": true
     },
     {
       "title": "DOM initial",
       "detail": "moins de 1 100 éléments",
-      "value": "1059",
+      "value": "869",
       "passed": true
     },
     {
       "title": "Chargement différé",
-      "detail": "aucun module pédagogique au démarrage",
+      "detail": "tous les chargeurs de fonctions sont idle au démarrage",
       "value": "0 module",
       "passed": true
     },
     {
+      "title": "Atelier différé",
+      "detail": "chargeur idle, contrôleur et DOM absents du démarrage",
+      "value": "idle",
+      "passed": true
+    },
+    {
+      "title": "Stockage différé",
+      "detail": "chargeur idle, moteur IndexedDB absent du premier rendu",
+      "value": "idle",
+      "passed": true
+    },
+    {
       "title": "Cavalier différé",
-      "detail": "moteur absent du démarrage",
-      "value": "à la demande",
+      "detail": "chargeur idle, moteur absent du démarrage",
+      "value": "idle",
       "passed": true
     },
     {
@@ -52,85 +64,395 @@
     {
       "title": "Offset Cavalier",
       "detail": "p95 ≤ 60 ms",
-      "value": "0.10 ms",
+      "value": "0.83 ms",
       "passed": true
     },
     {
       "title": "Score vectoriel",
       "detail": "p95 ≤ 60 ms",
-      "value": "0.20 ms",
+      "value": "0.25 ms",
+      "passed": true
+    },
+    {
+      "title": "Fallbacks score tracés",
+      "detail": "formes composées et ouvertes comptabilisées",
+      "value": "30",
       "passed": true
     },
     {
       "title": "Transfert initial structuré",
-      "detail": "Brotli < 150 Kio",
-      "value": "143.6 Kio",
+      "detail": "Brotli < 135 Kio",
+      "value": "135.0 Kio",
       "passed": true
     },
     {
       "title": "Worker géométrique différé",
       "detail": "Brotli < 24 Kio et absent du démarrage",
-      "value": "20.1 Kio",
+      "value": "20.7 Kio",
       "passed": true
     },
     {
       "title": "Standalone complet",
-      "detail": "Brotli < 230 Kio",
-      "value": "228.0 Kio",
+      "detail": "Brotli < 224 Kio",
+      "value": "223.6 Kio",
       "passed": true
     }
   ],
   "dom": {
-    "initial": 1059,
+    "initial": 869,
     "budget": 1100,
     "constructiveControlsDeferred": true
   },
   "lazyLoading": {
     "initiallyLoaded": [],
-    "initialDom": 1059,
+    "featureStatuses": {
+      "academy": "idle",
+      "course": "idle",
+      "learning": "idle",
+      "level-demo": "idle",
+      "feedback-position": "idle",
+      "stack": "idle",
+      "scene-reset": "idle",
+      "curriculum": "idle"
+    },
+    "workshopInitiallyLoaded": false,
+    "workshopDeferred": true,
+    "workshopStatus": "idle",
+    "storageInitiallyLoaded": false,
+    "storageDeferred": true,
+    "storageStatus": "idle",
+    "initialDom": 869,
     "stages": [
       {
         "label": "Éditeur initial",
-        "dom": 1059,
+        "dom": 869,
         "duration": 0
       },
       {
+        "label": "Atelier",
+        "dom": 1081,
+        "duration": 4.4000000059604645
+      },
+      {
         "label": "Cours",
-        "dom": 1283,
-        "duration": 5.9000000059604645
+        "dom": 1304,
+        "duration": 6.5
       },
       {
         "label": "Académie",
-        "dom": 1435,
-        "duration": 8.099999994039536
+        "dom": 1456,
+        "duration": 8.900000005960464
       },
       {
         "label": "Parcours",
-        "dom": 1678,
-        "duration": 9.300000011920929
+        "dom": 1683,
+        "duration": 10.5
       }
     ]
+  },
+  "benchmark": {
+    "stress": [
+      {
+        "nodes": 10,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.009166666865348816,
+          "p95": 0.09999999403953552,
+          "max": 0.10000002384185791
+        },
+        "geometryComparison": {
+          "mean": 0.558333333581686,
+          "p95": 0.9000000014901162,
+          "max": 1.0999999940395355
+        },
+        "domNodes": 1062,
+        "svgNodes": 235,
+        "restoredDomNodes": 955,
+        "restoredSvgNodes": 128,
+        "measuredAt": "2026-08-20T14:09:53.057Z"
+      },
+      {
+        "nodes": 50,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.023333333432674408,
+          "p95": 0.09999999552965164,
+          "max": 0.4000000059604645
+        },
+        "geometryComparison": {
+          "mean": 0.6125000007450581,
+          "p95": 1.1849999889731406,
+          "max": 1.2000000178813934
+        },
+        "domNodes": 1502,
+        "svgNodes": 675,
+        "restoredDomNodes": 955,
+        "restoredSvgNodes": 128,
+        "measuredAt": "2026-08-20T14:09:53.136Z"
+      },
+      {
+        "nodes": 100,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.03333333333333333,
+          "p95": 0.10000002384185791,
+          "max": 0.30000001192092896
+        },
+        "geometryComparison": {
+          "mean": 0.5,
+          "p95": 0.5999999940395355,
+          "max": 1
+        },
+        "domNodes": 2052,
+        "svgNodes": 1225,
+        "restoredDomNodes": 955,
+        "restoredSvgNodes": 128,
+        "measuredAt": "2026-08-20T14:09:53.202Z"
+      },
+      {
+        "nodes": 200,
+        "iterations": 120,
+        "comparisonIterations": 24,
+        "retainedRender": {
+          "mean": 0.06583333338300387,
+          "p95": 0.10500002205371828,
+          "max": 0.3999999761581421
+        },
+        "geometryComparison": {
+          "mean": 0.48749999950329465,
+          "p95": 0.66999998986721,
+          "max": 0.7000000178813934
+        },
+        "domNodes": 3152,
+        "svgNodes": 2325,
+        "restoredDomNodes": 955,
+        "restoredSvgNodes": 128,
+        "measuredAt": "2026-08-20T14:09:53.276Z"
+      }
+    ],
+    "comparison": {
+      "samples": {
+        "user": 560,
+        "target": 1200
+      },
+      "spatial": {
+        "mean": 0.6049999997019768,
+        "p95": 0.7100000172853471,
+        "max": 0.9000000059604645
+      },
+      "bruteForce": {
+        "mean": 4.225000001490116,
+        "p95": 5.78999999910593,
+        "max": 6
+      },
+      "speedup": 8.15492937766922
+    }
   },
   "geometry": {
     "engine": "cavalier-contours-js",
     "version": "0.1.1",
     "initiallyLoaded": false,
-    "loadDuration": 3.3999999910593033,
+    "initialStatus": "idle",
+    "loadDuration": 3.7999999821186066,
     "decodedBytes": 73616,
     "boolean": {
-      "mean": 0.025833333283662795,
-      "p95": 0.10000000894069672,
-      "max": 0.20000000298023224
+      "mean": 0.04454166672502957,
+      "p95": 0.09999999900658925,
+      "max": 0.11666666964689891
     },
     "offset": {
-      "mean": 0.035833333432674405,
-      "p95": 0.10000000894069672,
-      "max": 0.20000000298023224
+      "mean": 0.2602083333147069,
+      "p95": 0.8349999999006589,
+      "max": 0.9500000029802322
     },
     "score": {
-      "mean": 0.06666666691501935,
-      "p95": 0.20000000298023224,
-      "max": 0.20000000298023224
+      "mean": 0.14000000059604645,
+      "p95": 0.25499999821186037,
+      "max": 0.4000000059604645
+    },
+    "corpus": [
+      {
+        "id": "rectangles-overlap",
+        "family": "simple",
+        "vertices": {
+          "a": 4,
+          "b": 4,
+          "offset": 4
+        },
+        "cold": {
+          "boolean": 1.5,
+          "offset": 0.9000000059604645
+        },
+        "warm": {
+          "boolean": {
+            "mean": 0.022250000014901163,
+            "p95": 0.03574999943375589,
+            "max": 0.05
+          },
+          "offset": {
+            "mean": 0.029750000014901162,
+            "p95": 0.05125000000000002,
+            "max": 0.075
+          }
+        },
+        "estimatedInputBytes": 288,
+        "outputBuffers": {
+          "boolean": {
+            "contours": 1,
+            "vertices": 8,
+            "buffers": 3,
+            "bytes": 192
+          },
+          "offset": {
+            "contours": 1,
+            "vertices": 4,
+            "buffers": 3,
+            "bytes": 96
+          },
+          "totalBytes": 288
+        }
+      },
+      {
+        "id": "curves-flattened-64",
+        "family": "curves",
+        "vertices": {
+          "a": 64,
+          "b": 64,
+          "offset": 64
+        },
+        "cold": {
+          "boolean": 0.20000001788139343,
+          "offset": 0.3999999761581421
+        },
+        "warm": {
+          "boolean": {
+            "mean": 0.04749999977648259,
+            "p95": 0.06500000059604645,
+            "max": 0.06500000059604645
+          },
+          "offset": {
+            "mean": 0.18350000023841856,
+            "p95": 0.20999999940395356,
+            "max": 0.20999999940395356
+          }
+        },
+        "estimatedInputBytes": 4608,
+        "outputBuffers": {
+          "boolean": {
+            "contours": 1,
+            "vertices": 79,
+            "buffers": 3,
+            "bytes": 1896
+          },
+          "offset": {
+            "contours": 1,
+            "vertices": 64,
+            "buffers": 3,
+            "bytes": 1536
+          },
+          "totalBytes": 3432
+        }
+      },
+      {
+        "id": "tangent-contact",
+        "family": "contacts",
+        "vertices": {
+          "a": 4,
+          "b": 4,
+          "offset": 4
+        },
+        "cold": {
+          "boolean": 0.4000000059604645,
+          "offset": 0
+        },
+        "warm": {
+          "boolean": {
+            "mean": 0.019250000044703487,
+            "p95": 0.025,
+            "max": 0.025
+          },
+          "offset": {
+            "mean": 0.014249999970197677,
+            "p95": 0.02525000005960465,
+            "max": 0.030000001192092896
+          }
+        },
+        "estimatedInputBytes": 288,
+        "outputBuffers": {
+          "boolean": {
+            "contours": 2,
+            "vertices": 10,
+            "buffers": 6,
+            "bytes": 240
+          },
+          "offset": {
+            "contours": 1,
+            "vertices": 4,
+            "buffers": 3,
+            "bytes": 96
+          },
+          "totalBytes": 336
+        }
+      },
+      {
+        "id": "dense-192",
+        "family": "dense",
+        "vertices": {
+          "a": 192,
+          "b": 192,
+          "offset": 192
+        },
+        "cold": {
+          "boolean": 0.20000001788139343,
+          "offset": 1
+        },
+        "warm": {
+          "boolean": {
+            "mean": 0.08916666706403095,
+            "p95": 0.1166666696468989,
+            "max": 0.11666666964689891
+          },
+          "offset": {
+            "mean": 0.8133333330353102,
+            "p95": 0.8866666687031588,
+            "max": 0.9500000029802322
+          }
+        },
+        "estimatedInputBytes": 13824,
+        "outputBuffers": {
+          "boolean": {
+            "contours": 1,
+            "vertices": 223,
+            "buffers": 3,
+            "bytes": 5352
+          },
+          "offset": {
+            "contours": 1,
+            "vertices": 384,
+            "buffers": 3,
+            "bytes": 9216
+          },
+          "totalBytes": 14568
+        }
+      }
+    ],
+    "allocationsApprox": {
+      "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
+      "estimatedInputBytes": 19008,
+      "estimatedOutputBytes": 18624,
+      "heapDeltaBytes": 2969740
+    },
+    "fallbacks": {
+      "attempts": 60,
+      "supported": 30,
+      "total": 30,
+      "byReason": {
+        "compound-shape": 15,
+        "open-contour": 15
+      }
     }
   },
   "payload": {
@@ -138,33 +460,33 @@
       "files": [
         {
           "file": "index.html",
-          "raw": 70586,
-          "gzip": 15782,
-          "brotli": 13518
+          "raw": 74136,
+          "gzip": 17307,
+          "brotli": 14806
         },
         {
           "file": "styles.css",
-          "raw": 206200,
-          "gzip": 32190,
-          "brotli": 24695
-        },
-        {
-          "file": "core.js",
-          "raw": 50972,
-          "gzip": 12662,
-          "brotli": 11105
+          "raw": 191361,
+          "gzip": 29944,
+          "brotli": 23121
         },
         {
           "file": "geometry-core.js",
-          "raw": 70817,
-          "gzip": 15202,
-          "brotli": 13365
+          "raw": 77476,
+          "gzip": 16441,
+          "brotli": 14323
+        },
+        {
+          "file": "core.js",
+          "raw": 60789,
+          "gzip": 14646,
+          "brotli": 12797
         },
         {
           "file": "state-codecs.js",
-          "raw": 7530,
-          "gzip": 2135,
-          "brotli": 1854
+          "raw": 7885,
+          "gzip": 2218,
+          "brotli": 1933
         },
         {
           "file": "editor-history.js",
@@ -173,65 +495,91 @@
           "brotli": 624
         },
         {
-          "file": "levels.js",
-          "raw": 8856,
-          "gzip": 2544,
-          "brotli": 2195
+          "file": "levels-base.js",
+          "raw": 1171,
+          "gzip": 703,
+          "brotli": 641
         },
         {
-          "file": "storage.js",
-          "raw": 9317,
-          "gzip": 2283,
-          "brotli": 2016
+          "file": "storage-loader.js",
+          "raw": 3644,
+          "gzip": 1233,
+          "brotli": 1077
         },
         {
           "file": "perf.js",
-          "raw": 12574,
-          "gzip": 3655,
-          "brotli": 3129
+          "raw": 13248,
+          "gzip": 3772,
+          "brotli": 3230
         },
         {
           "file": "pen-catalog.js",
-          "raw": 15444,
-          "gzip": 4366,
-          "brotli": 3986
+          "raw": 14866,
+          "gzip": 4218,
+          "brotli": 3839
         },
         {
-          "file": "workshop.js",
-          "raw": 74989,
-          "gzip": 15723,
-          "brotli": 13713
+          "file": "workshop-loader.js",
+          "raw": 5561,
+          "gzip": 1697,
+          "brotli": 1460
         },
         {
           "file": "app.js",
-          "raw": 282438,
-          "gzip": 62353,
-          "brotli": 49781
+          "raw": 289351,
+          "gzip": 65277,
+          "brotli": 51880
         },
         {
           "file": "geometry-loader.js",
-          "raw": 19790,
-          "gzip": 5184,
-          "brotli": 4616
+          "raw": 22322,
+          "gzip": 5751,
+          "brotli": 5137
         },
         {
           "file": "feature-loader.js",
-          "raw": 10925,
-          "gzip": 2888,
-          "brotli": 2471
+          "raw": 14316,
+          "gzip": 3866,
+          "brotli": 3371
         }
       ],
-      "raw": 842683,
-      "gzip": 177707,
-      "brotli": 147068
+      "raw": 778371,
+      "gzip": 167813,
+      "brotli": 138239
+    },
+    "storage": {
+      "files": [
+        {
+          "file": "storage.js",
+          "raw": 24245,
+          "gzip": 5303,
+          "brotli": 4752
+        }
+      ],
+      "raw": 24245,
+      "gzip": 5303,
+      "brotli": 4752
+    },
+    "workshop": {
+      "files": [
+        {
+          "file": "workshop.js",
+          "raw": 86936,
+          "gzip": 18537,
+          "brotli": 15939
+        }
+      ],
+      "raw": 86936,
+      "gzip": 18537,
+      "brotli": 15939
     },
     "geometryWorker": {
       "files": [
         {
           "file": "geometry-worker.js",
-          "raw": 7171,
-          "gzip": 2109,
-          "brotli": 1904
+          "raw": 10724,
+          "gzip": 2725,
+          "brotli": 2454
         },
         {
           "file": "vendor/cavalier-contours/cavalier-contours.iife.js",
@@ -240,17 +588,17 @@
           "brotli": 18726
         }
       ],
-      "raw": 80787,
-      "gzip": 23401,
-      "brotli": 20630
+      "raw": 84340,
+      "gzip": 24017,
+      "brotli": 21180
     },
     "course": {
       "files": [
         {
           "file": "modules/course.js",
-          "raw": 148435,
-          "gzip": 37666,
-          "brotli": 31871
+          "raw": 158084,
+          "gzip": 40017,
+          "brotli": 33847
         },
         {
           "file": "css/course.css",
@@ -259,17 +607,17 @@
           "brotli": 5976
         }
       ],
-      "raw": 191972,
-      "gzip": 44708,
-      "brotli": 37847
+      "raw": 201621,
+      "gzip": 47059,
+      "brotli": 39823
     },
     "academy": {
       "files": [
         {
           "file": "modules/academy.js",
-          "raw": 170732,
-          "gzip": 37122,
-          "brotli": 30567
+          "raw": 175235,
+          "gzip": 38147,
+          "brotli": 31375
         },
         {
           "file": "css/academy.css",
@@ -278,41 +626,92 @@
           "brotli": 4258
         }
       ],
-      "raw": 200082,
-      "gzip": 42147,
-      "brotli": 34825
+      "raw": 204585,
+      "gzip": 43172,
+      "brotli": 35633
     },
     "learning": {
       "files": [
         {
           "file": "modules/learning.js",
-          "raw": 78985,
-          "gzip": 20689,
-          "brotli": 18391
+          "raw": 81901,
+          "gzip": 21476,
+          "brotli": 19025
         },
         {
           "file": "css/learning.css",
-          "raw": 31192,
-          "gzip": 5042,
-          "brotli": 4251
+          "raw": 32166,
+          "gzip": 5155,
+          "brotli": 4339
         }
       ],
-      "raw": 110177,
-      "gzip": 25731,
-      "brotli": 22642
+      "raw": 114067,
+      "gzip": 26631,
+      "brotli": 23364
+    },
+    "levelDemo": {
+      "files": [
+        {
+          "file": "modules/level-demo.js",
+          "raw": 26787,
+          "gzip": 7707,
+          "brotli": 6877
+        },
+        {
+          "file": "css/level-demo.css",
+          "raw": 8920,
+          "gzip": 2196,
+          "brotli": 1889
+        }
+      ],
+      "raw": 35707,
+      "gzip": 9903,
+      "brotli": 8766
+    },
+    "feedbackPosition": {
+      "files": [
+        {
+          "file": "modules/feedback-position.js",
+          "raw": 5434,
+          "gzip": 1889,
+          "brotli": 1663
+        },
+        {
+          "file": "css/feedback-position.css",
+          "raw": 84,
+          "gzip": 99,
+          "brotli": 77
+        }
+      ],
+      "raw": 5518,
+      "gzip": 1988,
+      "brotli": 1740
+    },
+    "resultPresentation": {
+      "files": [
+        {
+          "file": "css/result.css",
+          "raw": 6728,
+          "gzip": 1897,
+          "brotli": 1623
+        }
+      ],
+      "raw": 6728,
+      "gzip": 1897,
+      "brotli": 1623
     },
     "standalone": {
       "files": [
         {
           "file": "bezier-lab-standalone.html",
-          "raw": 1426186,
-          "gzip": 306773,
-          "brotli": 233477
+          "raw": 1092356,
+          "gzip": 289087,
+          "brotli": 228975
         }
       ],
-      "raw": 1426186,
-      "gzip": 306773,
-      "brotli": 233477
+      "raw": 1092356,
+      "gzip": 289087,
+      "brotli": 228975
     }
   }
 }

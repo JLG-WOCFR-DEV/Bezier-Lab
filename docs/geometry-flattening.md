@@ -32,7 +32,7 @@ Les commandes absolues et relatives `M`, `L`, `H`, `V`, `Q`, `T`, `C`, `S`, `A` 
 
 ### Subdivision et coïncidence
 
-`splitCubic` et `splitQuadratic` reproduisent De Casteljau. `pathsCoincide(a, b, { tolerance })` compare deux `d` SVG à la tolérance d’aplatissement : chaque échantillon de l’un reste à moins de `tolerance` de l’autre, et réciproquement. L’insertion de nœud (`BezierCore.insertNodeAtT`) s’appuie sur cette coïncidence. `elevateQuadraticToCubic` réécrit `Q(P0,P1,P2)` en `C(P0,(P0+2P1)/3,(2P1+P2)/3,P2)` ; `BezierCore.elevateQuadraticSegments` applique cette réécriture aux segments dont les deux poignées coïncident. Un quart de cercle rationnel (`w = √2/2`) est exact ; la cubique `κ = 4/3 tan(π/8)` reste une approximation mesurée par `maxRadialDeviation`. `signedCurvature` et `junctionContinuity` lisent G0/G1/C1/G2 au raccord de deux cubiques ; C1 local n’implique pas G2.
+`splitCubic` et `splitQuadratic` reproduisent De Casteljau. `pathsCoincide(a, b, { tolerance })` compare deux `d` SVG à la tolérance d’aplatissement : chaque échantillon de l’un reste à moins de `tolerance` de l’autre, et réciproquement. L’insertion de nœud (`BezierCore.insertNodeAtT`) s’appuie sur cette coïncidence. `elevateQuadraticToCubic` réécrit `Q(P0,P1,P2)` en `C(P0,(P0+2P1)/3,(2P1+P2)/3,P2)` ; `BezierCore.elevateQuadraticSegments` ne l’applique qu’aux segments explicitement marqués `segmentKinds[index] === "quadratic"`, puis les marque `cubic`. Deux poignées cubiques coïncidentes ne prouvent pas une primitive quadratique et ne sont jamais élevées par heuristique. Un quart de cercle rationnel (`w = √2/2`) est exact ; la cubique `κ = 4/3 tan(π/8)` reste une approximation mesurée par `maxRadialDeviation`. `signedCurvature` et `junctionContinuity` lisent G0/G1/C1/G2 au raccord de deux cubiques ; C1 local n’implique pas G2.
 
 ### Provenance des arêtes
 
@@ -74,6 +74,8 @@ Les mesures et diagnostics sont recalculés sur un rendu complet après interact
 - `rejected`, les chemins trop courts, d’aire dégénérée, auto-intersectés ou en contact ambigu.
 
 Chaque contour fermé expose `path`, `area`, `signedArea`, `orientation`, `role`, `depth` et `parent`. Une profondeur paire produit un extérieur anti-horaire ; une profondeur impaire produit un trou horaire. Plusieurs extérieurs disjoints et les îlots à profondeur paire sont conservés.
+
+L’aire signée est triangulée depuis une origine locale avec somme compensée ; elle reste stable lorsqu’une petite forme est fortement translatée et rejette toute valeur dérivée non finie. Les intersections de frontières utilisent un balayage par abscisse et des budgets explicites de contours, sommets, paires candidates et tests de contenance.
 
 L’inversion d’un anneau inverse aussi la direction de ses intervalles paramétriques : `t0` peut donc être supérieur à `t1` après normalisation, tout en continuant à identifier exactement le segment source.
 
@@ -118,9 +120,9 @@ client.close();
 
 `packContour()` produit trois `Float64Array` (`x`, `y`, `bulge`) et l’état `closed`. `request()`, `boolean()`, `offset()`, `openOffset()` et `runLatest()` transfèrent leurs buffers au Worker au lieu de les cloner : les buffers d’entrée sont donc détachés dès l’envoi et ne doivent plus être réutilisés. Un résultat fermé est regroupé en régions `{ positive, negative[] }`; un résultat ouvert conserve `closed: false` et sa conversion SVG n’ajoute jamais `Z`.
 
-Chaque message porte un identifiant et une génération de Worker. `runLatest(channel, …)` annule la requête précédente du même canal en terminant le Worker, rejette sa promesse avec `AbortError`, puis recrée une instance saine. Une réponse inconnue ou issue d’une ancienne génération est comptée et ignorée. `status()` expose les compteurs `requests`, `completed`, `cancelled`, `staleResponses`, `restarts` et `pending`.
+Chaque message porte un identifiant et une génération de Worker. `runLatest(channel, …)` annule la requête précédente du même canal en terminant réellement le Worker, même si d’autres canaux ont une requête en vol. Ces requêtes restantes sont rejouées sur une instance saine depuis leur snapshot non transféré ; la promesse annulée reçoit `AbortError`. Les événements d’erreur et réponses d’un Worker retiré sont identifiés par instance et génération, comptés puis ignorés au lieu d’arrêter son successeur. `status()` expose les compteurs `requests`, `completed`, `cancelled`, `staleResponses`, `restarts` et `pending`.
 
-Le Worker refuse les coordonnées non finies, les tableaux dépareillés, plus de 250 000 sommets par contour et plus de 4 096 contours par offset. Il renvoie aussi ses résultats sous forme de `Float64Array` transférés. La version structurée charge `geometry-worker.js` et le bundle Cavalier local dans le Worker ; le standalone compose un Blob depuis les deux sources inertes déjà intégrées. Aucun accès réseau n’est nécessaire et Cavalier reste non matérialisé sur le thread principal.
+Le Worker refuse les coordonnées non finies et les tableaux dépareillés. Il borne à la fois chaque contour, l’ensemble d’une requête et l’ensemble de sa sortie : au plus 4 096 contours et 250 000 sommets agrégés, avec un budget séparé de deux millions de tests de rattachement trou/extérieur. Un résultat hors borne est rejeté avant publication ; les régions ne recopient pas de nouveaux buffers par rapport aux listes `positive`/`negative`. La version structurée charge `geometry-worker.js` et le bundle Cavalier local dans le Worker ; le standalone compose un Blob depuis les deux sources inertes déjà intégrées. Aucun accès réseau n’est nécessaire et Cavalier reste non matérialisé sur le thread principal.
 
 Les primitives spécialisées restent disponibles pour les tests et futurs adaptateurs :
 
@@ -138,18 +140,18 @@ const result = await BezierGeometry.vectorIou(userPathData, targetPathData, {
 
 Pour deux formes simples fermées, le chargeur normalise les contours, calcule les booléens `and` et `or`, puis renvoie `{ supported, value, intersectionArea, unionArea, firstArea, secondArea, tolerance, engine }`. Chemins ouverts, trous, formes composées, contours rejetés et unions vides renvoient `supported: false` avec une raison stable ; ils restent au score raster.
 
-Le calcul enregistre `geometry.flatten`, `geometry.boolean` et `geometry.score`. L'application l'exécute en mode shadow après le score historique et exporte les écarts sans modifier le résultat utilisateur. Les paramètres et conditions de Gate D sont consignés dans `docs/vector-score-calibration.md`.
+Le calcul enregistre `geometry.flatten`, `geometry.boolean` et `geometry.score`. L'application l'exécute en mode shadow après le score historique et exporte les écarts sans modifier le résultat utilisateur. Gate D est en **NO-GO** dans cette livraison : le raster reste décisionnaire pour chaque forme. Les conditions d’une éventuelle réouverture sont consignées dans `docs/vector-score-calibration.md`.
 
 ## Fuzz reproductible
 
-Le corpus `qa/vector-fuzz-seeds.json` fixe l’algorithme pseudo-aléatoire `mulberry32`, huit graines et trois cas générés par graine. Il contient aussi trois régressions minimisées : contact de bord en XOR, soustraction imbriquée avec trou et intersection très fine.
+Le corpus versionné `qa/vector-fuzz-seeds.json` fixe l’algorithme pseudo-aléatoire `mulberry32`, ses graines, le nombre de cas par graine et les régressions minimisées. Ces compteurs restent dans le fichier source afin que la documentation ne puisse pas diverger de la suite réellement exécutée.
 
-La suite navigateur rejoue pour chaque cas le pipeline complet `import SVG → flatten → normalisation → booléen/offset Worker → SVG → flatten`. Elle vérifie que :
+La suite navigateur génère des chemins assainis comportant réellement `L`, `Q`, `C`, `A` et `Z`, ainsi que trous, îlots, chemins ouverts et entrées rejetées. Pour chaque cas accepté, elle rejoue le pipeline complet `assainissement/import SVG → flatten → normalisation → booléen/offset Worker → SVG → réimport → flatten`, puis réimporte une seconde fois le SVG obtenu. Elle vérifie que :
 
 - le pipeline termine dans une borne globale de 15 secondes ;
 - aucune coordonnée, aire ou valeur de `bulge` non finie ne traverse une étape ;
 - deux exécutions identiques produisent exactement le même SVG et la même topologie ;
-- les résultats fermés restent sérialisables puis réimportables ;
+- les résultats fermés restent sérialisables et les deux réimports conservent la même topologie ;
 - une erreur refuse atomiquement le calcul, sans résultat partiel.
 
 Une régression découverte doit être réduite, ajoutée à `reducedRegressions` avec un identifiant stable, puis conservée même si la graine d’origine reste présente. Le corpus est versionné : modifier le générateur, le nombre de cas ou la sémantique attendue exige d’incrémenter son champ `version`.
@@ -167,6 +169,12 @@ Valeurs par défaut :
 | `maxArcSegments` | `4096` | Segments maximaux pour un arc |
 | `maxInputSegments` | `10000` | Segments SVG acceptés par chemin |
 | `maxPoints` | `100000` | Points produits au total |
+| `maxContours` | `4096` | Contours normalisés ou Worker par requête |
+| `maxVertices` | `250000` | Sommets normalisés ou Worker agrégés |
+| `maxCandidatePairs` | `2000000` | Paires de frontières examinées pendant la normalisation |
+| `maxContainmentTests` | `2000000` | Tests de contenance entre anneaux |
+
+Les cinq premières valeurs configurent l’aplatissement. Les bornes topologiques suivantes configurent `normalizeContours()` ; le Worker applique les mêmes plafonds agrégés de contours/sommets comme limites fixes de transport et de sortie.
 
 Une limite n'autorise jamais une approximation moins précise en silence. Si la tolérance ne peut pas être tenue dans le budget, l'opération échoue sans résultat partiel. Les coordonnées non finies et les drapeaux d'arc autres que `0` ou `1` sont également refusés.
 

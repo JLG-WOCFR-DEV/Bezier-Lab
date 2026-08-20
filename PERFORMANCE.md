@@ -78,10 +78,15 @@ La cible étant immuable pendant une tentative, sa représentation de remplissag
 index.html
 styles.css
 core.js
+state-codecs.js
+editor-history.js
 levels.js
-storage.js
+storage-loader.js
 perf.js
+pen-catalog.js
+workshop-loader.js
 app.js
+geometry-loader.js
 feature-loader.js
 ```
 
@@ -91,13 +96,13 @@ feature-loader.js
 css/course.css       modules/course.js
 css/academy.css      modules/academy.js
 css/learning.css     modules/learning.js
+css/stack.css        modules/stack.js
+                     workshop.js
 ```
 
-Les grands dialogues sont stockés dans des éléments `<template>`. Leur contenu n’appartient pas au DOM actif tant que le module n’est pas demandé.
+Les grands dialogues sont stockés dans des éléments `<template>` ou créés par leur contrôleur différé. Leur contenu n’appartient pas au DOM actif tant que le module n’est pas demandé. L’Atelier entier — formulaire, aperçu, cartes booléennes et offsets — suit ce contrat : `workshop-loader.js` ne matérialise son gabarit et ne charge `workshop.js` qu’à la première ouverture. La présentation Stack suit le même principe sans gabarit initial. Le coût DOM initial et le poids de ces contrôleurs sont donc absents du chemin critique.
 
-Les cartes booléennes et offsets de l’Atelier utilisent également un gabarit inerte. Elles sont hydratées et leurs événements sont liés une seule fois lors de la première ouverture de l’Atelier : leur coût DOM initial est donc nul.
-
-`feature-loader.js` :
+`feature-loader.js` et `workshop-loader.js` :
 
 1. charge les dépendances ;
 2. matérialise le gabarit ;
@@ -108,6 +113,8 @@ Les cartes booléennes et offsets de l’Atelier utilisent également un gabarit
 Un survol ou un focus déclenche seulement un `preload`. La version autonome stocke CSS et JavaScript dans des gabarits inertes, puis les active avec le même chargeur.
 
 ## 4. Stockage asynchrone
+
+`storage-loader.js` fournit la façade initiale. Le moteur `storage.js` est chargé après le premier rendu ou immédiatement à la première lecture/sauvegarde ; le standalone conserve sa source dans un gabarit inerte hors ligne. Une promesse d’hydratation unique sérialise la première lecture et toute mutation : un niveau créé avant le timer est fusionné avec le snapshot IndexedDB avant le remplacement du store.
 
 ### `localStorage`
 
@@ -130,7 +137,7 @@ meta
 
 IndexedDB contient les niveaux personnalisés, leurs SVG nettoyés, repères, règles et solutions. Une migration copie l’ancienne clé `bezier-lab-custom-levels-v1`, conserve une sauvegarde et retire l’entrée active historique lorsque la transaction a réussi.
 
-Si IndexedDB est indisponible, l’application utilise `localStorage` comme solution de secours.
+Si IndexedDB est indisponible, l’application écrit un journal versionné dans `localStorage` avec un identifiant, un horodatage et le snapshot complet. Au prochain accès réussi, ce journal remplace atomiquement le store IndexedDB avant d’être supprimé ; une base ancienne non vide ne peut donc pas écraser une sauvegarde fallback plus récente. L’ancienne clé reste lisible pour la compatibilité de migration.
 
 ## 5. Modes de performance
 
@@ -172,6 +179,8 @@ validation.local
 feature.course.load
 feature.academy.load
 feature.learning.load
+feature.stack.load
+feature.workshop.load
 benchmark.render.p95
 benchmark.compare.p95
 ```
@@ -199,18 +208,21 @@ Le banc contrôle :
 
 - rendu conservé de 10 à 200 nœuds ;
 - comparaison géométrique ;
-- score IoU vectoriel après échauffement ;
+- opérations booléennes et offsets sur un corpus à plusieurs paliers de complexité (courbes, trous, contacts et densités de sommets) ;
+- temps froids et temps chauds mesurés par lots afin d’éviter la quantification d’un appel isolé ;
+- score IoU vectoriel après échauffement, avec fallbacks comptés par raison stable ;
+- allocations approximatives : octets d’entrée estimés depuis le nombre de sommets, puis octets de sortie comptés sur les trois `Float64Array` réels (`x`, `y`, `bulge`) matérialisés pour chaque résultat booléen et offset ;
 - recherche spatiale contre recherche exhaustive ;
 - DOM initial ;
-- modules chargés au démarrage ;
-- coût de première initialisation du cours, de l’Académie et du parcours ;
+- absence des modules pédagogiques, de la présentation Stack, de l’Atelier et du moteur IndexedDB au premier rendu de production ;
+- coût de première initialisation du cours, de l’Académie, du parcours, de la présentation Stack et de l’Atelier ;
 - coût différé du Worker géométrique et de Cavalier ;
 - poids brut, gzip et Brotli du chemin initial, du Worker et du standalone ;
 - respect des budgets.
 
 Le rapport peut être exporté au format JSON.
 
-La vérification automatisée s’exécute avec `npm run test:performance`. `npm run update:performance` régénère volontairement `PERFORMANCE-RESULTS.json` et `QA-PERFORMANCE.json` après une mesure de livraison validée. `npm run qa` vérifie les budgets sans réécrire ces artefacts.
+La vérification automatisée s’exécute avec `npm run test:performance`. `npm run update:performance` régénère volontairement `PERFORMANCE-RESULTS.json` et `QA-PERFORMANCE.json` ; elle invalide donc la preuve QA précédente jusqu’au prochain `npm run qa`. Après une évolution volontaire de couverture, `npm run update:inventory` met à jour la liste versionnée ; la QA complète exige ensuite cette liste exacte, enregistre le hash des sources et les résultats dans `qa/qa-run.json`, puis dérive `QA-REPORT.json`. `npm run check:reports` refuse tout run absent, incomplet ou périmé.
 
 ## 8. Budgets internes
 
@@ -223,9 +235,10 @@ La vérification automatisée s’exécute avec `npm run test:performance`. `npm
 | Score IoU vectoriel sur le corpus, p95 | ≤ 60 ms |
 | DOM initial structuré | < 1 100 éléments |
 | Modules pédagogiques au démarrage | 0 |
-| Transfert initial structuré, Brotli | < 150 Kio |
+| Moteur IndexedDB au premier rendu | 0 |
+| Transfert initial structuré, Brotli | < 135 Kio |
 | Worker + Cavalier différés, Brotli | < 24 Kio |
-| Standalone complet, Brotli | < 230 Kio |
+| Standalone complet, Brotli | < 224 Kio |
 | Erreur JavaScript pendant le benchmark | 0 |
 | Débordement horizontal aux breakpoints QA | 0 |
 
@@ -233,28 +246,9 @@ Ces budgets sont destinés aux régressions sur une machine donnée. Ils ne gara
 
 ## 9. Résultats de la livraison
 
-Environnement : Chromium headless 151, macOS, 1440 × 1000, DPR 1.
+`QA-PERFORMANCE.json` est le rapport consolidé et la source de vérité pour les résultats de livraison ; `PERFORMANCE-RESULTS.json` conserve les données brutes du banc. Les temps, tailles, compteurs de fallback, estimations d’allocations, environnement et horodatage ne sont pas recopiés dans cette documentation afin qu’une nouvelle mesure ne laisse pas une seconde valeur périmée.
 
-| Mesure | Résultat |
-|---|---:|
-| DOM initial | 1 085 |
-| Réduction face à la 2.1 de référence | 25,9 % |
-| Transfert initial structuré estimé, Brotli | 138,0 Kio |
-| Worker + Cavalier différés, Brotli | 20,1 Kio |
-| Fichier autonome estimé, Brotli | 226,1 Kio |
-| Rendu 200 nœuds, p95 | 0,10 ms |
-| Comparaison spatiale 560 × 1 200, p95 | 0,81 ms |
-| Recherche exhaustive, p95 | 4,35 ms |
-| Accélération observée | 5,38× |
-| Chargement initial du cours | 4,6 ms |
-| Chargement initial de l’Académie | 3,6 ms |
-| Chargement initial du parcours | 7,4 ms |
-| Booléen / offset / score vectoriel, p95 | 0,10 / 0,10 / 0,11 ms |
-| Score IoU vectoriel simple, p95 (2026-08-09) | 2,46 ms |
-| Aplatissement du score vectoriel, p95 (2026-08-09) | 0,57 ms |
-| Double booléen intersection/union, p95 (2026-08-09) | 0,80 ms |
-
-Les données brutes sont dans `PERFORMANCE-RESULTS.json`.
+La livraison est acceptable seulement si le rapport courant est vert, notamment pour le transfert initial `< 135 Kio` Brotli, le standalone `< 224 Kio` Brotli, le DOM initial `< 1 100`, l’absence d’hydratation de l’Atelier et du moteur IndexedDB au premier rendu, et tous les p95 géométriques. Le banc utilise le chemin de démarrage de production, fige cet état avant de programmer l’hydratation différée et dérive la liste du payload initial des balises de `index.html` ; réintroduire directement un module différé fait donc échouer la gate. Pour chaque fixture, le banc publie séparément les sorties booléennes et offset : nombre de contours, sommets, buffers et somme de leurs `byteLength`. L’agrégat `estimatedOutputBytes` additionne ces buffers réellement matérialisés une fois par opération et par fixture ; il exclut les objets JavaScript, index internes et allocations temporaires. Avec l’estimation d’entrée et le delta de heap Chromium optionnel, cette mesure reste une approximation structurelle destinée à la non-régression relative, pas une mesure absolue de mémoire.
 
 ## 10. Distribution
 

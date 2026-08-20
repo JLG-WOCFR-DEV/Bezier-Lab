@@ -900,6 +900,7 @@
 
   let returnFocusElement = null;
   let academyWorker = null;
+  let academyWorkerRequestToken = 0;
 
   const SIMPLIFY_ORIGINAL = Object.freeze([
     { x: 70, y: 360 }, { x: 110, y: 352 }, { x: 150, y: 330 }, { x: 190, y: 300 },
@@ -1007,6 +1008,7 @@
     return {
       operation: phase === "master" ? "or" : phase === "practice" ? "or" : "and",
       pending: false,
+      pendingToken: null,
       error: null,
       regions: null,
       resultInfo: null,
@@ -1017,6 +1019,7 @@
     return {
       distance: phase === "master" ? 10 : phase === "practice" ? -10 : 12,
       pending: false,
+      pendingToken: null,
       error: null,
       regions: null,
     };
@@ -1031,6 +1034,7 @@
       operation: phase === "master" ? "or" : "or",
       identified: null,
       pending: false,
+      pendingToken: null,
       error: null,
       regions: null,
     };
@@ -1058,6 +1062,7 @@
       applied: false,
       preview: false,
       pending: false,
+      pendingToken: null,
       error: null,
       regions: null,
     };
@@ -1095,6 +1100,7 @@
 
   function resetLab() {
     cancelInteractionFrame();
+    if (state.lab?.pending) closeAcademyWorker();
     if (state.drag?.pointerId != null) {
       try { elements.canvas.releasePointerCapture?.(state.drag.pointerId); } catch (_error) {}
     }
@@ -1990,13 +1996,29 @@
     academyWorker = null;
   }
 
+  function academyWorkerRequestIsCurrent(moduleId, lab, token) {
+    return Boolean(
+      document.documentElement.dataset.academy === "true"
+      && state.moduleId === moduleId
+      && state.lab === lab
+      && lab.pendingToken === token,
+    );
+  }
+
   const BOOLEAN_A = Object.freeze([[100, 140], [410, 140], [410, 390], [100, 390]]);
   const BOOLEAN_B = Object.freeze([[300, 90], [660, 90], [660, 330], [300, 330]]);
 
   async function computeBooleanLab() {
     const lab = state.lab;
     if (state.moduleId !== "booleans" || lab.pending || document.documentElement.dataset.academy !== "true") return;
-    const restoreFocus = document.activeElement?.matches?.("[data-academy-boolean]") ? lab.operation : null;
+    const snapshot = Object.freeze({
+      token: ++academyWorkerRequestToken,
+      operation: lab.operation,
+    });
+    const restoreFocus = document.activeElement?.matches?.("[data-academy-boolean]")
+      ? `[data-academy-boolean="${snapshot.operation}"]`
+      : null;
+    lab.pendingToken = snapshot.token;
     lab.pending = true;
     lab.error = null;
     renderLab();
@@ -2004,18 +2026,21 @@
       const result = await ensureAcademyWorker().runLatest("academy-boolean", "boolean", {
         a: window.BezierGeometry.packContour(BOOLEAN_A),
         b: window.BezierGeometry.packContour(BOOLEAN_B),
-        booleanOperation: lab.operation,
+        booleanOperation: snapshot.operation,
       });
-      if (state.moduleId !== "booleans" || state.lab !== lab) return;
+      if (!academyWorkerRequestIsCurrent("booleans", lab, snapshot.token)) return;
       lab.regions = window.BezierGeometry.workerBooleanResultToRegions(result);
       lab.resultInfo = result.resultInfo || null;
     } catch (error) {
-      if (error?.name !== "AbortError") lab.error = error.message;
+      if (error?.name !== "AbortError" && academyWorkerRequestIsCurrent("booleans", lab, snapshot.token)) {
+        lab.error = error.message;
+      }
     } finally {
-      if (state.moduleId === "booleans" && state.lab === lab) {
+      if (academyWorkerRequestIsCurrent("booleans", lab, snapshot.token)) {
+        lab.pendingToken = null;
         lab.pending = false;
         renderLab();
-        if (restoreFocus) elements.controls.querySelector(`[data-academy-boolean="${restoreFocus}"]`)?.focus({ preventScroll: true });
+        if (restoreFocus) elements.controls.querySelector(restoreFocus)?.focus({ preventScroll: true });
       }
     }
   }
@@ -2057,7 +2082,17 @@
   async function computeCompareLab() {
     const lab = state.lab;
     if (state.moduleId !== "compare" || lab.pending || document.documentElement.dataset.academy !== "true") return;
-    const restoreFocus = document.activeElement?.matches?.("[data-compare-op]") ? lab.operation : document.activeElement?.matches?.("[data-compare-layer]") ? lab.identified : null;
+    const snapshot = Object.freeze({
+      token: ++academyWorkerRequestToken,
+      operation: lab.operation,
+      identified: lab.identified,
+    });
+    const restoreFocus = document.activeElement?.matches?.("[data-compare-op]")
+      ? `[data-compare-op="${snapshot.operation}"]`
+      : document.activeElement?.matches?.("[data-compare-layer]") && snapshot.identified
+        ? `[data-compare-layer="${snapshot.identified}"]`
+        : null;
+    lab.pendingToken = snapshot.token;
     lab.pending = true;
     lab.error = null;
     renderLab();
@@ -2065,18 +2100,20 @@
       const result = await ensureAcademyWorker().runLatest("academy-compare", "boolean", {
         a: window.BezierGeometry.packContour(BOOLEAN_A),
         b: window.BezierGeometry.packContour(BOOLEAN_B),
-        booleanOperation: lab.operation,
+        booleanOperation: snapshot.operation,
       });
-      if (state.moduleId !== "compare" || state.lab !== lab) return;
+      if (!academyWorkerRequestIsCurrent("compare", lab, snapshot.token)) return;
       lab.regions = window.BezierGeometry.workerBooleanResultToRegions(result);
     } catch (error) {
-      if (error?.name !== "AbortError") lab.error = error.message;
+      if (error?.name !== "AbortError" && academyWorkerRequestIsCurrent("compare", lab, snapshot.token)) {
+        lab.error = error.message;
+      }
     } finally {
-      if (state.moduleId === "compare" && state.lab === lab) {
+      if (academyWorkerRequestIsCurrent("compare", lab, snapshot.token)) {
+        lab.pendingToken = null;
         lab.pending = false;
         renderLab();
-        if (restoreFocus === lab.operation) elements.controls.querySelector(`[data-compare-op="${restoreFocus}"]`)?.focus({ preventScroll: true });
-        else if (restoreFocus) elements.controls.querySelector(`[data-compare-layer="${restoreFocus}"]`)?.focus({ preventScroll: true });
+        if (restoreFocus) elements.controls.querySelector(restoreFocus)?.focus({ preventScroll: true });
       }
     }
   }
@@ -2143,9 +2180,14 @@
   async function computeOffsetLab() {
     const lab = state.lab;
     if (state.moduleId !== "offsets" || lab.pending || document.documentElement.dataset.academy !== "true") return;
+    const snapshot = Object.freeze({
+      token: ++academyWorkerRequestToken,
+      distance: lab.distance,
+    });
     const restoreFocus = document.activeElement?.matches?.("[data-academy-offset]")
       ? "[data-academy-offset]"
       : document.activeElement?.matches?.("[data-academy-offset-compute]") ? "[data-academy-offset-compute]" : null;
+    lab.pendingToken = snapshot.token;
     lab.pending = true;
     lab.error = null;
     renderLab();
@@ -2155,14 +2197,17 @@
           window.BezierGeometry.packContour(OFFSET_OUTER),
           window.BezierGeometry.packContour(OFFSET_HOLE),
         ],
-        distance: -lab.distance,
+        distance: -snapshot.distance,
       });
-      if (state.moduleId !== "offsets" || state.lab !== lab) return;
+      if (!academyWorkerRequestIsCurrent("offsets", lab, snapshot.token)) return;
       lab.regions = window.BezierGeometry.workerBooleanResultToRegions(result);
     } catch (error) {
-      if (error?.name !== "AbortError") lab.error = error.message;
+      if (error?.name !== "AbortError" && academyWorkerRequestIsCurrent("offsets", lab, snapshot.token)) {
+        lab.error = error.message;
+      }
     } finally {
-      if (state.moduleId === "offsets" && state.lab === lab) {
+      if (academyWorkerRequestIsCurrent("offsets", lab, snapshot.token)) {
+        lab.pendingToken = null;
         lab.pending = false;
         renderLab();
         if (restoreFocus) elements.controls.querySelector(restoreFocus)?.focus({ preventScroll: true });
@@ -2278,15 +2323,17 @@
 
   function invalidateBuilderResult() {
     const lab = state.lab;
+    if (lab.pending) return false;
     lab.applied = false;
     lab.preview = false;
     lab.regions = null;
     lab.error = null;
+    return true;
   }
 
   function applyBuilderTool(cellId, options = {}) {
     const lab = state.lab;
-    if (!shapeBuilderCells().some((cell) => cell.id === cellId)) return;
+    if (lab.pending || !shapeBuilderCells().some((cell) => cell.id === cellId)) return;
     lab.selected = cellId;
     if (options.remove || lab.tool === "remove") {
       lab.kept = (lab.kept || []).filter((id) => id !== cellId);
@@ -2300,6 +2347,7 @@
   }
 
   function mergeBuilderCells(ids) {
+    if (state.lab.pending) return false;
     const unique = [];
     ids.forEach((id) => {
       if (id && !unique.includes(id)) unique.push(id);
@@ -2320,24 +2368,32 @@
 
   async function computeBuilderResult(apply) {
     const lab = state.lab;
-    if (state.moduleId !== "builder" || lab.pending || document.documentElement.dataset.academy !== "true") return;
+    if (state.moduleId !== "builder" || lab.pending || state.drag?.type === "builder" || document.documentElement.dataset.academy !== "true") return;
+    const snapshot = Object.freeze({
+      token: ++academyWorkerRequestToken,
+      apply: Boolean(apply),
+      kept: Object.freeze([...(lab.kept || [])]),
+      groups: Object.freeze((lab.groups || []).map((group) => Object.freeze([...group]))),
+    });
     const restoreFocus = document.activeElement?.matches?.("[data-builder-preview], [data-builder-apply]")
-      ? (apply ? "[data-builder-apply]" : "[data-builder-preview]")
+      ? (snapshot.apply ? "[data-builder-apply]" : "[data-builder-preview]")
       : null;
-    if (!(lab.kept || []).length) {
+    if (!snapshot.kept.length) {
       lab.regions = [];
-      lab.preview = !apply;
-      lab.applied = Boolean(apply);
+      lab.preview = !snapshot.apply;
+      lab.applied = snapshot.apply;
       renderLab();
       return;
     }
+    lab.pendingToken = snapshot.token;
     lab.pending = true;
     lab.error = null;
     renderLab();
     try {
-      const groups = shapeBuilderNormalizeGroups(lab.kept, lab.groups);
+      const groups = shapeBuilderNormalizeGroups(snapshot.kept, snapshot.groups);
       const regions = [];
       for (const group of groups) {
+        if (!academyWorkerRequestIsCurrent("builder", lab, snapshot.token)) return;
         const equivalent = shapeBuilderGroupEquivalent(group);
         if (equivalent === "empty") continue;
         if (equivalent === "a") {
@@ -2349,21 +2405,25 @@
           continue;
         }
         const swapped = equivalent === "not-ba";
-        const result = await ensureAcademyWorker().boolean(
-          window.BezierGeometry.packContour(swapped ? BOOLEAN_B : BOOLEAN_A),
-          window.BezierGeometry.packContour(swapped ? BOOLEAN_A : BOOLEAN_B),
-          swapped ? "not" : equivalent,
-        );
-        if (state.moduleId !== "builder" || state.lab !== lab) return;
+        const result = await ensureAcademyWorker().runLatest("academy-builder", "boolean", {
+          a: window.BezierGeometry.packContour(swapped ? BOOLEAN_B : BOOLEAN_A),
+          b: window.BezierGeometry.packContour(swapped ? BOOLEAN_A : BOOLEAN_B),
+          booleanOperation: swapped ? "not" : equivalent,
+        });
+        if (!academyWorkerRequestIsCurrent("builder", lab, snapshot.token)) return;
         regions.push(...window.BezierGeometry.workerBooleanResultToRegions(result));
       }
+      if (!academyWorkerRequestIsCurrent("builder", lab, snapshot.token)) return;
       lab.regions = regions;
-      lab.preview = !apply;
-      lab.applied = Boolean(apply);
+      lab.preview = !snapshot.apply;
+      lab.applied = snapshot.apply;
     } catch (error) {
-      if (error?.name !== "AbortError") lab.error = error.message;
+      if (error?.name !== "AbortError" && academyWorkerRequestIsCurrent("builder", lab, snapshot.token)) {
+        lab.error = error.message;
+      }
     } finally {
-      if (state.moduleId === "builder" && state.lab === lab) {
+      if (academyWorkerRequestIsCurrent("builder", lab, snapshot.token)) {
+        lab.pendingToken = null;
         lab.pending = false;
         renderLab();
         if (restoreFocus) elements.controls.querySelector(restoreFocus)?.focus({ preventScroll: true });
@@ -2389,8 +2449,9 @@
         d: cell.d,
         class: `academy-builder-face${kept ? " is-kept" : ""}${lab.selected === cell.id ? " is-selected" : ""}${dragCells.includes(cell.id) ? " is-merging" : ""}`,
         "data-builder-id": cell.id,
-        tabindex: "0",
+        tabindex: lab.pending ? "-1" : "0",
         role: "button",
+        "aria-disabled": String(Boolean(lab.pending)),
         "aria-pressed": String(kept),
         "aria-label": `${cell.label} : ${kept ? "gardée" : "retirée"}`,
       });
@@ -2588,6 +2649,11 @@
       renderOffsetCanvas();
       renderOffsetControls();
       if (document.documentElement.dataset.academy === "true" && !state.lab.pending && state.lab.regions === null && !state.lab.error) queueMicrotask(computeOffsetLab);
+    }
+    if (state.lab.pending) {
+      elements.controls.querySelectorAll("button, input, select, textarea").forEach((control) => {
+        control.disabled = true;
+      });
     }
     renderChallenge();
     renderActions();
@@ -2872,6 +2938,7 @@
   }
 
   function handleCanvasPointerDown(event) {
+    if (state.lab?.pending) return;
     if (state.moduleId === "mirrors") {
       const handle = event.target.closest?.(".academy-handle-control");
       if (!handle) return;
@@ -3035,7 +3102,7 @@
   }
 
   function handleKeyboard(event) {
-    if (event.defaultPrevented || event.isComposing) return;
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     const protectedOwner = hasProtectedKeyboardOwner(event);
     if (!elements.dialog.open) return;
     if (event.key === "Escape") {
@@ -3043,6 +3110,7 @@
       closeAcademy();
       return;
     }
+    if (state.lab?.pending) return;
     if (event.target?.classList?.contains("academy-intersection-handle") && ["ArrowUp", "ArrowDown"].includes(event.key)) {
       event.preventDefault();
       state.lab.branchY = clamp(state.lab.branchY + (event.key === "ArrowUp" ? -10 : 10), 100, 460);

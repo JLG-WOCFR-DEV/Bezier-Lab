@@ -29,10 +29,11 @@
     .eyebrow { color: var(--accent); font: 750 11px/1 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 7px 0 0; font-size: clamp(28px, 4vw, 48px); letter-spacing: -.045em; }
     p { color: var(--muted); line-height: 1.55; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
     button, .button {
-      min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px;
+      display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px;
       background: var(--surface-2); color: inherit; text-decoration: none; cursor: pointer;
+      white-space: nowrap;
     }
     button:hover, .button:hover { border-color: rgba(255,255,255,.24); }
     .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(330px, .65fr); gap: 16px; }
@@ -202,11 +203,13 @@
   }
 
   async function waitForApp() {
-    if (!frame.contentWindow?.BezierLab) {
-      await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      if (frame.contentWindow?.BezierLab && frame.contentWindow?.BezierBootMetrics?.finalized) return frame.contentWindow;
+      await wait(25);
     }
-    for (let attempt = 0; attempt < 120 && !frame.contentWindow?.BezierLab; attempt += 1) await wait(25);
-    if (!frame.contentWindow?.BezierLab) throw new Error("L’éditeur n’a pas terminé son initialisation.");
+    if (!frame.contentWindow?.BezierLab || !frame.contentWindow?.BezierBootMetrics?.finalized) {
+      throw new Error("L’éditeur ou son snapshot de démarrage n’a pas terminé son initialisation.");
+    }
     return frame.contentWindow;
   }
 
@@ -214,7 +217,7 @@
     const source = new URL("index.html", window.location.href);
     source.searchParams.set("test", "1");
     source.searchParams.set("quality", "precise");
-    source.searchParams.set("benchmark", String(Date.now()));
+    source.searchParams.set("run", String(Date.now()));
     await new Promise((resolve) => {
       frame.addEventListener("load", resolve, { once: true });
       frame.src = source.href;
@@ -239,11 +242,23 @@
       runCount += 1;
       const lab = appWindow.BezierLab;
       const core = appWindow.BezierCore;
+      const bootMetrics = appWindow.BezierBootMetrics || {};
+      if (!bootMetrics.finalized) throw new Error("Le snapshot du démarrage de production n’est pas finalisé.");
+      const initialDom = Number(bootMetrics.initialDom);
+      const initiallyLoaded = Array.from(bootMetrics.initiallyLoaded || []);
+      const featureStatuses = { ...(bootMetrics.featureStatuses || {}) };
+      const workshopInitiallyLoaded = bootMetrics.workshopInitiallyLoaded !== false;
+      const workshopDeferred = bootMetrics.workshopDeferred === true;
+      const workshopStatus = bootMetrics.workshopStatus || "invalid";
+      const storageInitiallyLoaded = bootMetrics.storageInitiallyLoaded !== false;
+      const storageDeferred = bootMetrics.storageDeferred === true;
+      const storageStatus = bootMetrics.storageStatus || "invalid";
+      const geometryInitiallyLoaded = bootMetrics.geometryInitiallyLoaded !== false;
+      const geometryStatus = bootMetrics.geometryStatus || "invalid";
+      if (!Number.isFinite(initialDom) || initialDom <= 0) throw new Error("Le DOM initial figé est invalide.");
+      await lab.readyForStorage();
       appWindow.BezierPerf?.reset?.();
 
-      const initialDom = appWindow.document.getElementsByTagName("*").length;
-      const initiallyLoaded = appWindow.BezierFeatures?.loaded?.() || [];
-      const geometryInitiallyLoaded = appWindow.BezierGeometry?.isLoaded?.() || false;
       const stress = [];
       for (const nodes of [10, 50, 100, 200]) {
         lab.runPerformanceBenchmark({ nodes, iterations: 120, comparisons: 24 });
@@ -275,38 +290,149 @@
       const geometryLoadStarted = performance.now();
       const geometryEngine = await appWindow.BezierGeometry.load();
       const geometryLoadDuration = performance.now() - geometryLoadStarted;
-      const geometryA = geometryEngine.plineClosed([[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]]);
-      const geometryB = geometryEngine.plineClosed([[50, -20, 0], [120, -20, 0], [120, 60, 0], [50, 60, 0]]);
-      const geometrySlot = geometryEngine.plineClosed([[0, 0, 0], [10, 0, 1], [10, 5, 0], [0, 5, 1]]);
-      for (let warm = 0; warm < 8; warm += 1) {
-        geometryA.boolean(geometryB, "or");
-        geometrySlot.parallelOffset(-1);
-      }
+      const regularPolygon = (count, cx, cy, rx, ry = rx, phase = 0) => Array.from({ length: count }, (_unused, index) => {
+        const angle = phase + index / count * Math.PI * 2;
+        return [cx + Math.cos(angle) * rx, cy + Math.sin(angle) * ry, 0];
+      });
+      const measureOutputBuffers = (polylines, label) => {
+        const summary = { contours: 0, vertices: 0, buffers: 0, bytes: 0 };
+        for (const [index, polyline] of polylines.entries()) {
+          if (!polyline || typeof polyline.toFlatArrays !== "function") {
+            throw new Error(`${label}[${index}] n’est pas une polyligne Cavalier sérialisable.`);
+          }
+          const flat = polyline.toFlatArrays();
+          const arrays = [flat.x, flat.y, flat.bulge];
+          if (!arrays.every((value) => ArrayBuffer.isView(value)
+            && Object.prototype.toString.call(value) === "[object Float64Array]")
+            || flat.x.length !== flat.y.length || flat.x.length !== flat.bulge.length) {
+            throw new Error(`${label}[${index}] ne produit pas trois buffers Float64 cohérents.`);
+          }
+          summary.contours += 1;
+          summary.vertices += flat.x.length;
+          summary.buffers += arrays.length;
+          summary.bytes += arrays.reduce((sum, value) => sum + value.byteLength, 0);
+        }
+        return summary;
+      };
+      const measureBooleanOutputBuffers = (result, label) => measureOutputBuffers([
+        ...result.posPlines.map((item) => item.pline),
+        ...result.negPlines.map((item) => item.pline),
+      ], label);
+      const geometryFixtures = [
+        {
+          id: "rectangles-overlap",
+          family: "simple",
+          a: [[0, 0, 0], [100, 0, 0], [100, 100, 0], [0, 100, 0]],
+          b: [[50, -20, 0], [120, -20, 0], [120, 60, 0], [50, 60, 0]],
+          offset: [[0, 0, 0], [10, 0, 1], [10, 5, 0], [0, 5, 1]],
+          distance: -1,
+        },
+        {
+          id: "curves-flattened-64",
+          family: "curves",
+          a: regularPolygon(64, 70, 70, 55, 40),
+          b: regularPolygon(64, 105, 70, 52, 36, Math.PI / 64),
+          offset: regularPolygon(64, 70, 70, 55, 40),
+          distance: 3,
+        },
+        {
+          id: "tangent-contact",
+          family: "contacts",
+          a: [[0, 0, 0], [80, 0, 0], [80, 80, 0], [0, 80, 0]],
+          b: [[80, 20, 0], [140, 20, 0], [140, 60, 0], [80, 60, 0]],
+          offset: [[0, 0, 0], [80, 0, 0], [80, 80, 0], [0, 80, 0]],
+          distance: 2,
+        },
+        {
+          id: "dense-192",
+          family: "dense",
+          a: regularPolygon(192, 80, 80, 70, 52),
+          b: regularPolygon(192, 112, 80, 68, 48, Math.PI / 192),
+          offset: regularPolygon(192, 80, 80, 70, 52),
+          distance: -2,
+        },
+      ];
       const booleanDurations = [];
       const offsetDurations = [];
       const vectorScoreDurations = [];
-      for (let iteration = 0; iteration < 120; iteration += 1) {
+      const corpusResults = [];
+      const heapBefore = appWindow.performance.memory?.usedJSHeapSize ?? null;
+      for (const fixture of geometryFixtures) {
+        const a = geometryEngine.plineClosed(fixture.a);
+        const b = geometryEngine.plineClosed(fixture.b);
+        const offsetSource = geometryEngine.plineClosed(fixture.offset);
         let started = performance.now();
-        geometryA.boolean(geometryB, "or");
-        const booleanDuration = performance.now() - started;
-        booleanDurations.push(booleanDuration);
-        appWindow.BezierPerf?.record?.("geometry.boolean", booleanDuration, { fixture: "overlapping-rectangles" });
-
+        const booleanColdResult = a.boolean(b, "or");
+        const booleanCold = performance.now() - started;
         started = performance.now();
-        geometrySlot.parallelOffset(iteration % 2 ? 1 : -1);
-        const offsetDuration = performance.now() - started;
-        offsetDurations.push(offsetDuration);
-        appWindow.BezierPerf?.record?.("geometry.offset", offsetDuration, { fixture: "rounded-slot" });
+        const offsetColdResult = offsetSource.parallelOffset(fixture.distance);
+        const offsetCold = performance.now() - started;
+        const booleanOutputBuffers = measureBooleanOutputBuffers(booleanColdResult, `${fixture.id}.boolean`);
+        const offsetOutputBuffers = measureOutputBuffers(offsetColdResult, `${fixture.id}.offset`);
+        for (let warm = 0; warm < 6; warm += 1) {
+          a.boolean(b, "or");
+          offsetSource.parallelOffset(fixture.distance);
+        }
+        const fixtureBoolean = [];
+        const fixtureOffset = [];
+        const batchSize = fixture.family === "dense" ? 6 : 20;
+        for (let sample = 0; sample < 20; sample += 1) {
+          started = performance.now();
+          for (let batch = 0; batch < batchSize; batch += 1) a.boolean(b, "or");
+          const booleanDuration = (performance.now() - started) / batchSize;
+          fixtureBoolean.push(booleanDuration);
+          booleanDurations.push(booleanDuration);
+          started = performance.now();
+          for (let batch = 0; batch < batchSize; batch += 1) offsetSource.parallelOffset(fixture.distance);
+          const offsetDuration = (performance.now() - started) / batchSize;
+          fixtureOffset.push(offsetDuration);
+          offsetDurations.push(offsetDuration);
+        }
+        appWindow.BezierPerf?.record?.("geometry.boolean", percentile(fixtureBoolean, .95), { fixture: fixture.id, vertices: fixture.a.length + fixture.b.length });
+        appWindow.BezierPerf?.record?.("geometry.offset", percentile(fixtureOffset, .95), { fixture: fixture.id, vertices: fixture.offset.length });
+        corpusResults.push({
+          id: fixture.id,
+          family: fixture.family,
+          vertices: { a: fixture.a.length, b: fixture.b.length, offset: fixture.offset.length },
+          cold: { boolean: booleanCold, offset: offsetCold },
+          warm: {
+            boolean: { mean: mean(fixtureBoolean), p95: percentile(fixtureBoolean, .95), max: Math.max(...fixtureBoolean) },
+            offset: { mean: mean(fixtureOffset), p95: percentile(fixtureOffset, .95), max: Math.max(...fixtureOffset) },
+          },
+          estimatedInputBytes: (fixture.a.length + fixture.b.length + fixture.offset.length) * 3 * Float64Array.BYTES_PER_ELEMENT,
+          outputBuffers: {
+            boolean: booleanOutputBuffers,
+            offset: offsetOutputBuffers,
+            totalBytes: booleanOutputBuffers.bytes + offsetOutputBuffers.bytes,
+          },
+        });
       }
-      const scoreA = "M0 0H100V100H0Z";
-      const scoreB = "M50 -20H120V60H50Z";
-      for (let warm = 0; warm < 4; warm += 1) await appWindow.BezierGeometry.vectorIou(scoreA, scoreB);
-      for (let iteration = 0; iteration < 60; iteration += 1) {
-        const started = performance.now();
-        const result = await appWindow.BezierGeometry.vectorIou(scoreA, scoreB);
-        if (!result.supported) throw new Error(`Score vectoriel indisponible : ${result.reason}`);
-        vectorScoreDurations.push(performance.now() - started);
+      const scoreFixtures = [
+        { id: "rectangle", a: "M0 0H100V100H0Z", b: "M50 -20H120V60H50Z", expected: "supported" },
+        { id: "curves", a: "M0 50C0 0 100 0 100 50C100 100 0 100 0 50Z", b: "M30 50C30 15 130 15 130 50C130 85 30 85 30 50Z", expected: "supported" },
+        { id: "hole", a: "M0 0H120V120H0Z M30 30V90H90V30Z", b: "M20 20H100V100H20Z", expected: "compound-shape" },
+        { id: "open", a: "M0 0C30 50 70 -50 100 0", b: "M0 0H100V100H0Z", expected: "open-contour" },
+      ];
+      const fallbackCounts = {};
+      let supportedScores = 0;
+      for (const fixture of scoreFixtures) {
+        for (let warm = 0; warm < 2; warm += 1) await appWindow.BezierGeometry.vectorIou(fixture.a, fixture.b);
+        for (let iteration = 0; iteration < 15; iteration += 1) {
+          const started = performance.now();
+          const result = await appWindow.BezierGeometry.vectorIou(fixture.a, fixture.b);
+          const duration = performance.now() - started;
+          if (result.supported) {
+            supportedScores += 1;
+            vectorScoreDurations.push(duration);
+          } else {
+            fallbackCounts[result.reason] = (fallbackCounts[result.reason] || 0) + 1;
+          }
+          if (fixture.expected === "supported" ? !result.supported : result.reason !== fixture.expected) {
+            throw new Error(`Corpus score ${fixture.id} inattendu : ${result.reason || "supported"}`);
+          }
+        }
       }
+      const heapAfter = appWindow.performance.memory?.usedJSHeapSize ?? null;
       const geometryResource = appWindow.performance.getEntriesByName(
         new URL("vendor/cavalier-contours/cavalier-contours.iife.js", appWindow.location.href).href,
       ).at(-1);
@@ -314,16 +440,33 @@
         engine: "cavalier-contours-js",
         version: geometryEngine.VERSION,
         initiallyLoaded: geometryInitiallyLoaded,
+        initialStatus: geometryStatus,
         loadDuration: geometryLoadDuration,
         decodedBytes: geometryResource?.decodedBodySize || 0,
         boolean: { mean: mean(booleanDurations), p95: percentile(booleanDurations, .95), max: Math.max(...booleanDurations) },
         offset: { mean: mean(offsetDurations), p95: percentile(offsetDurations, .95), max: Math.max(...offsetDurations) },
         score: { mean: mean(vectorScoreDurations), p95: percentile(vectorScoreDurations, .95), max: Math.max(...vectorScoreDurations) },
+        corpus: corpusResults,
+        allocationsApprox: {
+          method: "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
+          estimatedInputBytes: corpusResults.reduce((sum, fixture) => sum + fixture.estimatedInputBytes, 0),
+          estimatedOutputBytes: corpusResults.reduce((sum, fixture) => sum + fixture.outputBuffers.totalBytes, 0),
+          heapDeltaBytes: heapBefore == null || heapAfter == null ? null : Math.max(0, heapAfter - heapBefore),
+        },
+        fallbacks: {
+          attempts: scoreFixtures.length * 15,
+          supported: supportedScores,
+          total: Object.values(fallbackCounts).reduce((sum, count) => sum + count, 0),
+          byReason: fallbackCounts,
+        },
       };
 
       const featureRows = [{ label: "Éditeur initial", dom: initialDom, duration: 0 }];
+      let started = performance.now();
+      await appWindow.BezierWorkshop.load();
+      featureRows.push({ label: "Atelier", dom: appWindow.document.getElementsByTagName("*").length, duration: performance.now() - started });
       for (const feature of ["course", "academy", "learning"]) {
-        const started = performance.now();
+        started = performance.now();
         await appWindow.BezierFeatures.load(feature);
         featureRows.push({ label: feature === "course" ? "Cours" : feature === "academy" ? "Académie" : "Parcours", dom: appWindow.document.getElementsByTagName("*").length, duration: performance.now() - started });
       }
@@ -335,7 +478,18 @@
         generatedAt: new Date().toISOString(),
         userAgent: navigator.userAgent,
         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1 },
-        lazyLoading: { initiallyLoaded, initialDom, stages: featureRows },
+        lazyLoading: {
+          initiallyLoaded,
+          featureStatuses,
+          workshopInitiallyLoaded,
+          workshopDeferred,
+          workshopStatus,
+          storageInitiallyLoaded,
+          storageDeferred,
+          storageStatus,
+          initialDom,
+          stages: featureRows,
+        },
         stress,
         comparison: {
           samples: { user: user.length, target: target.length },
@@ -355,7 +509,7 @@
       document.getElementById("geometry-p95").textContent = ms(geometry.boolean.p95);
       document.getElementById("stress-body").innerHTML = stress.map((item) => `<tr><td>${item.nodes}</td><td>${ms(item.retainedRender.mean)}</td><td>${ms(item.retainedRender.p95)}</td><td>${ms(item.geometryComparison.p95)}</td></tr>`).join("");
       document.getElementById("feature-body").innerHTML = featureRows.map((item) => `<tr><td>${item.label}</td><td>${item.dom}</td><td>${item.duration ? ms(item.duration) : "—"}</td></tr>`).join("");
-      document.getElementById("feature-count").textContent = `${appWindow.BezierFeatures.loaded().length} modules chargés`;
+      document.getElementById("feature-count").textContent = `${appWindow.BezierFeatures.loaded().length + (appWindow.BezierWorkshop.isLoaded() ? 1 : 0)} modules chargés`;
       document.getElementById("geometry-version").textContent = `v${geometry.version}`;
       document.getElementById("geometry-body").innerHTML = [
         ["Chargement", geometry.loadDuration, geometry.loadDuration],
@@ -367,11 +521,17 @@
       setBudget(budgets, "Rendu conservé", "p95 à 200 nœuds ≤ 8 ms", ms(last.retainedRender.p95), last.retainedRender.p95 <= 8);
       setBudget(budgets, "Comparaison géométrique", "p95 ≤ 60 ms", ms(spatialP95), spatialP95 <= 60);
       setBudget(budgets, "DOM initial", "moins de 1 100 éléments", String(initialDom), initialDom < 1100);
-      setBudget(budgets, "Chargement différé", "aucun module pédagogique au démarrage", initiallyLoaded.length ? initiallyLoaded.join(", ") : "0 module", initiallyLoaded.length === 0);
-      setBudget(budgets, "Cavalier différé", "moteur absent du démarrage", geometryInitiallyLoaded ? "chargé" : "à la demande", !geometryInitiallyLoaded);
+      const expectedDeferredFeatures = ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "scene-reset", "curriculum"];
+      const featuresIdle = Object.keys(featureStatuses).length === expectedDeferredFeatures.length
+        && expectedDeferredFeatures.every((feature) => featureStatuses[feature] === "idle");
+      setBudget(budgets, "Chargement différé", "tous les chargeurs de fonctions sont idle au démarrage", initiallyLoaded.length ? initiallyLoaded.join(", ") : "0 module", featuresIdle && initiallyLoaded.length === 0);
+      setBudget(budgets, "Atelier différé", "chargeur idle, contrôleur et DOM absents du démarrage", workshopInitiallyLoaded ? workshopStatus : "idle", workshopDeferred && workshopStatus === "idle" && !workshopInitiallyLoaded);
+      setBudget(budgets, "Stockage différé", "chargeur idle, moteur IndexedDB absent du premier rendu", storageInitiallyLoaded ? storageStatus : "idle", storageDeferred && storageStatus === "idle" && !storageInitiallyLoaded);
+      setBudget(budgets, "Cavalier différé", "chargeur idle, moteur absent du démarrage", geometryInitiallyLoaded ? geometryStatus : "idle", geometryStatus === "idle" && !geometryInitiallyLoaded);
       setBudget(budgets, "Booléen Cavalier", "p95 ≤ 60 ms", ms(geometry.boolean.p95), geometry.boolean.p95 <= 60);
       setBudget(budgets, "Offset Cavalier", "p95 ≤ 60 ms", ms(geometry.offset.p95), geometry.offset.p95 <= 60);
       setBudget(budgets, "Score vectoriel", "p95 ≤ 60 ms", ms(geometry.score.p95), geometry.score.p95 <= 60);
+      setBudget(budgets, "Fallbacks score tracés", "formes composées et ouvertes comptabilisées", String(geometry.fallbacks.total), geometry.fallbacks.total > 0 && Object.keys(geometry.fallbacks.byReason).length >= 2);
       document.getElementById("generated-at").textContent = new Date(report.generatedAt).toLocaleString("fr-FR");
       document.getElementById("raw").textContent = JSON.stringify(report, null, 2);
       window.BezierPerformanceReport = report;

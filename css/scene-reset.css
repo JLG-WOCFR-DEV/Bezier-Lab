@@ -1,0 +1,79 @@
+.scene-reset-dialog {
+  width: min(468px, calc(100vw - 28px));
+}
+
+.scene-reset-card {
+  padding: 30px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.scene-reset-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 86px;
+  background: color-mix(in srgb, var(--danger-soft) 68%, transparent);
+  content: "";
+}
+
+.scene-reset-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 24px;
+  border: 1px solid color-mix(in srgb, var(--danger) 48%, var(--border));
+  border-radius: 14px;
+  background: var(--panel-strong);
+  color: var(--danger);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--danger) 14%, transparent), var(--shadow-sm);
+}
+
+.scene-reset-mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene-reset-mark svg {
+  width: 23px;
+  stroke-width: 1.9;
+}
+
+.scene-reset-card h2 {
+  font-size: 25px;
+}
+
+.scene-reset-card .modal-intro {
+  max-width: 40ch;
+  margin: 11px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.scene-reset-safety {
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--success);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.scene-reset-confirm {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--panel-strong);
+}
+
+.scene-reset-confirm:hover:not(:disabled) {
+  filter: brightness(.9);
+  color: white;
+}
+
+@media (max-width: 460px) {
+  .scene-reset-card { padding: 24px 20px 20px; }
+}

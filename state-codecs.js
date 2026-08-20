@@ -1,19 +1,20 @@
 (function exposeBezierStateCodecs(global) {
   "use strict";
 
-  const SETTINGS_VERSION = 4;
+  const SETTINGS_VERSION = 7;
   const PROGRESS_VERSION = 3;
   const LEVELS_VERSION = 1;
   const SAFE_LEVEL_ID = /^[a-z0-9][a-z0-9._:-]{0,127}$/i;
   const RESERVED_LEVEL_IDS = new Set(["__proto__", "constructor", "prototype"]);
   const SETTINGS_ENUMS = Object.freeze({
-    theme: new Set(["dark", "light"]),
-    layout: new Set(["figma", "photoshop"]),
+    theme: new Set(["dark", "light", "bezier"]),
+    layout: new Set(["figma", "illustrator", "affinity", "bezier-game"]),
     penProfile: new Set(["figma", "illustrator", "affinity", "bezier-game"]),
     figmaMirrorMode: new Set(["none", "angle", "angle-length"]),
     affinityNodeKind: new Set(["sharp", "smooth", "smart"]),
     uiDensity: new Set(["compact", "auto", "comfortable"]),
     performanceMode: new Set(["precise", "auto", "economy"]),
+    pathStyle: new Set(["solid", "gradient"]),
   });
 
   function record(value) {
@@ -40,11 +41,13 @@
   } = {}) {
     const source = record(value);
     const migratedProfile = source.penProfile === "bezier" ? "bezier-game" : source.penProfile;
+    const migratedLayout = source.layout === "photoshop" ? "illustrator" : source.layout;
     return {
       version: SETTINGS_VERSION,
       theme: enumValue("theme", source.theme, "dark"),
-      layout: enumValue("layout", source.layout, "figma"),
+      layout: enumValue("layout", migratedLayout, "figma"),
       penProfile: enumValue("penProfile", migratedProfile, "bezier-game"),
+      guidedAutoFinish: booleanValue(source.guidedAutoFinish, false),
       figmaMirrorMode: enumValue("figmaMirrorMode", source.figmaMirrorMode, "angle-length"),
       affinityNodeKind: enumValue("affinityNodeKind", source.affinityNodeKind, "sharp"),
       tutorialVersion: finite(source.tutorialVersion, 0, { min: 0, max: 1000, integer: true }),
@@ -57,6 +60,7 @@
       healthVisible: booleanValue(source.healthVisible, false),
       uiDensity: enumValue("uiDensity", source.uiDensity, "auto"),
       performanceMode: enumValue("performanceMode", source.performanceMode, "auto"),
+      pathStyle: enumValue("pathStyle", source.pathStyle, "solid"),
       lastLevelId: SAFE_LEVEL_ID.test(source.lastLevelId || "") ? source.lastLevelId : defaultLevelId,
     };
   }
@@ -89,6 +93,7 @@
       attempts: finite(source.attempts, 0, { min: 0, max: 1000000, integer: true }),
       completed: source.completed === true,
       mastered: source.mastered === true,
+      skipped: source.skipped === true,
     };
     if (source.bestUnassistedScore != null) {
       result.bestUnassistedScore = finite(source.bestUnassistedScore, null, { min: 0, max: 100, integer: true });

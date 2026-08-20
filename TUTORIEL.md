@@ -1,13 +1,19 @@
 # Tutoriel — Figma, Illustrator, Affinity et Bézier Game
 
-Bézier Lab distingue deux réglages indépendants :
+Bézier Lab propose quatre **modes de Plume** : Figma, Illustrator, Affinity et Bézier Game. Chaque mode associe la disposition familière de ses outils au comportement correspondant : création des poignées, fin d’un chemin ouvert et fermeture.
 
-- **la disposition de l’interface** : dock Figma ou barre Photoshop ;
-- **le comportement de la Plume** : Figma, Illustrator, Affinity ou Bézier Game.
+Les icônes du haut et le sélecteur **Comportement Plume**, dans le panneau Propriétés, représentent donc le même réglage. Choisir un mode dans l’un met immédiatement l’autre à jour. Le mode Bézier Game utilise une interface simplifiée, sans outil de sélection directe après la pose d’un point.
 
-Changer la disposition ne change pas la géométrie. Le sélecteur **Comportement Plume**, dans le panneau Propriétés, modifie réellement les poignées, la manière de laisser un chemin ouvert et la fermeture.
+Le tutoriel comparatif s’ouvre avec le petit bouton `?` en haut à gauche ou avec `T`. La pratique du profil actif se lance avec `G`.
 
-Le tutoriel comparatif s’ouvre avec `T`. La pratique du profil actif se lance avec `G`.
+Dans le panneau **Niveaux**, deux parcours se choisissent :
+
+- **Bézier Game** reprend les formes d’origine de The Bézier Game (angle, maison, cercle, puis les défis). C’est le parcours par défaut, utile comme point de référence.
+- **Bézier Académie** conserve les seize exercices pédagogiques (angles nets, cercle équilibré, etc.).
+
+Les trois premiers niveaux de chaque parcours sont des tutoriels guidés ; **Passer les tutoriels** saute au premier défi.
+
+Sur ordinateur, quand le zoom masque une partie de la forme, maintenez `Espace` : le pointeur devient une main. Sans relâcher la touche, glissez pour déplacer la vue, puis relâchez `Espace` pour retrouver la Plume ou la Sélection directe. Ce geste déplace seulement la caméra : il ne déplace aucun nœud et ne modifie pas le tracé.
 
 ## 1. Lire le Live Coach
 
@@ -151,24 +157,26 @@ Un clic simple sur le premier nœud ferme bien le chemin, mais ne valide pas la 
 
 ### Logique générale
 
-Affinity construit une **courbe orientée**, comme Illustrator : on ferme sur le premier nœud, on laisse ouvert par `Échap`, `Entrée` ou `Ctrl/Cmd`-clic. La différence visible est le type de nœud.
+Affinity construit une **courbe orientée**, comme Illustrator : un clic crée un angle, un clic-glissé crée une courbe, on ferme sur le premier nœud et on laisse ouvert par `Échap`, `Entrée` ou `Ctrl/Cmd`-clic.
 
-Dans **Propriétés > Type de nœud Affinity** :
+**Sharp, Smooth et Smart ne sont pas trois modes de dessin.** Ce sont les trois commandes **Convertir** du nœud sélectionné, documentées dans les barres contextuelles des outils Plume et Nœud. Dans **Propriétés > Convertir le nœud sélectionné** :
 
 1. **Sharp** : poignées indépendantes. Un clic sans glisser ne crée aucune courbe.
 2. **Smooth** : poignées colinéaires, longueurs libres (G1, pas G2).
 3. **Smart** : assistance qui égalise l’angle et la longueur d’une poignée **déjà posée**. Ce n’est pas une magie.
 
-Smart Mode de la Plume Affinity, qui ajusterait automatiquement une courbe au clic, n’est pas reproduit. Bézier Lab n’invente aucun lissage non documenté.
+Sans sélection, les trois commandes restent visibles mais désactivées. Smart Mode de la Plume Affinity, qui ajuste automatiquement une courbe à partir de simples clics, est une autre fonction et n’est pas reproduit.
 
 ### Séquence reconnue par le coach
 
-1. Choisissez Sharp, puis cliquez sans glisser.
-2. Passez en Smooth et cliquez-glissez.
+1. Cliquez sans glisser : le nœud posé est Sharp.
+2. Cliquez-glissez le point suivant : le nœud posé est Smooth.
 3. Sélectionnez un nœud courbe et choisissez Smart.
 4. Fermez sur le premier nœud.
 
 ## 7. Profil Bézier Game — départ et fin guidés
+
+Le parcours **Bézier Game** du panneau Niveaux reprend les silhouettes d’origine (angle, maison, cercle, cœur, puis les défis). Le parcours **Bézier Académie** reste disponible pour les seize exercices pédagogiques. Les trois premiers niveaux de chaque parcours sont tutoriels.
 
 ### Ce qui est spécifique au jeu
 
@@ -226,7 +234,7 @@ En dehors de la pratique, Bézier Lab peut afficher :
 
 Le message précise la zone — sommet, base, côté gauche, côté droit ou quadrant — et une ligne relie l’erreur au point cible le plus proche.
 
-Quand le dernier contour est valide, **Forme réussie** apparaît et le bouton **Vérifier** devient **Voir le score**.
+Quand le dernier contour est valide, **Forme réussie** apparaît et le bouton **Vérifier** devient **Score**.
 
 Les messages sont repositionnés pour éviter les barres, panneaux, dock et autres notifications flottantes.
 
@@ -253,7 +261,7 @@ Les messages sont repositionnés pour éviter les barres, panneaux, dock et autr
 
 - Figma Help Center — réseaux vectoriels et édition des couches vectorielles.
 - Adobe Illustrator Help — dessin avec la Plume et aperçu du chemin.
-- Affinity Designer — Pen tool and node types.
+- Affinity Designer — [outil Plume](https://affinity.help/designer2/fr.lproj/pages/Tools/tools_pen.html) et [outil Nœud](https://affinity.help/designer2/fr.lproj/pages/Tools/tools_node.html).
 - Method of Action — journaux de conception et interface publique de The Bézier Game.
 
 Les différences qui ne sont pas publiquement vérifiables sont signalées comme limites au lieu d’être présentées comme une reproduction exacte.
@@ -275,19 +283,21 @@ Une solution experte peut être enregistrée dans le canevas principal. Elle ser
 
 ---
 
-## Aide progressive et correction en version 1.8
+## Aide et difficulté
 
-Le tutoriel des profils explique **comment les outils se comportent**. L’aide progressive explique **où placer les nœuds et comment orienter les poignées**.
+Le tutoriel des profils explique **comment les outils se comportent**. Le menu **Aide** choisit à la fois la difficulté et ce qui est révélé. La couleur décrit la difficulté : rouge est le plus difficile, vert est facile.
 
 Après avoir choisi Figma, Illustrator, Affinity ou Bézier Game :
 
-1. effectuez d’abord une tentative avec l’aide à `0` ;
-2. utilisez le niveau `1 — Nœuds` si la structure du tracé est mauvaise ;
-3. utilisez `2 — Tangentes` si les nœuds sont corrects mais les courbes restent tendues ou aplaties ;
-4. conservez `3 — Exacte` pour la démonstration finale ;
+1. choisissez **Difficile — sans aide** pour une tentative autonome ;
+2. utilisez **Normal — nœuds** si la structure du tracé est mauvaise ;
+3. utilisez **Facile — tangentes** si les nœuds sont corrects mais les courbes restent tendues ou aplaties ;
+4. conservez **Guidé — tracé exact** pour la démonstration finale ;
 5. lancez **Vérifier**, puis ouvrez les zones du **Plan de reprise** dans l’ordre proposé.
 
 Le profil actif change la manière de construire et fermer le chemin. Le plan de reprise, lui, utilise la même mesure géométrique pour les quatre profils.
+
+Le bouton de reset placé avant Annuler/Rétablir demande confirmation : il efface la scène courante et relance la démonstration du niveau, sans réinitialiser toute la progression.
 
 
 ---

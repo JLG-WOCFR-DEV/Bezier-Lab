@@ -9,10 +9,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 const { getComparator } = require(path.join(root, "node_modules", "playwright-core", "lib", "server", "utils", "comparators.js"));
 const comparePng = getComparator("image/png");
+const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventory.json"), "utf8"));
 const baselineDirectory = path.join(root, "qa", "visual-baselines");
 const failureDirectory = path.join(root, "qa", "visual-failures");
 const update = process.argv.includes("--update");
 const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length) || null;
+const capturedNames = [];
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -73,8 +75,15 @@ async function traceLevel(page, points) {
   for (const coordinate of coordinates) await page.mouse.click(coordinate.x, coordinate.y);
 }
 
-async function capture(name, viewport, setup = async () => {}) {
+async function installChallengeHud(page) {
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("level-demo");
+  });
+}
+
+async function capture(name, viewport, setup = async () => {}, comparisonLimits = {}) {
   if (only && name !== only) return;
+  capturedNames.push(`${name}.png`);
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: "dark" });
   const page = await context.newPage();
   try {
@@ -89,6 +98,9 @@ async function capture(name, viewport, setup = async () => {}) {
     ` });
     await setup(page);
     await page.evaluate(() => document.fonts?.ready);
+    // Deux frames laissent Chrome finaliser les glyphes et les viewBox avant
+    // la capture ; sans cela, un même petit texte pouvait varier d'un pixel.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const image = await page.screenshot({ animations: "disabled" });
     const baselinePath = path.join(baselineDirectory, `${name}.png`);
     if (update) {
@@ -108,6 +120,7 @@ async function capture(name, viewport, setup = async () => {}) {
       threshold: 0.2,
       maxDiffPixels: 100,
       maxDiffPixelRatio: 0.0001,
+      ...comparisonLimits,
     });
     if (comparison) {
       await mkdir(failureDirectory, { recursive: true });
@@ -121,10 +134,82 @@ async function capture(name, viewport, setup = async () => {}) {
   }
 }
 
-const exactHouse = [[250, 520], [250, 320], [500, 150], [750, 320], [750, 520], [250, 520]];
-const distortedHouse = [[250, 520], [250, 320], [650, 250], [750, 320], [750, 520], [250, 520]];
+const exactHouse = [[250, 520], [250, 320], [500, 70], [750, 320], [750, 520], [250, 520]];
+const distortedHouse = [[250, 520], [250, 320], [650, 170], [750, 320], [750, 520], [250, 520]];
 
 try {
+  await capture("desktop-demo-house", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => (await window.BezierFeatures.load("level-demo")).start({ force: true }));
+    await page.locator("#stage-frame[data-level-demo='angles-nets']").waitFor({ state: "attached" });
+  }, {
+    // Après une longue passe Chrome, l’anticrénelage des libellés à 7–10 px
+    // peut varier sans déplacer ni masquer aucun élément de la démonstration.
+    maxDiffPixels: 300,
+    maxDiffPixelRatio: 0.0003,
+  });
+  await capture("desktop-tutorial-track", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => (await window.BezierFeatures.load("level-demo")).start({ force: true }));
+    await page.locator("#skip-tutorial-stages").waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Afficher les outils" }).click();
+    await page.locator("#level-list").waitFor({ state: "visible" });
+  });
+  await capture("desktop-node-guidance", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      const demo = await window.BezierFeatures.load("level-demo");
+      demo.start({ force: true });
+      demo.stop();
+    });
+    const start = await page.locator("#game-stage").evaluate((stage) => {
+      const point = stage.createSVGPoint();
+      point.x = 250;
+      point.y = 520;
+      const screen = point.matrixTransform(stage.getScreenCTM());
+      return { x: screen.x, y: screen.y };
+    });
+    await page.mouse.click(start.x, start.y);
+    await page.locator(".node-remaining-callout.is-visible").waitFor({ state: "visible" });
+  });
+  await capture("mobile-tutorial-track", { width: 390, height: 844 }, async (page) => {
+    await page.evaluate(async () => {
+      const demo = await window.BezierFeatures.load("level-demo");
+      demo.start({ force: true });
+      demo.stop();
+    });
+    await page.locator("#skip-tutorial-stages").waitFor({ state: "visible" });
+  });
+  await capture("desktop-demo-circle", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      window.BezierLab.loadLevel("cercle-equilibre");
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      (await window.BezierFeatures.load("level-demo")).start({ force: true });
+    });
+    await page.locator("#stage-frame[data-level-demo='cercle-equilibre']").waitFor({ state: "attached" });
+    const start = await page.locator("#game-stage").evaluate((stage) => {
+      const point = stage.createSVGPoint();
+      point.x = 500;
+      point.y = 160;
+      const screen = point.matrixTransform(stage.getScreenCTM());
+      return { x: screen.x, y: screen.y };
+    });
+    await page.mouse.click(start.x, start.y);
+    await page.locator("#level-demo-layer .level-demo-blueprint").waitFor({ state: "attached" });
+    if (await page.locator("#level-demo-layer .level-demo-cursor").count()) {
+      throw new Error("Le pointeur de démonstration masque encore le modèle gris du Cercle.");
+    }
+  });
+  await capture("desktop-demo-heart", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(() => window.BezierLab.loadLevel("coeur-cuspide"));
+    await page.evaluate(async () => (await window.BezierFeatures.load("level-demo")).start({ force: true }));
+    await page.locator("#stage-frame[data-level-demo='coeur-cuspide']").waitFor({ state: "attached" });
+  });
+  await capture("desktop-house-closure-feedback", { width: 1440, height: 900 }, async (page) => {
+    await installChallengeHud(page);
+    await traceLevel(page, exactHouse);
+    const feedback = page.locator("#stage-feedback.is-finish-success");
+    await feedback.waitFor({ state: "visible" });
+    await page.locator("#stage-message-lane > #stage-feedback[data-feedback-anchor='message-lane']").waitFor({ state: "visible" });
+    await page.locator(".node-remaining-callout.is-challenge.is-visible").waitFor({ state: "visible" });
+  });
   await capture("desktop-focus-dark", { width: 1440, height: 900 });
   await capture("mobile-focus-dark", { width: 390, height: 844 });
   await capture("sidecar-focus-dark", { width: 280, height: 844 });
@@ -134,6 +219,26 @@ try {
   });
   await capture("desktop-focus-light", { width: 1440, height: 900 }, async (page) => {
     await page.evaluate(() => document.getElementById("theme-button")?.click());
+  });
+  await capture("desktop-focus-bezier", { width: 1440, height: 900 }, async (page) => {
+    // Le cycle est sombre → clair → bleu Bézier Game.
+    await page.evaluate(() => {
+      document.getElementById("theme-button")?.click();
+      document.getElementById("theme-button")?.click();
+    });
+    await page.locator('html[data-theme="bezier"]').waitFor({ state: "attached" });
+  });
+  await capture("desktop-learning-hub", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(() => window.BezierFeatures.open("learning"));
+    await page.locator("#learning-dialog[open]").waitFor({ state: "visible" });
+    await page.locator("#learning-primary-tabs").waitFor({ state: "visible" });
+    await page.locator("#learning-nav [data-learning-view='glossary']").click();
+    await page.locator(".learning-glossary-list article").first().waitFor({ state: "visible" });
+  });
+  await capture("desktop-layout-affinity", { width: 1440, height: 900 }, async (page) => {
+    await page.getByRole("button", { name: "Afficher les outils" }).click();
+    await page.getByRole("radio", { name: "Mode Affinity" }).click();
+    await page.locator(".affinity-tool-rail").waitFor({ state: "visible" });
   });
   for (const mode of ["precise", "auto", "economy"]) {
     await capture(`desktop-performance-${mode}`, { width: 1440, height: 900 }, async (page) => {
@@ -146,6 +251,17 @@ try {
     await traceLevel(page, exactHouse);
     await page.locator("#check-button").click();
     await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+  }, {
+    // Le libellé d'aide à 7 px varie légèrement après une longue passe Chrome.
+    // 600 pixels représentent moins de 0,05 % de la capture entière.
+    maxDiffPixels: 600,
+    maxDiffPixelRatio: 0.0005,
+  });
+  await capture("desktop-result-deviation", { width: 1440, height: 900 }, async (page) => {
+    await traceLevel(page, distortedHouse);
+    await page.locator("#check-button").click();
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+    await page.locator("#result-quality-layer [data-quality-band='4']").waitFor({ state: "visible" });
   });
   await capture("desktop-comparison-replay", { width: 1440, height: 900 }, async (page) => {
     await traceLevel(page, distortedHouse);
@@ -172,28 +288,46 @@ try {
     await page.locator("#path-health-list .is-error").first().waitFor({ state: "visible" });
     await page.locator("#path-health-title").scrollIntoViewIfNeeded();
   });
+  await capture("desktop-stack-dialog", { width: 1440, height: 900 }, async (page) => {
+    await page.getByRole("button", { name: "Afficher les outils" }).click();
+    await page.locator("#stack-button").click();
+    await page.locator("#stack-dialog").waitFor({ state: "visible" });
+    await page.locator("#stack-title").waitFor({ state: "visible" });
+    await page.locator('[data-stack-term="web-worker"]').first().focus();
+    await page.locator("#stack-dialog .stack-tooltip").waitFor({ state: "visible" });
+  });
   await capture("desktop-workshop-boolean", { width: 1440, height: 900 }, async (page) => {
-    await page.evaluate(async () => {
-      window.BezierLab.importSvgText(
+    const result = await page.evaluate(async () => {
+      await window.BezierLab.importSvgText(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140"><path d="M10 20H130V120H10Z"/><path d="M80 10H210V100H80Z"/></svg>',
         "booleens.svg",
       );
-      window.BezierLab.setWorkshopBooleanOperation("xor");
-      await window.BezierLab.previewWorkshopBoolean();
+      const operation = window.BezierLab.setWorkshopBooleanOperation("xor");
+      const preview = await window.BezierLab.previewWorkshopBoolean();
+      return {
+        operation,
+        regions: preview?.regions?.length || 0,
+      };
     });
+    if (!result.operation || !result.regions) throw new Error(`Aperçu booléen visuel indisponible : ${JSON.stringify(result)}`);
     await page.locator("#workshop-dialog").waitFor({ state: "visible" });
     await page.locator("#workshop-constructive-layer .workshop-constructive-preview-path").first().waitFor({ state: "visible" });
     await page.locator("#workshop-constructive-card").scrollIntoViewIfNeeded();
   });
   await capture("desktop-workshop-offset", { width: 1440, height: 900 }, async (page) => {
-    await page.evaluate(async () => {
-      window.BezierLab.importSvgText(
+    const result = await page.evaluate(async () => {
+      await window.BezierLab.importSvgText(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 160 160"><path fill-rule="evenodd" d="M0 0H100V100H0Z M25 25V75H75V25Z"/></svg>',
         "marge-composee.svg",
       );
-      window.BezierLab.setWorkshopOffsetDistance(10);
-      await window.BezierLab.previewWorkshopOffset();
+      const distance = window.BezierLab.setWorkshopOffsetDistance(10);
+      const preview = await window.BezierLab.previewWorkshopOffset();
+      return {
+        distance,
+        regions: preview?.regions?.length || 0,
+      };
     });
+    if (!result.distance || !result.regions) throw new Error(`Aperçu d’offset visuel indisponible : ${JSON.stringify(result)}`);
     await page.locator("#workshop-dialog").waitFor({ state: "visible" });
     await page.locator("#workshop-constructive-layer .workshop-offset-preview-path").waitFor({ state: "visible" });
     await page.locator("#workshop-offset-card").scrollIntoViewIfNeeded();
@@ -202,7 +336,34 @@ try {
     await page.getByRole("button", { name: "Afficher les outils" }).click();
     await page.evaluate(() => window.BezierLab.setProfile("affinity"));
     await page.locator("#affinity-nodes").waitFor({ state: "visible" });
+    // L'ouverture des panneaux redimensionne la zone de dessin. Attendre une
+    // géométrie stable évite de convertir deux clics identiques en coordonnées
+    // SVG différentes selon l'image de transition où ils sont reçus.
+    await page.evaluate(async () => {
+      const stageElement = document.getElementById("game-stage");
+      let previous = "";
+      let stableFrames = 0;
+      for (let frame = 0; frame < 30 && stableFrames < 3; frame += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const bounds = stageElement?.getBoundingClientRect();
+        const signature = bounds
+          ? [bounds.x, bounds.y, bounds.width, bounds.height].map((value) => value.toFixed(2)).join(":")
+          : "absent";
+        stableFrames = signature === previous ? stableFrames + 1 : 0;
+        previous = signature;
+      }
+    });
+    const stage = await page.locator("#game-stage").boundingBox();
+    if (!stage) throw new Error("Zone de dessin Affinity introuvable.");
+    await page.mouse.click(stage.x + stage.width * 0.45, stage.y + stage.height * 0.5);
+    await page.mouse.move(stage.x + stage.width * 0.58, stage.y + stage.height * 0.46);
+    await page.mouse.down();
+    await page.mouse.move(stage.x + stage.width * 0.64, stage.y + stage.height * 0.42, { steps: 4 });
+    await page.mouse.up();
     await page.locator("[data-affinity-node='smart']").click();
+    // La conversion Smart redessine le segment au prochain rendu. Attendre deux
+    // images évite de photographier l'ancien tracé et les nouveaux contrôles.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.locator("#pen-profile-title").scrollIntoViewIfNeeded();
   });
   await capture("desktop-course-casteljau-insert", { width: 1440, height: 900 }, async (page) => {
@@ -386,6 +547,16 @@ try {
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
+}
+
+if (!only) {
+  const actual = [...capturedNames].sort((a, b) => a.localeCompare(b, "en"));
+  const expected = [...qaInventory.visualReferences].sort((a, b) => a.localeCompare(b, "en"));
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    const missing = expected.filter((name) => !actual.includes(name));
+    const unexpected = actual.filter((name) => !expected.includes(name));
+    throw new Error(`Matrice visuelle incomplète (absentes: ${missing.join(", ") || "aucune"}; inattendues: ${unexpected.join(", ") || "aucune"}).`);
+  }
 }
 
 console.log(update ? "✓ Références visuelles générées" : "✓ Régressions visuelles absentes");

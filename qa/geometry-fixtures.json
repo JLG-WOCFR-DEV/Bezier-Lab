@@ -12,9 +12,9 @@
       "kind": "polyline",
       "sourceLevelId": "angles-nets",
       "closed": true,
-      "vertices": [[250, 520, 0], [250, 320, 0], [500, 150, 0], [750, 320, 0], [750, 520, 0]],
+      "vertices": [[250, 520, 0], [250, 320, 0], [500, 70, 0], [750, 320, 0], [750, 520, 0]],
       "expected": {
-        "area": 142500,
+        "area": 162500,
         "orientation": "counterClockwise",
         "selfIntersects": false,
         "vertexCount": 5

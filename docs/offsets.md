@@ -26,7 +26,7 @@ Cette fonction ne prétend pas développer un stroke complet : elle ne synthéti
 
 ## Exécution et sûreté
 
-Les aperçus passent par le Worker géométrique et le canal `workshop-offset` en mode `latest-wins`. Les polylignes sont des copies dérivées du SVG canonique. Le résultat porte la révision du document et ne peut être appliqué si une nouvelle analyse l’a rendu obsolète.
+Les aperçus passent par le Worker géométrique et le canal `workshop-offset` en mode `latest-wins`. Les polylignes sont des copies dérivées du SVG canonique. Chaque requête capture un snapshot immuable `{révision, opérande, distance, jeton}` ; opérande, curseur, sélection pointeur et actions concurrentes restent désactivés pendant le calcul. Le résultat ne peut être publié ni appliqué si son jeton ou sa révision est devenu obsolète, puis le focus revient au contrôle déclencheur.
 
 Avant toute mutation, l’application :
 
@@ -40,4 +40,4 @@ Une erreur, un résultat vide ou une réponse obsolète ne modifie ni le SVG ni 
 
 ## Couverture
 
-Les tests couvrent la marge extérieure, le retrait, la disparition, une forme composée extérieur + trou, le regroupement de l’opérande, l’overlay activable, la création distincte, l’annulation et un chemin ouvert sans fermeture inventée. `performance.html` mesure `geometry.offset` sur un corpus à arcs avec un budget p95 commun aux opérations géométriques de 60 ms. La mesure de livraison du 9 août 2026 sous Chromium headless 151 donne 0,10 ms p95 (120 itérations), soit une marge très supérieure au budget. La valeur brute et l’environnement restent consignés dans `PERFORMANCE-RESULTS.json`.
+Les tests couvrent la marge extérieure, le retrait, la disparition, une forme composée extérieur + trou, le regroupement de l’opérande, l’overlay activable, la création distincte, l’annulation et un chemin ouvert sans fermeture inventée. `performance.html` mesure `geometry.offset` sur le corpus de complexité avec un budget p95 commun aux opérations géométriques de 60 ms. La valeur courante, les séries froides/chaudes et l’environnement restent consignés dans `QA-PERFORMANCE.json` et `PERFORMANCE-RESULTS.json`.

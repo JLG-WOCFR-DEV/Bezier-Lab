@@ -30,7 +30,7 @@ Cavalier Contours intervient comme moteur dérivé pour les diagnostics, les op�
 - [x] `VEC-001` — ADR, rôle, limites et fallbacks.
 - [x] `VEC-002` — bundle local ciblé, licences et standalone hors ligne.
 - [x] `VEC-003` — premier corpus géométrique de référence.
-- [x] `VEC-004` — métriques et benchmark initiaux `geometry.*`.
+- [x] `VEC-004` — métriques `geometry.*`, corpus par complexité, octets d’entrée estimés, buffers de sortie réels comptés et fallbacks ventilés.
 - [x] `VEC-101` — aplatissement adaptatif Bézier/SVG → polyligne, précision mesurée et budgets bornés.
 - [x] `VEC-102` — provenance `{path, segment, t0, t1}` et projection vers la zone source.
 - [x] `VEC-103` — normalisation déterministe, sens, extérieurs, trous, îlots et construction `Shape` stricte.
@@ -66,11 +66,11 @@ Cavalier Contours intervient comme moteur dérivé pour les diagnostics, les op�
 - [x] `VEC-604` — exercices déterministes de sens et de règles `nonzero`/`evenodd`.
 - [x] `VEC-605` — recommandations adaptatives isolées de la progression et du score du jeu.
 - [x] `VEC-606` — Académie, parcours, glossaire, limites et sources synchronisés.
-- [x] `VEC-701` — fuzz reproductible du pipeline import → flatten → opération → SVG, sans valeur non finie ni blocage.
+- [x] `VEC-701` — fuzz reproductible du pipeline assainissement/import → flatten → normalisation → Worker → SVG → réimport, sans résultat partiel, valeur non finie ni blocage.
 - [x] `VEC-702` — matrice fonctionnelle et visuelle desktop/mobile sur les trois modes de performance.
 - [x] `VEC-703` — contrôles constructifs et laboratoires vérifiés clavier, focus, annonces, alternatives et contraste AA.
 - [x] `VEC-704` — budgets de taille, DOM et chargement différé automatisés et respectés.
-- [x] `VEC-705` — standalone, manifeste, rapports QA, changelog et documentation de livraison synchronisés.
+- [x] `VEC-705` — standalone, manifeste, run QA hashé, preuves par ticket, changelog et documentation de livraison synchronisés.
 
 ### Phase 0 — Décision technique et contrats
 
@@ -79,7 +79,7 @@ Cavalier Contours intervient comme moteur dérivé pour les diagnostics, les op�
 | VEC-001 | ADR : rôle de Cavalier, limites, fallback et politique de version | Terra | high | S | — | Le modèle canonique, les formats dérivés et les cas non pris en charge sont documentés. |
 | VEC-002 | Stratégie hors ligne : code vendored ou bundle interne ciblé, licences incluses | Terra | high | M | VEC-001 | La version structurée et le standalone fonctionnent sans réseau ; la taille est mesurée. |
 | VEC-003 | Corpus géométrique de référence : niveaux existants, trous, intersections, formes dégénérées | Luna | high | M | VEC-001 | Les fixtures couvrent formes ouvertes/fermées, orientations, trous et auto-intersections. |
-| VEC-004 | Benchmark initial Cavalier et budgets `geometry.*` dans le HUD/perf | Luna | high | M | VEC-002 | Les temps, allocations approximatives et fallbacks sont exportés dans les rapports QA. |
+| VEC-004 | Benchmark Cavalier et budgets `geometry.*` dans le HUD/perf | Luna | high | M | VEC-002 | Le rapport exporte les temps froids/chauds par palier de complexité, les octets d’entrée estimés, les `byteLength` des buffers de sortie réels par opération/fixture et leur agrégat, ainsi que le nombre de fallbacks ventilé par raison stable. |
 
 **Gate A — intégration autorisée :** dépendance locale, licences, fixtures et mesures disponibles avant toute option visible.
 
@@ -119,7 +119,7 @@ Cavalier Contours intervient comme moteur dérivé pour les diagnostics, les op�
 | VEC-304 | Correction localisée ramenée au segment Bézier et à `t` | Terra | xhigh | L | VEC-203, VEC-303 | Le marqueur indique le bon segment, la direction et une amplitude bornée. |
 | VEC-305 | Instrumentation `geometry.flatten`, `geometry.boolean`, `geometry.score` | Luna | medium | S | VEC-301 | Le benchmark vérifie rendu p95 ≤ 8 ms et comparaison p95 ≤ 60 ms. |
 
-**Gate D — bascule contrôlée :** activer le score vectoriel uniquement pour les catégories validées ; conserver le raster pour les formes dégénérées, ouvertes ou non supportées.
+**Gate D — NO-GO, bascule différée :** aucune catégorie n’utilise le score vectoriel pour décider d’une réussite. Le calcul reste exclusivement `shadow` et le raster reste décisionnaire, y compris pour les formes simples. Une future ouverture exige un corpus représentatif, une calibration versionnée et une décision de gate distincte ; elle n’est pas incluse dans cette livraison.
 
 ### Phase 4 — Opérations constructives dans l'Atelier SVG
 
@@ -162,11 +162,11 @@ Cavalier Contours intervient comme moteur dérivé pour les diagnostics, les op�
 
 | ID | Amélioration | Modèle | Effort IA | Charge | Dépend de | Critère de sortie |
 |---|---|---|---|---|---|---|
-| VEC-701 | Tests de propriété et fuzz sur import → flatten → opération → SVG | Terra | xhigh | L | Gates B à E | Aucun crash, boucle infinie ou valeur non finie sur le corpus généré. |
+| VEC-701 | Tests de propriété et fuzz sur assainissement/import → flatten → normalisation → opération Worker → SVG → réimport | Terra | xhigh | L | Gates B à E | Le corpus seedé couvre `L/Q/C/A/Z`, trous, îlots, chemins ouverts et rejets ; chaque opération est répétée, bornée et réimportée deux fois pour vérifier déterminisme, topologie, finitude et refus atomique. |
 | VEC-702 | QA fonctionnelle desktop/mobile et modes précis/auto/économie | Luna | high | M | VEC-701 | Smoke, visual regression et standalone passent dans les trois modes. |
 | VEC-703 | Accessibilité des nouveaux contrôles et overlays | Luna | high | M | VEC-204, VEC-401, VEC-501 | WCAG 2.2 AA, ordre de focus, annonces et alternatives textuelles vérifiés. |
-| VEC-704 | Budgets de taille et chargement différé | Terra | high | M | VEC-002, VEC-106 | Pas de dépendance réseau ; coût initial nul ou explicitement budgété. |
-| VEC-705 | Mise à jour standalone, manifeste, rapports QA et changelog | Luna | medium | S | VEC-702 à VEC-704 | Build déterministe et documentation de livraison complète. |
+| VEC-704 | Budgets de taille et chargement différé | Terra | high | M | VEC-002, VEC-106 | Pas de dépendance réseau ; Atelier et moteur IndexedDB absents du premier rendu ; transfert initial Brotli `< 135 Kio` et standalone Brotli `< 224 Kio`, sans relever les seuils pour absorber une régression. |
+| VEC-705 | Mise à jour standalone, manifeste, rapports QA et changelog | Luna | medium | S | VEC-702 à VEC-704 | Build déterministe ; rapport vert dérivé uniquement d’un run complet hashé ; chaque ticket pointe vers un critère et une preuve QA nommée. |
 
 ## Ordre de livraison recommandé
 
@@ -186,7 +186,7 @@ Produit : santé du tracé, intersections, orientation, trous, mesures et correc
 
 `VEC-301 → VEC-305`
 
-Produit : score vectoriel progressivement activé, avec comparaison silencieuse puis calibration.
+Produit : comparaison vectorielle silencieuse et calibration exportable. **NO-GO de Gate D dans cette livraison** : le score raster reste l’unique décision utilisateur.
 
 ### Lot 4 — Création constructive
 

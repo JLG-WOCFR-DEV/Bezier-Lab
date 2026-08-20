@@ -1,0 +1,112 @@
+{
+  "format": "bezier-lab-qa-run",
+  "version": "2.3.22",
+  "status": "passed",
+  "startedAt": "2026-08-17T13:29:41.699Z",
+  "generatedAt": "2026-08-17T13:31:40.297Z",
+  "source": {
+    "algorithm": "SHA-256",
+    "digest": "ed76eaf634e65c9541fe9488bdb00a63bb1356e105051cf8a5f01d7587d7966f",
+    "files": 183
+  },
+  "inventoryDigest": "927e30545e227fa18207345df2be193a6d99e5cbf43f9c5be3c6e7b29768bf42",
+  "commands": [
+    {
+      "id": "lint",
+      "executable": "npm",
+      "args": [
+        "run",
+        "lint"
+      ],
+      "passed": true
+    },
+    {
+      "id": "standalone",
+      "executable": "npm",
+      "args": [
+        "run",
+        "check:standalone"
+      ],
+      "passed": true
+    },
+    {
+      "id": "performance",
+      "executable": "node",
+      "args": [
+        "qa/performance-budget.mjs"
+      ],
+      "passed": true
+    },
+    {
+      "id": "functional",
+      "executable": "node",
+      "args": [
+        "qa/smoke.mjs"
+      ],
+      "passed": true
+    },
+    {
+      "id": "visual",
+      "executable": "node",
+      "args": [
+        "qa/visual-regression.mjs"
+      ],
+      "passed": true
+    }
+  ],
+  "summary": {
+    "passed": true,
+    "failedCommands": 0
+  },
+  "results": {
+    "browserTests": {
+      "expected": 213,
+      "passed": 213,
+      "failed": 0,
+      "commandId": "functional",
+      "proof": "Suite navigateur intégrée"
+    },
+    "functionalScenarios": {
+      "expected": 27,
+      "passed": 27,
+      "failed": 0,
+      "commandId": "functional",
+      "proof": "qa/smoke.mjs (run complet)"
+    },
+    "visualReferences": {
+      "expected": 45,
+      "passed": 45,
+      "failed": 0,
+      "commandId": "visual",
+      "proof": "qa/visual-regression.mjs (matrice exhaustive)"
+    },
+    "performanceBudgets": {
+      "expected": 14,
+      "passed": 14,
+      "failed": 0,
+      "commandId": "performance",
+      "proof": "qa/performance-budget.mjs"
+    }
+  },
+  "accessibility": {
+    "passed": true,
+    "commandId": "functional",
+    "scenarios": [
+      "Accessibilité WCAG des laboratoires et contrôles constructifs",
+      "Navigation clavier, noms accessibles et reflow 400 %",
+      "Cours mobile sans contrôle tronqué"
+    ]
+  },
+  "distribution": {
+    "passed": true,
+    "commandIds": [
+      "standalone",
+      "functional"
+    ],
+    "scenarios": [
+      "Version autonome HTTP et file"
+    ],
+    "standaloneCheck": true
+  },
+  "publishedAt": "2026-08-17T13:31:40.845Z"
+}

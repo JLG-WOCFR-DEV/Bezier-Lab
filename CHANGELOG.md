@@ -1,12 +1,29 @@
 # Journal des modifications
 
-## 2.3.22 — Courses de persistance et clavier miroir
+## 2.3.22 — Durcissement géométrique, concurrence et preuves
 
-- une hydratation IndexedDB périmée n’écrase plus des niveaux créés pendant le chargement ;
-- un examen Parcours en cours n’est plus effacé par un autre onglet ;
-- un quota plein est annoncé pour les réglages, le cours et l’Académie ;
-- le radiogroupe miroir se parcourt au clavier ;
-- 193 tests, 25 smokes, 34 références visuelles.
+- l’aire signée reste stable après une forte translation ; normalisation, rattachement des trous et Worker bornent désormais entrées, sorties, candidats et résultats agrégés ;
+- l’élévation quadratique exige une primitive explicitement marquée et ne réinterprète plus une cubique à poignées coïncidentes ;
+- `latest-wins` termine réellement le Worker obsolète en multi-canal, rejoue les requêtes encore valides et isole les erreurs d’anciennes générations ;
+- Atelier et Académie capturent des snapshots immuables à jeton/révision ; l’ouverture Atelier est elle aussi `latest-wins`, les sélecteurs concurrents sont bloqués pendant le calcul et le clavier du cours respecte les widgets, l’IME et le point focal ;
+- toute première mutation attend la même promesse d’hydratation et fusionne les niveaux déjà persistés avant de sauvegarder ; le journal fallback le plus récent est réconcilié atomiquement au retour d’IndexedDB ;
+- un examen Parcours en cours n’est plus effacé par un autre onglet, un quota plein est annoncé et le radiogroupe miroir se parcourt au clavier ;
+- l’Atelier entier est chargé à la demande ; les budgets passent à `< 135 Kio` Brotli initiaux et `< 224 Kio` pour le standalone, dont 0,5 Kio finance la lecture colorée des écarts et 3 Kio le catalogue Bézier Game d’origine ;
+- le résultat colore désormais chaque portion du tracé selon son écart local : vert précis, orange à la limite et rouge hors cible, avec des transitions intermédiaires et une légende textuelle ; le score raster reste l’unique décisionnaire ;
+- un bouton « Stack » ouvre une présentation concise de l’architecture et du trajet d’une interaction ; vingt-trois notions techniques disposent d’une définition pour débutants au survol, au focus ou au toucher, et Cavalier y est expliqué avec un lien vers son dépôt GitHub officiel, tandis que panneau, styles et contrôleur restent chargés à la demande ;
+- le reset de scène est isolé à gauche d’Annuler/Rétablir et confirme l’effacement avant de relancer la démonstration ; le contrôle « Aide » exprime désormais la difficulté sans ambiguïté, du rouge difficile sans aide au mode guidé ;
+- sur ordinateur, `Espace` + glisser active une main temporaire pour déplacer la scène zoomée ; le tutoriel et l’aide contextuelle l’expliquent, le gros bouton Tutoriel devient un « ? » compact, et les simulations de barres d’outils couvrent Illustrator, Figma et Affinity ;
+- le tutoriel Aide et la liste des raccourcis passent à 13–14 px, avec une grille de comparaison 2×2 pour rester lisibles ;
+- Entrée et Échap terminent un tracé Bézier Game ouvert même si le focus est resté sur un bouton ou le sélecteur de parcours ; le repère Fin rappelle alors d’appuyer sur Entrée ;
+- le panneau Niveaux permet de choisir le parcours **Bézier Game** (formes d’origine, par défaut) ou **Bézier Académie** (seize exercices pédagogiques) ; le tutoriel comparatif et les trois étapes guidées suivent le parcours actif ;
+- le bouton Vérifier/Score n’affiche plus de blanc sur fond jaune : le libellé et le raccourci Entrée reprennent l’encre d’accent ;
+- une ligne calme et fixe au-dessus des outils accueille désormais tous les messages et le résultat : aucun toast ne masque plus un nœud ou une poignée ; le cadrage, le menu Parcours et la barre d’outils respectent cette zone sans se superposer ;
+- la Maison et le Cœur démarrent par une démonstration visuelle non bloquante de l’ordre des nœuds ; le Cœur montre aussi ses poignées et commence désormais au creux supérieur central ;
+- le Cœur reprend une construction compacte à deux nœuds et l’Anneau double explique puis signale visuellement son second contour séparé ; le parcours pratique double de huit à seize exercices, soit trente-huit unités pédagogiques au total ;
+- des commentaires centrés sur les invariants documentent les frontières humaines du noyau, des Workers, du stockage, des chargeurs et de la publication QA ;
+- le moteur IndexedDB est servi derrière une façade différée, hydratée après le premier rendu et embarquée comme source inerte dans le standalone ; les smokes prouvent la course pré-hydratation et un round-trip HTTP/`file:` ;
+- le fuzz traverse assainissement/import, `L/Q/C/A/Z`, normalisation, Worker, SVG et double réimport ; le benchmark publie corpus de complexité, séries froides/chaudes, allocations approximatives et fallbacks ;
+- `QA-REPORT.json` est dérivé d’un run complet réussi, daté et lié au hash SHA-256 des sources ; chaque ticket référence désormais son critère et une preuve QA nommée vérifiée.
 
 ## 2.3.21 — Hydratation, rAF Académie et persistance
 

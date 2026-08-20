@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { transform } from "esbuild";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const standalonePath = path.join(root, "bezier-lab-standalone.html");
@@ -14,6 +15,17 @@ async function source(relativePath) {
   return normalize(await readFile(path.join(root, relativePath), "utf8"));
 }
 
+async function compactSource(relativePath, loader = "js") {
+  const result = await transform(await source(relativePath), {
+    charset: "utf8",
+    legalComments: "inline",
+    loader,
+    minify: true,
+    target: "es2020",
+  });
+  return normalize(result.code);
+}
+
 function replaceOnce(document, pattern, replacement, label) {
   const matches = document.match(new RegExp(pattern.source, `${pattern.flags.replace("g", "")}g`)) || [];
   if (matches.length !== 1) {
@@ -23,49 +35,75 @@ function replaceOnce(document, pattern, replacement, label) {
 }
 
 async function buildStandalone() {
-  let document = await source("index.html");
-  const baseCss = await source("styles.css");
-  const cavalierSource = await source("vendor/cavalier-contours/cavalier-contours.iife.js");
-  const geometryWorkerSource = await source("geometry-worker.js");
+  // Le standalone garde les modules différés sous forme de texte inerte. Ils
+  // sont bien présents hors ligne, sans être évalués ni comptés dans le boot.
+  // Le fichier autonome n’a pas besoin des retours à la ligne entre balises :
+  // les retirer réduit son transfert sans minifier la source lisible index.html.
+  let document = (await source("index.html"))
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\sdata-icon-source="[^"]*"/g, "")
+    .replace(/>\s+</g, "><")
+    .replace(/^\s+|\s+$/gm, "");
+  const baseCss = await compactSource("styles.css", "css");
+  const cavalierSource = await compactSource("vendor/cavalier-contours/cavalier-contours.iife.js");
+  const geometryWorkerSource = await compactSource("geometry-worker.js");
   document = replaceOnce(
     document,
     /<link href="styles\.css" rel="stylesheet"\/>/,
-    `<style data-bundle="base">\n${baseCss}\n</style>`,
+    `<style>${baseCss}</style>`,
     "La feuille principale",
   );
 
   const featureStyles = [];
   const featureScripts = [];
-  for (const feature of ["academy", "course", "learning"]) {
-    featureStyles.push(
-      `<template id="${feature}-style-template"><style>\n${await source(`css/${feature}.css`)}\n</style></template>`,
-    );
-    const scriptText = await source(`modules/${feature}.js`);
-    if (/<\/script/i.test(scriptText)) throw new Error(`modules/${feature}.js contient une fermeture </script> non intégrable.`);
-    featureScripts.push(`<script id="${feature}-script-source" type="text/plain">\n${scriptText}\n</script>`);
+  for (const feature of ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "scene-reset", "curriculum"]) {
+    if (feature !== "curriculum") {
+      featureStyles.push(`<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`);
+    }
+    const featurePath = feature === "curriculum" ? "levels.js" : `modules/${feature}.js`;
+    const scriptText = await compactSource(featurePath);
+    if (/<\/script/i.test(scriptText)) throw new Error(`${featurePath} contient une fermeture </script> non intégrable.`);
+    featureScripts.push(`<script id="${feature}-script-source" type="text/plain">${scriptText}</script>`);
   }
+  featureStyles.push(
+    `<template id="tutorial-style-template"><style>${await compactSource("css/tutorial.css", "css")}</style></template>`,
+  );
+  featureStyles.push(
+    `<template id="result-style-template"><style>${await compactSource("css/result.css", "css")}</style></template>`,
+  );
+  const workshopSource = await compactSource("workshop.js");
+  if (/<\/script/i.test(workshopSource)) throw new Error("workshop.js contient une fermeture </script> non intégrable.");
+  featureScripts.push(`<script id="workshop-script-source" type="text/plain">${workshopSource}</script>`);
+  const storageSource = await compactSource("storage.js");
+  if (/<\/script/i.test(storageSource)) throw new Error("storage.js contient une fermeture </script> non intégrable.");
+  featureScripts.push(`<script id="storage-script-source" type="text/plain">${storageSource}</script>`);
 
   if (/<\/script/i.test(cavalierSource)) throw new Error("Le bundle Cavalier contient une fermeture </script> non intégrable.");
   if (/<\/script/i.test(geometryWorkerSource)) throw new Error("geometry-worker.js contient une fermeture </script> non intégrable.");
-  const deferredCore = '<script defer="" src="core.js"></script>';
+  // Intégrer core au même moment que les sources différées évite qu'une
+  // chaîne pédagogique ressemblant à une balise <script> soit prise pour
+  // le véritable point d'entrée lors d'un second remplacement par RegExp.
+  const coreSource = await compactSource("core.js");
+  if (/<\/script/i.test(coreSource)) throw new Error("core.js contient une fermeture </script> non intégrable.");
+  const bundledCore = `<script>${coreSource}</script>`;
   const geometrySource = [
-    `<script id="cavalier-contours-script-source" type="text/plain">\n${cavalierSource}\n</script>`,
-    `<script id="geometry-worker-script-source" type="text/plain">\n${geometryWorkerSource}\n</script>`,
+    `<script id="cavalier-contours-script-source" type="text/plain">${cavalierSource}</script>`,
+    `<script id="geometry-worker-script-source" type="text/plain">${geometryWorkerSource}</script>`,
   ].join("");
   document = replaceOnce(
     document,
     /<script defer="" src="core\.js"><\/script>/,
-    `${featureStyles.join("")}${featureScripts.join("")}${geometrySource}${deferredCore}`,
+    `${featureStyles.join("")}${featureScripts.join("")}${geometrySource}${bundledCore}`,
     "Le point d’injection des fonctions différées",
   );
 
-  for (const bundle of ["core", "geometry-core", "state-codecs", "editor-history", "levels", "storage", "perf", "pen-catalog", "workshop", "app", "geometry-loader", "feature-loader"]) {
-    const scriptText = await source(`${bundle}.js`);
+  for (const bundle of ["geometry-core", "state-codecs", "editor-history", "levels-base", "storage-loader", "perf", "pen-catalog", "workshop-loader", "app", "geometry-loader", "feature-loader"]) {
+    const scriptText = await compactSource(`${bundle}.js`);
     if (/<\/script/i.test(scriptText)) throw new Error(`${bundle}.js contient une fermeture </script> non intégrable.`);
     document = replaceOnce(
       document,
       new RegExp(`<script defer="" src="${bundle}\\.js"></script>`),
-      `<script data-bundle="${bundle}">\n${scriptText}\n</script>`,
+      `<script>${scriptText}</script>`,
       `Le script ${bundle}.js`,
     );
   }
@@ -77,7 +115,9 @@ async function listFiles(directory = root) {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
-    if (entry.name === ".git" || entry.name === "node_modules" || entry.name === "artifacts" || entry.name === "visual-failures" || entry.name === "playwright-report" || entry.name === "test-results") continue;
+    // Finder peut recréer ce fichier entre la génération et la vérification.
+    // Ce cache du système n'est ni une source produit ni une preuve de livraison.
+    if (entry.name === ".DS_Store" || entry.name === ".git" || entry.name === "node_modules" || entry.name === "artifacts" || entry.name === "visual-failures" || entry.name === "playwright-report" || entry.name === "test-results") continue;
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await listFiles(absolute));
     else if (absolute !== manifestPath) files.push(absolute);
@@ -96,6 +136,17 @@ async function buildManifest(standaloneContent) {
   return `${lines.join("\n")}\n`;
 }
 
+function changedManifestFiles(current, expected) {
+  const entries = (value) => new Map(value.trim().split("\n").filter(Boolean).map((line) => {
+    const separator = line.indexOf("  ");
+    return [line.slice(separator + 2), line.slice(0, separator)];
+  }));
+  const before = entries(current);
+  const after = entries(expected);
+  return Array.from(new Set([...before.keys(), ...after.keys()]))
+    .filter((file) => before.get(file) !== after.get(file));
+}
+
 const standalone = await buildStandalone();
 const manifest = await buildManifest(standalone);
 
@@ -104,7 +155,10 @@ if (checkOnly) {
   const currentManifest = await readFile(manifestPath, "utf8");
   const errors = [];
   if (currentStandalone !== standalone) errors.push("bezier-lab-standalone.html doit être régénéré");
-  if (currentManifest !== manifest) errors.push("MANIFEST.sha256 doit être régénéré");
+  if (currentManifest !== manifest) {
+    const changed = changedManifestFiles(currentManifest, manifest);
+    errors.push(`MANIFEST.sha256 doit être régénéré (${changed.slice(0, 6).join(", ") || "contenu inconnu"})`);
+  }
   if (errors.length) {
     errors.forEach((error) => console.error(`✗ ${error}`));
     process.exitCode = 1;

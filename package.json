@@ -16,8 +16,11 @@
     "test:performance": "node qa/performance-budget.mjs",
     "update:performance": "node qa/performance-budget.mjs --update",
     "update:visual": "node qa/visual-regression.mjs --update",
-    "qa:fast": "npm run lint && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs --fast",
-    "qa": "npm run lint && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs && node qa/visual-regression.mjs"
+    "update:inventory": "node qa/report-consistency.mjs --update-inventory",
+    "check:reports": "node qa/report-consistency.mjs",
+    "update:reports": "node qa/report-consistency.mjs --update && node scripts/build-standalone.mjs",
+    "qa:fast": "npm run lint && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs --fast && node qa/report-consistency.mjs --inventory-only",
+    "qa": "node qa/full-qa.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.32.0",

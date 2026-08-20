@@ -1,0 +1,333 @@
+.level-demo-layer,
+.level-demo {
+  pointer-events: none;
+}
+
+.level-track-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  margin-top: 8px;
+  color: var(--faint);
+}
+
+.level-track-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  content: "";
+}
+
+.level-track-divider strong {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.level-track-divider span {
+  font: 9px/1 var(--font-mono);
+}
+
+.level-track-divider.is-tutorial strong,
+.level-button.is-tutorial-stage .level-index {
+  color: var(--success);
+}
+
+.level-button.is-tutorial-stage:not(.is-active) .level-index {
+  border-color: color-mix(in srgb, var(--success) 42%, var(--border));
+  background: color-mix(in srgb, var(--success-soft) 64%, transparent);
+}
+
+.stage-tutorial-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 27px;
+  margin-left: 6px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--success) 42%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success-soft) 84%, var(--panel));
+  color: var(--success);
+  font-size: 10px;
+  font-weight: 750;
+  pointer-events: auto;
+}
+
+.stage-tutorial-skip:hover,
+.stage-tutorial-skip:focus-visible {
+  border-color: var(--success);
+  color: var(--ink);
+}
+
+.stage-tutorial-skip[hidden] { display: none; }
+.stage-tutorial-skip svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.stage-tutorial-skip-short { display: none; }
+
+.guided-marker-halo:not(.is-end):not(.is-ready) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: guided-start-halo-breathe 1.4s ease-in-out infinite;
+}
+
+.target-start-marker.guided-marker-pulse:not(.is-active-target) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: guided-start-marker-breathe 1.4s ease-in-out infinite;
+}
+
+.node-remaining-callout {
+  position: absolute;
+  z-index: 52;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 118px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--path) 42%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel-strong) 92%, transparent);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-soft);
+  font: 700 10px/1 var(--font-mono);
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.node-remaining-callout[hidden] { display: none; }
+.node-remaining-callout strong { color: var(--path); font-size: 16px; }
+.node-remaining-callout.is-visible { animation: node-remaining-callout 1.45s cubic-bezier(.22, 1, .36, 1) both; }
+.node-remaining-callout.is-challenge { animation: none; opacity: 1; transform: translate(-50%, -50%); }
+
+@keyframes guided-start-marker-breathe {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.42; }
+}
+
+@keyframes guided-start-halo-breathe {
+  0%, 100% { opacity: .42; scale: .84; }
+  50% { opacity: .92; scale: 1.18; }
+}
+
+@keyframes node-remaining-callout {
+  0% { opacity: 0; transform: translate(-50%, -24%) scale(.9); }
+  14%, 72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -80%) scale(.98); }
+}
+
+@media (max-width: 640px) {
+  .stage-tutorial-skip-full { display: none; }
+  .stage-tutorial-skip-short { display: inline; }
+}
+
+.stage-frame.is-level-demo .empty-state {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  transform: translateX(-50%);
+  color: var(--ink-soft);
+  text-align: center;
+  pointer-events: none;
+}
+
+.stage-frame.is-level-demo .empty-state strong { color: var(--ink); font-size: 12px; }
+.stage-frame.is-level-demo .empty-state span:last-child { font-size: 10px; }
+
+/* Le plan fantôme reste visible pendant toute la démonstration. Les grands
+   cercles indiquent où poser les nœuds ; chaque petit point est l'extrémité
+   exacte d'une poignée. L'apprenant peut donc copier le geste sans connaître
+   encore les coordonnées ou la formule mathématique du cercle. */
+.level-demo-blueprint {
+  color: color-mix(in srgb, var(--ink-soft) 54%, var(--stage));
+  opacity: .72;
+}
+
+.level-demo-blueprint-handle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-blueprint-handle-dot {
+  fill: var(--stage);
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-blueprint-node {
+  fill: color-mix(in srgb, var(--stage) 72%, transparent);
+  stroke: color-mix(in srgb, var(--ink-soft) 76%, var(--stage));
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-blueprint-node.is-start {
+  stroke: var(--help);
+  stroke-width: 2.5px;
+}
+
+.level-demo-progress,
+.level-demo-handle {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-progress {
+  stroke: var(--help);
+  stroke-width: 3px;
+  stroke-dasharray: var(--demo-length);
+  stroke-dashoffset: var(--demo-length);
+  filter: drop-shadow(0 0 5px var(--help-soft));
+}
+
+.level-demo-node {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: level-demo-node 280ms cubic-bezier(.22, 1, .36, 1) var(--demo-delay) forwards;
+}
+
+.level-demo-node circle {
+  fill: var(--panel-strong);
+  stroke: var(--help);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-node.is-start circle {
+  fill: var(--help-soft);
+  stroke-width: 3px;
+}
+
+.level-demo-node text {
+  fill: var(--ink);
+  font: 800 13px/1 var(--font-mono);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.level-demo-key {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: level-demo-key var(--demo-duration) cubic-bezier(.22, 1, .36, 1) var(--demo-delay) both;
+}
+
+.level-demo-key rect {
+  fill: var(--panel-strong);
+  stroke: var(--help);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-key text {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  text-anchor: middle;
+}
+
+.level-demo-key-label { fill: var(--muted) !important; font-size: 9px; font-weight: 750; letter-spacing: .08em; }
+.level-demo-key-value { font-size: 16px; font-weight: 800; }
+
+.level-demo-handle,
+.level-demo-handle-dot {
+  opacity: 0;
+  animation: level-demo-fade 280ms cubic-bezier(.22, 1, .36, 1) var(--demo-delay) forwards;
+}
+
+.level-demo-handle {
+  stroke: var(--help);
+  stroke-width: 1.25px;
+  stroke-dasharray: var(--demo-length);
+  stroke-dashoffset: var(--demo-length);
+  animation-name: level-demo-handle-draw;
+  animation-duration: 460ms;
+}
+
+.level-demo-handle-dot {
+  fill: var(--stage);
+  stroke: var(--help);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-cursor {
+  color: var(--help);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / .45));
+}
+
+.level-demo-cursor > path {
+  fill: var(--stage);
+  stroke: currentColor;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.level-demo-cursor-halo {
+  fill: var(--help-soft);
+  stroke: var(--help);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  animation: level-demo-pulse 600ms cubic-bezier(.65, 0, .35, 1) infinite alternate;
+}
+
+.level-demo-press {
+  fill: var(--help-soft);
+  stroke: var(--help);
+  stroke-width: 2px;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  vector-effect: non-scaling-stroke;
+  animation: level-demo-press 420ms cubic-bezier(.22, 1, .36, 1) var(--demo-delay) both;
+}
+
+.level-demo-press.is-drag { animation-duration: 580ms; }
+.level-demo-press.is-closing { stroke-width: 3px; }
+
+@keyframes level-demo-fade { to { opacity: .86; } }
+@keyframes level-demo-handle-draw { to { opacity: .86; stroke-dashoffset: 0; } }
+@keyframes level-demo-node { from { opacity: 0; scale: .72; } to { opacity: 1; scale: 1; } }
+@keyframes level-demo-pulse { to { scale: 1.18; opacity: .55; } }
+@keyframes level-demo-press {
+  0% { opacity: 0; scale: .45; }
+  35% { opacity: .9; scale: .75; }
+  100% { opacity: 0; scale: 1.65; }
+}
+@keyframes level-demo-key {
+  0%, 100% { opacity: 0; scale: .94; }
+  12%, 84% { opacity: 1; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-demo-progress,
+  .level-demo-node,
+  .level-demo-handle,
+  .level-demo-handle-dot,
+  .level-demo-cursor-halo,
+  .level-demo-press,
+  .level-demo-key {
+    animation: none;
+  }
+
+  .level-demo-progress { stroke-dasharray: none; stroke-dashoffset: 0; opacity: .72; }
+  .level-demo-node { opacity: 1; }
+  .level-demo-handle,
+  .level-demo-handle-dot { opacity: .86; }
+  .level-demo-handle { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .level-demo-key { opacity: 1; }
+  .level-demo-key.is-repeat { display: none; }
+  .guided-marker-halo,
+  .target-start-marker.guided-marker-pulse,
+  .node-remaining-callout.is-visible { animation: none; }
+  .node-remaining-callout.is-visible { opacity: 1; transform: translate(-50%, -50%); }
+}
