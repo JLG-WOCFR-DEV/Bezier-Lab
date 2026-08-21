@@ -455,7 +455,7 @@
   global.BEZIER_ACADEMY_LEVELS = Object.freeze(levels);
   global.BEZIER_GAME_LEVELS = Object.freeze(gameLevels);
   global.BEZIER_LEVEL_TRACKS = Object.freeze({
-    academy: Object.freeze({ id: "academy", label: "Bézier Académie", levels: global.BEZIER_ACADEMY_LEVELS }),
+    academy: Object.freeze({ id: "academy", label: "Bézier Academy", levels: global.BEZIER_ACADEMY_LEVELS }),
     "bezier-game": Object.freeze({ id: "bezier-game", label: "Bézier Game", levels: global.BEZIER_GAME_LEVELS }),
   });
   global.BEZIER_BUILTIN_LEVELS = global.BEZIER_ACADEMY_LEVELS;
@@ -489,38 +489,19 @@
     global.syncBezierLevelTrack(trackId, snapshot?.practice?.active || snapshot?.authoring?.active);
   }
 
-  const list = document.getElementById("level-list");
-  if (list && !document.getElementById("level-track-switcher")) {
-    const root = document.createElement("div");
-    root.id = "level-track-switcher";
-    root.className = "path-style-switcher mirror-mode-switcher";
-    root.setAttribute("role", "radiogroup");
-    root.setAttribute("aria-label", "Parcours");
-    [["bezier-game", "Bézier Game"], ["academy", "Bézier Académie"]].forEach(([id, label]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("role", "radio");
-      button.dataset.levelTrack = id;
-      button.textContent = label;
-      button.addEventListener("click", () => global.applyBezierLevelTrack(id));
-      root.append(button);
-    });
-    list.before(root);
-  }
+  const trackSelect = document.getElementById("level-track-select");
+  trackSelect?.addEventListener("change", () => global.applyBezierLevelTrack(trackSelect.value));
 
   global.syncBezierLevelTrack = (id, locked) => {
     const trackId = id || currentTrack;
     if (id) currentTrack = trackId;
-    document.querySelectorAll("[data-level-track]").forEach((button) => {
-      const on = button.dataset.levelTrack === trackId;
-      button.classList.toggle("is-active", on);
-      button.setAttribute("aria-checked", String(on));
-      button.disabled = Boolean(locked);
-      if (on) {
-        const meta = document.getElementById("level-panel-meta");
-        if (meta) meta.textContent = button.textContent;
-      }
-    });
+    if (trackSelect) {
+      trackSelect.value = trackId;
+      trackSelect.disabled = Boolean(locked);
+    }
+    const meta = document.getElementById("level-panel-meta");
+    const label = global.BEZIER_LEVEL_TRACKS[trackId]?.label;
+    if (meta && label) meta.textContent = label;
   };
 
   global.applyBezierLevelTrack = (id) => {

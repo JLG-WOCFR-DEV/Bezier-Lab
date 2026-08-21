@@ -12,6 +12,8 @@ L’Académie s’ouvre avec le bouton en forme de livre ou la touche `L`. Chaqu
 
 Les touches `1` à `9` et `0` changent de module (les 11ᵉ et 12ᵉ se choisissent dans la liste), `R` réinitialise le laboratoire actif, `Entrée` valide et `Échap` ferme l’Académie. Les raccourcis du canevas principal sont neutralisés pendant l’ouverture de l’Académie.
 
+Les copies pédagogiques — résumé, concepts, défi, lecture live et contrôles — sont composées à 13 px minimum, comme le tutoriel Aide, le cours généraliste et l’espace Apprendre.
+
 ## 1. Miroirs et continuité
 
 Le chapitre de cours « Miroirs » rejoue le même geste sur Figma, Illustrator et Affinity (Sharp / Smooth / Smart). Smart y est annoncé comme une assistance, jamais comme une magie. Le profil Plume Affinity de l’éditeur rend les trois types pratiquables ; Smart Mode de la Plume Affinity, qui ajusterait une courbe au clic, n’est pas reproduit.

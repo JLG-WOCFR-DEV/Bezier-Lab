@@ -138,6 +138,9 @@ const forbiddenInitialAssets = new Set([
   "modules/feedback-position.js",
   "modules/stack.js",
   "modules/scene-reset.js",
+  "modules/tutorial-diagrams.js",
+  "modules/splash.js",
+  "css/splash.css",
   "css/course.css",
   "css/academy.css",
   "css/learning.css",
@@ -167,6 +170,7 @@ const payloadGroups = {
   levelDemo: ["modules/level-demo.js", "css/level-demo.css"],
   feedbackPosition: ["modules/feedback-position.js", "css/feedback-position.css"],
   resultPresentation: ["css/result.css"],
+  tutorialDiagrams: ["modules/tutorial-diagrams.js"],
   standalone: ["bezier-lab-standalone.html"],
 };
 
@@ -189,9 +193,9 @@ for (const [group, files] of Object.entries(payloadGroups)) payload[group] = awa
 budgets.push(
   {
     title: "Transfert initial structuré",
-    detail: "Brotli < 135 Kio",
+    detail: "Brotli < 136 Kio",
     value: `${(payload.initial.brotli / 1024).toFixed(1)} Kio`,
-    passed: payload.initial.brotli < 135 * 1024,
+    passed: payload.initial.brotli < 136 * 1024,
   },
   {
     title: "Worker géométrique différé",

@@ -6,14 +6,14 @@ Les icônes du haut et le sélecteur **Comportement Plume**, dans le panneau Pro
 
 Le tutoriel comparatif s’ouvre avec le petit bouton `?` en haut à gauche ou avec `T`. La pratique du profil actif se lance avec `G`.
 
-Dans le panneau **Niveaux**, deux parcours se choisissent :
+Dans le menu **Parcours**, à gauche d’Annuler/Rétablir, deux parcours se choisissent :
 
 - **Bézier Game** reprend les formes d’origine de The Bézier Game (angle, maison, cercle, puis les défis). C’est le parcours par défaut, utile comme point de référence.
-- **Bézier Académie** conserve les seize exercices pédagogiques (angles nets, cercle équilibré, etc.).
+- **Bézier Academy** conserve les seize exercices pédagogiques (angles nets, cercle équilibré, etc.).
 
 Les trois premiers niveaux de chaque parcours sont des tutoriels guidés ; **Passer les tutoriels** saute au premier défi.
 
-Sur ordinateur, quand le zoom masque une partie de la forme, maintenez `Espace` : le pointeur devient une main. Sans relâcher la touche, glissez pour déplacer la vue, puis relâchez `Espace` pour retrouver la Plume ou la Sélection directe. Ce geste déplace seulement la caméra : il ne déplace aucun nœud et ne modifie pas le tracé.
+Sur ordinateur, quand le zoom masque une partie de la forme, maintenez `Espace` : le pointeur devient une main. Sans relâcher la touche, glissez pour déplacer la vue, puis relâchez `Espace` pour retrouver la Plume ou la Sélection directe. Un clic sur la scène, ou le chargement d’un niveau, rend le focus au canevas pour que `Espace` ne déclenche plus **Niveau suivant**. Ce geste déplace seulement la caméra : il ne déplace aucun nœud et ne modifie pas le tracé.
 
 ## 1. Lire le Live Coach
 
@@ -42,7 +42,7 @@ Le Live Coach n’est pas affiché sur les appareils tactiles, où il masquerait
 | Point courbe | clic-glisser | clic-glisser | Smooth : clic-glisser | clic-glisser |
 | Contrainte | `Maj` | `Maj` | `Maj` | `Maj` |
 | Dissocier les poignées | `Alt/Option` ou miroir **Aucun** | `Alt/Option` | Sharp, ou `Alt/Option` | `Alt/Option` |
-| Laisser ouvert | `Échap` | `Ctrl/Cmd` + clic hors du chemin ; `Échap` avec aperçu ; `Entrée` dans Bézier Lab | `Échap`, `Entrée` ou `Ctrl/Cmd` + clic | atteindre le repère **Fin** |
+| Laisser ouvert | `Échap` | `Ctrl/Cmd` + clic hors du chemin ; `Échap` avec aperçu | `Échap` ou `Ctrl/Cmd` + clic | atteindre le repère **Fin**, puis `Entrée` |
 | Fermer | cliquer un nœud déjà présent | cliquer ou glisser le premier nœud | cliquer ou glisser le premier nœud | revenir dans le repère **Départ** |
 | Fin de niveau | manuelle | manuelle | manuelle | automatique après aimantation et validation |
 
@@ -130,11 +130,10 @@ Le Live Coach résume cette ambiguïté par **Clic : finir · glisser : poignée
 
 ### Laisser ouvert
 
-Trois gestes sont représentés :
+Deux gestes sont représentés :
 
 - `Ctrl/Cmd` + clic hors du chemin ;
-- `Échap`, puisque l’aperçu élastique est toujours visible dans Bézier Lab ;
-- `Entrée`, raccourci pédagogique supplémentaire.
+- `Échap`, puisque l’aperçu élastique est toujours visible dans Bézier Lab.
 
 ### Fermer
 
@@ -157,7 +156,7 @@ Un clic simple sur le premier nœud ferme bien le chemin, mais ne valide pas la 
 
 ### Logique générale
 
-Affinity construit une **courbe orientée**, comme Illustrator : un clic crée un angle, un clic-glissé crée une courbe, on ferme sur le premier nœud et on laisse ouvert par `Échap`, `Entrée` ou `Ctrl/Cmd`-clic.
+Affinity construit une **courbe orientée**, comme Illustrator : un clic crée un angle, un clic-glissé crée une courbe, on ferme sur le premier nœud et on laisse ouvert par `Échap` ou `Ctrl/Cmd`-clic.
 
 **Sharp, Smooth et Smart ne sont pas trois modes de dessin.** Ce sont les trois commandes **Convertir** du nœud sélectionné, documentées dans les barres contextuelles des outils Plume et Nœud. Dans **Propriétés > Convertir le nœud sélectionné** :
 
@@ -176,7 +175,7 @@ Sans sélection, les trois commandes restent visibles mais désactivées. Smart 
 
 ## 7. Profil Bézier Game — départ et fin guidés
 
-Le parcours **Bézier Game** du panneau Niveaux reprend les silhouettes d’origine (angle, maison, cercle, cœur, puis les défis). Le parcours **Bézier Académie** reste disponible pour les seize exercices pédagogiques. Les trois premiers niveaux de chaque parcours sont tutoriels.
+Le parcours **Bézier Game** du menu Parcours reprend les silhouettes d’origine (angle, maison, cercle, cœur, puis les défis). Le parcours **Bézier Academy** reste disponible pour les seize exercices pédagogiques. Les trois premiers niveaux de chaque parcours sont tutoriels.
 
 ### Ce qui est spécifique au jeu
 
@@ -186,7 +185,7 @@ Le jeu ajoute une mécanique de niveau à des conventions proches d’Illustrato
 - un budget de nœuds limite la complexité ;
 - un contour ouvert se termine au repère **Fin** ;
 - une silhouette fermée se termine au retour dans **Départ** ;
-- la vérification démarre dès que le dernier contour attendu est terminé.
+- un tiroir descend du haut avec le compteur de nœuds, **Niveau suivant** et **Réessayer** ; le tracé et ses poignées restent lisibles.
 
 ### Forme ouverte
 
@@ -253,7 +252,7 @@ Les messages sont repositionnés pour éviter les barres, panneaux, dock et autr
 
 - Le profil Figma représente une branche et une fermeture intérieure, pas tout un réseau multi-branches éditable simultanément.
 - L’aperçu élastique Illustrator est toujours actif.
-- `Entrée` est un raccourci pédagogique propre à Bézier Lab.
+- `Entrée` confirme un tracé Bézier Game et ouvre le score une fois le contour terminé ; dans Affinity et Illustrator, terminer ouvert se fait par `Échap`.
 - Le profil Bézier Game n’applique aucune correction cachée des poignées.
 - La pratique guidée valide les gestes significatifs, mais ne remplace pas un test exhaustif de toutes les commandes des logiciels d’origine.
 

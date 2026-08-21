@@ -2,6 +2,8 @@
 
 Ce document accompagne le module interactif **Cours généraliste** de Bézier Lab 2.3, intégré au parcours autonome. Il ne remplace pas les démonstrations manipulables de l’application : il fournit la trame théorique, les formules, le vocabulaire et les différences entre implémentations.
 
+Les copies pédagogiques du module — chapitres, notes, quiz et fiches — sont composées à 13 px minimum, comme le tutoriel Aide et l’Académie.
+
 ## Objectifs
 
 À la fin du parcours, l’apprenant doit pouvoir :

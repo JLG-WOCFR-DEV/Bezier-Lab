@@ -1,0 +1,97 @@
+/* Couverture d’accueil — lignes réactives, hors du chemin de démarrage du lab. */
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--stage);
+  cursor: pointer;
+}
+
+#intro.is-leaving {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+#intro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#intro-enter {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f4fffe;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 8vw, 6.25rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  text-align: center;
+}
+
+#intro-enter:focus-visible {
+  outline: none;
+}
+
+#intro-enter span {
+  position: relative;
+  display: inline-block;
+  padding: 0.38em 0.7em 0.44em;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.05em;
+  background: rgb(0 0 0 / 0.58);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35),
+    0 22px 48px rgb(0 0 0 / 0.38);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  pointer-events: none;
+}
+
+#intro-enter span::after {
+  content: "";
+  position: absolute;
+  right: 0.7em;
+  bottom: 0.26em;
+  left: 0.7em;
+  height: 0.055em;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#intro-enter:hover span::after,
+#intro-enter:focus-visible span::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #intro-enter span {
+    background: #151518;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #intro.is-leaving,
+  #intro-enter span::after {
+    transition: none;
+  }
+}

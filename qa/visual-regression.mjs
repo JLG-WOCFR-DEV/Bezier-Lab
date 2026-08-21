@@ -205,9 +205,7 @@ try {
   await capture("desktop-house-closure-feedback", { width: 1440, height: 900 }, async (page) => {
     await installChallengeHud(page);
     await traceLevel(page, exactHouse);
-    const feedback = page.locator("#stage-feedback.is-finish-success");
-    await feedback.waitFor({ state: "visible" });
-    await page.locator("#stage-message-lane > #stage-feedback[data-feedback-anchor='message-lane']").waitFor({ state: "visible" });
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
     await page.locator(".node-remaining-callout.is-challenge.is-visible").waitFor({ state: "visible" });
   });
   await capture("desktop-focus-dark", { width: 1440, height: 900 });
@@ -249,7 +247,6 @@ try {
   }
   await capture("desktop-result-mastery", { width: 1440, height: 900 }, async (page) => {
     await traceLevel(page, exactHouse);
-    await page.locator("#check-button").click();
     await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
   }, {
     // Le libellé d'aide à 7 px varie légèrement après une longue passe Chrome.
@@ -259,19 +256,18 @@ try {
   });
   await capture("desktop-result-deviation", { width: 1440, height: 900 }, async (page) => {
     await traceLevel(page, distortedHouse);
-    await page.locator("#check-button").click();
     await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
     await page.locator("#result-quality-layer [data-quality-band='4']").waitFor({ state: "visible" });
   });
   await capture("desktop-comparison-replay", { width: 1440, height: 900 }, async (page) => {
     await traceLevel(page, distortedHouse);
-    await page.locator("#check-button").click();
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
     await page.locator("#stage-result-replay").click();
     await page.locator("#stage-frame.is-comparison-replay").waitFor({ state: "visible" });
   });
   await capture("desktop-directional-correction", { width: 1440, height: 900 }, async (page) => {
     await traceLevel(page, distortedHouse);
-    await page.locator("#check-button").click();
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
     await page.locator("#stage-result-correct").click();
     await page.locator(".correction-vector-line").waitFor({ state: "visible" });
   });
@@ -534,14 +530,13 @@ try {
   });
   await capture("desktop-adaptive-recommendation", { width: 1440, height: 900 }, async (page) => {
     await traceLevel(page, distortedHouse);
-    await page.locator("#check-button").click();
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
     await page.locator("#stage-result-correct").click();
     await page.evaluate(() => window.BezierLab.evaluate());
     await page.locator("#stage-result-practice").waitFor({ state: "visible" });
   });
   await capture("mobile-result-mastery", { width: 390, height: 844 }, async (page) => {
     await traceLevel(page, exactHouse);
-    await page.locator("#check-button").click();
     await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
   });
 } finally {

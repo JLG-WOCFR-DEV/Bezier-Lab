@@ -5,7 +5,7 @@
 .stack-help {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -26,7 +26,7 @@
   align-items: center;
   min-height: 28px;
   color: var(--ink-soft);
-  font: 650 10px/1 var(--font-mono);
+  font: 650 12px/1 var(--font-mono);
   white-space: nowrap;
 }
 
@@ -70,7 +70,7 @@
   background: var(--panel-strong);
   box-shadow: var(--shadow-md);
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
   pointer-events: none;
   opacity: 0;
@@ -112,14 +112,14 @@
 
 .stack-list dt {
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .stack-list dd {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -170,11 +170,11 @@
   display: block;
   margin-bottom: 4px;
   color: var(--accent);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .stack-principle p {
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
 }

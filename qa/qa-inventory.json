@@ -204,6 +204,7 @@
     "Une ressource différée en échec peut être retentée",
     "Les anciennes préférences migrent vers le schéma courant",
     "La complétion guidée reste un choix explicite",
+    "Le mode libre reste un choix explicite",
     "Le thème bleu Bézier Game est une préférence persistante",
     "L’apparence du tracé accepte le mode dégradé sans valeur arbitraire",
     "La progression corrompue est bornée et dépolluée",
@@ -221,6 +222,7 @@
   ],
   "functionalScenarios": [
     "Suite navigateur intégrée",
+    "Couverture Bezier Academy puis entrée dans l’atelier",
     "Flux éditeur, historique, score et modules différés",
     "Santé du tracé, mesures, aperçu et historique",
     "Booléens Atelier, ordre, aperçu, régions et historique",

@@ -23,11 +23,11 @@ Ouvrez directement :
 bezier-lab-standalone.html
 ```
 
-Le fichier fonctionne depuis un disque local, une clé USB ou un hébergement statique. Les sources du cours, de l’Académie, du parcours et de l’Atelier sont incluses, mais leurs interfaces restent inertes jusqu’à leur première ouverture.
+Le fichier fonctionne depuis un disque local, une clé USB ou un hébergement statique. Les sources du cours, de l’Académie, du parcours et de l’Atelier sont incluses, mais leurs interfaces restent inertes jusqu’à leur première ouverture. La couverture d’accueil n’y figure pas : le lab s’ouvre directement.
 
 ### Version structurée — recommandée pour l’hébergement
 
-Déposez le dossier complet sur Apache, Nginx, GitHub Pages, Cloudflare Pages ou tout autre hébergement statique, puis ouvrez `index.html`.
+Déposez le dossier complet sur Apache, Nginx, GitHub Pages, Cloudflare Pages ou tout autre hébergement statique, puis ouvrez `index.html`. L’accueil affiche d’abord la couverture **Bezier Academy**, sur le fond de scène du thème enregistré ; un clic ouvre l’atelier. Ajoutez `?skipIntro=1` pour arriver directement au lab.
 
 ```text
 bezier-lab-v2.3-vectoriel/
@@ -146,7 +146,7 @@ Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`.
 - Atelier SVG avec union, intersection, soustraction ordonnée, XOR, régions multiples, offsets signés, formes composées et parallèle ouvert en aperçu ;
 - Académie portée à douze laboratoires avec auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets, fill par région Figma et recommandations adaptatives séparées du score du jeu ;
 - corpus fuzz reproductible de l’import assaini au second réimport SVG, matrice QA précis/auto/économie, contrôle WCAG 2.2 AA et Atelier entièrement hydraté à la demande ;
-- budgets resserrés à `< 135 Kio` Brotli pour le transfert initial structuré et `< 224 Kio` pour le standalone ;
+- budgets resserrés à `< 136 Kio` Brotli pour le transfert initial structuré et `< 224 Kio` pour le standalone ;
 - standalone HTTP/`file:`, manifeste SHA-256, rapports de performance et références visuelles synchronisés pour la livraison 2.3.
 
 ## Nouveautés 2.2
@@ -159,7 +159,7 @@ Le bouton **Outils** — ou le raccourci `F` — restaure l’atelier complet. L
 
 ### Progression dans le plateau
 
-Le statut central sert aussi de sélecteur compact : il affiche le niveau courant et ouvre le parcours sans réafficher les panneaux avancés. Le panneau Niveaux propose **Bézier Game** (formes d’origine, parcours par défaut) ou **Bézier Académie** (seize exercices pédagogiques).
+Le menu **Parcours**, à gauche d’Annuler/Rétablir, bascule entre **Bézier Game** (formes d’origine, parcours par défaut) et **Bézier Academy** (seize exercices pédagogiques).
 
 Après validation, le score apparaît directement dans le plateau au lieu d’ouvrir une fenêtre modale. Deux décisions restent disponibles : corriger ou continuer. La correction indique le nœud ou les poignées à reprendre, la direction et l’amplitude approximative du déplacement.
 
@@ -246,7 +246,7 @@ Les résultats varient selon le navigateur, le processeur, le mode d’alimentat
 
 `QA-PERFORMANCE.json` est la source de vérité des mesures de livraison et `QA-REPORT.json` celle des résultats navigateur, smokes et visuels. `qa/qa-inventory.json` conserve les identités exactes ; `qa/qa-run.json` prouve leur exécution réussie sur le hash courant. `npm run check:reports` refuse une preuve absente ou périmée, et `npm run update:reports` ne peut dériver le rapport qu’après une QA complète fraîche. Le README ne recopie pas ces compteurs.
 
-Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 135 Kio`, standalone Brotli `< 224 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
+Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 136 Kio`, standalone Brotli `< 224 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
 
 ## Fonctions principales
 

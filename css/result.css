@@ -1,24 +1,33 @@
-/*
- * Écran de résultat chargé seulement à la première évaluation.
- * Le dessin reste visible : on atténue les aides techniques pour que le
- * tracé terminé, le score et l'action suivante deviennent la seule histoire.
- */
 .stage-result-sheet {
-  position: relative;
-  display: grid;
-  grid-template-columns: 80px minmax(220px, 1fr) auto;
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 120;
+  display: none;
+  grid-template-columns: auto minmax(180px, 1fr) auto;
   align-items: center;
   gap: 16px;
-  width: 100%;
-  min-height: 88px;
-  padding: 11px;
+  width: min(720px, calc(100% - 280px));
+  min-height: 76px;
+  padding: 11px 14px;
   border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--border-strong));
   border-radius: 14px;
   background: color-mix(in srgb, var(--panel-strong) 96%, transparent);
   box-shadow: var(--studio-shadow, 0 18px 48px rgb(0 0 0 / 28%));
   pointer-events: auto;
+  transform: translateX(-50%);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+}
+
+.stage-result-sheet:not([hidden]) {
+  display: grid;
+  animation: result-drawer-in 280ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes result-drawer-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-18px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
 .stage-result-sheet.is-success {
@@ -36,8 +45,6 @@
 
 .stage-result-sheet:not(.is-success) .stage-result-score strong {
   color: var(--danger);
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
 }
 
 .stage-result-sheet:not(.is-success) .stage-result-kicker {
@@ -46,40 +53,42 @@
 
 .stage-result-score {
   display: grid;
-  grid-template-areas: "label label" "value max";
+  grid-template-areas: "lead lead" "value unit" "max max";
   grid-template-columns: auto auto;
   align-content: center;
-  justify-content: center;
-  min-width: 80px;
+  min-width: 108px;
   min-height: 66px;
-  padding: 8px;
+  padding: 4px 8px 4px 2px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .stage-result-score::before {
-  grid-area: label;
-  margin-bottom: 3px;
+  grid-area: lead;
   color: var(--faint);
-  font: 700 8px/1 var(--font-mono);
-  letter-spacing: .08em;
-  text-align: center;
-  text-transform: uppercase;
-  content: "Score";
+  font: 650 13px/1.2 var(--font-sans);
+  content: "Vous avez utilisé";
 }
 
 .stage-result-score strong {
   grid-area: value;
   color: var(--ink);
-  font: 720 29px/1 var(--font-mono);
+  font: 720 28px/1 var(--font-sans);
+  letter-spacing: -.03em;
 }
 
-.stage-result-score span {
-  grid-area: max;
+#stage-result-nodes-unit {
+  grid-area: unit;
   align-self: end;
-  padding-bottom: 3px;
+  padding: 0 0 3px 6px;
+  color: var(--ink);
+  font: 650 13px/1 var(--font-sans);
+}
+
+#stage-result-nodes-max {
+  grid-area: max;
+  margin-top: 2px;
   color: var(--faint);
-  font: 600 9px/1 var(--font-mono);
+  font: 650 13px/1.2 var(--font-sans);
 }
 
 .stage-result-copy {
@@ -90,7 +99,7 @@
 
 .stage-result-kicker {
   color: var(--faint);
-  font: 700 9px/1.2 var(--font-mono);
+  font: 700 11px/1.2 var(--font-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -103,7 +112,7 @@
 .stage-result-copy > span:not(.stage-result-kicker) {
   overflow: hidden;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -115,7 +124,7 @@
   gap: 10px;
   margin-top: 2px;
   color: var(--ink-soft);
-  font: 650 9px/1.2 var(--font-mono);
+  font: 650 13px/1.2 var(--font-sans);
 }
 
 .stage-result-quality-legend > span {
@@ -155,7 +164,7 @@
   border-radius: 0;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -167,7 +176,8 @@
 
 .stage-result-actions {
   display: flex;
-  gap: 7px;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .stage-result-actions .button {
@@ -176,8 +186,20 @@
 }
 
 .stage-result-actions .button-quiet {
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  min-height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.stage-result-actions .button-quiet:hover,
+.stage-result-actions .button-quiet:focus-visible {
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 #stage-result-next {
@@ -194,7 +216,11 @@
   transform: rotate(45deg);
 }
 
-/* L'état de fin remplace visuellement l'éditeur sans déplacer le canevas. */
+html[data-stage-result] .header-view-cluster {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .stage-frame.has-stage-result .stage-grid,
 .stage-frame.has-stage-result .target-zone-layer {
   opacity: .08;
@@ -206,7 +232,11 @@
 }
 
 .stage-frame.has-stage-result .handles-layer,
-.stage-frame.has-stage-result .anchors-layer,
+.stage-frame.has-stage-result .anchors-layer {
+  opacity: 1;
+  pointer-events: none;
+}
+
 .stage-frame.has-stage-result .diagnostic-layer,
 .stage-frame.has-stage-result .health-layer,
 .stage-frame.has-stage-result .feedback-marker-layer {
@@ -252,26 +282,25 @@ html .stage-frame.has-stage-result .user-path {
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .stage-result-sheet {
-    grid-template-columns: 58px minmax(0, 1fr);
+    top: 58px;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 9px;
     width: calc(100% - 16px);
-    padding: 8px;
+    padding: 8px 10px;
   }
 
   .stage-result-score {
-    min-width: 58px;
+    min-width: 88px;
     min-height: 54px;
-    padding-inline: 5px;
   }
 
-  .stage-result-score strong {
-    font-size: 22px;
-  }
+  .stage-result-score strong { font-size: 22px; }
 
   .stage-result-actions {
     grid-column: 1 / -1;
+    flex-direction: row-reverse;
   }
 
   .stage-result-actions .button {
@@ -279,30 +308,14 @@ html .stage-frame.has-stage-result .user-path {
     min-height: 38px;
   }
 
-  #stage-result-next {
-    min-width: 0;
-  }
+  #stage-result-next { min-width: 0; }
 
-  .stage-result-copy > span:not(.stage-result-kicker) {
-    white-space: normal;
-  }
+  .stage-result-copy > span:not(.stage-result-kicker) { white-space: normal; }
 
-  .stage-result-support {
-    gap: 12px;
-  }
+  .stage-result-support { gap: 12px; }
 
   .stage-result-link {
     min-height: 32px;
-    font-size: 10px;
-  }
-}
-
-@media (max-width: 720px) {
-  .stage-result-sheet {
-    bottom: 66px;
-  }
-
-  .stage-result-actions {
-    flex-direction: column;
+    font-size: 13px;
   }
 }

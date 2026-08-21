@@ -565,7 +565,7 @@
     const title = emptyState?.querySelector("strong");
     const note = emptyState?.querySelector("span:last-child");
     const isolated = new URLSearchParams(location.search).get("testState") === "clean";
-    if ((!force && isolated) || state?.practice || state?.authoring || state?.paths?.length || !level?.demo || !Array.isArray(points) || !points.length || !layer || !frame || !title || !note) return false;
+    if ((!force && isolated) || state?.practice || state?.authoring || state?.settings?.freePlay || state?.paths?.length || !level?.demo || !Array.isArray(points) || !points.length || !layer || !frame || !title || !note) return false;
 
     const reducedMotion = global.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
     const timeline = buildTimeline(points, level.demo, level.solution[0].closed === true, {

@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 
-<html data-authoring="false" data-focus="true" data-layout="bezier-game" data-left-panel="open" data-path-style="solid" data-pen-profile="bezier-game" data-right-panel="open" data-theme="dark" data-ui-density="auto" data-ui-density-effective="standard" data-performance-mode="auto" data-performance-effective="precise" lang="fr">
+<html data-authoring="false" data-focus="true" data-intro="on" data-layout="bezier-game" data-left-panel="open" data-path-style="solid" data-pen-profile="bezier-game" data-right-panel="open" data-theme="dark" data-ui-density="auto" data-ui-density-effective="standard" data-performance-mode="auto" data-performance-effective="precise" lang="fr">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="light dark" name="color-scheme"/>
 <meta content="#09090b" id="theme-color-meta" name="theme-color"/>
+<script id="intro-skip">!function(){var r=document.documentElement;if(/[?&](test|testState|perf|skipIntro)=/.test(location.search))r.dataset.intro="off";else{try{var t=JSON.parse(localStorage.getItem("bezier-lab-settings-v1")||"{}").theme;if(t==="light"||t==="bezier"||t==="dark"){r.dataset.theme=t;var m=document.getElementById("theme-color-meta");if(m)m.content=t==="light"?"#f1f0ec":t==="bezier"?"#1b2432":"#09090b"}}catch(e){}document.addEventListener("DOMContentLoaded",function(){var l=document.createElement("link");l.rel="stylesheet";l.href="css/splash.css";document.head.append(l);var s=document.createElement("script");s.src="modules/splash.js";document.body.append(s)})}}()</script>
+<style id="intro-critical">html[data-intro=on] #intro{position:fixed;inset:0;z-index:10000;background:#09090b}html[data-theme=light][data-intro=on] #intro{background:#f1f0ec}html[data-theme=bezier][data-intro=on] #intro{background:#1b2432}html[data-intro=off] #intro{display:none}</style>
 <meta content="Bézier Lab 2.3, jeu et atelier de géométrie vectorielle constructive sur les courbes de Bézier, local et accessible." name="description"/>
 <title>Bézier Lab 2.3 — Géométrie vectorielle constructive</title>
 <link href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTE1MTgiLz4KICA8cGF0aCBkPSJNMTIgNDVDMTggMTIgNDYgMTIgNTIgNDUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U2YzQ1YyIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxMiIgY3k9IjQ1IiByPSI0IiBmaWxsPSIjZTZjNDVjIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIxOCIgcj0iNCIgZmlsbD0iI2U2YzQ1YyIvPgogIDxjaXJjbGUgY3g9IjUyIiBjeT0iNDUiIHI9IjQiIGZpbGw9IiNlNmM0NWMiLz4KPC9zdmc+Cg==" rel="icon" type="image/svg+xml"/>
@@ -13,11 +15,12 @@
 <script defer="" src="geometry-core.js"></script>
 </head>
 <body>
+<section id="intro"></section>
 <svg hidden><symbol id="h" viewbox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></symbol></svg>
 <a class="skip-link" href="#game-stage">Aller à la zone de dessin</a>
 <header class="topbar">
 <div class="brand-cluster">
-<div aria-label="Bézier Lab" class="brand">
+<div aria-label="Bézier Academy" class="brand">
 <span aria-hidden="true" class="brand-mark">
 <svg role="img" viewbox="0 0 32 32">
 <path d="M5 23 C9 5 23 5 27 23"></path>
@@ -26,7 +29,7 @@
 <circle cx="27" cy="23" r="2.4"></circle>
 </svg>
 </span>
-<span class="brand-copy"><strong>Bézier Lab</strong><span>Pen trainer</span></span>
+<span class="brand-copy"><strong>Bézier Academy</strong><span>Pen trainer</span></span>
 </div>
 <div aria-label="Mode de comportement de la Plume" class="layout-switcher adaptive-switcher" role="radiogroup">
 <button aria-checked="false" aria-label="Mode Illustrator" class="layout-choice" data-layout-choice="illustrator" role="radio" title="Mode Illustrator" type="button">
@@ -55,6 +58,7 @@
 <button aria-label="Ouvrir le tutoriel Plume" class="header-help-button" id="tutorial-button" title="Tutoriel Plume (T)" type="button"><span aria-hidden="true">?</span></button>
 </div>
 <div class="header-view-cluster">
+<label class="header-hint-control header-track-control"><span>Parcours</span><select aria-label="Parcours" id="level-track-select" title="Choisir le parcours"><option value="bezier-game">Bézier Game</option><option value="academy">Bézier Academy</option></select></label>
 <div aria-label="Historique, zoom et affichage" class="header-view-controls" role="toolbar">
 <div aria-label="Historique" class="history-actions" role="group">
 <button class="icon-button" disabled="" id="undo-button" title="Annuler (Ctrl/Cmd + Z)" type="button">
@@ -120,6 +124,24 @@
 </button>
 </div>
 </header>
+<section aria-labelledby="stage-result-title" class="stage-result-sheet" hidden="" id="stage-result-sheet">
+<div aria-label="Nœuds utilisés" class="stage-result-score"><strong id="stage-result-nodes">0</strong><span id="stage-result-nodes-unit">nœuds</span><span id="stage-result-nodes-max">sur 0</span><span hidden=""><strong id="stage-result-score">0</strong><span>/100</span></span></div>
+<div aria-live="polite" class="stage-result-copy">
+<span class="stage-result-kicker" id="stage-result-kicker">Niveau validé</span>
+<strong id="stage-result-title">Tracé validé</strong>
+<span id="stage-result-summary"></span>
+<span aria-label="Précision locale : vert précis, orange à la limite, rouge hors cible" class="stage-result-quality-legend"><span><i aria-hidden="true" class="is-precise"></i>Précis</span><span><i aria-hidden="true" class="is-limit"></i>Limite</span><span><i aria-hidden="true" class="is-outside"></i>Hors cible</span></span>
+<span class="stage-result-coach" hidden="" id="stage-result-coach"></span>
+<span class="stage-result-support">
+<button class="stage-result-link" hidden="" id="stage-result-replay" type="button">Revoir le tracé</button>
+<button class="stage-result-link" hidden="" id="stage-result-practice" type="button">Exercice conseillé</button>
+</span>
+</div>
+<div class="stage-result-actions">
+<button class="button button-quiet" id="stage-result-correct" type="button">Corriger</button>
+<button class="button button-primary" id="stage-result-next" type="button">Niveau suivant</button>
+</div>
+</section>
 <main class="workspace">
 <nav aria-label="Outils — disposition Illustrator" class="photoshop-tool-rail illustrator-tool-rail floating-tool-rail">
 <span aria-hidden="true" class="tool-rail-grip"></span>
@@ -192,7 +214,7 @@
 <div class="stage-toolbar"><div aria-label="Changer de niveau" class="stage-level-navigation" role="group">
 <button aria-label="Niveau précédent" class="stage-level-step" id="stage-level-previous" title="Niveau précédent" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></svg></button>
 <button aria-label="Niveau suivant" class="stage-level-step" id="stage-level-next" title="Niveau suivant" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></svg></button>
-</div><div class="stage-status" id="stage-status"><span class="status-label" id="stage-profile-label">Tutoriel 1/3 · Angles nets</span></div><button class="stage-check-button" disabled="" id="check-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 4 4 10-10"></path></svg><span>Vérifier</span><kbd>Entrée</kbd></button><span class="stage-tutorial-slot" id="stage-tutorial-slot"></span>
+</div><div class="stage-status" id="stage-status"><span class="status-label" id="stage-profile-label">Tutoriel 1/3 · Angles nets</span></div><span class="stage-tutorial-slot" id="stage-tutorial-slot"></span>
 <div class="stage-status stage-instruction-lane" role="status"><span aria-hidden="true" class="status-dot"></span><span hidden="" id="stage-progress-message"></span></div></div>
 <div class="stage-frame" id="stage-frame">
 <svg aria-label="Zone de dessin. Utilisez l’outil Plume pour reproduire la forme cible." class="game-stage is-pen-mode" id="game-stage" preserveaspectratio="xMidYMid meet" role="application" tabindex="0" viewbox="0 0 1000 700">
@@ -231,6 +253,7 @@
 <g aria-hidden="true" class="handles-layer" id="handles-layer"></g>
 <g class="anchors-layer" id="anchors-layer"></g>
 </svg>
+<button aria-label="Vérifier, Entrée" class="stage-check-button" disabled="" hidden="" id="check-button" title="Vérifier (Entrée)" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="m5 12 4 4 10-10"></path></svg><span>Vérifier</span></button>
 <div aria-hidden="true" class="pen-cursor-hud" hidden="" id="pen-cursor-hud">
 <span class="pen-cursor-icon" id="pen-cursor-icon"></span>
 <span class="pen-cursor-label" id="pen-cursor-label"></span>
@@ -249,24 +272,6 @@
 </span>
 <span class="stage-feedback-copy"><strong id="stage-feedback-title">Alignement</strong><span id="stage-feedback-message"></span></span>
 </div>
-<section aria-atomic="true" aria-labelledby="stage-result-title" aria-live="polite" class="stage-result-sheet" hidden="" id="stage-result-sheet">
-<div aria-label="Score" class="stage-result-score"><strong id="stage-result-score">0</strong><span>/100</span></div>
-<div class="stage-result-copy">
-<span class="stage-result-kicker" id="stage-result-kicker">Niveau validé</span>
-<strong id="stage-result-title">Tracé validé</strong>
-<span id="stage-result-summary"></span>
-<span aria-label="Précision locale : vert précis, orange à la limite, rouge hors cible" class="stage-result-quality-legend"><span><i aria-hidden="true" class="is-precise"></i>Précis</span><span><i aria-hidden="true" class="is-limit"></i>Limite</span><span><i aria-hidden="true" class="is-outside"></i>Hors cible</span></span>
-<span class="stage-result-coach" hidden="" id="stage-result-coach"></span>
-<span class="stage-result-support">
-<button class="stage-result-link" hidden="" id="stage-result-replay" type="button">Revoir le tracé</button>
-<button class="stage-result-link" hidden="" id="stage-result-practice" type="button">Exercice conseillé</button>
-</span>
-</div>
-<div class="stage-result-actions">
-<button class="button button-quiet" id="stage-result-correct" type="button">Corriger</button>
-<button class="button button-primary" id="stage-result-next" type="button">Niveau suivant</button>
-</div>
-</section>
 </div>
 <aside aria-atomic="true" aria-live="polite" class="practice-coach" hidden="" id="practice-coach">
 <div class="practice-coach-header">
@@ -421,6 +426,7 @@
 <input id="guided-auto-finish" type="checkbox"/>
 <span aria-hidden="true" class="switch"></span>
 </label>
+<label class="switch-row" id="free-play-row"><span><strong>Mode libre</strong><small>Sans score. Changez de Plume sans perdre le tracé.</small></span><input id="free-play" type="checkbox"/><span aria-hidden="true" class="switch"></span></label>
 <button class="button button-secondary button-full profile-practice-button" id="profile-practice-button" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M8 5v14l11-7Z"></path></svg><span>Pratiquer ce comportement</span></button>
 <template id="figma-mirroring-template"><div class="figma-mirroring" hidden="" id="figma-mirroring">
 <div class="setting-caption"><strong>Miroir des poignées</strong><small>Appliqué au point sélectionné et aux prochains points.</small></div>
@@ -628,7 +634,7 @@
 <article><span class="tutorial-fact-icon">04</span><h4>Poignées</h4><p id="tutorial-handles-copy"></p></article>
 </div>
 <section aria-labelledby="tutorial-steps-title" class="tutorial-steps-section"><div class="section-heading-row"><div><span class="eyebrow">Mise en pratique</span><h3 id="tutorial-steps-title">Séquence recommandée</h3></div><span class="tutorial-step-count" id="tutorial-step-count">4 étapes</span></div><ol class="tutorial-steps" id="tutorial-steps"></ol></section>
-<div aria-label="Comparaison rapide des quatre profils" class="tutorial-quick-compare"><div><strong>Ouverture</strong><span>Figma : Échap</span><span>Illustrator : Ctrl/Cmd-clic ou Échap avec aperçu</span><span>Affinity : Échap, Entrée ou Ctrl/Cmd-clic</span><span>Bézier Game : arrivée imposée</span></div><div><strong>Fermeture</strong><span>Figma : nœud existant</span><span>Illustrator : premier nœud, clic ou glisser</span><span>Affinity : premier nœud, clic ou glisser</span><span>Bézier Game : repère magnétique</span></div><div><strong>Poignées</strong><span>Figma : 3 miroirs</span><span>Illustrator : angle lié, longueurs libres</span><span>Affinity : Sharp, Smooth, Smart</span><span>Bézier Game : liées, Alt pour casser</span></div></div>
+<div aria-label="Comparaison rapide des quatre profils" class="tutorial-quick-compare"><div><strong>Ouverture</strong><span>Figma : Échap</span><span>Illustrator : Ctrl/Cmd-clic ou Échap avec aperçu</span><span>Affinity : Échap ou Ctrl/Cmd-clic</span><span>Bézier Game : arrivée imposée</span></div><div><strong>Fermeture</strong><span>Figma : nœud existant</span><span>Illustrator : premier nœud, clic ou glisser</span><span>Affinity : premier nœud, clic ou glisser</span><span>Bézier Game : repère magnétique</span></div><div><strong>Poignées</strong><span>Figma : 3 miroirs</span><span>Illustrator : angle lié, longueurs libres</span><span>Affinity : Sharp, Smooth, Smart</span><span>Bézier Game : liées, Alt pour casser</span></div></div>
 <div class="tutorial-fidelity-note" id="tutorial-fidelity-note"><strong>Fidélité du mode</strong><p></p></div>
 <div class="modal-actions tutorial-actions"><button class="button button-primary" id="tutorial-later-button" value="close">Fermer</button></div>
 </form>
@@ -648,7 +654,7 @@
 <div><span>Longueurs inégales liées — Illustrator</span><kbd>Ctrl / Cmd + glisser</kbd></div>
 <div><span>Terminer ouvert — Figma</span><kbd>Échap</kbd></div>
 <div><span>Terminer ouvert — Illustrator</span><kbd>Ctrl/Cmd + clic · Échap avec aperçu</kbd></div>
-<div><span>Terminer ouvert — Affinity</span><kbd>Échap · Entrée · Ctrl/Cmd + clic</kbd></div>
+<div><span>Terminer ouvert — Affinity</span><kbd>Échap · Ctrl/Cmd + clic</kbd></div>
 <div><span>Terminer / vérifier</span><kbd>Entrée</kbd></div>
 <div><span>Tutoriel des comportements</span><kbd>T</kbd></div>
 <div><span>Pratique guidée du profil actif</span><kbd>G</kbd></div>

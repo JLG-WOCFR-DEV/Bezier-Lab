@@ -2,6 +2,8 @@
 
 Ce document décrit l’organisation pédagogique de l’espace plein écran accessible avec le bouton livre ou la touche `J`. Son menu réunit trois onglets — parcours d’apprentissage, cours généraliste et Académie vectorielle — sans dupliquer leurs contenus, puis calcule un état de progression commun. Le bouton « Retour au jeu » est l’unique action de sortie dans son en-tête.
 
+Les copies du parcours, des cartes, des notes, de l’examen et du rapport sont composées à 13 px minimum, comme le tutoriel Aide.
+
 Les compteurs ci-dessous sont ceux du produit : neuf chapitres, douze laboratoires, seize niveaux et une évaluation.
 
 ## Finalité

@@ -48,6 +48,7 @@
       layout: enumValue("layout", migratedLayout, "figma"),
       penProfile: enumValue("penProfile", migratedProfile, "bezier-game"),
       guidedAutoFinish: booleanValue(source.guidedAutoFinish, false),
+      freePlay: booleanValue(source.freePlay, false),
       figmaMirrorMode: enumValue("figmaMirrorMode", source.figmaMirrorMode, "angle-length"),
       affinityNodeKind: enumValue("affinityNodeKind", source.affinityNodeKind, "sharp"),
       tutorialVersion: finite(source.tutorialVersion, 0, { min: 0, max: 1000, integer: true }),

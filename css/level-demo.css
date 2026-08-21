@@ -90,7 +90,7 @@
   background: color-mix(in srgb, var(--panel-strong) 92%, transparent);
   box-shadow: var(--shadow-sm);
   color: var(--ink-soft);
-  font: 700 10px/1 var(--font-mono);
+  font: 700 13px/1 var(--font-mono);
   pointer-events: none;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -135,8 +135,8 @@
   pointer-events: none;
 }
 
-.stage-frame.is-level-demo .empty-state strong { color: var(--ink); font-size: 12px; }
-.stage-frame.is-level-demo .empty-state span:last-child { font-size: 10px; }
+.stage-frame.is-level-demo .empty-state strong { color: var(--ink); font-size: 13px; }
+.stage-frame.is-level-demo .empty-state span:last-child { font-size: 13px; }
 
 /* Le plan fantôme reste visible pendant toute la démonstration. Les grands
    cercles indiquent où poser les nœuds ; chaque petit point est l'extrémité

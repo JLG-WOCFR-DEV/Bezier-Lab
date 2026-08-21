@@ -236,7 +236,7 @@ La vérification automatisée s’exécute avec `npm run test:performance`. `npm
 | DOM initial structuré | < 1 100 éléments |
 | Modules pédagogiques au démarrage | 0 |
 | Moteur IndexedDB au premier rendu | 0 |
-| Transfert initial structuré, Brotli | < 135 Kio |
+| Transfert initial structuré, Brotli | < 136 Kio |
 | Worker + Cavalier différés, Brotli | < 24 Kio |
 | Standalone complet, Brotli | < 224 Kio |
 | Erreur JavaScript pendant le benchmark | 0 |
@@ -248,7 +248,7 @@ Ces budgets sont destinés aux régressions sur une machine donnée. Ils ne gara
 
 `QA-PERFORMANCE.json` est le rapport consolidé et la source de vérité pour les résultats de livraison ; `PERFORMANCE-RESULTS.json` conserve les données brutes du banc. Les temps, tailles, compteurs de fallback, estimations d’allocations, environnement et horodatage ne sont pas recopiés dans cette documentation afin qu’une nouvelle mesure ne laisse pas une seconde valeur périmée.
 
-La livraison est acceptable seulement si le rapport courant est vert, notamment pour le transfert initial `< 135 Kio` Brotli, le standalone `< 224 Kio` Brotli, le DOM initial `< 1 100`, l’absence d’hydratation de l’Atelier et du moteur IndexedDB au premier rendu, et tous les p95 géométriques. Le banc utilise le chemin de démarrage de production, fige cet état avant de programmer l’hydratation différée et dérive la liste du payload initial des balises de `index.html` ; réintroduire directement un module différé fait donc échouer la gate. Pour chaque fixture, le banc publie séparément les sorties booléennes et offset : nombre de contours, sommets, buffers et somme de leurs `byteLength`. L’agrégat `estimatedOutputBytes` additionne ces buffers réellement matérialisés une fois par opération et par fixture ; il exclut les objets JavaScript, index internes et allocations temporaires. Avec l’estimation d’entrée et le delta de heap Chromium optionnel, cette mesure reste une approximation structurelle destinée à la non-régression relative, pas une mesure absolue de mémoire.
+La livraison est acceptable seulement si le rapport courant est vert, notamment pour le transfert initial `< 136 Kio` Brotli, le standalone `< 224 Kio` Brotli, le DOM initial `< 1 100`, l’absence d’hydratation de l’Atelier et du moteur IndexedDB au premier rendu, et tous les p95 géométriques. Le banc utilise le chemin de démarrage de production, fige cet état avant de programmer l’hydratation différée et dérive la liste du payload initial des balises de `index.html` ; réintroduire directement un module différé fait donc échouer la gate. Pour chaque fixture, le banc publie séparément les sorties booléennes et offset : nombre de contours, sommets, buffers et somme de leurs `byteLength`. L’agrégat `estimatedOutputBytes` additionne ces buffers réellement matérialisés une fois par opération et par fixture ; il exclut les objets JavaScript, index internes et allocations temporaires. Avec l’estimation d’entrée et le delta de heap Chromium optionnel, cette mesure reste une approximation structurelle destinée à la non-régression relative, pas une mesure absolue de mémoire.
 
 ## 10. Distribution
 

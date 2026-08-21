@@ -2495,12 +2495,17 @@
           equal(settings.tutorialVersion, 0);
           equal(settings.focusMode, true);
           equal(settings.guidedAutoFinish, false);
+          equal(settings.freePlay, false);
           equal(settings.leftPanelOpen, false);
           equal(settings.lastLevelId, "angles-nets");
         });
         test("La complétion guidée reste un choix explicite", () => {
           equal(window.BezierStateCodecs.decodeSettings({ guidedAutoFinish: true }).guidedAutoFinish, true);
           equal(window.BezierStateCodecs.decodeSettings({ guidedAutoFinish: "oui" }).guidedAutoFinish, false);
+        });
+        test("Le mode libre reste un choix explicite", () => {
+          equal(window.BezierStateCodecs.decodeSettings({ freePlay: true }).freePlay, true);
+          equal(window.BezierStateCodecs.decodeSettings({ freePlay: "oui" }).freePlay, false);
         });
         test("Le thème bleu Bézier Game est une préférence persistante", () => {
           equal(window.BezierStateCodecs.decodeSettings({ theme: "bezier" }).theme, "bezier");

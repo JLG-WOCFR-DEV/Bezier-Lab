@@ -179,7 +179,7 @@
 
 .learning-name-field small {
   color: var(--faint);
-  font: 600 9px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-mono);
 }
 
 .learning-name-field input {
@@ -392,7 +392,7 @@
 .learning-hero-copy p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -427,7 +427,7 @@
 
 .learning-metric span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -459,7 +459,7 @@
 
 .learning-section-heading > span {
   color: var(--muted);
-  font: 700 10px/1 var(--font-mono);
+  font: 700 11px/1 var(--font-mono);
 }
 
 .learning-timeline {
@@ -512,19 +512,19 @@
 }
 
 .learning-step-copy strong {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .learning-step-copy p {
   margin: 3px 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
 .learning-step-copy small {
   color: var(--faint);
-  font: 650 9px/1 var(--font-mono);
+  font: 650 11px/1 var(--font-mono);
 }
 
 .learning-step-check {
@@ -546,7 +546,7 @@
   border: 1px solid var(--border);
   border-radius: 99px;
   color: var(--muted);
-  font: 700 8px/1 var(--font-mono);
+  font: 700 11px/1 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space: nowrap;
@@ -579,13 +579,13 @@
 }
 
 .learning-note strong {
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .learning-note p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -626,7 +626,7 @@
   border-radius: 8px;
   background: var(--panel);
   color: var(--muted);
-  font: 800 10px/1 var(--font-mono);
+  font: 800 12px/1 var(--font-mono);
 }
 
 .learning-list-card > div {
@@ -649,13 +649,13 @@
   max-width: 1000px;
   margin: 5px 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
 .learning-list-card small {
   color: var(--faint);
-  font: 650 9px/1 var(--font-mono);
+  font: 650 11px/1 var(--font-mono);
 }
 
 .learning-phase-dots {
@@ -679,7 +679,7 @@
 .learning-phase-dots span {
   margin-left: 3px;
   color: var(--muted);
-  font: 650 8px/1 var(--font-mono);
+  font: 650 11px/1 var(--font-mono);
 }
 
 .learning-level-grid {
@@ -710,7 +710,7 @@
 
 .learning-level-top > span:first-child {
   color: var(--faint);
-  font: 800 9px/1 var(--font-mono);
+  font: 800 11px/1 var(--font-mono);
 }
 
 .learning-level-card h3 {
@@ -723,7 +723,7 @@
   min-height: 44px;
   margin: 0 0 14px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -745,11 +745,11 @@
 
 .learning-level-metrics small {
   color: var(--faint);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .learning-level-metrics strong {
-  font: 750 10px/1 var(--font-mono);
+  font: 750 12px/1 var(--font-mono);
 }
 
 .learning-assessment-grid {
@@ -781,7 +781,7 @@
 .learning-assessment-result > p {
   margin: 0 0 16px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -803,7 +803,7 @@
 
 .learning-assessment-stat span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .learning-assessment-stat strong {
@@ -813,7 +813,7 @@
 
 .learning-assessment-stat small {
   color: var(--faint);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .learning-assessment-result > strong {
@@ -840,7 +840,7 @@
   border: 1px solid var(--border);
   border-radius: 7px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .learning-assessment-result b {
@@ -881,13 +881,13 @@
 }
 
 .learning-practical-card > div:first-child > strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .learning-practical-card p {
   margin: 9px 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -897,12 +897,12 @@
   justify-content: space-between;
   margin: auto 0 10px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .learning-practical-score strong {
   color: var(--ink);
-  font: 750 11px/1 var(--font-mono);
+  font: 750 13px/1 var(--font-mono);
 }
 
 .learning-exam-layout {
@@ -921,7 +921,7 @@
   gap: 10px;
   margin-bottom: 24px;
   color: var(--muted);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 11px/1 var(--font-mono);
 }
 
 .learning-exam-card fieldset {
@@ -973,7 +973,7 @@
   border-radius: 7px;
   background: var(--panel-strong);
   color: var(--muted);
-  font: 800 10px/1 var(--font-mono);
+  font: 800 11px/1 var(--font-mono);
 }
 
 .learning-answer.is-selected > span {
@@ -983,7 +983,7 @@
 }
 
 .learning-answer strong {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 680;
 }
 
@@ -991,7 +991,7 @@
   min-height: 20px;
   padding-top: 10px;
   color: var(--danger);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .learning-exam-actions {
@@ -1020,7 +1020,7 @@
   border-radius: 6px;
   background: var(--panel);
   color: var(--muted);
-  font: 700 9px/1 var(--font-mono);
+  font: 700 11px/1 var(--font-mono);
 }
 
 .learning-exam-map button.is-answered {
@@ -1036,7 +1036,7 @@
 .learning-exam-map p {
   margin: 13px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -1090,11 +1090,11 @@
   height: 28px;
   border-radius: 7px;
   background: var(--panel-strong);
-  font: 800 9px/1 var(--font-mono);
+  font: 800 11px/1 var(--font-mono);
 }
 
 .learning-review-list strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .learning-review-list p,
@@ -1102,7 +1102,7 @@
   display: block;
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -1173,7 +1173,7 @@
   border-radius: 99px;
   background: var(--panel);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 720;
 }
 
@@ -1254,7 +1254,7 @@
 .learning-report-summary p {
   margin: 6px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .learning-report-actions {
@@ -1281,7 +1281,7 @@
 
 .learning-report-grid span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .learning-report-grid strong {
@@ -1307,7 +1307,7 @@
   min-height: 42px;
   padding: 7px 12px;
   border-top: 1px solid var(--border);
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .learning-report-row:first-child {
@@ -1317,7 +1317,7 @@
 .learning-report-row.is-header {
   background: var(--panel);
   color: var(--muted);
-  font: 750 8px/1 var(--font-mono);
+  font: 750 11px/1 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.07em;
 }

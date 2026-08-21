@@ -64,6 +64,11 @@
       api: "BEZIER_FULL_CURRICULUM",
       openButtons: [],
     }),
+    "tutorial-diagrams": Object.freeze({
+      script: "modules/tutorial-diagrams.js",
+      api: "BezierTutorialDiagrams",
+      openButtons: [],
+    }),
   });
 
   const promises = new Map();
@@ -347,7 +352,7 @@
   });
 
   // Après le snapshot initial, la démonstration peut être chargée sans alourdir ce premier rendu.
-  if (new URLSearchParams(location.search).get("testState") !== "clean") {
+  if (document.documentElement.dataset.intro !== "on" && new URLSearchParams(location.search).get("testState") !== "clean") {
     loadFeature("level-demo").then((demo) => demo.start()).catch(() => {});
   }
   const loadCurriculum = () => loadFeature("curriculum")

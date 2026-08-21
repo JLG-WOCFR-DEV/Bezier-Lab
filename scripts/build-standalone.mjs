@@ -42,6 +42,10 @@ async function buildStandalone() {
   let document = (await source("index.html"))
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/\sdata-icon-source="[^"]*"/g, "")
+    .replace(/\sdata-intro="on"/, "")
+    .replace(/<script id="intro-skip">[\s\S]*?<\/script>/, "")
+    .replace(/<style id="intro-critical">[\s\S]*?<\/style>/, "")
+    .replace(/<section id="intro"><\/section>/, "")
     .replace(/>\s+</g, "><")
     .replace(/^\s+|\s+$/gm, "");
   const baseCss = await compactSource("styles.css", "css");
@@ -56,8 +60,8 @@ async function buildStandalone() {
 
   const featureStyles = [];
   const featureScripts = [];
-  for (const feature of ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "scene-reset", "curriculum"]) {
-    if (feature !== "curriculum") {
+  for (const feature of ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "scene-reset", "curriculum", "tutorial-diagrams"]) {
+    if (feature !== "curriculum" && feature !== "tutorial-diagrams") {
       featureStyles.push(`<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`);
     }
     const featurePath = feature === "curriculum" ? "levels.js" : `modules/${feature}.js`;
