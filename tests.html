@@ -163,8 +163,14 @@
         test("Seize niveaux intégrés sont disponibles", () => equal(levels.length, 16));
         test("Quatorze niveaux Bézier Game d’origine sont disponibles", () => {
           const gameLevels = Array.from(window.BEZIER_GAME_LEVELS || []);
+          const tutorials = gameLevels.filter((level) => level.tutorial === true);
           equal(gameLevels.length, 14);
-          assert(gameLevels[0]?.id === "bg-angle" && gameLevels[0]?.tutorial === true);
+          equal(tutorials.map((level) => level.id).join(","), "bg-angle,bg-house,bg-circle,bg-heart");
+          assert(gameLevels[4]?.id === "bg-car");
+          assert(tutorials.every((level) => level.demo === "click" || level.demo === "handles"));
+          assert(tutorials.every((level) => (level.demoPoints || []).length === level.idealNodes));
+          equal(gameLevels.map((level) => `${level.id}:${level.idealNodes}/${level.maxNodes}`).join(","),
+            "bg-angle:3/3,bg-house:5/5,bg-circle:4/4,bg-heart:2/2,bg-car:9/15,bg-airplane:10/12,bg-paperclip:8/10,bg-tool:8/10,bg-tintin:9/16,bg-cloud:5/8,bg-duck:9/12,bg-cap:9/11,bg-clef:6/12,bg-ribbon:9/17");
           assert(new Set([...levels, ...gameLevels].map((level) => level.id)).size === 30);
         });
         test("Les identifiants de niveau sont uniques", () => equal(new Set(levels.map((level) => level.id)).size, levels.length));

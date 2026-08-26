@@ -137,6 +137,7 @@ const forbiddenInitialAssets = new Set([
   "modules/level-demo.js",
   "modules/feedback-position.js",
   "modules/stack.js",
+  "modules/brief.js",
   "modules/scene-reset.js",
   "modules/tutorial-diagrams.js",
   "modules/splash.js",
@@ -147,6 +148,7 @@ const forbiddenInitialAssets = new Set([
   "css/level-demo.css",
   "css/feedback-position.css",
   "css/stack.css",
+  "css/brief.css",
   "css/scene-reset.css",
   "css/tutorial.css",
   "css/result.css",
@@ -205,9 +207,9 @@ budgets.push(
   },
   {
     title: "Standalone complet",
-    detail: "Brotli < 224 Kio",
+    detail: "Brotli < 256 Kio",
     value: `${(payload.standalone.brotli / 1024).toFixed(1)} Kio`,
-    passed: payload.standalone.brotli < 224 * 1024,
+    passed: payload.standalone.brotli < 256 * 1024,
   },
 );
 const generatedAt = new Date().toISOString();

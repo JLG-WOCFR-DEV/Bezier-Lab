@@ -42,7 +42,7 @@ Le bundle et les deux licences sont stockés sous `vendor/cavalier-contours/`. `
 - version structurée : ajout dynamique d'un `<script>` local ;
 - version autonome : matérialisation d'une source intégrée et inerte.
 
-Les poids générés sont mesurés par la QA et consignés dans `QA-PERFORMANCE.json`, unique source de vérité. Le moteur et l’Atelier restent hors du chemin critique ; les gates Brotli sont `< 135 Kio` pour le transfert structuré initial et `< 224 Kio` pour le standalone.
+Les poids générés sont mesurés par la QA et consignés dans `QA-PERFORMANCE.json`, unique source de vérité. Le moteur et l’Atelier restent hors du chemin critique ; les gates Brotli sont `< 136 Kio` pour le transfert structuré initial et `< 256 Kio` pour le standalone.
 
 ### Contrat de chargement
 

@@ -4,14 +4,14 @@ Bézier Lab propose quatre **modes de Plume** : Figma, Illustrator, Affinity et 
 
 Les icônes du haut et le sélecteur **Comportement Plume**, dans le panneau Propriétés, représentent donc le même réglage. Choisir un mode dans l’un met immédiatement l’autre à jour. Le mode Bézier Game utilise une interface simplifiée, sans outil de sélection directe après la pose d’un point.
 
-Le tutoriel comparatif s’ouvre avec le petit bouton `?` en haut à gauche ou avec `T`. La pratique du profil actif se lance avec `G`.
+Le tutoriel comparatif s’ouvre avec le petit bouton `?` en haut à gauche ou avec `T`. Le bouton **R**, juste à côté, ou le raccourci `R` hors d’un champ, ouvre un texte de 15 à 20 minutes : cubiques, ancres, poignées, gestes de Plume, et ce qui change pour fermer un chemin. La pratique du profil actif se lance avec `G`.
 
 Dans le menu **Parcours**, à gauche d’Annuler/Rétablir, deux parcours se choisissent :
 
 - **Bézier Game** reprend les formes d’origine de The Bézier Game (angle, maison, cercle, puis les défis). C’est le parcours par défaut, utile comme point de référence.
 - **Bézier Academy** conserve les seize exercices pédagogiques (angles nets, cercle équilibré, etc.).
 
-Les trois premiers niveaux de chaque parcours sont des tutoriels guidés ; **Passer les tutoriels** saute au premier défi.
+**Bézier Academy** a trois tutoriels guidés ; **Bézier Game** en a quatre, comme le site original (angle, maison, cercle, cœur). **Passer les tutoriels** saute au premier défi.
 
 Sur ordinateur, quand le zoom masque une partie de la forme, maintenez `Espace` : le pointeur devient une main. Sans relâcher la touche, glissez pour déplacer la vue, puis relâchez `Espace` pour retrouver la Plume ou la Sélection directe. Un clic sur la scène, ou le chargement d’un niveau, rend le focus au canevas pour que `Espace` ne déclenche plus **Niveau suivant**. Ce geste déplace seulement la caméra : il ne déplace aucun nœud et ne modifie pas le tracé.
 
@@ -175,7 +175,7 @@ Sans sélection, les trois commandes restent visibles mais désactivées. Smart 
 
 ## 7. Profil Bézier Game — départ et fin guidés
 
-Le parcours **Bézier Game** du menu Parcours reprend les silhouettes d’origine (angle, maison, cercle, cœur, puis les défis). Le parcours **Bézier Academy** reste disponible pour les seize exercices pédagogiques. Les trois premiers niveaux de chaque parcours sont tutoriels.
+Le parcours **Bézier Game** du menu Parcours reprend les quatre tutoriels d’origine (angle, maison avec Maj, cercle avec poignées, cœur avec Alt/Option) puis les défis, avec les mêmes budgets de nœuds que le site original : un maximum disponible et un idéal plus serré. En mode Bézier Game, la silhouette grise fait 12 px et votre trait 3 px, comme sur le site. Chaque tutoriel lance une démo rejouable (bouton reset). Le parcours **Bézier Academy** reste disponible pour les seize exercices pédagogiques, dont trois tutoriels.
 
 ### Ce qui est spécifique au jeu
 

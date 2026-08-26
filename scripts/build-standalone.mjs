@@ -34,12 +34,38 @@ function replaceOnce(document, pattern, replacement, label) {
   return document.replace(pattern, replacement);
 }
 
+async function inlineLayoutAppIcons(markup) {
+  const pattern = /<img\b[^>]*\blayout-app-icon\b[^>]*\/?>/g;
+  const tags = markup.match(pattern) || [];
+  if (tags.length !== 4) {
+    throw new Error(`Quatre icônes de mode attendues, trouvé ${tags.length}.`);
+  }
+  let result = markup;
+  for (const tag of tags) {
+    const src = tag.match(/\ssrc="([^"]+)"/)?.[1];
+    const className = tag.match(/\sclass="([^"]+)"/)?.[1];
+    if (!src) throw new Error(`Icône de mode sans src : ${tag}`);
+    let svg = await source(src);
+    svg = svg.replace(/<\?xml[^>]*>/i, "").replace(/<!DOCTYPE[^>]*>/i, "").trim();
+    svg = svg.replace(/^<svg\b([^>]*)>/i, (_, attrs) => {
+      const cleaned = attrs.replace(/\s+xmlns(?::[\w-]+)?="[^"]*"/g, "");
+      return `<svg aria-hidden="true" class="${className}"${cleaned}>`;
+    });
+    svg = svg.replace(/\s+/g, " ");
+    result = result.replace(tag, svg);
+  }
+  return result;
+}
+
 async function buildStandalone() {
   // Le standalone garde les modules différés sous forme de texte inerte. Ils
   // sont bien présents hors ligne, sans être évalués ni comptés dans le boot.
   // Le fichier autonome n’a pas besoin des retours à la ligne entre balises :
   // les retirer réduit son transfert sans minifier la source lisible index.html.
-  let document = (await source("index.html"))
+  // Les logos de mode restent des <img> dans index.html pour le budget initial,
+  // puis sont inlinés ici afin que file: n’ait pas besoin du dossier assets/.
+  let document = await inlineLayoutAppIcons(await source("index.html"));
+  document = document
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/\sdata-icon-source="[^"]*"/g, "")
     .replace(/\sdata-intro="on"/, "")
@@ -60,7 +86,7 @@ async function buildStandalone() {
 
   const featureStyles = [];
   const featureScripts = [];
-  for (const feature of ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "scene-reset", "curriculum", "tutorial-diagrams"]) {
+  for (const feature of ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams"]) {
     if (feature !== "curriculum" && feature !== "tutorial-diagrams") {
       featureStyles.push(`<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`);
     }

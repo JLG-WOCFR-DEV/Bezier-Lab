@@ -231,11 +231,11 @@ await check("Couverture Bezier Academy puis entrée dans l’atelier", async () 
     const canvas = node;
     const ctx = canvas.getContext("2d");
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    let cyan = 0;
+    let pink = 0;
     for (let index = 0; index < pixels.length; index += 32) {
-      if (pixels[index + 1] > 120 && pixels[index + 2] > 140) cyan += 1;
+      if (pixels[index] > 160 && pixels[index] > pixels[index + 1] && pixels[index + 2] > 80) pink += 1;
     }
-    return cyan;
+    return pink;
   });
   assert(bent > 40, `Les lignes réactives ne colorent pas le canevas : ${bent}`);
   await page.locator("#intro-enter").click();
@@ -293,6 +293,72 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   await page.waitForFunction(() => window.BezierLab.getState().levelId === "bg-angle");
   assert((await page.locator("#level-position").textContent()).includes("sur 14"), "Le parcours Bézier Game n’expose pas 14 niveaux");
   assert((await page.locator("#level-title").textContent()) === "Angle", "Le premier niveau Bézier Game n’est pas l’angle d’origine");
+  const originalTutorials = await page.evaluate(() => {
+    const levels = Array.from(window.BEZIER_GAME_LEVELS || []);
+    const tutorials = levels.filter((level) => level.tutorial === true);
+    const challenges = levels.filter((level) => level.tutorial !== true);
+    return {
+      tutorialIds: tutorials.map((level) => level.id),
+      firstChallenge: challenges[0]?.id,
+    };
+  });
+  assert(originalTutorials.tutorialIds.join(",") === "bg-angle,bg-house,bg-circle,bg-heart"
+    && originalTutorials.firstChallenge === "bg-car",
+  `Les tutoriels Bézier Game ne reprennent pas l’original : ${JSON.stringify(originalTutorials)}`);
+  const originalBudgets = await page.evaluate(() => Array.from(window.BEZIER_GAME_LEVELS || [])
+    .map((level) => `${level.id}:${level.idealNodes}/${level.maxNodes}`).join(","));
+  assert(originalBudgets === "bg-angle:3/3,bg-house:5/5,bg-circle:4/4,bg-heart:2/2,bg-car:9/15,bg-airplane:10/12,bg-paperclip:8/10,bg-tool:8/10,bg-tintin:9/16,bg-cloud:5/8,bg-duck:9/12,bg-cap:9/11,bg-clef:6/12,bg-ribbon:9/17",
+    `Les budgets de nœuds Bézier Game ne reprennent pas l’original : ${originalBudgets}`);
+  const originalStroke = await page.evaluate(() => {
+    const styleOf = (selector) => getComputedStyle(document.querySelector(selector));
+    return {
+      layout: document.documentElement.dataset.layout,
+      remaining: document.querySelector("#stage-node-counter")?.textContent.replace(/\s+/g, " ").trim(),
+      targetWidth: Number.parseFloat(styleOf(".target-geometry").strokeWidth),
+      userWidth: Number.parseFloat(styleOf("#user-path").strokeWidth),
+      previewWidth: Number.parseFloat(styleOf("#preview-path").strokeWidth),
+      zoneDisplay: styleOf("#target-zone-layer").display,
+    };
+  });
+  assert(originalStroke.layout === "bezier-game"
+    && originalStroke.remaining === "3 nœuds restants"
+    && Math.abs(originalStroke.targetWidth - 12) < 0.05
+    && Math.abs(originalStroke.userWidth - 3) < 0.05
+    && Math.abs(originalStroke.previewWidth - 1) < 0.05
+    && originalStroke.zoneDisplay === "none",
+  `Le trait ou le compteur Bézier Game ne reprend pas l’original : ${JSON.stringify(originalStroke)}`);
+  await page.evaluate(() => window.BezierLab.loadLevel("bg-car"));
+  await page.waitForFunction(() => window.BezierLab.getState().levelId === "bg-car");
+  assert((await page.locator("#stage-node-counter").textContent()).replace(/\s+/g, " ").trim() === "15 nœuds restants",
+    "La Voiture n’ouvre pas avec les 15 nœuds disponibles de l’original");
+  const originalDemos = {};
+  for (const id of ["bg-house", "bg-circle", "bg-heart", "bg-angle"]) {
+    await page.evaluate((levelId) => window.BezierLab.loadLevel(levelId), id);
+    await page.waitForFunction((levelId) => window.BezierLab.getState().levelId === levelId, id);
+    originalDemos[id.replace("bg-", "")] = await page.evaluate(async () => {
+      const demo = await window.BezierFeatures.load("level-demo");
+      const result = demo.start({ force: true });
+      const snapshot = {
+        id: result?.levelId,
+        points: result?.points,
+        kind: result?.kind,
+        shortcuts: Array.from(document.querySelectorAll("#level-demo-layer .level-demo-key"), (el) => el.dataset.demoKey),
+        handles: document.querySelectorAll("#level-demo-layer .level-demo-handle").length,
+        nodes: document.querySelectorAll("#level-demo-layer .level-demo-node").length,
+      };
+      demo.stop();
+      return snapshot;
+    });
+  }
+  assert(originalDemos.angle.points === 3 && originalDemos.angle.kind === "click" && originalDemos.angle.nodes === 3,
+    `La démo Angle ne rejoue pas les trois clics : ${JSON.stringify(originalDemos.angle)}`);
+  assert(originalDemos.house.points === 5 && originalDemos.house.shortcuts.includes("Maj") && originalDemos.house.nodes === 5,
+    `La démo Maison ne montre pas Maj ni les cinq clics : ${JSON.stringify(originalDemos.house)}`);
+  assert(originalDemos.circle.points === 4 && originalDemos.circle.kind === "handles" && originalDemos.circle.handles >= 4,
+    `La démo Cercle ne montre pas les poignées liées : ${JSON.stringify(originalDemos.circle)}`);
+  assert(originalDemos.heart.points === 2 && originalDemos.heart.handles === 4 && originalDemos.heart.shortcuts.includes("Alt"),
+    `La démo Cœur ne montre pas Alt ni les quatre poignées : ${JSON.stringify(originalDemos.heart)}`);
+  await page.waitForFunction(() => window.BezierLab.getState().levelId === "bg-angle");
   await page.evaluate(() => window.BezierLab.setProfile("bezier-game"));
   const angleClicks = await page.locator("#game-stage").evaluate((stage) => [[0, 0], [200, 0], [200, 200]].map(([x, y]) => {
     const point = stage.createSVGPoint();
@@ -345,7 +411,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   });
   await page.evaluate(() => window.BezierLab.setLevelTrack("academy"));
   await page.waitForFunction(() => window.BezierLab.getState().levelId === "angles-nets");
-  assert((await page.locator("#level-position").textContent()).includes("sur 16"), "Le retour vers Bézier Académie perd les 16 niveaux");
+  assert(await page.locator("#level-list [data-level-index]").count() === 16,
+    `Le retour vers Bézier Académie perd les 16 niveaux : ${await page.locator("#level-position").textContent()}`);
   assert(await page.locator(".empty-state-pointer").count() === 0, "L’ancienne flèche de départ est encore affichée");
   assert(await page.locator("#empty-state").evaluate((empty) => getComputedStyle(empty).display === "none"),
     "L’instruction centrale concurrence encore le cercle de départ guidé");
@@ -417,6 +484,9 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       hintOverflows: hint.scrollWidth > hint.clientWidth + 1
         || hintLabel.scrollWidth > hintLabel.clientWidth + 1
         || ["Difficile", "Normal", "Facile", "Guidé"].some((label) => measureOption(label) > selectInner + 0.5),
+      undoGlyph: document.querySelector("#undo-button svg")?.innerHTML ?? "",
+      redoGlyph: document.querySelector("#redo-button svg")?.innerHTML ?? "",
+      resetGlyph: document.querySelector("#clear-button svg")?.innerHTML ?? "",
     };
   });
   assert(headerLayout.centerError < 1 && headerLayout.undoVisible && headerLayout.redoVisible && headerLayout.zoomVisible
@@ -425,6 +495,12 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     && headerLayout.orderedViewControls && headerLayout.hintBesideHeader && !headerLayout.hintInHeader
     && headerLayout.hintGap >= 8 && !headerLayout.hintOverflows,
     `Historique et zoom ne restent pas centrés : ${JSON.stringify(headerLayout)}`);
+  assert(headerLayout.undoGlyph.includes("M9 14") && headerLayout.redoGlyph.includes("m15 14")
+    && headerLayout.resetGlyph.includes("M20 7v5h-5") && !headerLayout.undoGlyph.includes("a7 7")
+    && headerLayout.undoGlyph !== headerLayout.redoGlyph,
+    `Annuler et Rétablir restent trop proches du Reset : ${JSON.stringify({
+      undo: headerLayout.undoGlyph, redo: headerLayout.redoGlyph, reset: headerLayout.resetGlyph,
+    })}`);
   assert(headerLayout.toolsRightGap >= 16 && headerLayout.profileChipCount === 0,
     `Outils est rogné ou l’ancien sélecteur inférieur subsiste : ${JSON.stringify(headerLayout)}`);
   const zoomBox = await page.locator("#zoom-fit-button").boundingBox();
@@ -2204,6 +2280,31 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   assert(compactTutorial.inBrand && compactTutorial.symbol === "?" && compactTutorial.width <= 32,
     `Le tutoriel n’est pas le petit « ? » du groupe de gauche : ${JSON.stringify(compactTutorial)}`);
   assert(compactTutorial.label === "Ouvrir le tutoriel Plume", "Le bouton « ? » a perdu son nom accessible");
+  const briefLauncher = await page.locator("#brief-button").evaluate((button) => ({
+    inBrand: Boolean(button.closest(".brand-cluster")),
+    symbol: button.querySelector("[aria-hidden='true']")?.textContent?.trim(),
+    width: button.getBoundingClientRect().width,
+    name: button.getAttribute("aria-label"),
+  }));
+  assert(briefLauncher.inBrand && briefLauncher.symbol === "R" && briefLauncher.width <= 32 && briefLauncher.name === "Ouvrir le résumé Bézier et Plume",
+    `Le bouton Résumé n’est pas le petit « R » du groupe de gauche : ${JSON.stringify(briefLauncher)}`);
+  await page.locator("#brief-button").click();
+  await page.locator("#brief-dialog").waitFor({ state: "visible" });
+  assert(await page.evaluate(() => document.activeElement?.id === "brief-title"), "Le titre du résumé ne reçoit pas le focus initial");
+  const briefCopy = await page.locator("#brief-dialog").textContent();
+  for (const expected of ["courbe de Bézier cubique", "clic-glisser", "Photoshop", "15 à 20", "The Bézier Game"]) {
+    assert(briefCopy.includes(expected), `Le résumé omet « ${expected} »`);
+  }
+  const briefType = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.querySelector("#brief-dialog .brief-body p")).fontSize));
+  assert(briefType >= 13, `Le résumé redescend sous 13 px : ${briefType}`);
+  await page.keyboard.press("Escape");
+  await page.locator("#brief-dialog").waitFor({ state: "hidden" });
+  assert(await page.evaluate(() => document.activeElement?.id === "brief-button"), "Fermer le résumé ne rend pas le focus à son bouton");
+  await page.locator("#game-stage").focus();
+  await page.keyboard.press("r");
+  await page.locator("#brief-dialog").waitFor({ state: "visible" });
+  await page.keyboard.press("r");
+  await page.locator("#brief-dialog").waitFor({ state: "hidden" });
   const viewControlOwnership = await page.evaluate(() => ({
     clearInViewControls: Boolean(document.querySelector(".header-view-controls #clear-button")),
     focusInViewControls: Boolean(document.querySelector(".header-view-controls #focus-stage-button")),
@@ -2412,11 +2513,25 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   assert(await page.locator("#context-help").count() === 0, "L’ancienne phrase d’aide redondante est encore affichée");
   assert(await page.locator(".dock-modifiers kbd").allTextContents().then((keys) => keys.includes("Échap")),
     "La barre clavier n’explique pas la touche Échap");
-  const officialIcons = await page.locator(".layout-app-icon").evaluateAll((icons) => icons.map((icon) => icon.dataset.iconSource));
-  assert(officialIcons.length === 4
-    && officialIcons.slice(0, 3).every((source) => source?.startsWith("https://commons.wikimedia.org/"))
-    && officialIcons[3] === "https://bezier.method.ac/favicon.ico",
-  `Les quatre modes n’utilisent pas leurs sources officielles : ${JSON.stringify(officialIcons)}`);
+  const officialIcons = await page.locator(".layout-app-icon").evaluateAll((icons) => icons.map((icon) => ({
+    tag: icon.tagName,
+    source: icon.dataset.iconSource,
+    src: icon.getAttribute("src"),
+  })));
+  assert(officialIcons.length === 4 && officialIcons.every((icon) => icon.tag === "IMG"),
+    `Les quatre modes n’utilisent pas des marques locales : ${JSON.stringify(officialIcons)}`);
+  assert(officialIcons[0].source === "https://commons.wikimedia.org/wiki/File:Adobe_Illustrator_CC_icon.svg"
+    && officialIcons[0].src === "assets/illustrator-icon.svg",
+  `Le mode Illustrator n’utilise pas l’icône officielle Adobe : ${JSON.stringify(officialIcons[0])}`);
+  assert(officialIcons[1].source === "https://commons.wikimedia.org/wiki/File:Figma-logo.svg"
+    && officialIcons[1].src === "assets/figma-icon.svg",
+  `Le mode Figma n’utilise pas le logo officiel : ${JSON.stringify(officialIcons[1])}`);
+  assert(officialIcons[2].source === "https://commons.wikimedia.org/wiki/File:Affinity_Designer_V2_icon.svg"
+    && officialIcons[2].src === "assets/affinity-icon.svg",
+  `Le mode Affinity n’utilise pas l’icône Designer V2 : ${JSON.stringify(officialIcons[2])}`);
+  assert(officialIcons[3].source === "https://bezier.method.ac/img-penne.png"
+    && officialIcons[3].src === "assets/bezier-game-icon.svg",
+  `Le mode Bézier Game n’utilise pas la plume officielle : ${JSON.stringify(officialIcons[3])}`);
   const tooltipMotion = await page.locator(".photoshop-tool-button").first().evaluate((button) => {
     const style = getComputedStyle(button, "::after");
     return { delay: style.transitionDelay, duration: style.transitionDuration, timing: style.transitionTimingFunction };
@@ -2519,8 +2634,8 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   assert(await page.locator("html").getAttribute("data-pen-profile") === "bezier-game", "L’icône Bézier Game ne change pas le comportement de la Plume");
   assert(await page.locator('.pen-profile-choice[data-pen-profile="bezier-game"]').getAttribute("aria-checked") === "true",
     "Le choix Bézier Game de Propriétés ne suit pas l’icône supérieure");
-  assert(await page.getByRole("radio", { name: "Mode Bézier Game" }).locator("img").getAttribute("data-icon-source") === "https://bezier.method.ac/favicon.ico",
-    "Le mode Bézier Game n’utilise pas le favicon officiel");
+  assert(await page.getByRole("radio", { name: "Mode Bézier Game" }).locator("img.layout-app-icon").getAttribute("data-icon-source") === "https://bezier.method.ac/img-penne.png",
+    "Le mode Bézier Game n’utilise pas la plume officielle");
   await page.getByRole("radio", { name: "Mode Figma" }).click();
 
   await page.locator("#shortcuts-button").focus();
@@ -3594,22 +3709,25 @@ await check("Le dump de debug et les raccourcis n’interceptent pas un champ", 
     dialogs: {
       course: Boolean(document.getElementById("course-dialog")?.open),
       learning: Boolean(document.getElementById("learning-dialog")?.open),
+      brief: Boolean(document.getElementById("brief-dialog")?.open),
     },
   }));
   await page.keyboard.press("c");
   await page.keyboard.press("j");
   await page.keyboard.press("1");
+  await page.keyboard.press("r");
   const afterTyping = await page.evaluate(() => ({
     value: document.getElementById("debug-shortcut-probe").value,
     profile: window.BezierLab.getState().settings.penProfile,
     dialogs: {
       course: Boolean(document.getElementById("course-dialog")?.open),
       learning: Boolean(document.getElementById("learning-dialog")?.open),
+      brief: Boolean(document.getElementById("brief-dialog")?.open),
     },
     focused: document.activeElement?.id,
   }));
-  assert(afterTyping.value === `${before.value}cj1`, `Le champ a reçu ${afterTyping.value} au lieu de ${before.value}cj1`);
-  assert(afterTyping.dialogs.course === false && afterTyping.dialogs.learning === false, "C ou J ouvrent un dialogue pendant la saisie");
+  assert(afterTyping.value === `${before.value}cj1r`, `Le champ a reçu ${afterTyping.value} au lieu de ${before.value}cj1r`);
+  assert(afterTyping.dialogs.course === false && afterTyping.dialogs.learning === false && afterTyping.dialogs.brief === false, "C, J ou R ouvrent un dialogue pendant la saisie");
   assert(afterTyping.focused === "debug-shortcut-probe", "Le focus quitte le champ pendant la saisie");
   const nested = await page.evaluate(() => {
     const wrap = document.createElement("div");
@@ -3699,6 +3817,9 @@ await check("Version autonome HTTP et file", async () => {
           const stackInitiallyLoaded = Boolean(window.BezierStack);
           const stackDialogInitiallyPresent = Boolean(document.getElementById("stack-dialog"));
           const stackInlineSourcePresent = Boolean(document.getElementById("stack-script-source"));
+          const briefInitiallyLoaded = Boolean(window.BezierBrief);
+          const briefDialogInitiallyPresent = Boolean(document.getElementById("brief-dialog"));
+          const briefInlineSourcePresent = Boolean(document.getElementById("brief-script-source"));
           const sceneResetInitiallyLoaded = Boolean(window.BezierSceneReset);
           const sceneResetDialogInitiallyPresent = Boolean(document.getElementById("scene-reset-dialog"));
           const sceneResetInlineSourcePresent = Boolean(document.getElementById("scene-reset-script-source"));
@@ -3725,6 +3846,9 @@ await check("Version autonome HTTP et file", async () => {
             stackInitiallyLoaded,
             stackDialogInitiallyPresent,
             stackInlineSourcePresent,
+            briefInitiallyLoaded,
+            briefDialogInitiallyPresent,
+            briefInlineSourcePresent,
             sceneResetInitiallyLoaded,
             sceneResetDialogInitiallyPresent,
             sceneResetInlineSourcePresent,
@@ -3744,6 +3868,8 @@ await check("Version autonome HTTP et file", async () => {
           "L’Atelier autonome n’est pas réellement différé avec une source hors ligne disponible");
         assert(!geometry.stackInitiallyLoaded && !geometry.stackDialogInitiallyPresent && geometry.stackInlineSourcePresent,
           "Stack n’est pas réellement différé avec une source hors ligne disponible");
+        assert(!geometry.briefInitiallyLoaded && !geometry.briefDialogInitiallyPresent && geometry.briefInlineSourcePresent,
+          "Le résumé n’est pas réellement différé avec une source hors ligne disponible");
         assert(!geometry.sceneResetInitiallyLoaded && !geometry.sceneResetDialogInitiallyPresent && geometry.sceneResetInlineSourcePresent,
           "La confirmation reset autonome n’est pas réellement différée avec une source hors ligne disponible");
         assert(!geometry.storageInitiallyLoaded && geometry.storageInlineSourcePresent && geometry.storageLoaded,
@@ -3767,6 +3893,11 @@ await check("Version autonome HTTP et file", async () => {
         assert(await page.evaluate(() => Boolean(window.BezierStack)), "Le module Stack différé ne se matérialise pas dans le standalone");
         await page.keyboard.press("Escape");
         await page.locator("#stack-dialog").waitFor({ state: "hidden" });
+        await page.locator("#brief-button").click();
+        await page.locator("#brief-dialog").waitFor({ state: "visible" });
+        assert(await page.evaluate(() => Boolean(window.BezierBrief)), "Le résumé différé ne se matérialise pas dans le standalone");
+        await page.keyboard.press("Escape");
+        await page.locator("#brief-dialog").waitFor({ state: "hidden" });
         await page.evaluate(() => window.BezierLab.importSvgText(
           '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10H90V90H10Z"/></svg>',
           "standalone-lazy.svg",

@@ -26,7 +26,7 @@ Le même contrat fonctionne dans la version structurée, dans le standalone serv
 | Durcissement | VEC-701 | Le corpus seedé traverse réellement assainissement/import `L/Q/C/A/Z`, flatten, normalisation, opération Worker, SVG puis deux réimports. Il couvre trous, îlots, chemins ouverts et rejets, répète les opérations et impose déterminisme, finitude, bornes et refus atomique. |
 | Livraison multi-mode | VEC-702 | Le smoke compare une signature géométrique exacte dans les modes Précis, Automatique et Économie sur desktop/mobile ; le nombre courant de références visuelles vient du rapport QA généré. |
 | Accessibilité | VEC-703 | Le smoke vérifie navigation clavier, états pressés, focus initial et restauré après Worker, `aria-busy`, zones live, descriptions, alternative d’intersection, overlays non bloquants et contraste AA. |
-| Budgets | VEC-704 | `qa/performance-budget.mjs` échoue sur dépassement du DOM, des p95, du transfert initial `< 135 Kio`, du Worker différé ou du standalone `< 224 Kio`. Atelier et moteur IndexedDB sont absents du premier rendu ; leurs sources restent disponibles hors ligne. |
+| Budgets | VEC-704 | `qa/performance-budget.mjs` échoue sur dépassement du DOM, des p95, du transfert initial `< 136 Kio`, du Worker différé ou du standalone `< 256 Kio`. Atelier et moteur IndexedDB sont absents du premier rendu ; leurs sources restent disponibles hors ligne. |
 | Artefacts | VEC-705 | `npm run qa` ne publie `QA-REPORT.json` qu’après lint, manifeste, budgets, fonctionnel et visuel réussis ; `qa/qa-run.json` lie ces résultats au hash des sources. Les 66 tickets portent chacun critère, claim de livraison et preuve QA nommée vérifiée. |
 
 ## Gates et fallbacks
@@ -48,7 +48,7 @@ Les chemins ouverts, les formes dégénérées et les topologies ambiguës ne so
 | Modules pédagogiques, Atelier et moteur IndexedDB hydratés au démarrage | 0 |
 | Transfert initial structuré, Brotli | < 135 Kio |
 | Worker + Cavalier différés, Brotli | < 24 Kio |
-| Standalone, Brotli | < 224 Kio |
+| Standalone, Brotli | < 256 Kio |
 
 Les mesures courantes ne sont pas dupliquées ici : `QA-PERFORMANCE.json` fait foi pour les tailles, p95, allocations approximatives et fallbacks ; `QA-REPORT.json` fait foi pour les résultats fonctionnels et visuels, avec `qa/qa-run.json` comme preuve datée et hashée. Les rapports conservent aussi l’environnement et les données brutes.
 

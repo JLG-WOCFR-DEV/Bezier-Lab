@@ -238,6 +238,18 @@
     return true;
   }
 
+  function demoPoints(level) {
+    const solved = level?.solution?.[0]?.points;
+    if (Array.isArray(solved) && solved.length) return solved;
+    return (level?.demoPoints || []).map((row) => ({
+      x: row[0],
+      y: row[1],
+      in: { x: row[2] ?? row[0], y: row[3] ?? row[1] },
+      out: { x: row[4] ?? row[0], y: row[5] ?? row[1] },
+      linked: row[6] !== 0,
+    }));
+  }
+
   function samePoint(a, b) {
     return Math.hypot((a?.x || 0) - (b?.x || 0), (a?.y || 0) - (b?.y || 0)) < 1;
   }
@@ -390,7 +402,7 @@
     const x = points.reduce((sum, item) => sum + item.x, 0) / points.length - 52;
     const y = Math.max(28, Math.min(...points.map((item) => item.y)) - 82);
     let count = 0;
-    if (level.id === "angles-nets") {
+    if (level.id === "angles-nets" || level.id === "bg-house") {
       for (const segment of timeline.segments) {
         if (!constrainedSegment(points[segment.from], points[segment.to])) continue;
         const prompt = addKeyPrompt(group, {
@@ -420,6 +432,22 @@
         value: "Alt / ⌥",
       });
       count += 1;
+    }
+    if (level.id === "bg-heart") {
+      const first = timeline.presses.find((press) => !press.closing);
+      if (first) {
+        addKeyPrompt(group, {
+          key: "Alt",
+          segment: "creux-1",
+          x: points[0].x + 58,
+          y: points[0].y - 72,
+          delay: Math.max(0, first.time - 90),
+          duration: TIMING.drag + TIMING.release + 180,
+          label: "DISSOCIER",
+          value: "Alt / ⌥",
+        });
+        count += 1;
+      }
     }
     return count;
   }
@@ -561,15 +589,15 @@
     const layer = document.getElementById("level-demo-layer");
     const frame = document.getElementById("stage-frame");
     const emptyState = document.getElementById("empty-state");
-    const points = level?.solution?.[0]?.points;
+    const points = demoPoints(level);
     const title = emptyState?.querySelector("strong");
     const note = emptyState?.querySelector("span:last-child");
     const isolated = new URLSearchParams(location.search).get("testState") === "clean";
-    if ((!force && isolated) || state?.practice || state?.authoring || state?.settings?.freePlay || state?.paths?.length || !level?.demo || !Array.isArray(points) || !points.length || !layer || !frame || !title || !note) return false;
+    if ((!force && isolated) || state?.practice || state?.authoring || state?.settings?.freePlay || state?.paths?.length || !level?.demo || !points.length || !layer || !frame || !title || !note) return false;
 
     const reducedMotion = global.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-    const timeline = buildTimeline(points, level.demo, level.solution[0].closed === true, {
-      breakClosure: level.id === "goutte",
+    const timeline = buildTimeline(points, level.demo, level.closed === true || level.solution?.[0]?.closed === true, {
+      breakClosure: level.id === "goutte" || level.id === "bg-heart",
     });
     const group = svg("g", {
       class: `level-demo${reducedMotion ? " is-static" : ""}`,
@@ -597,9 +625,9 @@
     frame.classList.add("is-level-demo");
     frame.dataset.levelDemo = level.id;
     title.textContent = level.demo === "handles" ? "Solution parfaite · suivez les repères" : `Démo · ${points.length} clics de la Plume`;
-    note.textContent = level.id === "angles-nets"
+    note.textContent = level.id === "angles-nets" || level.id === "bg-house"
       ? "Maintenez Maj sur les murs, les deux pentes à 45° et la base, puis fermez au repère 1."
-      : level.id === "coeur-cuspide"
+      : level.id === "coeur-cuspide" || level.id === "bg-heart"
       ? "Les grands cercles placent les nœuds ; tirez chaque poignée jusqu’au petit point. Alt/Option les dissocie."
       : level.demo === "handles"
         ? level.id === "goutte"

@@ -2,13 +2,15 @@
   "use strict";
 
   // Le fond suit `--stage` du thème actif, pour que l’entrée dans l’atelier ne saute pas de couleur.
-  const LINE = "#00fff2";
+  // Les lignes reprennent le rose des aides (`--help`), pas le cyan d’origine.
+  const LINE_FALLBACK = "#ef78b5";
   const LINE_WIDTH = 5;
   const LINE_COUNT = 10;
   const FADE_INTENSITY = 0.5;
   const FOLLOW = 0.12;
   const STAGE_FALLBACK = [9, 9, 11];
   let stageRgb = STAGE_FALLBACK;
+  let lineColor = LINE_FALLBACK;
 
   const intro = document.getElementById("intro");
   if (!(intro instanceof HTMLElement)) throw new Error("La couverture d’accueil est absente du document.");
@@ -40,8 +42,10 @@
     return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : STAGE_FALLBACK;
   }
 
-  function refreshStage() {
-    stageRgb = parseRgb(getComputedStyle(document.documentElement).getPropertyValue("--stage")) || STAGE_FALLBACK;
+  function refreshTheme() {
+    const styles = getComputedStyle(document.documentElement);
+    stageRgb = parseRgb(styles.getPropertyValue("--stage")) || STAGE_FALLBACK;
+    lineColor = styles.getPropertyValue("--help").trim() || LINE_FALLBACK;
   }
 
   function restPointer() {
@@ -69,7 +73,7 @@
     ctx.fillRect(0, 0, width, height);
     ctx.lineWidth = LINE_WIDTH;
     ctx.lineCap = "round";
-    ctx.strokeStyle = LINE;
+    ctx.strokeStyle = lineColor;
     ctx.beginPath();
     for (let index = 0; index < LINE_COUNT; index += 1) {
       const y = (index / (LINE_COUNT - 1)) * height;
@@ -150,7 +154,7 @@
     if (document.documentElement.dataset.intro !== "on") return;
     intro.hidden = false;
     inertLab(true);
-    refreshStage();
+    refreshTheme();
     resize();
     enterButton.focus({ preventScroll: true });
     if (!reduceMotion && !document.hidden) setRunning(true);
@@ -158,7 +162,7 @@
   }
 
   new MutationObserver(() => {
-    refreshStage();
+    refreshTheme();
     paint();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   global.addEventListener("resize", resize, { passive: true });

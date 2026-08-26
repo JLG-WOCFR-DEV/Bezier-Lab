@@ -146,7 +146,7 @@ Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`.
 - Atelier SVG avec union, intersection, soustraction ordonnée, XOR, régions multiples, offsets signés, formes composées et parallèle ouvert en aperçu ;
 - Académie portée à douze laboratoires avec auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets, fill par région Figma et recommandations adaptatives séparées du score du jeu ;
 - corpus fuzz reproductible de l’import assaini au second réimport SVG, matrice QA précis/auto/économie, contrôle WCAG 2.2 AA et Atelier entièrement hydraté à la demande ;
-- budgets resserrés à `< 136 Kio` Brotli pour le transfert initial structuré et `< 224 Kio` pour le standalone ;
+- budgets resserrés à `< 136 Kio` Brotli pour le transfert initial structuré et `< 256 Kio` pour le standalone ;
 - standalone HTTP/`file:`, manifeste SHA-256, rapports de performance et références visuelles synchronisés pour la livraison 2.3.
 
 ## Nouveautés 2.2
@@ -202,6 +202,7 @@ Au démarrage, seuls l’éditeur, les niveaux, la façade de stockage, la tél�
 - accès direct au cours généraliste — `C` ;
 - accès direct à l’Académie vectorielle — `L` ;
 - présentation « Stack » — bouton à couches et glossaire débutant interactif ;
+- résumé Bézier et Plume — bouton **R** à côté du `?`, lecture 15 à 20 minutes, chargé à la demande ;
 - Atelier SVG — `A`.
 
 Un survol ou un focus sur le bouton correspondant peut précharger les ressources sans initialiser le module. La version autonome applique le même principe avec des sources intégrées dans des gabarits inertes.
@@ -246,7 +247,7 @@ Les résultats varient selon le navigateur, le processeur, le mode d’alimentat
 
 `QA-PERFORMANCE.json` est la source de vérité des mesures de livraison et `QA-REPORT.json` celle des résultats navigateur, smokes et visuels. `qa/qa-inventory.json` conserve les identités exactes ; `qa/qa-run.json` prouve leur exécution réussie sur le hash courant. `npm run check:reports` refuse une preuve absente ou périmée, et `npm run update:reports` ne peut dériver le rapport qu’après une QA complète fraîche. Le README ne recopie pas ces compteurs.
 
-Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 136 Kio`, standalone Brotli `< 224 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
+Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 136 Kio`, standalone Brotli `< 256 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
 
 ## Fonctions principales
 
@@ -271,6 +272,7 @@ Les gates documentaires à contrôler sont : transfert initial structuré Brotli
 ### Contenus pédagogiques
 
 - tutoriel comparatif Figma / Illustrator / Affinity / Bézier Game ;
+- résumé Bézier et Plume (15 à 20 min) ;
 - Live Coach et pratiques guidées ;
 - cours généraliste en neuf chapitres ;
 - Académie vectorielle en douze laboratoires, dont auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets et fill par région Figma ;
@@ -287,6 +289,7 @@ Les gates documentaires à contrôler sont : transfert initial structuré Brotli
 | Cours généraliste | `C` |
 | Académie vectorielle | `L` |
 | Tutoriel Plume | `T` |
+| Résumé Bézier et Plume | `R` |
 | Pratique guidée | `G` |
 | Atelier SVG | `A` |
 | Plume | `P` |

@@ -1693,7 +1693,7 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-.layout-choice svg {
+.layout-choice svg:not(.layout-app-icon) {
   width: 17px;
   height: 17px;
   fill: none;
@@ -4190,7 +4190,7 @@ body {
   transition: width 180ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
-.layout-choice svg {
+.layout-choice svg:not(.layout-app-icon) {
   flex: 0 0 16px;
   width: 16px !important;
   height: 16px !important;
@@ -8939,20 +8939,16 @@ html[data-focus="true"] .layout-switcher {
   display: block;
   width: 18px !important;
   height: 18px !important;
-  overflow: visible;
-  fill: currentColor;
-  stroke: none !important;
+  overflow: hidden;
+  flex: 0 0 18px;
+  object-fit: contain;
+  stroke: none;
 }
 
+.layout-choice .layout-app-icon.is-illustrator,
+.layout-choice .layout-app-icon.is-affinity,
 .layout-choice .layout-app-icon.is-bezier-game {
   border-radius: 4px;
-  object-fit: cover;
-}
-
-.layout-choice .layout-app-icon.is-figma rect,
-.layout-choice .layout-app-icon.is-figma circle {
-  fill: currentColor;
-  stroke: none;
 }
 
 .command-island,
@@ -9000,7 +8996,7 @@ html[data-focus="true"] .stage-status {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14) !important;
 }
 
-@media (max-width: 1100px) and (min-width: 721px) {
+@media (max-width: 1400px) and (min-width: 721px) {
   .brand-copy {
     display: none !important;
   }
@@ -9122,27 +9118,33 @@ html[data-layout="affinity"] .affinity-tool-rail {
   font: 720 13px/1 var(--font-sans);
 }
 
-.header-help-button:hover,
-.header-help-button:focus-visible {
+.header-brief-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 720 13px/1 var(--font-sans);
+}
+
+.header-brief-button:hover,
+.header-brief-button:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-.layout-choice .layout-app-icon.is-illustrator rect {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-}
-
-.layout-choice .layout-app-icon.is-illustrator text {
-  fill: currentColor;
-  font: 760 9px/1 var(--font-sans);
-  letter-spacing: -0.055em;
-}
-
-.layout-choice .layout-app-icon.is-affinity path {
-  fill: currentColor;
+.header-help-button:hover,
+.header-help-button:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .tutorial-camera-tip {
@@ -9199,6 +9201,12 @@ html[data-layout="affinity"] .affinity-tool-rail {
   .header-help-button {
     width: 28px;
     min-width: 28px;
+  }
+
+  .header-brief-button {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
   }
 }
 
@@ -9266,6 +9274,11 @@ html[data-focus="true"] #focus-stage-button {
 
 .header-view-controls #clear-button {
   color: var(--danger);
+}
+
+.header-view-controls .icon-button svg {
+  display: block;
+  overflow: visible;
 }
 
 .header-view-controls .icon-button,
@@ -9546,4 +9559,34 @@ html[data-path-style="gradient"] .user-path {
 
 .path-style-switcher {
   grid-template-columns: 1fr 1fr;
+}
+
+/* The Bézier Game (bezier.method.ac) : cible 12 px, tracé 3 px, aperçu 1 px,
+   en pixels écran. L’original n’a pas de viewBox ni de vector-effect, donc
+   1 unité = 1 px ; non-scaling-stroke reproduit ça malgré notre caméra. */
+html[data-layout="bezier-game"] .target-zone-layer {
+  display: none;
+}
+
+html[data-layout="bezier-game"] .target-geometry {
+  fill: none !important;
+  stroke-width: 12px !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke !important;
+  opacity: 1;
+  filter: none;
+}
+
+html[data-layout="bezier-game"] .user-path {
+  fill: none;
+  stroke-width: 3px !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke !important;
+}
+
+html[data-layout="bezier-game"] .preview-path {
+  stroke-width: 1px !important;
+  vector-effect: non-scaling-stroke !important;
 }

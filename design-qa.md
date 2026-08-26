@@ -68,7 +68,7 @@ La première paire est comparée à taille quasi identique ; l’écart de 1 px 
 
 - Clic sur l’icône Illustrator : `data-layout`, `data-pen-profile`, icône supérieure et choix de Propriétés deviennent tous `illustrator`.
 - Clic sur Figma dans Propriétés : les quatre mêmes états reviennent à `figma`.
-- Bézier Game possède une quatrième radio accessible et utilise la copie locale du favicon officiel `https://bezier.method.ac/favicon.ico`.
+- Bézier Game possède une quatrième radio accessible et utilise la plume officielle `https://bezier.method.ac/img-penne.png`, pas le favicon « bo ».
 - Un seul choix est exposé avec `aria-checked="true"` dans chaque radiogroupe ; les noms accessibles sont « Mode Illustrator », « Mode Figma », « Mode Affinity » et « Mode Bézier Game ».
 - Console : aucune erreur pendant le smoke navigateur correspondant.
 

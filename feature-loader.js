@@ -51,6 +51,14 @@
       api: "BezierStack",
       openButtons: ["stack-button"],
     }),
+    brief: Object.freeze({
+      template: null,
+      css: "css/brief.css",
+      script: "modules/brief.js",
+      api: "BezierBrief",
+      openButtons: ["brief-button"],
+      shortcut: "r",
+    }),
     "scene-reset": Object.freeze({
       css: "css/scene-reset.css",
       script: "modules/scene-reset.js",
@@ -302,6 +310,8 @@
     const key = event.key.toLowerCase();
     const feature = Object.entries(FEATURES).find(([, definition]) => definition.shortcut === key)?.[0];
     if (!feature) return;
+    const openDialog = document.querySelector("dialog[open]");
+    if (openDialog && openDialog.id !== `${feature}-dialog`) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const dialog = document.getElementById(`${feature}-dialog`);
