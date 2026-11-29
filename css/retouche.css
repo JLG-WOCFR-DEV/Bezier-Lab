@@ -23,3 +23,8 @@
 .retouche-help { color: var(--ink-soft); font-size: 14px; }
 #retouche-dialog [role="status"]:empty { display: none; }
 #retouche-dialog [aria-pressed="true"][data-compare] { border-color: var(--help); }
+#retouche-step { color: var(--ink-soft); font: 600 12px/1.4 var(--font-mono); }
+.retouche-hint { margin: 10px 0; }
+.retouche-hint summary { cursor: pointer; width: fit-content; }
+.retouche-reference .retouche-overlay { fill: none; stroke: var(--help); stroke-width: 5px; stroke-dasharray: none; stroke-opacity: .65; }
+#retouche-dialog svg.is-pen { cursor: crosshair; }

@@ -786,6 +786,7 @@
     if (!$.practiceCoach) return;
     const active = Boolean(state.practice?.active);
     $.practiceCoach.hidden = !active;
+    window.BezierContinuation?.syncPracticeAction(state.practice);
     $.root.dataset.practice = String(active);
     if (!active) return;
 

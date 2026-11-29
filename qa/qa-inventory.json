@@ -233,6 +233,7 @@
   ],
   "functionalScenarios": [
     "Illustrator : replacer une ancre avec Espace en une seule pose",
+    "Baleine : diagnostiquer le lobe et tracer avec ou sans Espace",
     "Retouche : corriger la vague puis retrouver le geste sur la baleine",
     "Suite Bézier : tracer, comparer et retoucher",
     "Planche Academy : 46 contours autonomes en HTTP et file",

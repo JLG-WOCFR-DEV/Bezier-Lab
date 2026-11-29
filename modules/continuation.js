@@ -346,7 +346,7 @@
     }
     const exerciseLevel = level?.id === "vague-s" || level?.id === "suite-baleine";
     exercise.hidden = edit.hidden || (!exerciseLevel && !score?.passed);
-    exercise.textContent = level?.id === "suite-baleine" ? "Retoucher un lobe" : "Essayer sur la Vague en S";
+    exercise.textContent = level?.id === "suite-baleine" ? "Un lobe à corriger" : "Essayer sur la Vague en S";
     const hasCurves = computeLevelExtrema(level, []).length > 0;
     button.hidden = !hasCurves;
     if (!hasCurves) clearExtrema();
@@ -383,6 +383,32 @@
       return "";
     },
   };
+
+  function syncPracticeAction(practice) {
+    let button = document.getElementById("practice-whale-button");
+    const available = practice?.exercise === spaceExercise && practice.completed;
+    if (available && !button) {
+      button = document.createElement("button");
+      button.id = "practice-whale-button";
+      button.type = "button";
+      button.className = "button button-primary";
+      button.textContent = "Essayer sur la baleine";
+      document.getElementById("practice-finish-button").before(button);
+      button.addEventListener("click", async () => {
+        const lab = global.BezierLab;
+        try {
+          const retouche = await global.BezierFeatures.load("retouche");
+          if (!lab.getState().practice?.completedSteps.includes("space-pose")) return;
+          lab.exitPractice();
+          document.getElementById("game-stage").focus({ preventScroll: true });
+          retouche.openWhaleChallenge();
+        } catch {
+          lab.notify("Défi indisponible", "Réessayez pour ouvrir la baleine.", "warning");
+        }
+      });
+    }
+    if (button) button.hidden = !available;
+  }
 
   async function startSpaceExercise() {
     await global.BezierFeatures.load("curriculum");
@@ -609,6 +635,7 @@
     syncResultUi,
     syncProfileBar,
     startSpaceExercise,
+    syncPracticeAction,
     startDualChallenge,
     advanceDualChallenge,
     segmentBent() {

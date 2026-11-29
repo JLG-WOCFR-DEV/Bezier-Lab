@@ -124,3 +124,4 @@ html[data-advanced="true"][data-focus="true"]:not([data-stage-result]):not(:has(
 .space-pose-guides path, .space-pose-guides circle { stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .space-pose-guides circle { stroke: var(--accent); stroke-dasharray: 4 3; }
 #target-start-layer:has(.space-pose-guides) { display: inline !important; }
+.practice-actions:has(#practice-whale-button:not([hidden])) { flex-wrap: wrap; }

@@ -19,6 +19,7 @@ const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
   "Illustrator : replacer une ancre avec Espace en une seule pose",
+  "Baleine : diagnostiquer le lobe et tracer avec ou sans Espace",
   "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
   "Planche Academy : 46 contours autonomes en HTTP et file",
@@ -269,9 +270,19 @@ await check("Illustrator : replacer une ancre avec Espace en une seule pose", as
   await move(690, 420);
   await page.mouse.up();
   assert((await state()).practice.completed, "Le geste complet doit réussir");
+  assert(await page.getByRole("button", { name: "Essayer sur la baleine" }).isVisible(), "Le défi baleine doit suivre le geste réussi");
   await page.locator("#practice-restart-button").click();
   assert(!(await state()).paths.length && !(await state()).practice.completed, "Recommencer doit remettre l’exercice à zéro");
-  await page.locator("#practice-close-button").click();
+  assert(await page.getByRole("button", { name: "Essayer sur la baleine" }).isHidden(), "Le défi ne doit pas apparaître avant la réussite");
+  await beginPose();
+  await page.keyboard.down("Space");
+  await move(690, 385);
+  await page.keyboard.up("Space");
+  await move(690, 420);
+  await page.mouse.up();
+  await page.getByRole("button", { name: "Essayer sur la baleine" }).click();
+  await page.getByRole("dialog", { name: "Un lobe à corriger" }).waitFor();
+  await page.keyboard.press("Escape");
   const restored = await state();
   assert(restored.levelId === saved.levelId && restored.settings.penProfile === saved.settings.penProfile
     && JSON.stringify(restored.progress) === JSON.stringify(saved.progress)
@@ -280,6 +291,83 @@ await check("Illustrator : replacer une ancre avec Espace en une seule pose", as
   await page.locator("#game-stage").focus();
   await page.keyboard.press("Control+z");
   assert(!(await state()).paths.length, "L’historique du dessin initial doit être restauré");
+  assert(!errors.length, errors.join("\n"));
+}));
+
+await check("Baleine : diagnostiquer le lobe et tracer avec ou sans Espace", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  const dialog = page.getByRole("dialog", { name: "Un lobe à corriger" });
+  const svg = dialog.locator("svg"), check = dialog.getByRole("button", { name: "Vérifier" });
+  const compare = dialog.getByRole("button", { name: "Superposer les tracés" });
+  const next = dialog.locator("[data-next]");
+  async function move(x, y) {
+    const coords = await svg.evaluate((el, xy) => {
+      const p = new DOMPoint(...xy).matrixTransform(el.getScreenCTM());
+      return [p.x, p.y];
+    }, [x, y]);
+    await page.mouse.move(...coords);
+  }
+  async function pose(x, y, handleX, handleY) {
+    await move(x, y);
+    await page.mouse.down();
+    await move(handleX, handleY);
+    await page.mouse.up();
+  }
+  for (const input of ["direct", "space", "keyboard"]) {
+    if (input === "keyboard") {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await context.setOffline(true);
+      await page.goto(pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href + "?testState=clean");
+    }
+    await page.evaluate(async () => (await window.BezierFeatures.load("retouche")).openWhaleChallenge());
+    assert(await compare.isDisabled() && await check.isDisabled(), "La comparaison doit attendre le premier essai");
+    assert(!await dialog.locator("details").evaluate((el) => el.open), "L’indice doit rester facultatif");
+    await dialog.getByText("Indice", { exact: true }).click();
+    assert(await dialog.getByText("Le sommet est-il au bon endroit ?").isVisible(), "Indice de lecture absent");
+    await dialog.locator('[data-anchor="2"]').press("ArrowLeft");
+    await check.click();
+    assert(await next.isHidden(), "Déplacer uniquement la pointe doit laisser le bord trop plat");
+    await dialog.locator('[data-anchor="2"]').press("ArrowRight");
+    await compare.click();
+    assert(await svg.locator(".retouche-overlay").count() === 1, "Superposition absente");
+    const handle = svg.locator('[data-side="out"]');
+    await handle.hover();
+    await page.mouse.down();
+    await move(806, 335);
+    await page.mouse.up();
+    await check.click();
+    await next.click();
+    assert(await check.isDisabled() && await compare.isDisabled(), "Le deuxième essai doit être indépendant");
+    const initial = await svg.locator(".retouche-line").getAttribute("d");
+    await move(178, 194);
+    await page.mouse.down();
+    await move(191, 290);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await page.mouse.up();
+    assert(await svg.locator(".retouche-line").getAttribute("d") === initial && await check.isDisabled(), "Une pose interrompue doit revenir au dessin précédent");
+    await pose(228, 218, 249, 369);
+    await check.click();
+    assert(await next.isHidden(), "Une pointe décalée a validé le défi");
+    await pose(173, 184, 174, 194);
+    await check.click();
+    assert(await next.isHidden(), "Un bord plat a validé le défi");
+    if (input === "space") {
+      await move(215, 206); await page.mouse.down(); await move(226, 297);
+      await page.keyboard.down("Space"); await move(184, 275); await page.keyboard.up("Space");
+      await move(194, 335); await page.mouse.up();
+    } else if (input === "keyboard") {
+      await svg.locator('[data-anchor="5"]').press("Enter");
+      const grip = svg.getByRole("button", { name: "Poignée du bord inférieur" });
+      for (let i = 0; i < 9; i++) await grip.press("Shift+ArrowDown");
+      await grip.press("ArrowDown"); await grip.press("ArrowDown");
+      await grip.press("Shift+ArrowRight"); await grip.press("ArrowRight"); await grip.press("ArrowRight");
+    } else await pose(173, 184, 194, 335);
+    await check.click();
+    await next.click();
+    assert(await dialog.isHidden(), "Le retour depuis la baleine doit fermer le défi");
+  }
   assert(!errors.length, errors.join("\n"));
 }));
 
@@ -361,9 +449,9 @@ await check("Suite Bézier : tracer, comparer et retoucher", async () => withCon
     assert(first.lastScore.final >= 85 && first.lastScore.nodes === level.idealNodes, JSON.stringify(first.lastScore));
     scores.push({ id, score: first.lastScore.final, nodes: first.lastScore.nodes });
     if (id === "suite-baleine") {
-      await page.getByRole("button", { name: "Retoucher un lobe" }).click();
+      await page.getByRole("button", { name: "Un lobe à corriger" }).click();
       const exercise = page.locator("#retouche-dialog");
-      assert(await exercise.locator("h2").textContent() === "Queue de baleine", "La fiche doit rouvrir directement le transfert");
+      assert(await exercise.locator("h2").textContent() === "Un lobe à corriger", "La fiche doit ouvrir le défi sur les deux lobes");
       assert(await exercise.locator("[data-side]").count() === 0, "Le transfert révèle la poignée à choisir");
       await page.keyboard.press("Escape");
     }
