@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:contours": "node scripts/build-academy-contours.mjs",
     "build:geometry": "node scripts/build-cavalier.mjs",
     "check:geometry": "node scripts/build-cavalier.mjs --check",
-    "build:standalone": "npm run build:geometry && node scripts/build-standalone.mjs",
-    "check:standalone": "npm run check:geometry && node scripts/build-standalone.mjs --check",
+    "build:standalone": "npm run build:contours && npm run build:geometry && node scripts/build-standalone.mjs",
+    "check:standalone": "node scripts/build-academy-contours.mjs --check && npm run check:geometry && node scripts/build-standalone.mjs --check",
     "lint": "eslint .",
+    "test:tutorial-model": "node qa/tutorial-model.mjs",
+    "test:tutorial-controller": "node --test qa/tutorial-controller.mjs",
     "test": "node qa/smoke.mjs && node qa/visual-regression.mjs",
     "test:functional": "node qa/smoke.mjs",
     "test:fast": "node qa/smoke.mjs --fast",
@@ -19,7 +22,7 @@
     "update:inventory": "node qa/report-consistency.mjs --update-inventory",
     "check:reports": "node qa/report-consistency.mjs",
     "update:reports": "node qa/report-consistency.mjs --update && node scripts/build-standalone.mjs",
-    "qa:fast": "npm run lint && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs --fast && node qa/report-consistency.mjs --inventory-only",
+    "qa:fast": "npm run lint && npm run test:tutorial-model && npm run test:tutorial-controller && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs --fast && node qa/report-consistency.mjs --inventory-only",
     "qa": "node qa/full-qa.mjs"
   },
   "devDependencies": {

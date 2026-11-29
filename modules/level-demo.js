@@ -2,8 +2,16 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const guides = global.BezierPenCatalog.VISUAL_GUIDES;
   const TIMING = Object.freeze({ lead: 560, click: 220, drag: 460, release: 120, move: 620 });
   let active = null;
+  let academyShortcutsVisible = null;
+  let successTimer = 0;
+
+  function clearSuccess() {
+    global.clearTimeout(successTimer);
+    document.getElementById("stage-frame")?.classList.remove("is-academy-success");
+  }
   let timer = 0;
   let animationFrame = 0;
   let listObserver = null;
@@ -12,6 +20,198 @@
   let nodeCallout = null;
   let lastNodeCount = 0;
   let finishObserver = null;
+
+  function syncDrawingUi() {
+    const state = global.BezierLab?.getState();
+    const level = global.BEZIER_BUILTIN_LEVELS?.find((item) => item.id === state?.levelId);
+    if (!level) return;
+    const root = document.documentElement;
+    const counter = document.getElementById("stage-node-counter");
+    const feedback = document.getElementById("stage-feedback");
+    const academy = Boolean(level.pedagogy && !state.practice?.active && !state.authoring?.active && !state.settings.freePlay);
+    root.dataset.academyJourney = String(academy);
+    const row = counter?.parentElement;
+    const feedbackParent = academy ? row : document.getElementById("stage-message-lane");
+    if (feedbackParent && feedback.parentElement !== feedbackParent) feedbackParent.prepend(feedback);
+    const initialLevels = global.BEZIER_BUILTIN_LEVELS.filter((item) => item.pedagogy?.block === "segments").slice(0, 2);
+    const visible = !academy || academyShortcutsVisible === true
+      || (academyShortcutsVisible !== false && initialLevels.includes(level));
+    root.dataset.academyShortcuts = visible ? "visible" : "hidden";
+    let toggle = document.getElementById("academy-shortcuts-toggle");
+    if (!toggle) {
+      const menu = document.getElementById("stage-help-menu");
+      toggle = document.createElement("button");
+      toggle.id = "academy-shortcuts-toggle";
+      toggle.type = "button";
+      toggle.addEventListener("click", () => {
+        academyShortcutsVisible = root.dataset.academyShortcuts !== "visible";
+        syncDrawingUi();
+        // Revealing help is explicit; fit only if it would cover the drawing.
+        global.BezierLab.refreshLayout();
+      });
+      menu?.append(toggle);
+    }
+    toggle.hidden = !academy;
+    toggle.textContent = visible ? "Masquer la barre de raccourcis" : "Afficher la barre de raccourcis";
+    toggle.setAttribute("aria-pressed", String(visible));
+    const finishShortcut = document.querySelector(".keyboard-dock-menu .dock-modifiers > span:first-child");
+    if (finishShortcut) finishShortcut.hidden = academy && (level.closed || (state.settings.penProfile === "bezier-game" && (state.settings.guidedAutoFinish || global.BezierAcademyLesson?.autoFinishOnArrival(level.id))));
+    const dock = document.querySelector(".bottom-command-row");
+    if (dock) { dock.id = "stage-keyboard-shortcuts"; toggle.setAttribute("aria-controls", dock.id); }
+  }
+
+  function renderAcademyBlockProgress(level) {
+    let progress = document.getElementById("academy-block-progress");
+    if (!progress) {
+      progress = document.createElement("ol");
+      progress.id = "academy-block-progress";
+      progress.className = "academy-block-progress";
+      document.getElementById("stage-result-title").parentElement.append(progress);
+    }
+    progress.replaceChildren();
+    progress.hidden = !level.pedagogy;
+    if (!level.pedagogy) return;
+    const saved = global.BezierLab.getState().progress.levels;
+    const completedFor = (id) => saved[id]?.completed;
+    const peers = global.BEZIER_BUILTIN_LEVELS.filter((item) => item.pedagogy?.block === level.pedagogy.block);
+    const block = global.BEZIER_ACADEMY_BLOCKS?.find((item) => item.id === level.pedagogy.block);
+    progress.setAttribute("aria-label", `${block?.title || "Progression du bloc"} : ${peers.filter((item) => completedFor(item.id)).length} sur ${peers.length} réussis`);
+    for (const item of peers) {
+      const dot = document.createElement("li");
+      const completed = completedFor(item.id);
+      dot.classList.toggle("is-complete", Boolean(completed));
+      if (item.id === level.id) dot.setAttribute("aria-current", "step");
+      dot.title = `${item.title} : ${completed ? "réussi" : "à faire"}`;
+      const label = document.createElement("span");
+      label.className = "sr-only";
+      label.textContent = dot.title;
+      dot.append(label);
+      progress.append(dot);
+    }
+  }
+
+  function ensureIntroductionUi() {
+    if (document.getElementById("stage-level-picker")) return;
+    // Create introductory controls only when choosing a level or showing a result.
+    document.querySelector(".stage-toolbar").insertAdjacentHTML("beforeend",
+      '<div id="stage-level-picker" class="stage-level-picker" popover="auto" aria-label="Choisir un exercice"><label for="stage-level-select">Choisir un exercice</label><div class="stage-level-picker-row"><select id="stage-level-select"></select><button id="stage-level-open" type="button">Ouvrir l’exercice</button></div><div class="stage-level-thumbs" id="stage-level-thumbs" role="list"></div></div>');
+    document.getElementById("stage-result-title").insertAdjacentHTML("afterend", '<span id="stage-result-intro-summary" hidden></span>');
+    document.getElementById("stage-result-next").insertAdjacentHTML("beforebegin",
+      '<button class="stage-result-link" id="stage-result-details" type="button" aria-expanded="false" aria-controls="stage-result-summary" hidden>Détails du résultat</button>');
+    document.getElementById("stage-result-details").addEventListener("click", (event) => {
+      const button = event.currentTarget;
+      const expanded = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(expanded));
+      document.getElementById("stage-result-sheet").classList.toggle("is-expanded", expanded);
+      global.BezierLab.refreshLayout();
+    });
+    document.getElementById("stage-level-open").addEventListener("click", () => {
+      const levelId = document.getElementById("stage-level-select").value;
+      document.getElementById("stage-level-picker").hidePopover();
+      global.BezierLab.loadLevel(levelId);
+    });
+    document.getElementById("stage-level-picker").addEventListener("toggle", (event) => {
+      document.getElementById("stage-levels-button").setAttribute("aria-expanded", String(event.newState === "open"));
+      if (event.newState === "closed" && document.getElementById("stage-level-picker").contains(document.activeElement)) {
+        document.getElementById("stage-levels-button").focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function configureIntroductionResult(score, level, nextTitle) {
+    ensureIntroductionUi();
+    const intro = Boolean(score.passed && level.pedagogy?.introduction && document.documentElement.dataset.academyFocus === "true");
+    const sheet = document.getElementById("stage-result-sheet");
+    const scoreValue = document.getElementById("stage-result-score").parentElement;
+    scoreValue.hidden = !level.pedagogy;
+    scoreValue.classList.add("stage-result-numeric-score");
+    sheet.classList.toggle("is-academy-result", Boolean(level.pedagogy));
+    document.getElementById("stage-result-score").closest(".stage-result-score").setAttribute("aria-label", level.pedagogy ? `Score : ${score.final} sur 100` : "Nœuds utilisés");
+    renderAcademyBlockProgress(level);
+    clearSuccess();
+    if (score.passed && level.pedagogy) {
+      document.getElementById("stage-frame").classList.add("is-academy-success");
+      successTimer = global.setTimeout(clearSuccess, 1400);
+    }
+    const details = document.getElementById("stage-result-details");
+    const summary = document.getElementById("stage-result-intro-summary");
+    sheet.classList.toggle("is-academy-intro", intro);
+    sheet.classList.remove("is-expanded");
+    details.hidden = !intro;
+    details.setAttribute("aria-expanded", "false");
+    summary.hidden = !intro;
+    summary.textContent = `${score.nodes} ${score.nodes > 1 ? "nœuds" : "nœud"} · ${score.hintUsed ? "avec guidage" : "sans aide"}.`;
+    let shortcut = document.getElementById("stage-result-enter-hint");
+    if (!shortcut) {
+      shortcut = document.createElement("span");
+      shortcut.id = "stage-result-enter-hint";
+      document.querySelector(".stage-result-actions").append(shortcut);
+    }
+    shortcut.hidden = !score.passed || !level.pedagogy;
+    shortcut.textContent = nextTitle ? "Entrée · niveau suivant" : "Entrée · recommencer";
+    if (intro) {
+      document.getElementById("stage-result-title").textContent = "Exercice réussi";
+      if (nextTitle) {
+        const next = document.getElementById("stage-result-next");
+        next.textContent = "Continuer";
+        next.setAttribute("aria-label", `Continuer : ${nextTitle}`);
+      }
+    }
+    return intro;
+  }
+
+  async function openLevelPicker() {
+    const levelId = global.BezierLab.getState().levelId;
+    await global.BezierFeatures.load("curriculum");
+    const state = global.BezierLab.getState();
+    if (state.levelId !== levelId || document.documentElement.dataset.academyFocus !== "true") return;
+    ensureIntroductionUi();
+    const picker = document.getElementById("stage-level-picker");
+    const select = document.getElementById("stage-level-select");
+    const thumbs = document.getElementById("stage-level-thumbs");
+    if (picker.matches(":popover-open")) { picker.hidePopover(); return; }
+    select.replaceChildren();
+    const list = Array.from(global.BEZIER_BUILTIN_LEVELS || []);
+    const hasBlocks = list.some((item) => item.pedagogy?.block);
+    if (hasBlocks) {
+      for (const block of global.BEZIER_ACADEMY_BLOCKS || []) {
+        const group = document.createElement("optgroup");
+        group.label = block.title;
+        for (const level of list.filter((item) => item.pedagogy?.block === block.id)) {
+          const option = document.createElement("option");
+          option.value = level.id; option.textContent = level.title;
+          option.selected = level.id === state.levelId;
+          group.append(option);
+        }
+        if (group.children.length) select.append(group);
+      }
+    } else {
+      for (const level of list) {
+        const option = document.createElement("option");
+        option.value = level.id; option.textContent = level.title;
+        option.selected = level.id === state.levelId;
+        select.append(option);
+      }
+    }
+    if (thumbs) {
+      thumbs.replaceChildren();
+      for (const level of list) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `stage-level-thumb${level.id === state.levelId ? " is-active" : ""}`;
+        btn.setAttribute("role", "listitem");
+        btn.dataset.levelId = level.id;
+        btn.innerHTML = `<svg viewBox="${(level.viewBox || [0, 0, 1000, 700]).join(" ")}" aria-hidden="true">${level.targetMarkup || ""}</svg><span>${level.title}</span><small>${level.idealNodes} nœuds</small>`;
+        btn.addEventListener("click", () => {
+          picker.hidePopover();
+          global.BezierLab.loadLevel(level.id);
+        });
+        thumbs.append(btn);
+      }
+    }
+    picker.showPopover();
+    select.focus({ preventScroll: true });
+  }
 
   function tutorialLevels() {
     return Array.from(global.BEZIER_BUILTIN_LEVELS || []).filter((level) => level.tutorial === true);
@@ -37,11 +237,24 @@
     if (!list || list.querySelector(".level-track-divider")) return;
     const levels = Array.from(global.BEZIER_BUILTIN_LEVELS || []);
     const items = Array.from(list.children);
+    const seenBlocks = new Set();
     let challengeDividerAdded = false;
     for (const item of items) {
       const button = item.querySelector("[data-level-index]");
       const level = levels[Number(button?.dataset.levelIndex)];
       if (!button || !level) continue;
+      if (level.pedagogy) {
+        const block = global.BEZIER_ACADEMY_BLOCKS?.find((item) => item.id === level.pedagogy.block);
+        const challenge = level.pedagogy.role === "challenge";
+        button.classList.toggle("is-challenge-stage", challenge);
+        button.dataset.academyBlock = level.pedagogy.block;
+        if (block && !seenBlocks.has(block.id)) {
+          const count = levels.filter((candidate) => candidate.pedagogy?.block === block.id).length;
+          item.before(trackDivider(block.title, `${count} ${challenge ? "défis" : "niveaux"}`, challenge ? "challenge" : "core"));
+          seenBlocks.add(block.id);
+        }
+        continue;
+      }
       const tutorial = level.tutorial === true;
       button.classList.toggle("is-tutorial-stage", tutorial);
       button.classList.toggle("is-challenge-stage", !tutorial);
@@ -123,9 +336,10 @@
     const localY = above < 24 ? screen.y - bounds.top + 42 : above;
     callout.style.left = `${localX}px`;
     callout.style.top = `${Math.max(24, Math.min(bounds.height - 24, localY))}px`;
-    callout.querySelector("strong").textContent = String(remaining);
+    // À zéro, l'objectif est atteint : « 0 nœuds restants » se lisait comme un manque.
     const plural = remaining !== 1;
-    callout.querySelector("span").textContent = `nœud${plural ? "s" : ""} restant${plural ? "s" : ""}`;
+    callout.querySelector("strong").textContent = remaining === 0 ? "✓" : String(remaining);
+    callout.querySelector("span").textContent = remaining === 0 ? "objectif atteint" : `nœud${plural ? "s" : ""} restant${plural ? "s" : ""}`;
     callout.hidden = false;
     callout.classList.toggle("is-challenge", persist);
     callout.classList.remove("is-visible");
@@ -142,9 +356,12 @@
   }
 
   function remainingFromCounter() {
+    const snapshot = global.BezierLab?.getState();
+    const level = global.BEZIER_BUILTIN_LEVELS?.find((item) => item.id === snapshot?.levelId);
+    if (level?.pedagogy) return Math.max(0, level.idealNodes - editableNodeCount(snapshot));
     const text = document.getElementById("stage-node-counter")?.textContent?.trim() || "";
     if (text.startsWith("Budget")) return 0;
-    const remaining = Number.parseInt(text, 10);
+    const remaining = Number(document.getElementById("stage-node-counter")?.dataset.remaining);
     return Number.isFinite(remaining) ? remaining : null;
   }
 
@@ -177,7 +394,7 @@
     nodeCounterObserver = new MutationObserver(() => {
       const state = global.BezierLab?.getState?.();
       const count = editableNodeCount(state);
-      const remaining = counter.textContent.trim().startsWith("Budget") ? 0 : Number.parseInt(counter.textContent, 10);
+      const remaining = remainingFromCounter();
       if (count !== lastNodeCount && nodeCallout?.classList.contains("is-challenge")) hideChallengeCallout();
       if (count > lastNodeCount && Number.isFinite(remaining)) showNodeCallout(state, remaining);
       lastNodeCount = count;
@@ -186,7 +403,24 @@
   }
 
   function updateTutorialTrack(state) {
+    syncDrawingUi();
     const levelId = state?.levelId;
+    const academyLevel = (global.BEZIER_BUILTIN_LEVELS || []).find((level) => level.id === levelId && level.pedagogy);
+    const reset = document.getElementById("clear-button");
+    const resetLabel = academyLevel ? "Recommencer la scène sans aide" : "Recommencer la scène et revoir le tutoriel";
+    reset?.setAttribute("title", resetLabel);
+    reset?.setAttribute("aria-label", resetLabel);
+    const demoButton = installAcademyDemoButton();
+    if (demoButton) demoButton.hidden = !academyLevel || Boolean(state?.practice || state?.authoring);
+    if (academyLevel) {
+      const skip = document.getElementById("skip-tutorial-stages");
+      if (skip) skip.hidden = true;
+      const role = academyLevel.pedagogy.role;
+      const peers = global.BEZIER_BUILTIN_LEVELS.filter((level) => level.pedagogy?.role === role);
+      const position = document.getElementById("level-position");
+      if (position) position.textContent = `${role === "core" ? "Niveau" : "Défi facultatif"} ${peers.indexOf(academyLevel) + 1} sur ${peers.length}`;
+      return;
+    }
     const tutorials = tutorialLevels();
     const challenges = challengeLevels();
     const tutorialIndex = tutorials.findIndex((level) => level.id === levelId);
@@ -203,6 +437,30 @@
     if (position) position.textContent = `${track} ${index + 1} sur ${total}`;
   }
 
+  function installAcademyDemoButton() {
+    const existing = document.getElementById("academy-demo-button");
+    if (existing) return existing;
+    const slot = document.getElementById("stage-tutorial-slot");
+    if (!slot) return null;
+    const button = document.createElement("button");
+    button.id = "academy-demo-button";
+    button.type = "button";
+    button.className = "stage-tutorial-skip";
+    button.textContent = "Voir le geste";
+    button.title = "Voir la démonstration (tentative avec aide)";
+    button.hidden = true;
+    button.addEventListener("click", () => {
+      const state = global.BezierLab?.getState?.();
+      if (!state) return;
+      if (state.paths?.length && !global.confirm("Recommencer ce niveau pour voir la démonstration ? Le dessin en cours sera effacé.")) return;
+      const frame = document.getElementById("stage-frame");
+      if (frame) frame.dataset.replayDemo = "1";
+      global.BezierLab.loadLevel(state.levelId);
+    });
+    slot.appendChild(button);
+    return button;
+  }
+
   function svg(tag, attributes = {}) {
     const element = document.createElementNS(SVG_NS, tag);
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
@@ -210,6 +468,9 @@
   }
 
   function stop({ preserveBlueprint = false } = {}) {
+    const lessonStopped = global.BezierAcademyLesson?.stop() || false;
+    const controls = document.getElementById("academy-demo-controls");
+    if (controls) controls.hidden = true;
     if (timer) global.clearTimeout(timer);
     if (nodeCalloutTimer) global.clearTimeout(nodeCalloutTimer);
     if (animationFrame) global.cancelAnimationFrame(animationFrame);
@@ -223,13 +484,13 @@
     const layer = active?.layer || document.getElementById("level-demo-layer");
     if (!active) {
       if (!preserveBlueprint) layer?.replaceChildren();
-      return false;
+      return lessonStopped;
     }
-    const blueprint = preserveBlueprint && active.keepBlueprint
-      ? active.layer.querySelector(".level-demo-blueprint")
-      : null;
+    const blueprints = preserveBlueprint && active.keepBlueprint
+      ? Array.from(active.layer.querySelectorAll(".level-demo-blueprint"))
+      : [];
     active.layer.replaceChildren();
-    if (blueprint) active.layer.appendChild(blueprint);
+    active.layer.append(...blueprints);
     active.frame.classList.remove("is-level-demo");
     active.frame.removeAttribute("data-level-demo");
     active.title.textContent = active.originalTitle;
@@ -290,7 +551,8 @@
           svg("circle", {
             cx: handle.x,
             cy: handle.y,
-            r: 4,
+            r: guides.handleRadius / screenScale(),
+            "data-demo-radius": guides.handleRadius,
             class: "level-demo-blueprint-handle-dot",
           }),
         );
@@ -298,7 +560,8 @@
       blueprint.appendChild(svg("circle", {
         cx: anchor.x,
         cy: anchor.y,
-        r: 9,
+        r: 4 / screenScale(),
+        "data-demo-radius": 4,
         class: `level-demo-blueprint-node${index === 0 ? " is-start" : ""}`,
         "data-demo-blueprint-point": index + 1,
       }));
@@ -310,26 +573,52 @@
   // La chronologie décrit les gestes comme le ferait une vraie main : le
   // pointeur attend sur le repère 1, appuie (ou glisse une poignée), puis va
   // au point suivant. Les segments ne sont donc jamais révélés à l'avance.
-  function buildTimeline(points, kind, closed, { breakClosure = false } = {}) {
+  function buildTimeline(points, kind, closed, { breakClosure = false, academy = false } = {}) {
     const positions = [{ time: 0, point: points[0] }];
     const presses = [];
     const segments = [];
     const count = closed ? points.length : Math.max(0, points.length - 1);
     let time = TIMING.lead;
 
+    function academyPress(anchor, index) {
+      const hasIn = !samePoint(anchor.in, anchor);
+      const hasOut = !samePoint(anchor.out, anchor);
+      const reflectedIn = { x: 2 * anchor.x - anchor.in.x, y: 2 * anchor.y - anchor.in.y };
+      const independent = hasIn ? !samePoint(reflectedIn, anchor.out) : hasOut;
+      const press = { index, time, drag: hasIn || hasOut, modifier: independent ? "Alt" : null, modifierTime: time };
+      presses.push(press);
+      if (positions.at(-1).time !== time) positions.push({ time, point: anchor });
+      if (hasIn) {
+        time += TIMING.drag;
+        positions.push({ time, point: reflectedIn });
+        press.modifierTime = time;
+      }
+      if (independent) {
+        // Toujours pendant la pression : Alt fige l'entrée, puis déplace
+        // (ou rétracte) la sortie. Ce geste fonctionne aussi en mode Jeu.
+        time += TIMING.drag;
+        positions.push({ time, point: anchor.out });
+      }
+      time += hasIn || hasOut ? TIMING.release : TIMING.click;
+      positions.push({ time, point: hasOut ? anchor.out : anchor });
+    }
+
     for (let index = 0; index < count; index += 1) {
       const anchor = points[index];
       const nextIndex = (index + 1) % points.length;
       const next = points[nextIndex];
-      presses.push({ index, time, drag: kind === "handles" });
-      if (positions.at(-1).time !== time) positions.push({ time, point: anchor });
-
-      if (kind === "handles" && !samePoint(anchor.out, anchor)) {
+      if (academy) {
+        academyPress(anchor, index);
+      } else if (kind === "handles" && !samePoint(anchor.out, anchor)) {
+        presses.push({ index, time, drag: true });
+        if (positions.at(-1).time !== time) positions.push({ time, point: anchor });
         time += TIMING.drag;
         positions.push({ time, point: anchor.out });
         time += TIMING.release;
         positions.push({ time, point: anchor.out });
       } else {
+        presses.push({ index, time, drag: kind === "handles" });
+        if (positions.at(-1).time !== time) positions.push({ time, point: anchor });
         time += TIMING.click;
         positions.push({ time, point: anchor });
       }
@@ -362,11 +651,37 @@
         positions.push({ time, point: points[0] });
       }
     } else if (count < points.length) {
-      presses.push({ index: points.length - 1, time, drag: kind === "handles" });
-      time += TIMING.click;
+      const end = points.at(-1);
+      if (academy) academyPress(end, points.length - 1);
+      else {
+        presses.push({ index: points.length - 1, time, drag: kind === "handles" });
+        time += TIMING.click;
+      }
       positions.push({ time, point: points.at(-1) });
     }
     return { positions, presses, segments, duration: time };
+  }
+
+  function academyTimeline(level) {
+    const combined = { positions: [], presses: [], segments: [], duration: 0, contours: [] };
+    let pointOffset = 0;
+    for (const contour of level.solution) {
+      const offset = combined.duration;
+      const first = contour.points[0];
+      const timeline = buildTimeline(contour.points, level.demo, contour.closed, {
+        academy: true, breakClosure: first.linked === false && !samePoint(first.in, first),
+      });
+      combined.positions.push(...timeline.positions.map((item) => ({ ...item, time: item.time + offset })));
+      combined.presses.push(...timeline.presses.map((item) => ({ ...item, index: item.index + pointOffset, time: item.time + offset, modifierTime: (item.modifierTime ?? item.time) + offset })));
+      combined.segments.push(...timeline.segments.map((item, index) => ({
+        ...item, from: item.from + pointOffset, to: item.to + pointOffset, start: item.start + offset,
+        command: `${pointOffset && index === 0 ? `M ${first.x} ${first.y} ` : ""}${item.command}`,
+      })));
+      combined.contours.push({ start: offset, end: offset + timeline.duration, pointOffset, closed: contour.closed });
+      combined.duration = offset + timeline.duration + TIMING.move;
+      pointOffset += contour.points.length;
+    }
+    return combined;
   }
 
   function addProgressPath(group, timeline, start) {
@@ -399,12 +714,13 @@
   }
 
   function addShortcutPrompts(group, level, points, timeline) {
-    const x = points.reduce((sum, item) => sum + item.x, 0) / points.length - 52;
-    const y = Math.max(28, Math.min(...points.map((item) => item.y)) - 82);
+    const x = points.reduce((sum, item) => sum + item.x, 0) / points.length;
+    const y = Math.min(...points.map((item) => item.y));
     let count = 0;
-    if (level.id === "angles-nets" || level.id === "bg-house") {
+    if (level.pedagogy?.constrainAngles || level.id === "bg-house") {
       for (const segment of timeline.segments) {
         if (!constrainedSegment(points[segment.from], points[segment.to])) continue;
+        if (level.pedagogy && (!samePoint(points[segment.from].out, points[segment.from]) || !samePoint(points[segment.to].in, points[segment.to]))) continue;
         const prompt = addKeyPrompt(group, {
           key: "Maj",
           segment: `${segment.from + 1}-${segment.to + 1}`,
@@ -424,8 +740,9 @@
       addKeyPrompt(group, {
         key: "Alt",
         segment: "fermeture-1",
-        x: points[0].x + 58,
-        y: points[0].y + 48,
+        x: points[0].x,
+        y: points[0].y,
+        offsetY: 24,
         delay: Math.max(0, closingBreak.time - 90),
         duration: TIMING.drag + TIMING.release + 180,
         label: "DISSOCIER",
@@ -433,14 +750,31 @@
       });
       count += 1;
     }
-    if (level.id === "bg-heart") {
+    if (level.pedagogy) {
+      for (const press of timeline.presses.filter((item) => !item.closing && item.modifier === "Alt")) {
+        addKeyPrompt(group, { key: "Alt", segment: `pointe-${press.index + 1}`, x, y,
+          delay: Math.max(0, press.modifierTime - 90), duration: TIMING.drag + TIMING.release + 180,
+          label: "DISSOCIER", value: "Alt / ⌥" });
+        count += 1;
+      }
+      for (const [index, contour] of (timeline.contours || []).entries()) {
+        if (index > 0 || !contour.closed) {
+          const start = points[contour.pointOffset];
+          addKeyPrompt(group, { key: contour.closed ? "Contour" : "Escape", segment: `contour-${index + 1}`,
+            x: contour.closed ? start.x : x, y: contour.closed ? start.y : y,
+            delay: contour.closed ? contour.start : contour.end, duration: 1200,
+            label: contour.closed ? "NOUVEAU" : "TERMINER", value: contour.closed ? `Contour ${index + 1}` : "Échap" });
+          count += 1;
+        }
+      }
+    } else if (level.id === "bg-heart") {
       const first = timeline.presses.find((press) => !press.closing);
       if (first) {
         addKeyPrompt(group, {
           key: "Alt",
           segment: "creux-1",
-          x: points[0].x + 58,
-          y: points[0].y - 72,
+          x: points[0].x,
+          y: points[0].y,
           delay: Math.max(0, first.time - 90),
           duration: TIMING.drag + TIMING.release + 180,
           label: "DISSOCIER",
@@ -452,22 +786,48 @@
     return count;
   }
 
-  function addKeyPrompt(group, { key, segment, x, y, delay, duration, label, value, repeat = false }) {
+  function screenScale() {
+    return document.getElementById("game-stage")?.getScreenCTM()?.a || 1;
+  }
+
+  function positionScreenElement(element, x, y, scale = screenScale()) {
+    element.setAttribute("data-demo-screen-x", x);
+    element.setAttribute("data-demo-screen-y", y);
+    element.setAttribute("transform", `translate(${x} ${y}) scale(${1 / scale})`);
+  }
+
+  function refreshViewport() {
+    const layer = document.getElementById("level-demo-layer");
+    if (!layer) return;
+    const scale = screenScale();
+    for (const element of layer.querySelectorAll("[data-demo-screen-x]")) {
+      positionScreenElement(element, Number(element.getAttribute("data-demo-screen-x")), Number(element.getAttribute("data-demo-screen-y")), scale);
+    }
+    for (const element of layer.querySelectorAll("[data-demo-radius]")) {
+      element.setAttribute("r", Number(element.getAttribute("data-demo-radius")) / scale);
+    }
+  }
+
+  function addKeyPrompt(group, { key, segment, x, y, offsetY = -44, delay, duration, label, value, repeat = false }) {
+    const placement = svg("g");
+    positionScreenElement(placement, x, y);
+    const caption = key === "Escape" ? "Échap" : key === "Contour" ? value : key;
+    const width = Math.max(36, caption.length * 7 + 14);
     const prompt = svg("g", {
       class: `level-demo-key${repeat ? " is-repeat" : ""}`,
       "data-demo-key": key,
       "data-demo-segment": segment,
-      transform: `translate(${x} ${y})`,
+      transform: `translate(${-width / 2} ${offsetY})`,
+      "aria-label": `${label} ${value}`,
       style: `--demo-delay:${delay}ms;--demo-duration:${duration}ms`,
     });
     prompt.append(
-      svg("rect", { width: 104, height: 56, rx: 8 }),
-      svg("text", { x: 52, y: 17, class: "level-demo-key-label" }),
-      svg("text", { x: 52, y: 39, class: "level-demo-key-value" }),
+      svg("rect", { width, height: 22, rx: 4 }),
+      svg("text", { x: width / 2, y: 11, class: "level-demo-key-value" }),
     );
-    prompt.children[1].textContent = label;
-    prompt.children[2].textContent = value;
-    group.appendChild(prompt);
+    prompt.children[1].textContent = caption;
+    placement.appendChild(prompt);
+    group.appendChild(placement);
     return prompt;
   }
 
@@ -489,7 +849,8 @@
           svg("circle", {
             cx: handle.x,
             cy: handle.y,
-            r: 5,
+            r: guides.handleRadius / screenScale(),
+            "data-demo-radius": guides.handleRadius,
             class: "level-demo-handle-dot",
             style: `--demo-delay:${delay + TIMING.drag * .72}ms`,
           }),
@@ -502,12 +863,12 @@
     points.forEach((anchor, index) => {
       const delay = presses.find((press) => press.index === index)?.time || 0;
       const node = svg("g", {
-        class: `level-demo-node${index === 0 ? " is-start" : ""}`,
+        class: `level-demo-node${index === 0 ? " is-start is-current" : ""}`,
         "data-demo-point": index + 1,
-        transform: `translate(${anchor.x} ${anchor.y})`,
         style: `--demo-delay:${delay}ms`,
       });
-      node.append(svg("circle", { r: 17 }), svg("text", { y: 1 }));
+      positionScreenElement(node, anchor.x, anchor.y);
+      node.append(svg("circle", { r: guides.nodeRadius }), svg("text", { y: .5 }));
       node.lastChild.textContent = String(index + 1);
       group.appendChild(node);
     });
@@ -519,7 +880,8 @@
       group.appendChild(svg("circle", {
         cx: anchor.x,
         cy: anchor.y,
-        r: 12,
+        r: guides.pressRadius / screenScale(),
+        "data-demo-radius": guides.pressRadius,
         class: `level-demo-press${press.drag ? " is-drag" : ""}${press.closing ? " is-closing" : ""}`,
         "data-demo-press": press.index + 1,
         style: `--demo-delay:${press.time}ms`,
@@ -530,6 +892,8 @@
   function animateCursor(cursor, progressPath, timeline) {
     const startedAt = performance.now();
     const positions = timeline.positions;
+    const nodes = Array.from(cursor.parentNode.querySelectorAll(".level-demo-node"));
+    let highlighted = -1;
 
     // requestAnimationFrame demande au navigateur de rappeler « step » juste
     // avant chaque image affichée. On déplace ainsi le pointeur sans minuteur
@@ -544,7 +908,12 @@
       const progress = Math.max(0, Math.min(1, (elapsed - previous.time) / span));
       const x = previous.point.x + (next.point.x - previous.point.x) * progress;
       const y = previous.point.y + (next.point.y - previous.point.y) * progress;
-      cursor.setAttribute("transform", `translate(${x} ${y})`);
+      positionScreenElement(cursor, x, y);
+      const currentIndex = timeline.presses.reduce((index, press) => press.time <= elapsed ? press.index : index, 0);
+      if (highlighted !== currentIndex) {
+        nodes.forEach((node) => node.classList.toggle("is-current", Number(node.getAttribute("data-demo-point")) === currentIndex + 1));
+        highlighted = currentIndex;
+      }
 
       // Chaque segment contribue uniquement pendant le déplacement qui lui
       // correspond. Les pauses de clic et de poignée n'inventent donc jamais
@@ -565,18 +934,53 @@
       class: "level-demo-cursor",
       "data-demo-start": 1,
       "data-demo-waypoints": timeline.positions.length,
-      transform: `translate(${start.x} ${start.y})`,
     });
-    cursor.append(
-      svg("circle", { r: 22, class: "level-demo-cursor-halo" }),
-      svg("path", { d: "M 0 0 L 0 28 L 7 21 L 14 34 L 20 31 L 13 18 L 24 17 Z" }),
-    );
+    positionScreenElement(cursor, start.x, start.y);
+    const pen = getComputedStyle(document.documentElement).getPropertyValue("--pen-tool-cursor").trim();
+    const href = pen.startsWith("url(") ? pen.slice(4, -1).replace(/^["']|["']$/g, "") : "";
+    cursor.append(svg("image", { x: -1, y: -1, width: 16, height: 16, preserveAspectRatio: "xMidYMid meet", href }));
     group.appendChild(cursor);
     if (!reducedMotion) animateCursor(cursor, progressPath, timeline);
     else progressPath.style.strokeDashoffset = "0";
   }
 
-  function start({ force = false } = {}) {
+  function showDemoControls(level, contourIndex) {
+    let controls = document.getElementById("academy-demo-controls");
+    if (!controls) {
+      controls = document.createElement("div");
+      controls.id = "academy-demo-controls";
+      controls.className = "academy-demo-controls";
+      document.querySelector(".stage-toolbar").append(controls);
+    }
+    controls.replaceChildren();
+    controls.hidden = false;
+    if (level.solution.length > 1) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Contour de démonstration");
+      ["Vue d’ensemble", ...level.solution.map((_, index) => `Contour ${index + 1}`)].forEach((title, index) => {
+        const option = document.createElement("option");
+        option.value = String(index - 1);
+        option.textContent = title;
+        select.append(option);
+      });
+      select.value = String(contourIndex);
+      select.addEventListener("change", () => {
+        start({ force: true, contourIndex: Number(select.value) });
+        controls.querySelector("select")?.focus({ preventScroll: true });
+      });
+      controls.append(select);
+    }
+    const note = document.createElement("span");
+    note.textContent = `Avec aide · ${level.demo === "handles" ? "Glissez pour courber ; Alt dissocie les poignées." : "Cliquez sans glisser aux points numérotés."}`;
+    const dismiss = document.createElement("button");
+    dismiss.id = "academy-demo-dismiss";
+    dismiss.type = "button";
+    dismiss.textContent = "À moi";
+    dismiss.addEventListener("click", () => { stop(); document.getElementById("game-stage").focus({ preventScroll: true }); });
+    controls.append(note, dismiss);
+  }
+
+  function start({ force = false, skipAuto = false, contourIndex = null } = {}) {
     stop();
     hideChallengeCallout();
     const state = global.BezierLab?.getState?.();
@@ -585,24 +989,38 @@
     installFinishChallengeObserver();
     decorateLevelLists();
     updateTutorialTrack(state);
-    const level = Array.from(global.BEZIER_BUILTIN_LEVELS || []).find((candidate) => candidate.id === state?.levelId);
+    const referenceLevel = Array.from(global.BEZIER_BUILTIN_LEVELS || []).find((candidate) => candidate.id === state?.levelId);
+    if (!Number.isInteger(contourIndex)) contourIndex = global.innerWidth <= 760 && referenceLevel?.solution?.length > 1 ? 0 : -1;
+    const selectedContour = referenceLevel?.pedagogy && Number.isInteger(contourIndex) ? referenceLevel.solution?.[contourIndex] : null;
+    const level = selectedContour ? { ...referenceLevel, solution: [selectedContour] } : referenceLevel;
     const layer = document.getElementById("level-demo-layer");
     const frame = document.getElementById("stage-frame");
     const emptyState = document.getElementById("empty-state");
-    const points = demoPoints(level);
+    const points = level?.pedagogy ? level.solution.flatMap((contour) => contour.points) : demoPoints(level);
     const title = emptyState?.querySelector("strong");
     const note = emptyState?.querySelector("span:last-child");
-    const isolated = new URLSearchParams(location.search).get("testState") === "clean";
+    const isolated = new URLSearchParams(new URL(document.baseURI).search).get("testState") === "clean";
+    if (level?.pedagogy && !force && (skipAuto || level.pedagogy.demoMode !== "auto" || state?.progress?.levels?.[level.id]?.demoSeen)) return false;
     if ((!force && isolated) || state?.practice || state?.authoring || state?.settings?.freePlay || state?.paths?.length || !level?.demo || !points.length || !layer || !frame || !title || !note) return false;
 
     const reducedMotion = global.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-    const timeline = buildTimeline(points, level.demo, level.closed === true || level.solution?.[0]?.closed === true, {
+    if (level.pedagogy) {
+      global.BezierLab.markDemoUsed();
+      return global.BezierAcademyLesson.start({ level, referenceLevel, contourIndex: selectedContour ? contourIndex : -1, layer, frame });
+    }
+    const timeline = level.pedagogy ? academyTimeline(level) : buildTimeline(points, level.demo, level.closed === true || level.solution?.[0]?.closed === true, {
       breakClosure: level.id === "goutte" || level.id === "bg-heart",
     });
+    if (level.pedagogy) global.BezierLab?.markDemoUsed?.();
+    if (level.pedagogy) {
+      showDemoControls(referenceLevel, selectedContour ? contourIndex : -1);
+      global.BezierLab?.fit?.();
+    }
     const group = svg("g", {
       class: `level-demo${reducedMotion ? " is-static" : ""}`,
       "data-level-demo-kind": level.demo,
       "data-demo-start": 1,
+      "data-academy": String(Boolean(level.pedagogy)),
     });
     const blueprintHandles = level.demo === "handles" ? addPerfectBlueprint(group, points) : 0;
     const progressPath = addProgressPath(group, timeline, points[0]);
@@ -625,31 +1043,44 @@
     frame.classList.add("is-level-demo");
     frame.dataset.levelDemo = level.id;
     title.textContent = level.demo === "handles" ? "Solution parfaite · suivez les repères" : `Démo · ${points.length} clics de la Plume`;
-    note.textContent = level.id === "angles-nets" || level.id === "bg-house"
+    note.textContent = level.pedagogy ? level.instruction : level.id === "angles-nets" || level.id === "bg-house"
       ? "Maintenez Maj sur les murs, les deux pentes à 45° et la base, puis fermez au repère 1."
       : level.id === "coeur-cuspide" || level.id === "bg-heart"
-      ? "Les grands cercles placent les nœuds ; tirez chaque poignée jusqu’au petit point. Alt/Option les dissocie."
+      ? "Les repères numérotés placent les nœuds ; tirez chaque poignée jusqu’au petit point. Alt/Option les dissocie."
       : level.demo === "handles"
         ? level.id === "goutte"
           ? "Tirez jusqu’aux petits points. Au retour sur 1 : maintenez Alt/Option et tirez la poignée gauche."
-          : "Grands cercles = nœuds exacts · petits points = longueur exacte des poignées."
+          : "Repères numérotés = nœuds exacts · petits points = longueur exacte des poignées."
         : "Le pointeur part du repère 1 · cliquez chaque sommet, puis fermez au départ.";
 
     // Un minuteur retire la démonstration après sa lecture. « timer » signifie
     // simplement qu'une action est programmée pour un peu plus tard.
-    timer = global.setTimeout(() => stop({ preserveBlueprint: true }), reducedMotion ? 7000 : timeline.duration + 900);
-    return { levelId: level.id, kind: level.demo, points: points.length, startPoint: 1, gestures: timeline.presses.length, shortcutPrompts, blueprintHandles, reducedMotion };
+    if (!reducedMotion) timer = global.setTimeout(() => stop({ preserveBlueprint: true }), timeline.duration + 900);
+    return { levelId: level.id, kind: level.demo, points: points.length, contours: level.solution?.length || 1, startPoint: 1, gestures: timeline.presses.length, shortcutPrompts, blueprintHandles, reducedMotion };
   }
 
-  global.BezierLevelDemo = Object.freeze({ start, stop, isActive: () => Boolean(active) });
+  global.BezierLevelDemo = Object.freeze({ start, stop, clearSuccess, syncDrawingUi, refreshViewport, openLevelPicker, configureIntroductionResult, isActive: () => Boolean(active) || Boolean(global.BezierAcademyLesson?.isActive()) });
+  global.addEventListener("resize", refreshViewport);
   installNodeCounterObserver();
   installFinishChallengeObserver();
   document.addEventListener("bezier:level-loaded", () => {
     const frame = document.getElementById("stage-frame");
     const force = frame?.dataset.replayDemo === "1";
+    const skipAuto = frame?.dataset.replayDemo === "skip";
     if (frame) delete frame.dataset.replayDemo;
-    start({ force });
+    // Un chargement signalé en retard ne doit pas couper la démonstration déjà
+    // lancée sur ce même niveau (ex. « Voir le geste » juste après le chargement).
+    const running = Boolean(active) || Boolean(global.BezierAcademyLesson?.isActive());
+    if (!force && running && frame?.dataset.levelDemo === global.BezierLab?.getState?.()?.levelId) return;
+    start({ force, skipAuto });
   });
-  document.addEventListener("pointerdown", () => stop({ preserveBlueprint: true }), true);
-  document.addEventListener("keydown", () => stop({ preserveBlueprint: true }), true);
+  const stopOnInput = (event) => {
+    if (global.BezierAcademyLesson?.isActive()) {
+      global.BezierAcademyLesson.onInput(event);
+      return;
+    }
+    if (!event.target.closest?.(".academy-demo-controls")) stop({ preserveBlueprint: true });
+  };
+  document.addEventListener("pointerdown", stopOnInput, true);
+  document.addEventListener("keydown", stopOnInput, true);
 })(window);

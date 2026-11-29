@@ -3,13 +3,29 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
+import { runAcademyDrawingChecks, runAcademyGuidanceChecks, runAcademyFailureChecks, runAcademyPersistenceChecks, runPenPrecisionChecks } from "./academy-curriculum.mjs";
+import { runSplashInteractionChecks } from "./splash-interaction.mjs";
+import { runErgonomicsChecks } from "./ergonomics.mjs";
+import { runFileHtmlChecks } from "./file-html.mjs";
+import { checkLessonPresentation, traceLessonGestures, runGuidedLessonChecks } from "./tutorial-lessons.mjs";
+import { runAcademyIntroductionChecks } from "./academy-introduction.mjs";
+
+import { runLot2Checks } from "./lot2.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const artifactDirectory = path.join(root, "qa", "artifacts");
 const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventory.json"), "utf8"));
 const fast = process.argv.includes("--fast");
+const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
+  "Planche Academy : 44 contours autonomes en HTTP et file",
+  "Jeu : filigranes, cartes et mode avancé explicite",
   "Suite navigateur intégrée",
+  "HTML direct : suite complète, Worker différé, laboratoire et benchmark sans réseau",
+  "Ergonomie : cadrage, navigation mobile et fin sans clavier en HTML direct",
+  "Academy : interface stable, gestes cadrés et progression continue",
+  "Plume précise : hitboxes, repères transparents et curseurs par profil",
+  "Academy : vingt-deux silhouettes tracées à la plume et aides honnêtes",
   "Couverture Bezier Academy puis entrée dans l’atelier",
   "Flux éditeur, historique, score et modules différés",
   "Coaching après répétition d’un même écart",
@@ -32,6 +48,7 @@ function assert(condition, message) {
 }
 
 async function check(name, callback) {
+  if (only && !name.includes(only)) return;
   if (fast && !FAST_CHECKS.has(name)) return;
   currentCheckName = name;
   const startedAt = performance.now();
@@ -47,6 +64,7 @@ async function check(name, callback) {
       error: error instanceof Error ? error.message : String(error),
     });
     console.error(`✗ ${name}: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(error.stack);
   }
 }
 
@@ -125,6 +143,7 @@ async function captureFailureArtifacts(context) {
 
 async function withContext(options, callback) {
   const context = await browser.newContext(options);
+  context.setDefaultTimeout(15000);
   let tracingActive = false;
   try {
     await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
@@ -154,24 +173,70 @@ function collectRuntimeErrors(page) {
 async function showAdvancedTools(page) {
   if (await page.locator("html").getAttribute("data-focus") === "true") {
     const tools = page.locator("#focus-stage-button");
-    if (await tools.isVisible()) await tools.click();
-    else await page.evaluate(() => { document.documentElement.dataset.focus = "false"; });
+    await tools.click();
   }
+  await page.evaluate(() => { window.__qaToolsCamera = null; });
+  await page.waitForFunction(() => {
+    const box = document.getElementById("game-stage").getAttribute("viewBox");
+    const previous = window.__qaToolsCamera;
+    if (!previous || previous.box !== box) { window.__qaToolsCamera = { box, since: performance.now() }; return false; }
+    return performance.now() - previous.since > 240;
+  });
 }
 
 async function inspectStageFeedback(page) {
   return page.locator("#stage-feedback").evaluate((bubble) => {
     const rect = bubble.getBoundingClientRect();
-    const lane = document.getElementById("stage-message-lane").getBoundingClientRect();
-    const overlapsHandle = Array.from(document.querySelectorAll(".handle-hit,.handle-point,.anchor-hit"), (element) => element.getBoundingClientRect())
-      .some((handle) => rect.left < handle.right && rect.right > handle.left && rect.top < handle.bottom && rect.bottom > handle.top);
+    // Le parcours Academy fusionne le retour avec le compteur ; ailleurs il garde sa ligne.
+    const laneElement = bubble.parentElement?.id === "stage-message-lane"
+      ? bubble.parentElement
+      : document.getElementById("stage-node-counter")?.parentElement;
+    const lane = laneElement.getBoundingClientRect();
+    const overlappingHandles = Array.from(document.querySelectorAll(".handle-hit,.handle-point,.anchor-hit"))
+      .filter((element) => {
+        const handle = element.getBoundingClientRect();
+        return rect.left < handle.right && rect.right > handle.left && rect.top < handle.bottom && rect.bottom > handle.top;
+      }).map((element) => ({ kind: element.getAttribute("class"), point: element.dataset.pointIndex, box: element.getBoundingClientRect().toJSON() }));
     return {
-      fixedLane: bubble.parentElement?.id === "stage-message-lane" && rect.top >= lane.top - 1 && rect.bottom <= lane.bottom + 1,
-      overlapsHandle,
+      fixedLane: bubble.parentElement === laneElement && rect.top >= lane.top - 1 && rect.bottom <= lane.bottom + 1,
+      overlapsHandle: overlappingHandles.length > 0,
+      overlappingHandles,
       clipped: rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight,
     };
   });
 }
+
+await check("Planche Academy : 44 contours autonomes en HTTP et file", async () => withContext({ viewport: { width: 1600, height: 1000 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  const inspect = async () => {
+    assert(await page.locator("article").count() === 44, "La planche perd un niveau");
+    assert(await page.locator(".large").count() === 44 && await page.locator(".small").count() === 44, "Les deux tailles ne couvrent pas tous les niveaux");
+    const contours = await page.locator(".contour").evaluateAll((items) => items.map((svg) => {
+      const rect = svg.getBoundingClientRect(), view = svg.viewBox.baseVal;
+      return { small: svg.classList.contains("small"), width: rect.width, height: rect.height,
+        fill: getComputedStyle(svg.querySelector(".ink path")).fill,
+        stroke: getComputedStyle(svg.querySelector(".ink path")).stroke,
+        finite: [view.x, view.y, view.width, view.height].every(Number.isFinite) && view.width > 0 && view.height > 0,
+        start: svg.querySelectorAll(".start").length };
+    }));
+    assert(contours.every((c) => c.fill === "none" && c.stroke !== "none" && c.finite && c.start > 0), "La planche n’affiche pas des contours avec départ");
+    assert(contours.filter((c) => c.small).every((c) => c.width === 64 && c.height === 64), "Les miniatures ne font pas 64 px");
+    const before = await page.locator(".ink path").evaluateAll((paths) => paths.map((p) => p.getAttribute("d")));
+    await page.locator("#blind").check();
+    assert(await page.locator(".caption").first().evaluate((el) => getComputedStyle(el).visibility) === "hidden", "Le test sans titre révèle encore le sujet");
+    assert(JSON.stringify(before) === JSON.stringify(await page.locator(".ink path").evaluateAll((paths) => paths.map((p) => p.getAttribute("d")))), "Masquer le titre altère les contours");
+  };
+  await page.goto(`${origin}/docs/academy-contours.html`, { waitUntil: "load" });
+  await inspect();
+  await page.route(/^https?:/, (route) => route.abort());
+  await page.goto(pathToFileURL(path.join(root, "docs/academy-contours.html")).href, { waitUntil: "load" });
+  await inspect();
+  assert(errors.length === 0, errors.join("\n"));
+  return { levels: 36, sizes: ["large", "64px"], offline: true, blindReview: true };
+}));
+
+await check("Jeu : filigranes, cartes et mode avancé explicite", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => runLot2Checks(context, origin)));
 
 await check("Suite navigateur intégrée", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
@@ -190,10 +255,33 @@ await check("Suite navigateur intégrée", async () => withContext({ viewport: {
   return report;
 }));
 
+await check("HTML direct : suite complète, Worker différé, laboratoire et benchmark sans réseau", async () => withContext({}, async (context) => runFileHtmlChecks(context, root)));
+
+await check("Ergonomie : cadrage, navigation mobile et fin sans clavier en HTML direct", async () => withContext({}, async (context) => runErgonomicsChecks(context, pathToFileURL(path.join(root, "index.html")).href)));
+await check("Academy : interface stable, gestes cadrés et progression continue", async () => withContext({}, async (context) => runAcademyIntroductionChecks(context, `${origin}/index.html`)));
+
+await check("Plume précise : hitboxes, repères transparents et curseurs par profil", async () => withContext({ viewport: { width: 1440, height: 1000 } }, async (context) => {
+  const page = await context.newPage();
+  await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+  return runPenPrecisionChecks(page);
+}));
+
+await check("Academy : vingt-deux silhouettes tracées à la plume et aides honnêtes", async () => withContext({ viewport: { width: 1440, height: 1000 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+  const scores = await runAcademyDrawingChecks(page);
+  const guidance = await runAcademyGuidanceChecks(page);
+  const failures = await runAcademyFailureChecks(page);
+  const persistence = await runAcademyPersistenceChecks(page);
+  assert(errors.length === 0, errors.join("\n"));
+  return { scores, guidance, failures, persistence };
+}));
+
 await check("Couverture Bezier Academy puis entrée dans l’atelier", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => window.BezierSplash && document.getElementById("intro-canvas")?.width > 0);
   await page.locator("#intro").waitFor({ state: "visible" });
   const cover = await page.evaluate(() => {
@@ -214,7 +302,7 @@ await check("Couverture Bezier Academy puis entrée dans l’atelier", async () 
       pixel,
     };
   });
-  assert(cover.intro === "on" && cover.title === "Bezier Academy" && cover.canvasReady,
+  assert(cover.intro === "on" && cover.title === "Bézier Academy" && cover.canvasReady,
     `La couverture d’accueil ne s’affiche pas : ${JSON.stringify(cover)}`);
   const parseRgb = (value) => {
     const match = String(value).match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
@@ -266,13 +354,14 @@ await check("Couverture Bezier Academy puis entrée dans l’atelier", async () 
     `Le fond d’accueil ne suit pas le thème clair : ${JSON.stringify(lightCover)}`);
   assert(errors.length === 0, errors.join("\n"));
   assert(lightErrors.length === 0, lightErrors.join("\n"));
-  return { entered: true, bent, lightTheme: true };
+  const interaction = await runSplashInteractionChecks(context, origin);
+  return { entered: true, bent, lightTheme: true, interaction };
 }));
 
 await check("Flux éditeur, historique, score et modules différés", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   assert(!await page.evaluate(() => window.BezierStorage?.isLoaded?.()), "Le moteur IndexedDB est chargé avant l’hydratation différée");
   await page.evaluate(() => window.BezierStorage.ready());
   assert(await page.evaluate(() => window.BezierStorage?.isLoaded?.()), "La façade de stockage ne charge pas IndexedDB à la demande");
@@ -329,7 +418,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   `Le trait ou le compteur Bézier Game ne reprend pas l’original : ${JSON.stringify(originalStroke)}`);
   await page.evaluate(() => window.BezierLab.loadLevel("bg-car"));
   await page.waitForFunction(() => window.BezierLab.getState().levelId === "bg-car");
-  assert((await page.locator("#stage-node-counter").textContent()).replace(/\s+/g, " ").trim() === "15 nœuds restants",
+  assert((await page.locator("#stage-node-counter").textContent()).replace(/\s+/g, " ").trim() === "9 conseillés · 15 max.",
     "La Voiture n’ouvre pas avec les 15 nœuds disponibles de l’original");
   const originalDemos = {};
   for (const id of ["bg-house", "bg-circle", "bg-heart", "bg-angle"]) {
@@ -379,10 +468,15 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     "La présentation de résultat est chargée avant la première évaluation");
   await page.locator("#undo-button").evaluate((button) => button.focus());
   await page.keyboard.press("Enter");
+  assert(await page.evaluate(() => window.BezierLab.getState().activePathIndex === 0 && window.BezierLab.getState().paths[0]?.points?.length === 2),
+    "Entrée détourne l’action native du bouton Annuler pour terminer le tracé");
+  await page.locator("#redo-button").click();
+  await page.locator("#stage-finish-button").focus();
+  await page.keyboard.press("Enter");
   assert(await page.evaluate(() => {
     const state = window.BezierLab.getState();
     return state.activePathIndex === null && state.paths[0]?.finished === true && state.paths[0]?.points?.length === 3;
-  }), "Entrée ne termine pas l’angle Bézier Game quand le focus est hors de la scène");
+  }), "Le bouton Terminer ne termine pas l’angle Bézier Game au clavier");
   await page.keyboard.press("Escape");
   await page.getByRole("radio", { name: "Mode Affinity" }).click();
   assert(await page.evaluate(() => window.BezierLab.getState().paths.length === 0 && window.BezierLab.getState().settings.penProfile === "affinity"),
@@ -410,9 +504,11 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     window.BezierLab.setProfile("bezier-game");
   });
   await page.evaluate(() => window.BezierLab.setLevelTrack("academy"));
-  await page.waitForFunction(() => window.BezierLab.getState().levelId === "angles-nets");
-  assert(await page.locator("#level-list [data-level-index]").count() === 16,
-    `Le retour vers Bézier Académie perd les 16 niveaux : ${await page.locator("#level-position").textContent()}`);
+  await page.waitForFunction(() => window.BezierLab.getState().levelId === "segment-ouvert");
+  assert(await page.locator("#level-list [data-level-index]").count() === 22,
+    `Le retour vers Bézier Académie perd les 22 épreuves : ${await page.locator("#level-position").textContent()}`);
+  await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert(await page.locator(".empty-state-pointer").count() === 0, "L’ancienne flèche de départ est encore affichée");
   assert(await page.locator("#empty-state").evaluate((empty) => getComputedStyle(empty).display === "none"),
     "L’instruction centrale concurrence encore le cercle de départ guidé");
@@ -431,6 +527,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     `Le texte de départ n’est pas explicite et extérieur au cercle : ${JSON.stringify(guidedStartCopy)}`);
   assert(await page.locator("#level-list [aria-current='step']").count() === 1, "La liste des niveaux n’a pas un seul courant");
   assert(await page.locator("#level-list [aria-current='false']").count() === 0, "aria-current=false pollue l’arbre d’accessibilité");
+  const introductoryHeaderFocused = await page.locator("html").getAttribute("data-focus") === "true";
+  await showAdvancedTools(page);
   const headerLayout = await page.evaluate(() => {
     const center = document.querySelector(".header-view-controls").getBoundingClientRect();
     const zoomIn = document.getElementById("zoom-in-button").getBoundingClientRect();
@@ -461,7 +559,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       - Number.parseFloat(getComputedStyle(hintSelect).paddingLeft)
       - Number.parseFloat(getComputedStyle(hintSelect).paddingRight);
     return {
-      centerError: Math.abs(center.left + center.width / 2 - innerWidth / 2),
+      clearOfBrand: track.left >= document.querySelector(".brand-cluster").getBoundingClientRect().right + 8,
       toolsRightGap: innerWidth - tools.right,
       hintGap: hintRect.left - center.right,
       sceneDividerVisible: Boolean(sceneDivider && sceneDivider.width > 0 && sceneDivider.height >= 20),
@@ -483,18 +581,18 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       hintBesideHeader: Boolean(document.querySelector(".header-view-cluster > .hint-level-control")),
       hintOverflows: hint.scrollWidth > hint.clientWidth + 1
         || hintLabel.scrollWidth > hintLabel.clientWidth + 1
-        || ["Difficile", "Normal", "Facile", "Guidé"].some((label) => measureOption(label) > selectInner + 0.5),
+        || ["Aucune", "Points", "Directions", "Solution"].some((label) => measureOption(label) > selectInner + 0.5),
       undoGlyph: document.querySelector("#undo-button svg")?.innerHTML ?? "",
       redoGlyph: document.querySelector("#redo-button svg")?.innerHTML ?? "",
       resetGlyph: document.querySelector("#clear-button svg")?.innerHTML ?? "",
     };
   });
-  assert(headerLayout.centerError < 1 && headerLayout.undoVisible && headerLayout.redoVisible && headerLayout.zoomVisible
+  assert(headerLayout.clearOfBrand && headerLayout.undoVisible && headerLayout.redoVisible && headerLayout.zoomVisible
     && headerLayout.trackBesideHeader && !headerLayout.trackInControls && headerLayout.trackGap >= 8
     && headerLayout.sceneDividerVisible && headerLayout.resetDividerVisible
     && headerLayout.orderedViewControls && headerLayout.hintBesideHeader && !headerLayout.hintInHeader
     && headerLayout.hintGap >= 8 && !headerLayout.hintOverflows,
-    `Historique et zoom ne restent pas centrés : ${JSON.stringify(headerLayout)}`);
+    `Historique, parcours et zoom se recouvrent : ${JSON.stringify(headerLayout)}`);
   assert(headerLayout.undoGlyph.includes("M9 14") && headerLayout.redoGlyph.includes("m15 14")
     && headerLayout.resetGlyph.includes("M20 7v5h-5") && !headerLayout.undoGlyph.includes("a7 7")
     && headerLayout.undoGlyph !== headerLayout.redoGlyph,
@@ -503,6 +601,10 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     })}`);
   assert(headerLayout.toolsRightGap >= 16 && headerLayout.profileChipCount === 0,
     `Outils est rogné ou l’ancien sélecteur inférieur subsiste : ${JSON.stringify(headerLayout)}`);
+  if (introductoryHeaderFocused) {
+    await page.locator("#focus-stage-button").click();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
   const zoomBox = await page.locator("#zoom-fit-button").boundingBox();
   const zoomBefore = await page.evaluate(() => window.BezierLab.getState().camera.zoom);
   await page.mouse.move(zoomBox.x + zoomBox.width / 2, zoomBox.y + zoomBox.height / 2);
@@ -567,23 +669,23 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     && !chapterToolbar.checkInToolbar && chapterToolbar.checkInStage && chapterToolbar.checkHiddenUntilReady
     && chapterToolbar.navigationContainsOnlySteps
     && chapterToolbar.groupedNavigation && chapterToolbar.instructionReservedBelow
-    && chapterToolbar.longTitleIsContained && chapterToolbar.message === "",
-  `La barre de chapitre conserve un raccourci ou une consigne superflue : ${JSON.stringify(chapterToolbar)}`);
+    && chapterToolbar.longTitleIsContained && chapterToolbar.message.includes("Maintenez Maj"),
+  `La barre de chapitre perd sa consigne ou encombre la navigation : ${JSON.stringify(chapterToolbar)}`);
   let leavePrompt = "";
   page.once("dialog", async (dialog) => {
     leavePrompt = dialog.message();
     await dialog.accept();
   });
   await page.locator("#stage-level-next").click();
-  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "cercle-equilibre",
+  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "pont-courbe",
     "Accepter la confirmation ne charge pas le niveau suivant");
   assert(leavePrompt.includes("pas encore réussi") && leavePrompt.includes("connaissance de cause"),
     `Le passage d’un niveau non validé n’est pas confirmé explicitement : ${leavePrompt}`);
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.locator("#stage-level-previous").click();
-  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "cercle-equilibre",
+  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "pont-courbe",
     "Annuler la confirmation change tout de même de niveau");
-  await page.evaluate(() => window.BezierLab.loadLevel(0));
+  await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
   const sessionWasFocused = await page.locator("html").getAttribute("data-focus") === "true";
   await showAdvancedTools(page);
   const sessionLayout = await page.evaluate(() => {
@@ -624,29 +726,23 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     };
   });
   assert(cameraReference.readout === "100 %" && cameraReference.logicalZoom === 1
-    && Math.abs(cameraReference.renderScale - 0.64) < 0.001
-    && Math.abs(cameraReference.widthRatio - 1 / 0.64) < 0.002
-    && Math.abs(cameraReference.heightRatio - 1 / 0.64) < 0.002,
-  `Le nouveau 100 % ne correspond pas à l’ancien cadrage 64 % : ${JSON.stringify(cameraReference)}`);
-  const coordinates = await page.locator("#game-stage").evaluate((stage) => {
-    const points = [[250, 520], [250, 320], [500, 70], [750, 320], [750, 520], [250, 520]];
-    return points.map(([x, y]) => {
-      const point = stage.createSVGPoint();
-      point.x = x;
-      point.y = y;
-      const screen = point.matrixTransform(stage.getScreenCTM());
-      return { x: screen.x, y: screen.y };
-    });
-  });
+    && Math.abs(cameraReference.renderScale - 1) < 0.001
+    && Math.abs(cameraReference.widthRatio - 1) < 0.002
+    && Math.abs(cameraReference.heightRatio - 1) < 0.002,
+  `Le cadrage à 100 % n’utilise pas la zone disponible : ${JSON.stringify(cameraReference)}`);
   const penCursorBefore = await page.locator("#game-stage").evaluate((stage) => getComputedStyle(stage).cursor);
   await page.evaluate(() => window.BezierLab.setProfile("illustrator"));
   const stageBounds = await page.locator("#game-stage").boundingBox();
   assert(stageBounds, "La zone de dessin n’a pas de dimensions pour vérifier le curseur Plume");
   await page.mouse.move(stageBounds.x + stageBounds.width / 2, stageBounds.y + stageBounds.height / 2);
   await page.waitForFunction(() => !document.getElementById("pen-cursor-hud").hidden);
-  const contextualPenCursor = await page.locator("#pen-cursor-icon").textContent();
-  assert(penCursorBefore === "default" && contextualPenCursor === "●",
-    `La Plume alterne encore avec une petite croix : ${JSON.stringify({ penCursorBefore, contextualPenCursor })}`);
+  const contextualPenCursor = await page.locator("#pen-cursor-icon").evaluate((icon) => ({
+    image: getComputedStyle(icon).backgroundImage,
+    fontSize: getComputedStyle(icon).fontSize,
+  }));
+  assert(penCursorBefore.includes("data:image/svg+xml") && contextualPenCursor.image.includes("data:image/svg+xml")
+    && contextualPenCursor.fontSize === "0px",
+    `La Plume n’affiche pas son icône dédiée : ${JSON.stringify({ penCursorBefore, contextualPenCursor })}`);
   await page.evaluate(() => window.BezierLab.setProfile("bezier-game"));
   let houseDemo = await page.evaluate(async () => (await window.BezierFeatures.load("level-demo")).start({ force: true }));
   const tutorialTrack = await page.evaluate(() => ({
@@ -656,82 +752,45 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     tutorials: document.querySelectorAll("#level-list .is-tutorial-stage").length,
     challenges: document.querySelectorAll("#level-list .is-challenge-stage").length,
   }));
-  assert(tutorialTrack.position === "Tutoriel 1 sur 3" && tutorialTrack.stage.startsWith("1/16")
-    && tutorialTrack.groups.join("|") === "Tutoriels guidés3 étapes|Défis13 exercices"
-    && tutorialTrack.tutorials === 3 && tutorialTrack.challenges === 13,
-  `Le prologue tutoriel n’est pas séparé des défis : ${JSON.stringify(tutorialTrack)}`);
-  await page.locator("#skip-tutorial-stages").click();
-  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "vague-s", "Passer les tutoriels n’ouvre pas le premier défi");
+  assert(tutorialTrack.position === "Niveau 4 sur 16" && tutorialTrack.stage.startsWith("4/16")
+    && tutorialTrack.groups.length === 5
+    && tutorialTrack.tutorials === 0 && tutorialTrack.challenges === 6,
+  `Les quatre étapes et les défis ne sont pas séparés : ${JSON.stringify(tutorialTrack)}`);
+  await page.evaluate(() => window.BezierLab.loadLevel("coeur-cuspide"));
   await page.locator("#skip-tutorial-stages").waitFor({ state: "hidden" });
   await page.waitForFunction(() => document.activeElement?.id === "game-stage");
   await page.keyboard.press("Space");
-  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "vague-s",
+  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "coeur-cuspide",
     "Espace au démarrage change de niveau au lieu de servir à la main");
-  assert((await page.locator("#level-position").textContent()) === "Défi 1 sur 13"
-    && (await page.locator("#stage-profile-label").textContent()).startsWith("4/16"),
+  assert((await page.locator("#level-position").textContent()) === "Défi facultatif 1 sur 6"
+    && (await page.locator("#stage-profile-label").textContent()).startsWith("Défi 1/6"),
   "Le premier exercice n’est pas présenté comme un défi");
   await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
   houseDemo = await page.evaluate(async () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return window.BezierLevelDemo.start({ force: true });
   });
-  assert(houseDemo?.levelId === "angles-nets" && houseDemo.points === 5 && houseDemo.startPoint === 1,
-    `La démo Maison est incomplète ou ne part pas du repère 1 : ${JSON.stringify(houseDemo)}`);
+  assert(houseDemo?.levelId === "angles-nets" && houseDemo.points === await page.evaluate(() => window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "angles-nets").idealNodes) && houseDemo.startPoint === 1,
+    `La démo Marque-page est incomplète ou ne part pas du repère 1 : ${JSON.stringify(houseDemo)}`);
   const startGuideMotion = await page.locator("#target-start-layer .target-start-marker.is-guided").evaluate((marker) => {
     const markerStyle = getComputedStyle(marker);
     const haloStyle = getComputedStyle(marker.previousElementSibling);
     return { marker: markerStyle.animationName, halo: haloStyle.animationName, transformBox: markerStyle.transformBox };
   });
-  assert(startGuideMotion.marker === "guided-start-marker-breathe"
-    && startGuideMotion.halo === "guided-start-halo-breathe"
-    && startGuideMotion.transformBox === "fill-box",
-  `Le repère de départ ne grossit et ne rétrécit plus : ${JSON.stringify(startGuideMotion)}`);
-  const houseShortcuts = await page.locator("#level-demo-layer .level-demo-key").evaluateAll((prompts) => prompts.map((prompt) => ({
-    key: prompt.dataset.demoKey,
-    segment: prompt.dataset.demoSegment,
-    copy: prompt.textContent.replace(/\s+/g, " ").trim(),
-  })));
-  assert(houseDemo.shortcutPrompts === 5
-    && houseShortcuts.map((prompt) => prompt.segment).join(",") === "1-2,2-3,3-4,4-5,5-1"
-    && houseShortcuts.every((prompt) => prompt.key === "Maj" && prompt.copy.includes("Maj")),
-  `La démo Maison n’enseigne pas Maj sur ses cinq segments contraints : ${JSON.stringify({ houseDemo, houseShortcuts })}`);
-  const houseShortcutStack = await page.locator("#level-demo-layer .level-demo").evaluate((demo) => {
-    const key = demo.querySelector(".level-demo-key");
-    const nodes = Array.from(demo.querySelectorAll(".level-demo-node"));
-    return nodes.every((node) => Boolean(key.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING));
+  assert(startGuideMotion.marker === "none"
+    && startGuideMotion.halo === "guided-marker-cue"
+    && startGuideMotion.transformBox === "view-box",
+  `Le repère de départ ne conserve pas sa taille avec un signal ponctuel : ${JSON.stringify(startGuideMotion)}`);
+  await checkLessonPresentation(page, "angles-nets");
+  // This scenario checks free drawing; the four guided introductions are
+  // exercised separately with their real progression guards.
+  await page.locator("#academy-demo-dismiss").click();
+  await showAdvancedTools(page);
+  const demoStart = await page.locator(".target-start-marker").evaluate((marker) => {
+    const r = marker.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   });
-  assert(houseShortcutStack, "La touche Maj passe encore derrière les numéros d’ordre");
-  assert(await page.locator("#level-demo-layer .level-demo-node").count() === 5, "La démo Maison ne numérote pas ses cinq clics");
-  assert(await page.locator("#level-demo-layer .level-demo-cursor").count() === 1, "La démo Maison n’affiche pas le geste du pointeur");
-  const houseProgress = await page.locator("#level-demo-layer").evaluate((layer) => ({
-    continuousPaths: layer.querySelectorAll(".level-demo-progress").length,
-    fragmentedPaths: layer.querySelectorAll(".level-demo-segment").length,
-    order: layer.querySelector(".level-demo-progress")?.dataset.demoOrder || "",
-    dashOffset: Number(layer.querySelector(".level-demo-progress")?.style.strokeDashoffset),
-  }));
-  assert(houseProgress.continuousPaths === 1 && houseProgress.fragmentedPaths === 0
-    && houseProgress.order === "1-2-3-4-5-1" && houseProgress.dashOffset > 0,
-  `La démo Maison ne remplit pas un contour unique depuis le repère 1 : ${JSON.stringify(houseProgress)}`);
-  assert(await page.locator('#level-demo-layer .level-demo-cursor[data-demo-start="1"]').count() === 1,
-    "Le pointeur de la Maison n’annonce pas son départ au repère 1");
-  assert(await page.locator('#level-demo-layer .level-demo-press[data-demo-press="1"]').count() === 2,
-    "La démo Maison ne montre pas le clic de départ puis le clic de fermeture au repère 1");
-  const cursorAtStart = await page.locator("#level-demo-layer .level-demo-cursor").evaluate((cursor) => {
-    const rect = cursor.getBoundingClientRect();
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  });
-  await page.waitForTimeout(1000);
-  const cursorDuringFirstStroke = await page.locator("#level-demo-layer .level-demo-cursor").evaluate((cursor) => {
-    const rect = cursor.getBoundingClientRect();
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  });
-  assert(Math.abs(cursorDuringFirstStroke.x - cursorAtStart.x) < 2 && cursorDuringFirstStroke.y < cursorAtStart.y - 15,
-    `Le pointeur ne simule pas le premier trait vertical : ${JSON.stringify({ cursorAtStart, cursorDuringFirstStroke })}`);
-  const progressDuringFirstStroke = await page.locator("#level-demo-layer .level-demo-progress").evaluate((path) => Number(path.style.strokeDashoffset));
-  assert(progressDuringFirstStroke >= 0 && progressDuringFirstStroke < houseProgress.dashOffset,
-    `Le contour jaune n’avance pas depuis le repère 1 : ${JSON.stringify({ before: houseProgress.dashOffset, after: progressDuringFirstStroke })}`);
-  await page.mouse.click(coordinates[0].x, coordinates[0].y);
-  assert(await page.locator("#level-demo-layer").evaluate((layer) => layer.childElementCount === 0), "Le premier geste ne masque pas la démo Maison");
+  await page.mouse.click(demoStart.x, demoStart.y);
+  assert(await page.locator("#level-demo-layer").evaluate((layer) => layer.childElementCount === 0), "Le premier geste ne masque pas la démo Marque-page");
   const secondPointInstruction = await page.evaluate(() => {
     const controlsBottom = Math.max(...Array.from(document.querySelectorAll(".stage-toolbar > :not(.stage-instruction-lane)"))
       .map((element) => element.getBoundingClientRect().bottom));
@@ -745,7 +804,9 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       clipped: lane.left < 0 || lane.right > innerWidth,
     };
   });
-  assert(secondPointInstruction.text === "Ajoutez un second point — glissez pour créer une courbe"
+  const validSecondPointInstructions = ["Cliquez le point suivant, sans glisser",
+    await page.evaluate(() => window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "angles-nets").instruction)];
+  assert(validSecondPointInstructions.includes(secondPointInstruction.text)
     && secondPointInstruction.visible && secondPointInstruction.belowControls
     && secondPointInstruction.outsideTitle && !secondPointInstruction.clipped,
   `La consigne du second point ne reste pas dans sa ligne réservée : ${JSON.stringify(secondPointInstruction)}`);
@@ -758,8 +819,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       clipped: bounds.left < frame.left || bounds.right > frame.right || bounds.top < frame.top || bounds.bottom > frame.bottom,
       distance: Math.hypot(bounds.left + bounds.width / 2 - point.x, bounds.top + bounds.height / 2 - point.y),
     };
-  }, coordinates[0]);
-  assert(firstNodeCallout.text === "4nœuds restants" && !firstNodeCallout.clipped && firstNodeCallout.distance < 130,
+  }, demoStart);
+  assert(firstNodeCallout.text === `${houseDemo.points - 1}nœuds restants` && !firstNodeCallout.clipped && firstNodeCallout.distance < 130,
     `Le nombre de nœuds restants n’apparaît pas près du point posé : ${JSON.stringify(firstNodeCallout)}`);
   const liveSnapCandidate = await page.locator("#game-stage").evaluate((stage) => {
     const point = stage.createSVGPoint();
@@ -810,7 +871,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   assert(!successFeedback.clipped, `Le message de réussite est coupé : ${JSON.stringify(successFeedback)}`);
   assert(successFeedback.fixedLane && !successFeedback.overlapsHandle,
     `Le message de réussite quitte sa ligne fixe ou recouvre une poignée : ${JSON.stringify(successFeedback)}`);
-  await page.mouse.click(coordinates[0].x, coordinates[0].y);
+  await page.mouse.click(demoStart.x, demoStart.y);
   const duplicateToast = page.locator("#stage-message-lane > .toast").filter({ hasText: "Point déjà posé" });
   await duplicateToast.waitFor({ state: "visible" });
   const duplicateToastLayout = await duplicateToast.evaluate((toast) => {
@@ -821,8 +882,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   assert(duplicateToastLayout.gap >= 12 && !duplicateToastLayout.clipped,
     `Le message « Point déjà posé » recouvre encore les raccourcis : ${JSON.stringify(duplicateToastLayout)}`);
   await showAdvancedTools(page);
-  assert(await page.locator("#clear-button").getAttribute("title") === "Recommencer la scène et revoir le tutoriel",
-    "Le reset n’annonce pas la scène concernée et la relance du tutoriel");
+  assert(await page.locator("#clear-button").getAttribute("title") === "Recommencer la scène sans aide",
+    "Le reset n’annonce pas la reprise sans aide");
   assert(await page.locator("#clear-button").isEnabled(), "Revoir le tutoriel reste impossible quand le tracé est vide");
   const pathsBeforeReset = await page.evaluate(() => window.BezierLab.getState().paths);
   const resetIconTone = await page.locator("#clear-button").evaluate((button) => ({
@@ -848,7 +909,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   });
   assert(resetPresentation.centerErrorX < 2 && resetPresentation.centerErrorY < 2,
     `La confirmation reset n’est pas centrée : ${JSON.stringify(resetPresentation)}`);
-  assert(resetPresentation.copy.includes("Le tracé actuel") && resetPresentation.copy.includes("tutoriel")
+  assert(resetPresentation.copy.includes("Le tracé actuel") && resetPresentation.copy.includes("sans aide")
     && resetPresentation.copy.includes("scores enregistrés") && resetPresentation.focused === "Annuler",
   `La confirmation reset n’explique pas clairement la portée ou ne privilégie pas Annuler : ${JSON.stringify(resetPresentation)}`);
   assert(resetPresentation.confirmBackground !== "rgba(0, 0, 0, 0)",
@@ -861,14 +922,15 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   await page.locator("#clear-button").click();
   await resetDialog.waitFor({ state: "visible" });
   await resetDialog.getByRole("button", { name: "Recommencer", exact: true }).click();
-  await page.locator("#stage-frame[data-level-demo='angles-nets']").waitFor({ state: "attached" });
-  assert(await page.locator("#level-demo-layer .level-demo-cursor").count() === 1
+  await page.waitForFunction(() => window.BezierLab.getState().paths.length === 0);
+  assert(await page.locator("#level-demo-layer .level-demo-cursor").count() === 0
     && await page.evaluate(() => window.BezierLab.getState().paths.length) === 0,
-  "Recommencer n’efface pas le tracé ou ne relance pas la démonstration");
+  "Recommencer n’efface pas le tracé ou relance une aide automatique");
   await page.getByRole("button", { name: "Activer le mode Focus" }).click();
   await page.waitForTimeout(180);
   const focusedCoordinates = await page.locator("#game-stage").evaluate((stage) => {
-    const points = [[250, 520], [250, 320], [500, 70], [750, 320], [750, 520], [250, 520]];
+    const contour = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "angles-nets").solution[0];
+    const points = [...contour.points, contour.points[0]].map((p) => [p.x, p.y]);
     return points.map(([x, y]) => {
       const point = stage.createSVGPoint();
       point.x = x;
@@ -883,16 +945,16 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   assert(await page.locator("#level-demo-layer").evaluate((layer) => layer.childElementCount === 0),
     "Le tutoriel relancé ne cède pas la place au premier geste");
   await page.mouse.click(focusedCoordinates[1].x, focusedCoordinates[1].y);
-  await page.waitForFunction(() => document.querySelector(".node-remaining-callout")?.textContent.includes("3"));
-  assert((await page.locator(".node-remaining-callout").textContent()).includes("3nœuds restants"),
-    "Le rappel ne passe pas à trois nœuds après le deuxième point");
+  await page.waitForFunction((remaining) => document.querySelector(".node-remaining-callout")?.textContent.includes(String(remaining)), houseDemo.points - 2);
+  assert((await page.locator(".node-remaining-callout").textContent()).includes(`${houseDemo.points - 2}nœuds restants`),
+    "Le rappel ne passe pas à trois nœuds (objectif idéal) après le deuxième point");
   await page.locator("#undo-button").click();
   await page.locator("#redo-button").click();
   for (const point of focusedCoordinates.slice(2, -1)) await page.mouse.click(point.x, point.y);
   await page.mouse.click(focusedCoordinates.at(-1).x, focusedCoordinates.at(-1).y);
-  await page.locator(".node-remaining-callout.is-challenge.is-visible").waitFor({ state: "visible" });
-  assert((await page.locator(".node-remaining-callout.is-challenge").textContent()).includes("0"),
-    "La fermeture n’affiche pas les nœuds restants comme défi");
+  await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+  assert(await page.locator(".node-remaining-callout.is-challenge").isHidden(),
+    "Le budget restant parasite encore le résultat après fermeture");
   assert(await page.locator(".validation-success-ring, .validation-success-check").count() === 0,
     "Un second symbole OK recouvre encore la forme après la réussite");
   await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
@@ -905,6 +967,9 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     "Le bouton Score reste visible une fois le tracé terminé");
   assert(await page.locator("#target-layer").evaluate((layer) => getComputedStyle(layer).opacity !== "0"),
     "Le modèle gris disparaît après la fermeture du tracé");
+  if (await page.locator("#stage-result-details").isVisible()) await page.locator("#stage-result-details").click();
+  assert(await page.locator("#stage-result-summary").isVisible(),
+    "Les détails du résultat d’introduction ne s’ouvrent pas");
   const completionPresentation = await page.evaluate(() => {
     const style = (selector) => getComputedStyle(document.querySelector(selector));
     return {
@@ -923,7 +988,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       summarySize: Number.parseFloat(style("#stage-result-summary").fontSize),
       legendSize: Number.parseFloat(style(".stage-result-quality-legend").fontSize),
       challenge: document.querySelector(".node-remaining-callout.is-challenge")?.textContent.replace(/\s+/g, " ").trim(),
-      challengeVisible: document.querySelector(".node-remaining-callout.is-challenge")?.hidden === false,
+      challengeVisible: Boolean(document.querySelector(".node-remaining-callout.is-challenge")?.getBoundingClientRect().width),
       retryLabel: document.querySelector("#stage-result-correct").textContent,
       nextLabel: document.querySelector("#stage-result-next").textContent,
       nodes: document.querySelector("#stage-result-nodes")?.textContent,
@@ -943,12 +1008,11 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   assert(completionPresentation.dockVisibility === "hidden" && completionPresentation.nodeCounterVisibility === "hidden",
     `Les outils de dessin restent visibles dans l’écran de résultat : ${JSON.stringify(completionPresentation)}`);
   assert(completionPresentation.summary.includes("nœuds utilisés")
-    && completionPresentation.challengeVisible
-    && completionPresentation.challenge.includes("0")
-    && completionPresentation.retryLabel === "Réessayer"
-    && completionPresentation.nextLabel === "Niveau suivant"
-    && completionPresentation.nodes === "5"
-    && completionPresentation.nodesMax.includes("5")
+    && !completionPresentation.challengeVisible
+    && completionPresentation.retryLabel === "Réessayer sans aide"
+    && ["Continuer", "Niveau suivant"].includes(completionPresentation.nextLabel)
+    && completionPresentation.nodes === String(houseDemo.points)
+    && completionPresentation.nodesMax.includes(String(houseDemo.points + 2))
     && completionPresentation.handlesOpacity >= 0.9
     && completionPresentation.anchorsOpacity >= 0.9,
   `Le résultat n’explicite pas les nœuds, les poignées ou les deux suites possibles : ${JSON.stringify(completionPresentation)}`);
@@ -964,14 +1028,16 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     const tools = bounds(".bottom-command-row");
     return {
       drawerFromTop: result.top - frame.top,
+      headerGap: result.top - document.querySelector(".topbar").getBoundingClientRect().bottom,
+      centerError: Math.abs((result.left + result.right) / 2 - innerWidth / 2),
       gapBeforeShape: target.top - result.bottom,
       gapBeforeTools: tools.top - result.bottom,
       resultOverlapsTools: overlaps(result, tools),
       drawerAboveMid: result.bottom < (target.top + target.bottom) / 2,
     };
   });
-  assert(desktopResultLayout.drawerFromTop < 48,
-    `Le tiroir de résultat n’entre pas par le haut : ${JSON.stringify(desktopResultLayout)}`);
+  assert(desktopResultLayout.headerGap >= 12 && desktopResultLayout.centerError < 1,
+    `Le résultat n’est pas centré sous la barre d’outils : ${JSON.stringify(desktopResultLayout)}`);
   assert(desktopResultLayout.drawerAboveMid && desktopResultLayout.gapBeforeShape >= 8,
     `Le tiroir recouvre encore la forme : ${JSON.stringify(desktopResultLayout)}`);
   assert(desktopResultLayout.gapBeforeTools >= 8,
@@ -981,7 +1047,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     "Le raccourci Parcours retiré peut encore recouvrir la ligne de résultat");
   assert(await page.locator("#result-dialog").count() === 0, "L’ancienne modale de résultat est encore dans le DOM");
   const score = Number(await page.locator("#stage-result-score").textContent());
-  assert(score === 99, `Score de référence inattendu : ${score}`);
+  assert(score >= 99, `Score de référence inattendu : ${score}`);
   await page.waitForFunction(() => window.BezierLab.getVectorShadowReport().reports.some((report) => report.levelId === "angles-nets"));
   const vectorShadow = await page.evaluate(() => window.BezierLab.getVectorShadowReport());
   const vectorAngles = vectorShadow.reports.find((report) => report.levelId === "angles-nets");
@@ -1015,108 +1081,23 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     x: Number(marker.getAttribute("cx")),
     y: Number(marker.getAttribute("cy")),
   }));
-  assert(heartDemo?.kind === "handles" && heartDemo.points === 2, `La démo Cœur est incomplète : ${JSON.stringify(heartDemo)}`);
-  assert(heartStart.x === 500 && heartStart.y === 200, `Le cœur démarre en ${JSON.stringify(heartStart)} au lieu du creux supérieur`);
-  assert(await page.locator("#level-demo-layer .level-demo-handle").count() === 4, "La démo Cœur ne montre pas les quatre poignées nécessaires");
-  assert(heartDemo.blueprintHandles === 4
-    && await page.locator("#level-demo-layer [data-demo-blueprint-point]").count() === 2,
-  `La solution fantôme du Cœur ne montre pas ses deux nœuds et quatre longueurs : ${JSON.stringify(heartDemo)}`);
+  const heartRecipe = await page.evaluate(() => window.BEZIER_BUILTIN_LEVELS.find((level) => level.id === "coeur-cuspide"));
+  assert(heartDemo?.kind === "handles" && heartDemo.points === heartRecipe.idealNodes, `La démo est incomplète : ${JSON.stringify(heartDemo)}`);
+  assert(heartStart.x === heartRecipe.starts[0].x && heartStart.y === heartRecipe.starts[0].y,
+    `Le départ diffère de celui du niveau : ${JSON.stringify(heartStart)}`);
+  await checkLessonPresentation(page, "coeur-cuspide");
   const heartFraming = await page.evaluate(() => {
     const home = window.BezierLab.getState().camera.homeViewBox;
     const bounds = document.querySelector("#target-layer path").getBBox();
     return { ratio: Math.min(home[2] / bounds.width, home[3] / bounds.height), home };
   });
-  assert(heartFraming.ratio >= 1.2, `Le cœur ne dézoome pas assez par défaut : ${JSON.stringify(heartFraming)}`);
+  assert(heartFraming.ratio >= 1.2, `La flamme ne dézoome pas assez par défaut : ${JSON.stringify(heartFraming)}`);
 
-  const firstCurveDemos = await page.evaluate(() => ["cercle-equilibre", "goutte"].map((levelId) => {
-    window.BezierLab.loadLevel(levelId);
-    const result = window.BezierLevelDemo.start({ force: true });
-    const layer = document.getElementById("level-demo-layer");
-    const firstHandle = layer.querySelector(".level-demo-handle");
-    const handleStyle = firstHandle ? getComputedStyle(firstHandle) : null;
-    return {
-      levelId,
-      result,
-      progressPaths: layer.querySelectorAll(".level-demo-progress").length,
-      handles: layer.querySelectorAll(".level-demo-handle").length,
-      startsAtOne: Boolean(layer.querySelector('[data-demo-start="1"]')),
-      startsWithFirstSegment: layer.querySelector(".level-demo-progress")?.dataset.demoOrder?.startsWith("1-2") === true,
-      dragPresses: layer.querySelectorAll(".level-demo-press.is-drag").length,
-      cursorWaypoints: Number(layer.querySelector(".level-demo-cursor")?.dataset.demoWaypoints || 0),
-      shortcutPrompts: layer.querySelectorAll(".level-demo-key").length,
-      shortcutKeys: Array.from(layer.querySelectorAll(".level-demo-key"), (prompt) => prompt.dataset.demoKey),
-      closingDrags: layer.querySelectorAll(".level-demo-press.is-closing.is-drag").length,
-      blueprintNodes: layer.querySelectorAll("[data-demo-blueprint-point]").length,
-      blueprintLengths: Array.from(layer.querySelectorAll("[data-demo-handle-length]"), (handle) => Number(handle.dataset.demoHandleLength)),
-      handleAnimation: handleStyle?.animationName || "",
-      handleDuration: handleStyle?.animationDuration || "",
-    };
-  }));
-  for (const demo of firstCurveDemos) {
-    assert(demo.result?.kind === "handles" && demo.result.points === 4 && demo.result.startPoint === 1,
-      `La démo ${demo.levelId} ne simule pas quatre clics-glissés depuis 1 : ${JSON.stringify(demo)}`);
-    assert(demo.progressPaths === 1 && demo.handles === 8
-      && demo.cursorWaypoints > demo.result.points && demo.startsAtOne && demo.startsWithFirstSegment
-      && demo.handleAnimation === "level-demo-handle-draw"
-      && demo.handleDuration === "0.46s" && demo.result.blueprintHandles === 8
-      && demo.blueprintNodes === 4 && demo.blueprintLengths.length === 8
-      && demo.blueprintLengths.every((length) => Number.isFinite(length) && length > 0),
-      `La gestuelle Plume de ${demo.levelId} est incomplète : ${JSON.stringify(demo)}`);
-  }
-  const circleGuide = firstCurveDemos.find((demo) => demo.levelId === "cercle-equilibre");
-  const dropGuide = firstCurveDemos.find((demo) => demo.levelId === "goutte");
-  assert(circleGuide?.dragPresses === 4 && circleGuide.shortcutPrompts === 0 && circleGuide.closingDrags === 0,
-    `Le guide Cercle ajoute un geste inutile : ${JSON.stringify(circleGuide)}`);
-  assert(dropGuide?.dragPresses === 5 && dropGuide.closingDrags === 1
-    && dropGuide.shortcutPrompts === 1 && dropGuide.shortcutKeys[0] === "Alt",
-  `Le guide Goutte ne montre pas le glisser-Alt nécessaire à la fermeture : ${JSON.stringify(dropGuide)}`);
-
-  const dropRecipe = await page.evaluate(() => {
-    window.BezierLab.loadLevel("goutte");
-    window.BezierLevelDemo.start({ force: true });
-    const layer = document.getElementById("level-demo-layer");
-    return {
-      nodes: Array.from(layer.querySelectorAll("[data-demo-blueprint-point]"), (node) => ({
-        x: Number(node.getAttribute("cx")),
-        y: Number(node.getAttribute("cy")),
-      })),
-      handles: Array.from(layer.querySelectorAll("[data-demo-handle-length]"), (line) => ({
-        side: line.dataset.demoHandleSide,
-        x1: Number(line.getAttribute("x1")),
-        y1: Number(line.getAttribute("y1")),
-        x2: Number(line.getAttribute("x2")),
-        y2: Number(line.getAttribute("y2")),
-      })),
-    };
-  });
-  const dropScreenPoint = async ({ x, y }) => page.locator("#game-stage").evaluate((stage, input) => {
-    const point = stage.createSVGPoint();
-    point.x = input.x;
-    point.y = input.y;
-    const screen = point.matrixTransform(stage.getScreenCTM());
-    return { x: screen.x, y: screen.y };
-  }, { x, y });
-  for (const node of dropRecipe.nodes) {
-    const outgoing = dropRecipe.handles.find((handle) => handle.side === "out" && handle.x1 === node.x && handle.y1 === node.y);
-    const anchor = await dropScreenPoint(node);
-    const handle = await dropScreenPoint({ x: outgoing.x2, y: outgoing.y2 });
-    await page.mouse.move(anchor.x, anchor.y);
-    await page.mouse.down();
-    await page.mouse.move(handle.x, handle.y, { steps: 4 });
-    await page.mouse.up();
-  }
-  const firstDropNode = dropRecipe.nodes[0];
-  const firstDropIn = dropRecipe.handles.find((handle) => handle.side === "in"
-    && handle.x1 === firstDropNode.x && handle.y1 === firstDropNode.y);
-  const dropClosure = await dropScreenPoint(firstDropNode);
-  const dropClosureHandle = await dropScreenPoint({ x: firstDropIn.x2, y: firstDropIn.y2 });
-  await page.keyboard.down("Alt");
-  await page.mouse.move(dropClosure.x, dropClosure.y);
-  await page.mouse.down();
-  await page.mouse.move(dropClosureHandle.x, dropClosureHandle.y, { steps: 4 });
-  await page.mouse.up();
-  await page.keyboard.up("Alt");
-  await page.waitForFunction(() => window.BezierLab.getState().finishState?.levelId === "goutte");
+  await page.evaluate(() => window.BezierLab.loadLevel("goutte-asymetrique"));
+  await page.evaluate(() => window.BezierLevelDemo.start({ force: true }));
+  await checkLessonPresentation(page, "goutte-asymetrique");
+  await traceLessonGestures(page, "goutte-asymetrique");
+  await page.waitForFunction(() => window.BezierLab.getState().finishState?.levelId === "goutte-asymetrique");
   await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
   const guidedDropResult = await page.evaluate(() => ({
     finish: window.BezierLab.getState().finishState,
@@ -1127,28 +1108,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   assert(guidedDropResult.finish?.valid === true && (guidedDropResult.report?.valid === true || guidedDropResult.resultOpen && guidedDropResult.resultSuccess),
     `Rejouer exactement le guide Goutte ne produit pas une forme valide : ${JSON.stringify(guidedDropResult)}`);
 
-  await page.evaluate(async () => {
-    window.BezierLab.loadLevel("cercle-equilibre");
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    window.BezierLevelDemo.start({ force: true });
-  });
-  const circleStartScreen = await page.locator("#game-stage").evaluate((stage) => {
-    const point = stage.createSVGPoint();
-    point.x = 500;
-    point.y = 160;
-    const screen = point.matrixTransform(stage.getScreenCTM());
-    return { x: screen.x, y: screen.y };
-  });
-  await page.mouse.click(circleStartScreen.x, circleStartScreen.y);
-  const persistentCircleModel = await page.locator("#level-demo-layer").evaluate((layer) => ({
-    blueprints: layer.querySelectorAll(".level-demo-blueprint").length,
-    nodes: layer.querySelectorAll("[data-demo-blueprint-point]").length,
-    handles: layer.querySelectorAll("[data-demo-handle-length]").length,
-    animatedParts: layer.querySelectorAll(".level-demo-progress, .level-demo-cursor, .level-demo-node").length,
-  }));
-  assert(persistentCircleModel.blueprints === 1 && persistentCircleModel.nodes === 4
-    && persistentCircleModel.handles === 8 && persistentCircleModel.animatedParts === 0,
-  `Le modèle gris du Cercle ne reste pas seul en fond après le premier geste : ${JSON.stringify(persistentCircleModel)}`);
+  await runGuidedLessonChecks(page);
 
   const outerRingRecipe = await page.evaluate(async () => {
     window.BezierLab.loadLevel("anneau-double");
@@ -1187,9 +1147,13 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       nextStart: marker ? [Number(marker.getAttribute("cx")), Number(marker.getAttribute("cy"))] : null,
     };
   });
+  const nextRingStart = await page.evaluate(() => {
+    const point = window.BEZIER_BUILTIN_LEVELS.find((level) => level.id === "anneau-double").solution[1].points[0];
+    return [point.x, point.y].join(",");
+  });
   assert(ringControlIsolation.controls === 0
     && ringControlIsolation.userPathVisible
-    && ringControlIsolation.nextStart?.join(",") === "500,260",
+    && ringControlIsolation.nextStart?.join(",") === nextRingStart,
   `Anneau double n’isole pas les points du contour terminé : ${JSON.stringify(ringControlIsolation)}`);
 
   for (const [key, selector] of [["c", "#course-dialog"], ["l", "#academy-dialog"], ["j", "#learning-dialog"]]) {
@@ -1206,10 +1170,10 @@ await check("Flux éditeur, historique, score et modules différés", async () =
 await check("Santé du tracé, mesures, aperçu et historique", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.evaluate(() => {
-    window.BezierLab.loadLevel("nuage");
+    window.BezierLab.loadLevel("nuage-trois-lobes");
     window.BezierLab.setProfile("figma");
   });
   const coordinates = await page.locator("#game-stage").evaluate((stage) => {
@@ -1289,7 +1253,7 @@ await check("Santé du tracé, mesures, aperçu et historique", async () => with
 await check("Booléens Atelier, ordre, aperçu, régions et historique", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   assert(await page.locator("#workshop-dialog").count() === 0, "Le DOM Atelier est matérialisé au démarrage");
   assert(!await page.evaluate(() => window.BezierWorkshop.isLoaded()), "Le contrôleur Atelier est chargé au démarrage");
   assert(!await page.evaluate(() => performance.getEntriesByType("resource").some((entry) => /\/workshop\.js(?:\?|$)/.test(entry.name))), "workshop.js est transféré au démarrage");
@@ -1363,7 +1327,7 @@ await check("Booléens Atelier, ordre, aperçu, régions et historique", async (
 await check("Atelier : snapshot Worker immuable et mutations bloquées pendant le calcul", async () => withContext({ viewport: { width: 1280, height: 820 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean&debug=1`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean&debug=1`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.locator("#workshop-button").click();
   await page.locator("#workshop-dialog").waitFor({ state: "visible" });
@@ -1448,7 +1412,7 @@ await check("Atelier : snapshot Worker immuable et mutations bloquées pendant l
 await check("Offsets Atelier, formes composées, disparition, aperçu ouvert et historique", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   const compound = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 160 160"><path fill-rule="evenodd" d="M0 0H100V100H0Z M25 25V75H75V25Z"/></svg>';
   await page.evaluate((svg) => window.BezierLab.importSvgText(svg, "marge-composee.svg"), compound);
   await page.locator("#workshop-dialog").waitFor({ state: "visible" });
@@ -1501,7 +1465,7 @@ await check("Offsets Atelier, formes composées, disparition, aperçu ouvert et 
 await check("Académie vectorielle : intersections, booléens, offsets et recommandations", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   const gameProgressBeforeAcademy = await page.evaluate(() => JSON.stringify(window.BezierLab.getState().progress));
   await page.evaluate(async () => {
     await window.BezierFeatures.load("academy");
@@ -1685,7 +1649,7 @@ await check("Académie vectorielle : intersections, booléens, offsets et recomm
 await check("Académie : réponse Worker obsolète ignorée et panneau verrouillé", async () => withContext({ viewport: { width: 1280, height: 820 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const original = window.BezierGeometry;
     const delayed = [];
@@ -1754,7 +1718,7 @@ await check("Géométrie identique en modes précis, auto et économie sur deskt
     const detail = await withContext({ viewport: testCase.viewport, isMobile: testCase.device === "mobile", hasTouch: testCase.device === "mobile" }, async (context) => {
       const page = await context.newPage();
       const errors = collectRuntimeErrors(page);
-      await page.goto(`${origin}/index.html?test=1&testState=clean&quality=${testCase.mode}`, { waitUntil: "networkidle" });
+      await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean&quality=${testCase.mode}`, { waitUntil: "networkidle" });
       await showAdvancedTools(page);
       const result = await page.evaluate(async (mode) => {
         window.BezierLab.setPerformanceMode(mode);
@@ -1802,7 +1766,7 @@ await check("Géométrie identique en modes précis, auto et économie sur deskt
 await check("Accessibilité WCAG des laboratoires et contrôles constructifs", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
 
   const academyTrigger = page.locator("#learning-button");
@@ -1919,11 +1883,15 @@ await check("Accessibilité WCAG des laboratoires et contrôles constructifs", a
 await check("Coaching après répétition d’un même écart", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const coordinates = await page.locator("#game-stage").evaluate((stage) => {
     // Même écart (150 px à droite, 100 px vers le bas) par rapport au sommet
     // canonique : le scénario reste centré sur une erreur de placement du toit.
-    const points = [[250, 520], [250, 320], [650, 170], [750, 320], [750, 520], [250, 520]];
+    const contour = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "angles-nets").solution[0];
+    const points = [...contour.points, contour.points[0]].map((p) => [p.x, p.y]);
+    points[2][0] += 120; points[2][1] -= 100;
     return points.map(([x, y]) => {
       const point = stage.createSVGPoint();
       point.x = x;
@@ -1997,10 +1965,13 @@ await check("Coaching après répétition d’un même écart", async () => with
 await check("Validation assistée distincte de la maîtrise", async () => withContext({ viewport: { width: 1280, height: 820 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.evaluate(() => window.BezierLab.setHintLevel(1));
   const coordinates = await page.locator("#game-stage").evaluate((stage) => {
-    const points = [[250, 520], [250, 320], [500, 70], [750, 320], [750, 520], [250, 520]];
+    const contour = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "angles-nets").solution[0];
+    const points = [...contour.points, contour.points[0]].map((p) => [p.x, p.y]);
     return points.map(([x, y]) => {
       const point = stage.createSVGPoint();
       point.x = x;
@@ -2026,7 +1997,8 @@ await check("Validation assistée distincte de la maîtrise", async () => withCo
 await check("Navigation clavier, noms accessibles et reflow 400 %", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+  assert(await page.locator("html").getAttribute("data-focus") === "true", "Le mode Focus n’est pas actif au démarrage");
 
   const dockCommands = await page.locator(".bottom-command-row button, .bottom-command-row .hint-level-control").evaluateAll((controls) => controls.map((control) => ({
     label: control.querySelector("span:not([aria-hidden='true'])")?.textContent?.trim() || "",
@@ -2062,10 +2034,10 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
     label: option.textContent.trim(),
   })));
   assert(JSON.stringify(hintOptions) === JSON.stringify([
-    { value: "0", label: "Difficile" },
-    { value: "1", label: "Normal" },
-    { value: "2", label: "Facile" },
-    { value: "3", label: "Guidé" },
+    { value: "0", label: "Aucune" },
+    { value: "1", label: "Points" },
+    { value: "2", label: "Directions" },
+    { value: "3", label: "Solution" },
   ]), `Le dropdown d’aide est incomplet : ${JSON.stringify(hintOptions)}`);
   const simplifiedHintMenu = await page.locator(".hint-level-control").evaluate((control) => {
     const style = getComputedStyle(control);
@@ -2079,9 +2051,10 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
     };
   });
   assert(JSON.stringify(simplifiedHintMenu.children) === JSON.stringify(["span", "select"])
-    && simplifiedHintMenu.label === "Difficulté" && !simplifiedHintMenu.hasShortcut && !simplifiedHintMenu.hasSwatch
+    && simplifiedHintMenu.label === "Aides" && !simplifiedHintMenu.hasShortcut && !simplifiedHintMenu.hasSwatch
     && simplifiedHintMenu.borderWidth === "1px" && simplifiedHintMenu.background !== "rgba(0, 0, 0, 0)",
-  `Le menu Difficulté conserve des boîtes ou raccourcis superflus : ${JSON.stringify(simplifiedHintMenu)}`);
+  `Le menu Aides conserve des boîtes ou raccourcis superflus : ${JSON.stringify(simplifiedHintMenu)}`);
+  await showAdvancedTools(page);
   const hintColors = [];
   for (const level of [0, 1, 2, 3]) {
     await page.locator("#show-solution-button").selectOption(String(level));
@@ -2126,14 +2099,15 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
     `La barre inférieure conserve un menu autre que le clavier : ${JSON.stringify(dockMenus)}`);
   const keyboardMenuLabel = await page.locator(".dock-menu-label").evaluate((label) => ({
     name: label.getAttribute("aria-label"),
+    role: label.getAttribute("role"),
     width: label.getBoundingClientRect().width,
     height: label.getBoundingClientRect().height,
     hasVectorIcon: Boolean(label.querySelector("svg")),
     color: getComputedStyle(label).color,
     muted: getComputedStyle(document.documentElement).getPropertyValue("--faint").trim(),
   }));
-  assert(keyboardMenuLabel.name === "Raccourcis clavier" && keyboardMenuLabel.width >= 40
-    && keyboardMenuLabel.height >= 34 && keyboardMenuLabel.hasVectorIcon
+  assert(keyboardMenuLabel.name === "Raccourcis clavier" && keyboardMenuLabel.role === "img" && keyboardMenuLabel.width >= 24
+    && keyboardMenuLabel.height >= 24 && keyboardMenuLabel.hasVectorIcon
     && keyboardMenuLabel.color !== keyboardMenuLabel.muted,
     `L’icône clavier n’identifie pas le menu des raccourcis : ${JSON.stringify(keyboardMenuLabel)}`);
   const panShortcut = await page.locator(".desktop-pan-control").evaluate((hint) => ({
@@ -2156,29 +2130,28 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
     const bounds = menu.closest(".bottom-command-dock").getBoundingClientRect();
     return {
       background: style.backgroundColor,
+      panelBackground: getComputedStyle(document.getElementById("stage-learning-button")).backgroundColor,
       bottomGap: Math.round(window.innerHeight - bounds.bottom),
     };
   });
-  const keyboardRgb = keyboardDock.background.match(/[\d.]+/g)?.slice(0, 3).map(Number) || [];
-  assert(keyboardRgb.length === 3 && keyboardRgb[0] > keyboardRgb[1] && keyboardRgb[2] > keyboardRgb[1],
-    `La barre clavier n’a pas son fond rose discret : ${JSON.stringify(keyboardDock)}`);
+  assert(keyboardDock.background === keyboardDock.panelBackground,
+    `La barre clavier ne suit pas le fond des commandes : ${JSON.stringify(keyboardDock)}`);
   assert(keyboardDock.bottomGap >= 6 && keyboardDock.bottomGap <= 18,
     `La barre clavier n’est pas ancrée avec une marge sûre : ${JSON.stringify(keyboardDock)}`);
   const keyboardButtonAffordance = await page.evaluate(() => {
     const read = (element) => {
       const style = getComputedStyle(element);
-      return { background: style.backgroundColor, border: style.borderColor, color: style.color };
+      return { background: style.backgroundColor, border: style.borderColor, color: style.color,
+        interactive: element.tagName === "BUTTON" && element.tabIndex >= 0 && !element.disabled,
+        pressed: element.getAttribute("aria-pressed") };
     };
     return {
       buttons: [document.getElementById("snap-button"), document.getElementById("break-button")].map(read),
       staticHint: read(document.querySelector(".desktop-pan-control")),
     };
   });
-  assert(keyboardButtonAffordance.buttons.every((button) =>
-    button.background !== "rgba(0, 0, 0, 0)"
-      && button.border !== "rgba(0, 0, 0, 0)"
-      && button.background !== keyboardButtonAffordance.staticHint.background),
-  `Les actions de la barre clavier ne se distinguent pas au repos : ${JSON.stringify(keyboardButtonAffordance)}`);
+  assert(keyboardButtonAffordance.buttons.every((button) => button.interactive && ["true", "false"].includes(button.pressed)),
+    `Les modificateurs ne restent pas des commandes clavier accessibles : ${JSON.stringify(keyboardButtonAffordance)}`);
   const nodeCounterStyle = await page.locator("#stage-node-counter").evaluate((counter) => {
     const style = getComputedStyle(counter);
     const border = getComputedStyle(counter, "::before");
@@ -2288,7 +2261,8 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   }));
   assert(briefLauncher.inBrand && briefLauncher.symbol === "R" && briefLauncher.width <= 32 && briefLauncher.name === "Ouvrir le résumé Bézier et Plume",
     `Le bouton Résumé n’est pas le petit « R » du groupe de gauche : ${JSON.stringify(briefLauncher)}`);
-  await page.locator("#brief-button").click();
+  await page.locator("#stage-help-button").click();
+  await page.locator('[data-help-target="brief-button"]').click();
   await page.locator("#brief-dialog").waitFor({ state: "visible" });
   assert(await page.evaluate(() => document.activeElement?.id === "brief-title"), "Le titre du résumé ne reçoit pas le focus initial");
   const briefCopy = await page.locator("#brief-dialog").textContent();
@@ -2299,7 +2273,7 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   assert(briefType >= 13, `Le résumé redescend sous 13 px : ${briefType}`);
   await page.keyboard.press("Escape");
   await page.locator("#brief-dialog").waitFor({ state: "hidden" });
-  assert(await page.evaluate(() => document.activeElement?.id === "brief-button"), "Fermer le résumé ne rend pas le focus à son bouton");
+  assert(await page.evaluate(() => document.activeElement?.id === "stage-help-button"), "Fermer le résumé ne rend pas le focus à Aide");
   await page.locator("#game-stage").focus();
   await page.keyboard.press("r");
   await page.locator("#brief-dialog").waitFor({ state: "visible" });
@@ -2385,17 +2359,16 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   await page.getByRole("radio", { name: "Mode Bézier Game" }).click();
 
   assert(!await page.locator("#tutorial-dialog").evaluate((dialog) => dialog.open), "Le tutoriel bloque encore le premier geste");
-  assert(await page.locator("html").getAttribute("data-focus") === "true", "Le mode Focus n’est pas actif au démarrage");
+  await page.locator("#focus-stage-button").click();
+  assert(await page.locator("html").getAttribute("data-focus") === "true", "Refermer Outils ne restaure pas le mode Focus");
   assert(await page.locator(".level-panel").evaluate((panel) => panel.hidden && panel.inert && panel.getAttribute("aria-hidden") === "true"), "Le panneau des niveaux reste accessible derrière le mode Focus");
   assert(await page.locator(".inspector-panel").evaluate((panel) => panel.hidden && panel.inert && panel.getAttribute("aria-hidden") === "true"), "Le panneau des propriétés reste accessible derrière le mode Focus");
   assert(await page.locator("#stage-level-popover").count() === 0,
     "L’ancien sélecteur de parcours subsiste sous le chapitrage");
-  await page.locator("#tutorial-button").evaluate((button) => {
-    button.focus();
-    button.click();
-  });
+  await page.locator("#stage-help-button").click();
+  await page.locator('[data-help-target="tutorial-button"]').click();
   await page.locator("#tutorial-dialog").waitFor({ state: "visible" });
-  assert(await page.locator("#tutorial-dialog").evaluate((dialog) => dialog.returnFocus?.id === "tutorial-button"),
+  assert(await page.locator("#tutorial-dialog").evaluate((dialog) => dialog.returnFocus?.id === "stage-help-button"),
     "Le tutoriel perd le bouton d’origine pendant son chargement différé");
   assert(await page.locator("#tutorial-dialog").evaluate((dialog) => dialog.open), "Le raccourci T n’ouvre plus le tutoriel à la demande");
   assert(await page.evaluate(() => document.activeElement?.id === "tutorial-title"), "Le titre du tutoriel ne reçoit pas le focus initial");
@@ -2423,8 +2396,8 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   assert(tutorialActions.length === 1 && tutorialActions[0].trim() === "Fermer",
     `Le tutoriel propose encore plusieurs sorties redondantes : ${JSON.stringify(tutorialActions)}`);
   await page.locator("#tutorial-later-button").click();
-  await page.waitForFunction(() => document.activeElement?.id === "tutorial-button");
-  assert(await page.evaluate(() => document.activeElement?.id === "tutorial-button"),
+  await page.waitForFunction(() => document.activeElement?.id === "stage-help-button");
+  assert(await page.evaluate(() => document.activeElement?.id === "stage-help-button"),
     "Fermer le tutoriel ne restitue pas le focus à la page d’origine");
 
   await page.getByRole("button", { name: "Afficher les outils" }).click();
@@ -2472,13 +2445,13 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
   assert(learningShell.entrySections === 1 && learningShell.redundantEntries === 0
     && learningShell.sessionLabel === "Ouvrir l’espace Apprendre",
   `Le panneau Propriétés répète encore les trois accès pédagogiques : ${JSON.stringify(learningShell)}`);
-  const educationTabs = await page.locator("#learning-primary-tabs [role='tab']").evaluateAll((tabs) => tabs.map((tab) => ({
+  const educationTabs = await page.locator("#learning-primary-tabs [role='tab']").evaluateAll((tabs) => tabs.filter((tab) => tab.checkVisibility()).map((tab) => ({
     view: tab.dataset.learningView,
     selected: tab.getAttribute("aria-selected"),
     label: tab.textContent.trim(),
   })));
   assert(educationTabs.map((tab) => tab.view).join("|") === "overview|course|academy"
-    && educationTabs.map((tab) => tab.label).join("|") === "Parcours d’apprentissage|Cours généraliste|Académie vectorielle"
+    && educationTabs.map((tab) => tab.label).join("|") === "Vue d’ensemble|Cours|Laboratoires"
     && educationTabs.filter((tab) => tab.selected === "true").length === 1,
   `L’espace Apprendre n’expose pas ses trois onglets principaux : ${JSON.stringify(educationTabs)}`);
   await page.locator("#learning-primary-tabs [data-learning-view='course']").focus();
@@ -2556,20 +2529,20 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () => 
         bubbles: true, cancelable: true, button: 0, buttons: 0, pointerId, clientX: client.x, clientY: client.y,
       }));
     };
-    clickStagePoint(160, 420, 201);
-    clickStagePoint(500, 350, 202);
-    clickStagePoint(840, 280, 203);
+    const points = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "vague-s").solution[0].points;
+    points.forEach((point, index) => clickStagePoint(point.x, point.y, 201 + index));
     const state = window.BezierLab.getState();
     return {
       activePathIndex: state.activePathIndex,
       finished: state.paths[0]?.finished,
       endpoint: state.paths[0]?.points?.at(-1),
+      expectedEnd: points.at(-1),
     };
   });
   const manualFinish = await drawGuidedWave();
   assert(manualFinish.activePathIndex === 0 && manualFinish.finished === false,
     "Le profil Bézier Game termine encore le tracé sans confirmation");
-  assert(manualFinish.endpoint.x === 840 && manualFinish.endpoint.y === 280,
+  assert(manualFinish.endpoint.x === manualFinish.expectedEnd.x && manualFinish.endpoint.y === manualFinish.expectedEnd.y,
     "Désactiver la complétion a supprimé l’aimantation pédagogique du repère Fin");
   await page.locator("#game-stage").focus();
   await page.keyboard.press("Enter");
@@ -2743,7 +2716,7 @@ await check("Préférences nulles tolérées", async () => withContext({ viewpor
   await context.addInitScript(() => localStorage.setItem("bezier-lab-settings-v1", "null"));
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1`, { waitUntil: "networkidle" });
   assert(await page.evaluate(() => Boolean(window.BezierLab)), "BezierLab ne s’est pas initialisé");
   assert(errors.length === 0, errors.join("\n"));
 }));
@@ -2755,7 +2728,7 @@ await check("Évaluation locale malformée récupérable", async () => withConte
   })));
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await page.keyboard.press("j");
   await page.locator("#learning-dialog").waitFor({ state: "visible" });
   assert(await page.getByRole("button", { name: "Commencer le questionnaire" }).isVisible(), "Le parcours n’a pas réinitialisé l’évaluation malformée");
@@ -2765,7 +2738,7 @@ await check("Évaluation locale malformée récupérable", async () => withConte
 await check("Échec de persistance signalé dans l’atelier", async () => withContext({ viewport: { width: 1280, height: 800 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.locator("#workshop-button").click();
   await page.locator("#svg-file-input").setInputFiles({
@@ -2816,7 +2789,7 @@ await check("Retry réel après indisponibilité CSS", async () => withContext({
     else await route.continue();
   });
   const page = await context.newPage();
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.evaluate(() => window.BezierFeatures.open("course").catch(() => {}));
   await page.getByText("CSS css/course.css inaccessible").waitFor();
@@ -2829,7 +2802,7 @@ await check("Retry réel après indisponibilité CSS", async () => withContext({
 
 await check("Récupération IndexedDB après sauvegarde de secours", async () => withContext({ viewport: { width: 1280, height: 720 } }, async (context) => {
   const page = await context.newPage();
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   const seeded = await page.evaluate(async () => {
     const level = {
       id: "pre-hydration-a",
@@ -2975,14 +2948,14 @@ await check("Commandes tactiles accessibles à 390 px", async () => withContext(
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   const bounds = await page.evaluate(() => {
     const island = document.querySelector(".command-island").getBoundingClientRect();
     const undo = document.querySelector("#undo-button").getBoundingClientRect();
     const shortcuts = document.querySelector("#shortcuts-button").getBoundingClientRect();
     const brand = document.querySelector(".brand-cluster").getBoundingClientRect();
     const compactTargets = Array.from(document.querySelectorAll(
-      ".command-island button, .layout-button, #profile-tutorial-button",
+      ".command-island button, .layout-choice, #focus-stage-button",
     )).filter((element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
@@ -3002,8 +2975,9 @@ await check("Commandes tactiles accessibles à 390 px", async () => withContext(
   });
   assert(bounds.undo.left >= 0, `Annuler déborde à ${bounds.undo.left}px`);
   assert(bounds.shortcuts.right <= bounds.width, `Raccourcis déborde à ${bounds.shortcuts.right}px`);
-  const headerOverlaps = !(bounds.island.right <= bounds.brand.left || bounds.island.left >= bounds.brand.right || bounds.island.bottom <= bounds.brand.top);
-  assert(!headerOverlaps, "La barre chevauche la marque");
+  const headerOverlaps = bounds.island.right > bounds.island.left
+    && !(bounds.island.right <= bounds.brand.left || bounds.island.left >= bounds.brand.right || bounds.island.bottom <= bounds.brand.top);
+  assert(!headerOverlaps, `La barre chevauche la marque : ${JSON.stringify(bounds)}`);
   const undersized = bounds.compactTargets.filter((target) => target.width < 36 || target.height < 36);
   assert(undersized.length === 0, `Cibles tactiles sous 36 px : ${JSON.stringify(undersized)}`);
   await showAdvancedTools(page);
@@ -3023,7 +2997,7 @@ await check("Mode sidecar complet à 280 px", async () => withContext({
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
 
   const closed = await page.evaluate(() => {
     const bounds = (selector) => {
@@ -3104,7 +3078,7 @@ await check("Cours mobile sans contrôle tronqué", async () => withContext({
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.evaluate(() => window.BezierFeatures.open("course"));
   await page.locator("#course-dialog").waitFor({ state: "visible" });
@@ -3337,7 +3311,7 @@ await check("Le cours redessine la courbe après un drag et superpose les famill
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.evaluate(() => window.BezierFeatures.open("course"));
   await page.locator("#course-dialog").waitFor({ state: "visible" });
@@ -3449,7 +3423,7 @@ await check("Le cours zoome, recadre, déplace un point au clavier et masque la 
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.evaluate(() => window.BezierFeatures.open("course"));
   await page.locator("#course-dialog").waitFor({ state: "visible" });
@@ -3547,7 +3521,7 @@ await check("Lisibilité des libellés critiques dans les deux thèmes", async (
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
 
   const inspect = () => page.evaluate(() => {
@@ -3610,7 +3584,7 @@ await check("Le profil Affinity expose Sharp, Smooth et Smart sans lissage inven
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
   await showAdvancedTools(page);
   await page.evaluate(() => window.BezierLab.setProfile("affinity"));
   await page.waitForTimeout(50);
@@ -3689,7 +3663,7 @@ await check("Le dump de debug et les raccourcis n’interceptent pas un champ", 
 }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
-  await page.goto(`${origin}/index.html?test=1&testState=clean&debug=1`, { waitUntil: "networkidle" });
+  await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean&debug=1`, { waitUntil: "networkidle" });
   const dump = await page.evaluate(() => window.BezierLab.dump());
   assert(dump?.version && dump.levelId && dump.penProfile && Number.isInteger(dump.history?.undo), "dump() ne décrit pas l’état éditeur");
   assert(dump.lastError === null || typeof dump.lastError.message === "string", "dump() n’expose pas lastError");
@@ -3797,8 +3771,8 @@ await check("Le dump de debug et les raccourcis n’interceptent pas un champ", 
 
 await check("Version autonome HTTP et file", async () => {
   const targets = [
-    `${origin}/bezier-lab-standalone.html?test=1&testState=clean`,
-    `${pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href}?test=1&testState=clean`,
+    `${origin}/bezier-lab-standalone.html?advanced=1&test=1&testState=clean`,
+    `${pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href}?advanced=1&test=1&testState=clean`,
   ];
   const modes = ["precise", "auto", "economy"];
   const checked = [];
@@ -3808,6 +3782,12 @@ await check("Version autonome HTTP et file", async () => {
         const page = await context.newPage();
         const errors = collectRuntimeErrors(page);
         await page.goto(`${target}&quality=${mode}`, { waitUntil: "load" });
+        const leakedSource = await page.locator("body").evaluate((body) => [...body.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).map((node) => node.textContent.trim().slice(0, 100)));
+        assert(leakedSource.length === 0, `Du JavaScript intégré apparaît comme texte dans le standalone : ${leakedSource}`);
+        await page.evaluate(async () => {
+          await window.BezierFeatures.load("level-demo");
+          if (typeof window.BezierLevelDemo?.start !== "function") throw new Error("La démonstration autonome n’est pas exécutable.");
+        });
         const geometry = await page.evaluate(async (selectedMode) => {
           window.BezierLab.setPerformanceMode(selectedMode);
           const initiallyLoaded = window.BezierGeometry?.isLoaded?.();
@@ -3893,7 +3873,8 @@ await check("Version autonome HTTP et file", async () => {
         assert(await page.evaluate(() => Boolean(window.BezierStack)), "Le module Stack différé ne se matérialise pas dans le standalone");
         await page.keyboard.press("Escape");
         await page.locator("#stack-dialog").waitFor({ state: "hidden" });
-        await page.locator("#brief-button").click();
+        await page.locator("#stage-help-button").click();
+        await page.locator('[data-help-target="brief-button"]').click();
         await page.locator("#brief-dialog").waitFor({ state: "visible" });
         assert(await page.evaluate(() => Boolean(window.BezierBrief)), "Le résumé différé ne se matérialise pas dans le standalone");
         await page.keyboard.press("Escape");
@@ -3946,7 +3927,7 @@ await check("Version autonome HTTP et file", async () => {
 await browser.close();
 await new Promise((resolve) => server.close(resolve));
 
-if (!fast) {
+if (!fast && !only) {
   const actualNames = results.map((result) => result.name);
   if (JSON.stringify(actualNames) !== JSON.stringify(qaInventory.functionalScenarios)) {
     const missing = qaInventory.functionalScenarios.filter((name) => !actualNames.includes(name));

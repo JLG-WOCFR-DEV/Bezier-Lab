@@ -41,6 +41,11 @@
   function open() {
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const current = ensureDialog();
+    const state = global.BezierLab?.getState?.();
+    const academy = global.BEZIER_ACADEMY_LEVELS?.some((level) => level.id === state?.levelId);
+    current.querySelector("#scene-reset-description").textContent = academy
+      ? "Le tracé actuel, ses poignées et l’historique de cette scène seront effacés. Vous recommencerez sans aide ; « Voir le geste » reste disponible."
+      : "Le tracé actuel, ses poignées et l’historique de cette scène seront effacés. Le tutoriel du niveau repartira du début.";
     current.returnValue = "";
     current.showModal();
     current.querySelector("[autofocus]")?.focus({ preventScroll: true });

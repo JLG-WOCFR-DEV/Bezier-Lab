@@ -20,9 +20,9 @@
   ]);
 
   const PRACTICAL_REQUIREMENTS = Object.freeze([
-    Object.freeze({ levelId: "angles-nets", title: "Angles nets", minimum: 85, competency: "Placer des nœuds structurels sans courbure parasite" }),
-    Object.freeze({ levelId: "cercle-equilibre", title: "Cercle équilibré", minimum: 80, competency: "Créer quatre tangentes régulières" }),
-    Object.freeze({ levelId: "coeur-cuspide", title: "Cœur et pointes", minimum: 78, competency: "Dissocier les poignées aux cuspides" }),
+    Object.freeze({ levelId: "angles-nets", title: "Marque-page", minimum: 85, competency: "Placer des nœuds structurels sans courbure parasite" }),
+    Object.freeze({ levelId: "cercle-equilibre", title: "Cercle", minimum: 80, competency: "Créer quatre tangentes régulières" }),
+    Object.freeze({ levelId: "coeur-debutant", title: "Croissant de lune", minimum: 78, competency: "Dissocier les poignées aux cuspides" }),
     Object.freeze({ levelId: "anneau-double", title: "Anneau double", minimum: 75, competency: "Gérer plusieurs contours et un trou" }),
   ]);
 
@@ -211,12 +211,13 @@
     const levels = gameProgress?.levels && typeof gameProgress.levels === "object" ? gameProgress.levels : {};
     return requirements.map((requirement) => {
       const progress = levels[requirement.levelId] || {};
-      const score = Number.isFinite(progress.bestScore) ? progress.bestScore : null;
+      const score = Number.isFinite(progress.bestUnassistedPassedScore) ? progress.bestUnassistedPassedScore : null;
       return {
         ...requirement,
         score,
         attempts: Number(progress.attempts) || 0,
         hintLevel: Number(progress.lastMetrics?.hintLevel) || 0,
+        needsUnassistedAttempt: Boolean(progress.completed && score === null),
         met: Boolean(progress.completed && score !== null && score >= requirement.minimum),
       };
     });
@@ -240,7 +241,8 @@
   function computeProgress(snapshot, catalogs = {}) {
     const chapters = catalogs.chapters || COURSE_ORDER.map((id) => ({ id }));
     const modules = catalogs.modules || ACADEMY_MODULES;
-    const levels = catalogs.levels || [];
+    const levels = (catalogs.levels || []).filter((level) => level.pedagogy?.role !== "challenge");
+    const challenges = (catalogs.levels || []).filter((level) => level.pedagogy?.role === "challenge");
     const courseCompleted = chapters.filter((chapter) => Boolean(snapshot?.course?.completed?.[chapter.id])).length;
     const academyMastered = modules.filter((module) => Boolean(snapshot?.academy?.progress?.[module.id]?.master)).length;
     const gameCompleted = levels.filter((level) => Boolean(snapshot?.game?.levels?.[level.id]?.completed)).length;
@@ -254,6 +256,7 @@
       course: { completed: courseCompleted, total: chapters.length, percent: chapters.length ? Math.round(courseCompleted / chapters.length * 100) : 0 },
       academy: { completed: academyMastered, total: modules.length, percent: modules.length ? Math.round(academyMastered / modules.length * 100) : 0 },
       game: { completed: gameCompleted, total: levels.length, percent: levels.length ? Math.round(gameCompleted / levels.length * 100) : 0 },
+      challenges: { completed: challenges.filter((level) => snapshot?.game?.levels?.[level.id]?.completed).length, total: challenges.length },
       assessment: { completed: assessmentPassed ? 1 : 0, total: 1, percent: assessmentPassed ? 100 : 0 },
     };
   }
@@ -261,15 +264,21 @@
   function buildCurriculumStatus(snapshot, catalogs = {}) {
     const chapters = new Map((catalogs.chapters || []).map((chapter) => [chapter.id, chapter]));
     const levels = new Map((catalogs.levels || []).map((level) => [level.id, level]));
+    const practiceUnits = (block) => Array.from(levels.values())
+      .filter((level) => level.pedagogy?.role === "core" && level.pedagogy.block === block)
+      .map((level) => ({ kind: "game", id: level.id }));
+    const compositions = practiceUnits("compositions");
+    const compoundIndex = compositions.findIndex((unit) => levels.get(unit.id).pedagogy.focus === "contours");
+    const split = compoundIndex < 0 ? compositions.length : compoundIndex;
     const steps = [
       { id: "foundations", number: "01", title: "Comprendre la courbe", copy: "Anatomie puis De Casteljau.", units: [{ kind: "course", id: "anatomy" }, { kind: "course", id: "casteljau" }] },
       { id: "parameter-render", number: "02", title: "Paramètre et rendu", copy: "Vitesse, longueur d’arc et zoom vectoriel.", units: [{ kind: "course", id: "parameter" }, { kind: "course", id: "zoom" }] },
-      { id: "first-shapes", number: "03", title: "Premières formes", copy: "Angles puis cercle à quatre nœuds.", units: [{ kind: "game", id: "angles-nets" }, { kind: "game", id: "cercle-equilibre" }] },
-      { id: "handles", number: "04", title: "Maîtriser les poignées", copy: "Miroirs, Sharp / Smooth / Smart, pointes et courbes organiques.", units: [{ kind: "course", id: "mirrors" }, { kind: "academy", id: "mirrors" }, { kind: "game", id: "goutte" }, { kind: "game", id: "coeur-cuspide" }] },
-      { id: "paths", number: "05", title: "Comprendre les chemins", copy: "SVG, contours ouverts et raccords.", units: [{ kind: "course", id: "svg" }, { kind: "academy", id: "topology" }, { kind: "game", id: "vague-s" }] },
+      { id: "first-shapes", number: "03", title: "Les segments", copy: "Deux clics, un angle, Maj à 45°, puis une maison fermée.", units: practiceUnits("segments") },
+      { id: "handles", number: "04", title: "Les courbes", copy: "Un pont, un cercle, une vague, puis le cœur à quatre points.", units: [{ kind: "course", id: "mirrors" }, { kind: "academy", id: "mirrors" }, ...practiceUnits("courbes")] },
+      { id: "paths", number: "05", title: "Les formes hybrides", copy: "Comprendre les chemins et raccorder les droites aux courbes.", units: [{ kind: "course", id: "svg" }, { kind: "academy", id: "topology" }, ...practiceUnits("hybrides")] },
       { id: "appearance", number: "06", title: "Séparer géométrie et apparence", copy: "Chemin, contour, fill et jointures.", units: [{ kind: "course", id: "paint" }, { kind: "academy", id: "strokes" }] },
-      { id: "quality", number: "07", title: "Optimiser le tracé", copy: "Économie de nœuds, longues tangentes et rythme.", units: [{ kind: "academy", id: "simplify" }, { kind: "game", id: "feuille" }, { kind: "game", id: "nuage" }] },
-      { id: "compound", number: "08", title: "Gérer les surfaces complexes", copy: "Tracés composés, trous et fill par région.", units: [{ kind: "academy", id: "compound" }, { kind: "academy", id: "regions" }, { kind: "game", id: "anneau-double" }] },
+      { id: "quality", number: "07", title: "Les compositions", copy: "Économie de points et rythme des courbes.", units: [{ kind: "academy", id: "simplify" }, ...compositions.slice(0, split)] },
+      { id: "compound", number: "08", title: "Gérer les surfaces complexes", copy: "Tracés composés, trous et fill par région, puis silhouette finale.", units: [{ kind: "academy", id: "compound" }, { kind: "academy", id: "regions" }, ...compositions.slice(split)] },
       { id: "construction", number: "09", title: "Diagnostiquer et construire", copy: "Auto-intersections, booléens, Shape Builder, comparateur, trois lectures du trou et offsets signés.", units: [{ kind: "academy", id: "intersections" }, { kind: "academy", id: "booleans" }, { kind: "academy", id: "builder" }, { kind: "academy", id: "compare" }, { kind: "academy", id: "readings" }, { kind: "academy", id: "offsets" }] },
       { id: "ecosystem", number: "10", title: "Comparer les écosystèmes", copy: "Logiciels, formats et familles de courbes.", units: [{ kind: "course", id: "software" }, { kind: "course", id: "beyond" }] },
       { id: "assessment", number: "11", title: "Valider les acquis", copy: "Questionnaire et quatre exercices pratiques.", units: [{ kind: "assessment", id: "final" }] },
@@ -315,6 +324,7 @@
     report.course.forEach((item) => rows.push(["Cours", item.title, item.completed ? "Validé" : "À faire", "", "", item.id]));
     report.academy.forEach((item) => rows.push(["Académie", item.title, item.master ? "Maîtrisé" : item.practice ? "Pratiqué" : item.understand ? "Compris" : "À faire", "", "", item.id]));
     report.game.forEach((item) => rows.push(["Jeu", item.title, item.completed ? "Validé" : item.skipped ? "Passé sans valider" : "À faire", item.bestScore ?? "", item.attempts || 0, item.id]));
+    (report.archivedGame || []).forEach((item) => rows.push(["Historique", item.title, item.completed ? "Ancien niveau validé" : "Ancienne tentative", item.bestScore ?? "", item.attempts || 0, item.id]));
     rows.push([], ["Évaluation", "Théorie", report.assessment.theoryPercent >= 70 ? "Validée" : "À renforcer", `${report.assessment.theoryPercent} %`, report.assessment.attempts || 0, ""]);
     report.assessment.practical.forEach((item) => rows.push(["Évaluation", item.title, item.met ? "Validé" : "À faire", item.score ?? "", item.attempts || 0, `Seuil ${item.minimum}`]));
     rows.push(["Évaluation", "Résultat global", report.assessment.passed ? "Validé" : "Non validé", `${report.assessment.overall} %`, "", ""]);
@@ -512,14 +522,18 @@
   const VIEW_META = Object.freeze({
     overview: ["Vue d’ensemble", "Reprenez le prochain élément utile et voyez la progression du cursus complet."],
     course: ["Cours généraliste", "Neuf chapitres : géométrie, algorithmes, rendu, SVG, peinture, miroirs et écosystèmes."],
-    academy: ["Académie vectorielle", "Douze laboratoires pour manipuler le geste, la topologie, les régions Figma, le Shape Builder et les opérations constructives."],
-    game: ["Niveaux pratiques", "Huit exercices de tracé avec score, diagnostic et correction localisée."],
+    academy: ["Laboratoires vectoriels", "Douze laboratoires pour manipuler le geste, la topologie, les régions Figma, le Shape Builder et les opérations constructives."],
+    game: ["Niveaux pratiques", "Un socle progressif et des défis facultatifs, sans chronomètre."],
     assessment: ["Évaluation finale", "Un questionnaire théorique et quatre tracés pratiques vérifient les acquis."],
     glossary: ["Glossaire vectoriel", "Un lexique consultable reliant les notions aux démonstrations correspondantes."],
     report: ["Rapport de progression", "Synthèse locale, export JSON ou CSV, sans compte ni serveur."],
   });
 
+  const advancedView = (view) => !["game", "course"].includes(view);
+  const advancedMode = () => window.BezierLab?.isAdvancedMode?.() !== false;
+
   function setView(view, { focus = true } = {}) {
+    if (!advancedMode() && advancedView(view)) view = "game";
     if (!VIEWS.includes(view)) return;
     state.view = view;
     writeStoredState();
@@ -544,12 +558,12 @@
             <h3>${escapeHtml(next.stepTitle)}</h3>
             <p>${next.kind === "report" ? "Le cursus est terminé. Exportez le rapport ou revoyez un module." : `Continuer avec <strong>${escapeHtml(next.title)}</strong>.`}</p>
           </div>
-          <button class="button button-primary" data-learning-action="${nextAction}" data-kind="${escapeHtml(next.kind)}" data-id="${escapeHtml(next.id)}" type="button">${next.kind === "report" ? "Voir le rapport" : "Continuer"}</button>
+          <button class="button button-primary" data-learning-action="${nextAction}" data-kind="${escapeHtml(next.kind)}" data-id="${escapeHtml(next.id)}" type="button">${next.kind === "report" ? "Voir le rapport" : next.kind === "game" ? "Continuer les exercices" : next.kind === "course" ? "Continuer le cours" : next.kind === "academy" ? "Continuer les laboratoires" : "Ouvrir l’évaluation"}</button>
         </section>
         <section aria-label="Progression par composante" class="learning-metrics">
           ${[
             ["Cours", progress.course, "course"],
-            ["Académie", progress.academy, "academy"],
+            ["Laboratoires", progress.academy, "academy"],
             ["Niveaux", progress.game, "game"],
             ["Évaluation", progress.assessment, "assessment"],
           ].map(([label, item, view]) => `<button class="learning-metric" data-learning-view-jump="${view}" type="button"><span>${label}</span><strong>${item.completed} / ${item.total}</strong><i aria-hidden="true"><b style="width:${item.percent}%"></b></i></button>`).join("")}
@@ -597,17 +611,28 @@
   }
 
   function renderGame(snapshot) {
-    return `<div class="learning-level-grid">${levels.map((level, index) => {
+    const progress = computeProgress(snapshot, catalogs());
+    const next = levels.find((level) => level.pedagogy?.role === "core" && !snapshot.game.levels[level.id]?.completed);
+    const nextChallenge = levels.find((level) => level.pedagogy?.role === "challenge" && !snapshot.game.levels[level.id]?.completed)
+      || levels.find((level) => level.pedagogy?.role === "challenge");
+    const target = next || nextChallenge;
+    const blocks = window.BEZIER_ACADEMY_BLOCKS || [{ id: "all", title: "Niveaux pratiques", objective: "" }];
+    return `<section class="learning-note learning-practice-resume"><strong>${progress.game.completed} / ${progress.game.total} niveaux du socle · ${progress.challenges.completed} / ${progress.challenges.total} défis</strong>
+      <p>${next ? "Suivez l’ordre conseillé ou choisissez librement un exercice." : "Socle terminé. Les défis prolongent la pratique sans compter dans la validation du cursus."}</p>
+      ${target ? `<button class="button button-secondary" data-learning-action="open-target" data-kind="game" data-id="${target.id}" type="button">${next ? `Continuer les exercices : ${escapeHtml(target.title)}` : "Découvrir les défis facultatifs"}</button>` : ""}</section>
+      <nav class="learning-block-jumps" aria-label="Étapes des exercices">${blocks.map((block) => `<button type="button" data-learning-block="${block.id}">${escapeHtml(block.title)}</button>`).join("")}</nav>
+      ${blocks.map((block) => `<section class="learning-practice-block" aria-labelledby="practice-block-${block.id}"><div class="learning-section-heading"><div><h3 id="practice-block-${block.id}">${escapeHtml(block.title)}</h3><p>${escapeHtml(block.objective)}</p></div></div>
+      <div class="learning-level-grid">${levels.filter((level) => block.id === "all" || level.pedagogy?.block === block.id).map((level) => {
       const progress = snapshot.game.levels[level.id] || {};
       const complete = Boolean(progress.completed);
-      const skipped = Boolean(progress.skipped) && !complete;
-      return `<article class="learning-level-card ${complete ? "is-complete" : skipped ? "is-skipped" : ""}">
-        <div class="learning-level-top"><span>${String(index + 1).padStart(2, "0")}</span>${complete ? statusLabel(true) : skipped ? '<span class="learning-state is-skip">Sans valider</span>' : statusLabel(false, (progress.attempts || 0) > 0)}</div>
-        <h3>${escapeHtml(level.title)}</h3><p>${escapeHtml(level.description)}</p>
-        <div class="learning-level-metrics"><span><small>Meilleur</small><strong>${complete && Number.isFinite(progress.bestScore) ? `${progress.bestScore}/100` : "—"}</strong></span><span><small>Tentatives</small><strong>${progress.attempts || 0}</strong></span><span><small>Nœuds idéaux</small><strong>${level.idealNodes}</strong></span></div>
-        <button class="button button-secondary button-full" data-learning-action="open-target" data-kind="game" data-id="${level.id}" type="button">${complete ? "Rejouer" : skipped ? "Reprendre" : "Commencer"}</button>
-      </article>`;
-    }).join("")}</div>`;
+      const best = Number.isFinite(progress.bestScore) ? Math.round(progress.bestScore) : null;
+      const status = complete && best === 100 ? "Parfait" : complete ? `Réussi${best === null ? "" : ` · ${best}/100`}` : "À faire";
+      return `<button class="learning-level-card ${complete ? "is-complete" : ""}" data-learning-action="open-target" data-kind="game" data-id="${level.id}" type="button" aria-label="${escapeHtml(`${level.title} — ${status}`)}">
+        <svg class="learning-level-preview" aria-hidden="true" viewBox="${level.viewBox.join(" ")}" ${level.closed ? "" : 'data-open="true"'}>${window.BezierLevelArtwork.markup(level, "context")}<g class="learning-level-target">${level.targetMarkup}</g>${window.BezierLevelArtwork.markup(level, "overlay")}</svg>
+        <span class="learning-level-title">${escapeHtml(level.title)}</span>
+        <span class="learning-state ${complete ? "is-done" : ""}">${status}</span>
+      </button>`;
+    }).join("")}</div></section>`).join("")}`;
   }
 
   function renderPractical(snapshot) {
@@ -615,7 +640,8 @@
       <article class="learning-practical-card ${item.met ? "is-complete" : ""}">
         <div><strong>${escapeHtml(item.title)}</strong>${statusLabel(item.met, item.attempts > 0)}</div>
         <p>${escapeHtml(item.competency)}</p>
-        <div class="learning-practical-score"><span>Seuil ${item.minimum}</span><strong>${item.score === null ? "—" : `${item.score}/100`}</strong></div>
+        <div class="learning-practical-score"><span>Seuil ${item.minimum} sans aide</span><strong>${item.score === null ? "—" : `${item.score}/100`}</strong></div>
+        ${item.needsUnassistedAttempt ? '<p>Résultat historique conservé. Une nouvelle réussite sans aide est nécessaire pour cette évaluation.</p>' : ""}
         <button class="button button-quiet" data-learning-action="open-target" data-kind="game" data-id="${item.levelId}" type="button">Ouvrir l’exercice</button>
       </article>`).join("");
   }
@@ -689,8 +715,11 @@
       academy: ACADEMY_MODULES.map((module) => ({ id: module.id, title: module.title, ...snapshot.academy.progress[module.id] })),
       game: levels.map((level) => {
         const entry = snapshot.game.levels[level.id] || {};
-        return { id: level.id, title: level.title, completed: Boolean(entry.completed), skipped: Boolean(entry.skipped) && !entry.completed, bestScore: entry.completed && Number.isFinite(entry.bestScore) ? entry.bestScore : null, attempts: Number(entry.attempts) || 0, lastMetrics: entry.lastMetrics || null };
+        return { ...entry, id: level.id, title: level.title, role: level.pedagogy?.role || "core", completed: Boolean(entry.completed), skipped: Boolean(entry.skipped) && !entry.completed, bestScore: entry.completed && Number.isFinite(entry.bestScore) ? entry.bestScore : null, attempts: Number(entry.attempts) || 0, lastMetrics: entry.lastMetrics || null };
       }),
+      archivedGame: Object.entries(snapshot.game.levels || {})
+        .filter(([id]) => !levels.some((level) => level.id === id))
+        .map(([id, entry]) => ({ ...entry, id, title: window.BEZIER_ACADEMY_LEGACY_TITLES?.[id] || id })),
       assessment,
     };
   }
@@ -718,6 +747,7 @@
   }
 
   function render() {
+    if (!advancedMode() && advancedView(state.view)) state.view = "game";
     const snapshot = collectSnapshot();
     const [title, subtitle] = VIEW_META[state.view];
     elements.title.textContent = title;
@@ -731,6 +761,11 @@
       } else if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
+    const selectedTab = elements.primaryTabs.querySelector('[aria-selected="true"]');
+    if (!selectedTab || (advancedMode() && selectedTab.hasAttribute("data-basic-only"))) elements.primaryTabs.querySelector(advancedMode() ? '[data-learning-view="overview"]' : '[data-learning-view="game"]').tabIndex = 0;
+    document.getElementById("learning-subtitle").textContent = advancedMode()
+      ? "Parcours d’apprentissage, cours généraliste et Laboratoires vectoriels au même endroit."
+      : "Choisissez un exercice ou retrouvez les bases dans le cours.";
     updateHeader(snapshot);
     if (state.view === "overview") elements.root.innerHTML = renderOverview(snapshot);
     else if (state.view === "course") elements.root.innerHTML = renderCourse(snapshot);
@@ -778,6 +813,7 @@
   }
 
   function openTarget(kind, id) {
+    if (!advancedMode() && advancedView(kind)) return;
     closeLearning();
     requestAnimationFrame(() => {
       if (kind === "course") window.BezierCourse?.open?.(id);
@@ -853,6 +889,12 @@
   }
 
   function handleRootClick(event) {
+    const blockJump = event.target.closest("[data-learning-block]");
+    if (blockJump) {
+      const heading = document.getElementById(`practice-block-${blockJump.dataset.learningBlock}`);
+      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); heading.scrollIntoView({ block: "start" }); }
+      return;
+    }
     const viewJump = event.target.closest("[data-learning-view-jump]");
     if (viewJump) {
       setView(viewJump.dataset.learningViewJump);
@@ -943,7 +985,7 @@
   // Fin déplacent à la fois le focus et la page active, sans quitter le menu.
   function handlePrimaryTabKey(event) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-    const tabs = Array.from(elements.primaryTabs.querySelectorAll("[role='tab']"));
+    const tabs = Array.from(elements.primaryTabs.querySelectorAll("[role='tab']")).filter((tab) => tab.checkVisibility());
     const currentIndex = Math.max(0, tabs.indexOf(event.target.closest("[role='tab']")));
     const nextIndex = event.key === "Home" ? 0
       : event.key === "End" ? tabs.length - 1
@@ -953,6 +995,7 @@
     tabs[nextIndex].focus({ preventScroll: true });
   }
 
+  document.addEventListener("bezier:advanced-mode", () => { if (dialog.open) render(); });
   elements.primaryTabs.addEventListener("click", selectViewFromNavigation);
   elements.primaryTabs.addEventListener("keydown", handlePrimaryTabKey);
   elements.nav.addEventListener("click", selectViewFromNavigation);

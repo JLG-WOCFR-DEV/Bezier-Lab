@@ -1,390 +1,344 @@
 (function attachBezierLevels(global) {
   "use strict";
 
-  function node(x, y, inX = x, inY = y, outX = x, outY = y, linked = true) {
+  const node = (x, y, inX = x, inY = y, outX = x, outY = y, linked = true) => ({
+    x, y, in: { x: inX, y: inY }, out: { x: outX, y: outY }, linked,
+  });
+  const VIEWBOX = [0, 0, 1000, 700];
+  const blocks = Object.freeze([
+    Object.freeze({ id: "segments", title: "Les segments", objective: "Cliquer, contraindre, puis fermer." }),
+    Object.freeze({ id: "courbes", title: "Les courbes", objective: "Orienter les tangentes et dissocier les pointes." }),
+    Object.freeze({ id: "hybrides", title: "Les formes hybrides", objective: "Raccorder les droites et les courbes." }),
+    Object.freeze({ id: "compositions", title: "Les compositions", objective: "Enchaîner les gestes et construire un trou." }),
+    Object.freeze({ id: "defis", title: "Défis facultatifs", objective: "Choisir ses points avec un budget resserré." }),
+  ]);
+  // Gestes guidés pas à pas : clic, changement de direction, première poignée,
+  // contour lisse. La démo automatique, jouée une fois, accompagne aussi la
+  // première fermeture, l’inflexion, la pointe et le premier trou.
+  const guidedLevels = new Set(["segment-ouvert", "angle-droit", "pont-courbe", "cercle-equilibre"]);
+  const autoDemos = new Set([...guidedLevels, "angles-nets", "vague-s", "coeur-debutant", "anneau-double"]);
+  const path = (points, closed = true) => ({ closed, finished: true, points });
+  const same = (a, b) => a.x === b.x && a.y === b.y;
+
+  // La cible et le modèle partagent la même géométrie : aucun SVG décoratif
+  // impossible à reproduire avec le budget annoncé. Un filigrane facultatif
+  // (contextMarkup, overlayMarkup) reste hors cible et hors score.
+  function pathData(contour) {
+    const points = contour.points;
+    const commands = [`M ${points[0].x} ${points[0].y}`];
+    const count = contour.closed ? points.length : points.length - 1;
+    for (let index = 0; index < count; index += 1) {
+      const a = points[index], b = points[(index + 1) % points.length];
+      if (contour.closed && index === count - 1 && same(a.out, a) && same(b.in, b)) continue;
+      commands.push(same(a.out, a) && same(b.in, b)
+        ? `L ${b.x} ${b.y}`
+        : `C ${a.out.x} ${a.out.y} ${b.in.x} ${b.in.y} ${b.x} ${b.y}`);
+    }
+    if (contour.closed) commands.push("Z");
+    return commands.join(" ");
+  }
+
+  function academyLevel(id, title, block, skill, objective, instruction, solution, extra = {}) {
+    const idealNodes = solution.reduce((total, contour) => total + contour.points.length, 0);
+    const role = block === "defis" ? "challenge" : "core";
+    const hasHandles = solution.some((contour) => contour.points.some((point) => !same(point, point.in) || !same(point, point.out)));
+    const introduction = block === "segments" || block === "courbes";
+    const autoFinishOnArrival = new Set(["segment-ouvert", "angle-droit", "chevron-45"]).has(id);
+    const guidedSteps = extra.guidedSteps || (introduction && guidedLevels.has(id) ? Array.from({ length: idealNodes + (autoFinishOnArrival ? 0 : solution.length) }, (_, index) => index) : null);
     return {
-      x,
-      y,
-      in: { x: inX, y: inY },
-      out: { x: outX, y: outY },
-      linked,
+      id, title, skill, description: objective, instruction, viewBox: VIEWBOX,
+      targetMarkup: `<path fill-rule="evenodd" d="${solution.map(pathData).join(" ")}" />`,
+      idealNodes, maxNodes: idealNodes + (role === "core" ? 2 : 0),
+      closed: solution.every((contour) => contour.closed),
+      starts: solution.map((contour) => ({ x: contour.points[0].x, y: contour.points[0].y })),
+      ends: solution.filter((contour) => !contour.closed).map((contour) => ({ x: contour.points.at(-1).x, y: contour.points.at(-1).y })),
+      passScore: 68, solution, demo: hasHandles ? "handles" : "click",
+      tutorial: autoDemos.has(id),
+      pedagogy: {
+        block, role, objective, prerequisites: extra.prerequisites || [],
+        demoMode: autoDemos.has(id) ? "auto" : "on-demand",
+        constrainAngles: Boolean(extra.constrainAngles),
+        focus: extra.focus || (hasHandles ? "tangents" : "placement"),
+        introduction, autoFinishOnArrival,
+        ...(guidedSteps ? { guidedSteps: Object.freeze(guidedSteps) } : {}),
+      },
+      ...(extra.cameraPadding ? { cameraPadding: extra.cameraPadding } : {}),
+      // Filigrane non évalué : contexte derrière la cible, détails devant.
+      ...(extra.contextMarkup ? { contextMarkup: extra.contextMarkup } : {}),
+      ...(extra.overlayMarkup ? { overlayMarkup: extra.overlayMarkup } : {}),
     };
   }
 
-  const VIEWBOX = [0, 0, 1000, 700];
-
   const levels = [
-    {
-      id: "angles-nets",
-      title: "Angles nets",
-      skill: "Angles contraints",
-      description: "Tracez une forme polygonale : chaque clic crée un angle et Maj verrouille le tracé par pas de 45°.",
-      instruction: "Maintenez Maj pour tracer les murs, les deux pentes à 45° et la base, puis fermez au départ.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 250 520 L 250 320 L 500 70 L 750 320 L 750 520 Z" />',
-      idealNodes: 5,
-      maxNodes: 5,
-      closed: true,
-      starts: [{ x: 250, y: 520 }],
-      tutorial: true,
-      demo: "click",
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(250, 520),
-            node(250, 320),
-            node(500, 70),
-            node(750, 320),
-            node(750, 520),
-          ],
-        },
-      ],
-    },
-    {
-      id: "cercle-equilibre",
-      title: "Cercle équilibré",
-      skill: "Poignées liées",
-      description: "Un cercle propre se construit avec quatre nœuds et des poignées tangentes de longueur régulière.",
-      instruction: "Cliquez-glissez aux quatre points cardinaux. Maintenez Maj pour garder les poignées horizontales ou verticales.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 500 160 C 604.934 160 690 245.066 690 350 C 690 454.934 604.934 540 500 540 C 395.066 540 310 454.934 310 350 C 310 245.066 395.066 160 500 160 Z" />',
-      idealNodes: 4,
-      maxNodes: 6,
-      closed: true,
-      starts: [{ x: 500, y: 160 }],
-      tutorial: true,
-      demo: "handles",
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(500, 160, 395.066, 160, 604.934, 160),
-            node(690, 350, 690, 245.066, 690, 454.934),
-            node(500, 540, 604.934, 540, 395.066, 540),
-            node(310, 350, 310, 454.934, 310, 245.066),
-          ],
-        },
-      ],
-    },
-    {
-      id: "goutte",
-      title: "Goutte souple",
-      skill: "Courbes organiques",
-      description: "Les nœuds restent rares, mais les poignées changent de longueur pour répartir la tension dans la silhouette.",
-      instruction: "Utilisez quatre nœuds. Observez que les poignées du sommet sont plus longues que celles de la base.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 500 120 C 620 250 730 350 700 470 C 670 590 550 620 500 620 C 450 620 330 590 300 470 C 270 350 380 250 500 120 Z" />',
-      idealNodes: 4,
-      maxNodes: 6,
-      closed: true,
-      starts: [{ x: 500, y: 120 }],
-      tutorial: true,
-      demo: "handles",
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(500, 120, 380, 250, 620, 250, false),
-            node(700, 470, 730, 350, 670, 590, false),
-            node(500, 620, 550, 620, 450, 620),
-            node(300, 470, 330, 590, 270, 350, false),
-          ],
-        },
-      ],
-    },
-    {
-      id: "vague-s",
-      title: "Vague en S",
-      skill: "Contour ouvert",
-      description: "Une courbe ouverte permet de travailler les points d’inflexion sans se préoccuper d’une silhouette remplie.",
-      instruction: "Créez trois nœuds en suivant les deux inflexions, puis terminez selon le comportement Plume actif.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 160 420 C 260 160 390 160 500 350 C 610 540 740 540 840 280" />',
-      idealNodes: 3,
-      maxNodes: 5,
-      closed: false,
-      starts: [{ x: 160, y: 420 }],
-      passScore: 68,
-      solution: [
-        {
-          closed: false,
-          finished: true,
-          points: [
-            node(160, 420, 160, 420, 260, 160, false),
-            node(500, 350, 390, 160, 610, 540),
-            node(840, 280, 740, 540, 840, 280, false),
-          ],
-        },
-      ],
-    },
-    {
-      id: "coeur-cuspide",
-      title: "Cœur et pointes",
-      skill: "Poignées dissociées",
-      description: "Le creux et la pointe du cœur sont des cuspides : leurs poignées entrante et sortante ne partagent pas le même axe.",
-      instruction: "Commencez au creux supérieur. Maintenez Alt/Option pendant le glissement au creux et à la pointe pour dissocier les poignées.",
-      viewBox: VIEWBOX,
-      // Deux nœuds suffisent, comme dans The Bézier Game : le geste apprend
-      // vraiment les quatre poignées au lieu de multiplier les points.
-      targetMarkup: '<path d="M 500 200 C 305 44 175 382 500 512 C 825 382 695 44 500 200 Z" />',
-      idealNodes: 2,
-      maxNodes: 4,
-      closed: true,
-      starts: [{ x: 500, y: 200 }],
-      cameraPadding: 1.24,
-      demo: "handles",
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(500, 200, 695, 44, 305, 44, false),
-            node(500, 512, 175, 382, 825, 382, false),
-          ],
-        },
-      ],
-    },
-    {
-      id: "feuille",
-      title: "Feuille minimale",
-      skill: "Longues tangentes",
-      description: "Deux nœuds suffisent à construire cette feuille. Toute la forme dépend de quatre poignées bien placées.",
-      instruction: "Placez seulement les deux pointes. Dissociez les poignées pour contrôler séparément le bord supérieur et le bord inférieur.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 230 520 C 250 170 650 100 800 220 C 780 570 380 640 230 520 Z" />',
-      idealNodes: 2,
-      maxNodes: 4,
-      closed: true,
-      starts: [{ x: 230, y: 520 }],
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(230, 520, 380, 640, 250, 170, false),
-            node(800, 220, 650, 100, 780, 570, false),
-          ],
-        },
-      ],
-    },
-    {
-      id: "pont-courbe",
-      title: "Pont en une courbe",
-      skill: "Deux poignées",
-      description: "Une seule courbe de Bézier relie les deux extrémités. Les longues poignées portent toute l’arche.",
-      instruction: "Posez le départ et l’arrivée, puis tirez leurs poignées vers le haut sans ajouter de nœud intermédiaire.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 180 470 C 300 160 700 160 820 470" />',
-      idealNodes: 2,
-      maxNodes: 3,
-      closed: false,
-      starts: [{ x: 180, y: 470 }],
-      passScore: 68,
-      solution: [{ closed: false, finished: true, points: [node(180, 470, 180, 470, 300, 160, false), node(820, 470, 700, 160, 820, 470, false)] }],
-    },
-    {
-      id: "oeil-minimal",
-      title: "Œil minimal",
-      skill: "Deux nœuds fermés",
-      description: "Deux nœuds et quatre poignées suffisent à dessiner les paupières supérieure et inférieure.",
-      instruction: "Commencez à gauche. Dissociez les poignées pour régler séparément le haut et le bas, puis fermez à gauche.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 200 350 C 340 120 660 120 800 350 C 660 580 340 580 200 350 Z" />',
-      idealNodes: 2,
-      maxNodes: 4,
-      closed: true,
-      starts: [{ x: 200, y: 350 }],
-      passScore: 68,
-      solution: [{ closed: true, finished: true, points: [node(200, 350, 340, 580, 340, 120, false), node(800, 350, 660, 120, 660, 580, false)] }],
-    },
-    {
-      id: "capsule",
-      title: "Capsule",
-      skill: "Droites et demi-cercles",
-      description: "Les côtés arrondis rejoignent deux segments parfaitement horizontaux.",
-      instruction: "Placez quatre nœuds aux raccords. Gardez les poignées verticales sur les arrondis et nulles sur les droites.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 300 200 C 190 200 190 500 300 500 L 700 500 C 810 500 810 200 700 200 Z" />',
-      idealNodes: 4,
-      maxNodes: 6,
-      closed: true,
-      starts: [{ x: 300, y: 200 }],
-      passScore: 68,
-      solution: [{ closed: true, finished: true, points: [
-        node(300, 200, 300, 200, 190, 200, false), node(300, 500, 190, 500, 300, 500, false),
-        node(700, 500, 700, 500, 810, 500, false), node(700, 200, 810, 200, 700, 200, false),
-      ] }],
-    },
-    {
-      id: "losange-doux",
-      title: "Losange doux",
-      skill: "Courbure symétrique",
-      description: "Quatre nœuds cardinaux forment une silhouette symétrique sans angle cassé.",
-      instruction: "Posez les quatre pointes. Gardez les poignées horizontales en haut et en bas, verticales sur les côtés.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 500 120 C 600 120 760 250 800 350 C 760 450 600 580 500 580 C 400 580 240 450 200 350 C 240 250 400 120 500 120 Z" />',
-      idealNodes: 4,
-      maxNodes: 6,
-      closed: true,
-      starts: [{ x: 500, y: 120 }],
-      passScore: 68,
-      solution: [{ closed: true, finished: true, points: [
-        node(500, 120, 400, 120, 600, 120), node(800, 350, 760, 250, 760, 450),
-        node(500, 580, 600, 580, 400, 580), node(200, 350, 240, 450, 240, 250),
-      ] }],
-    },
-    {
-      id: "arche",
-      title: "Arche",
-      skill: "Raccords droits-courbes",
-      description: "Un demi-cercle rejoint deux montants et une base droite sans bosse au raccord.",
-      instruction: "Posez les quatre coins. Les deux nœuds du haut portent la courbe ; les segments du bas restent droits.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 250 560 L 250 300 C 250 120 750 120 750 300 L 750 560 Z" />',
-      idealNodes: 4,
-      maxNodes: 6,
-      closed: true,
-      starts: [{ x: 250, y: 560 }],
-      passScore: 68,
-      solution: [{ closed: true, finished: true, points: [
-        node(250, 560), node(250, 300, 250, 300, 250, 120, false),
-        node(750, 300, 750, 120, 750, 300, false), node(750, 560),
-      ] }],
-    },
-    {
-      id: "ruban-souple",
-      title: "Ruban souple",
-      skill: "Deux inflexions",
-      description: "Le tracé traverse deux changements de courbure sans produire de cassure.",
-      instruction: "Utilisez trois nœuds. Au milieu, gardez les deux poignées sur un même axe pour préserver la continuité.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 150 480 C 260 180 370 180 480 350 C 590 520 700 520 850 220" />',
-      idealNodes: 3,
-      maxNodes: 5,
-      closed: false,
-      starts: [{ x: 150, y: 480 }],
-      passScore: 68,
-      solution: [{ closed: false, finished: true, points: [
-        node(150, 480, 150, 480, 260, 180, false), node(480, 350, 370, 180, 590, 520),
-        node(850, 220, 700, 520, 850, 220, false),
-      ] }],
-    },
-    {
-      id: "bulle-dialogue",
-      title: "Bulle de dialogue",
-      skill: "Courbes et pointe",
-      description: "La bulle combine un contour arrondi et une petite pointe anguleuse sans perdre son rythme.",
-      instruction: "Placez les nœuds aux quatre raccords de la bulle, puis trois clics sans poignée pour construire la pointe.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 300 170 C 190 170 160 260 180 360 C 200 460 280 500 390 500 L 350 590 L 500 505 L 690 505 C 805 505 835 405 820 300 C 805 200 720 170 610 170 Z" />',
-      idealNodes: 8,
-      maxNodes: 11,
-      closed: true,
-      starts: [{ x: 300, y: 170 }],
-      passScore: 68,
-      solution: [{ closed: true, finished: true, points: [
-        node(300, 170, 300, 170, 190, 170, false), node(180, 360, 160, 260, 200, 460, false),
-        node(390, 500, 280, 500, 390, 500, false), node(350, 590), node(500, 505),
-        node(690, 505, 690, 505, 805, 505, false), node(820, 300, 835, 405, 805, 200, false),
-        node(610, 170, 720, 170, 610, 170, false),
-      ] }],
-    },
-    {
-      id: "trefle",
-      title: "Trèfle à quatre feuilles",
-      skill: "Répétition radiale",
-      description: "Quatre feuilles identiques reviennent au même centre et apprennent à répéter un geste autour d’un point commun.",
-      instruction: "Alternez un nœud au centre et un nœud à la pointe de chaque feuille. Huit nœuds forment les quatre lobes.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 500 350 C 380 280 380 100 500 100 C 620 100 620 280 500 350 C 570 230 800 230 800 350 C 800 470 570 470 500 350 C 620 420 620 600 500 600 C 380 600 380 420 500 350 C 430 470 200 470 200 350 C 200 230 430 230 500 350 Z" />',
-      idealNodes: 8,
-      maxNodes: 10,
-      closed: true,
-      starts: [{ x: 500, y: 350 }],
-      passScore: 68,
-      solution: [{ closed: true, finished: true, points: [
-        node(500, 350, 430, 230, 380, 280, false), node(500, 100, 380, 100, 620, 100, false),
-        node(500, 350, 620, 280, 570, 230, false), node(800, 350, 800, 230, 800, 470, false),
-        node(500, 350, 570, 470, 620, 420, false), node(500, 600, 620, 600, 380, 600, false),
-        node(500, 350, 380, 420, 430, 470, false), node(200, 350, 200, 470, 200, 230, false),
-      ] }],
-    },
-    {
-      id: "nuage",
-      title: "Nuage rythmé",
-      skill: "Rythme des courbes",
-      description: "Les renflements doivent conserver un rythme régulier malgré des rayons différents.",
-      instruction: "Placez les nœuds dans les creux, pas au sommet de chaque bosse. Ajustez ensuite les longueurs de poignées.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path d="M 260 500 C 180 500 150 420 190 360 C 140 280 210 190 310 210 C 350 120 480 120 530 205 C 620 150 730 200 730 300 C 840 310 870 430 790 500 C 720 565 620 550 570 520 C 490 590 360 575 320 520 C 300 510 280 500 260 500 Z" />',
-      idealNodes: 8,
-      maxNodes: 11,
-      closed: true,
-      starts: [{ x: 260, y: 500 }],
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(260, 500, 280, 500, 180, 500, false),
-            node(190, 360, 150, 420, 140, 280, false),
-            node(310, 210, 210, 190, 350, 120, false),
-            node(530, 205, 480, 120, 620, 150, false),
-            node(730, 300, 730, 200, 840, 310, false),
-            node(790, 500, 870, 430, 720, 565, false),
-            node(570, 520, 620, 550, 490, 590, false),
-            node(320, 520, 360, 575, 300, 510, false),
-          ],
-        },
-      ],
-    },
-    {
-      id: "anneau-double",
-      title: "Anneau double",
-      skill: "Plusieurs contours",
-      description: "Le trou n’est pas une poignée ni un effacement : c’est un deuxième cercle fermé dessiné séparément à l’intérieur du premier.",
-      instruction: "1 · Fermez le grand cercle sur son repère Départ. 2 · La Plume redevient libre. 3 · Cliquez le nouveau repère intérieur, tracez quatre nœuds, puis fermez ce second cercle.",
-      viewBox: VIEWBOX,
-      targetMarkup: '<path fill-rule="evenodd" d="M 500 120 C 627.025 120 730 222.975 730 350 C 730 477.025 627.025 580 500 580 C 372.975 580 270 477.025 270 350 C 270 222.975 372.975 120 500 120 Z M 500 260 C 549.706 260 590 300.294 590 350 C 590 399.706 549.706 440 500 440 C 450.294 440 410 399.706 410 350 C 410 300.294 450.294 260 500 260 Z" />',
-      idealNodes: 8,
-      maxNodes: 11,
-      closed: true,
-      starts: [{ x: 500, y: 120 }, { x: 500, y: 260 }],
-      passScore: 68,
-      solution: [
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(500, 120, 372.975, 120, 627.025, 120),
-            node(730, 350, 730, 222.975, 730, 477.025),
-            node(500, 580, 627.025, 580, 372.975, 580),
-            node(270, 350, 270, 477.025, 270, 222.975),
-          ],
-        },
-        {
-          closed: true,
-          finished: true,
-          points: [
-            node(500, 260, 450.294, 260, 549.706, 260),
-            node(590, 350, 590, 300.294, 590, 399.706),
-            node(500, 440, 549.706, 440, 450.294, 440),
-            node(410, 350, 410, 399.706, 410, 300.294),
-          ],
-        },
-      ],
-    },
+    academyLevel("segment-ouvert", "Segment ouvert", "segments", "Deux clics",
+      "Relier deux points sans créer de poignée.",
+      "Cliquez au départ, puis à l’arrivée.", [
+        path([node(240, 350), node(760, 350)], false),
+      ]),
+    academyLevel("angle-droit", "Angle droit", "segments", "Changer de direction",
+      "Construire un coin net sans courbure parasite.",
+      "Trois clics : départ, coin, arrivée.", [
+        path([node(280, 230), node(720, 230), node(720, 500)], false),
+      ]),
+    academyLevel("chevron-45", "Chevron à 45°", "segments", "Angles contraints",
+      "Verrouiller deux diagonales avec Maj.",
+      "Maintenez Maj entre les trois clics pour contraindre les deux diagonales à 45°.", [
+        path([node(270, 465), node(500, 235), node(730, 465)], false),
+      ], { constrainAngles: true }),
+    academyLevel("angles-nets", "Marque-page", "segments", "Fermer un polygone",
+      "Fermer un objet à cinq sommets avec une encoche à 45°.",
+      "Maintenez Maj pour les côtés et l’encoche, puis cliquez sur le départ pour fermer le marque-page.", [
+        path([node(320, 140), node(680, 140), node(680, 560), node(500, 380), node(320, 560)]),
+      ], { constrainAngles: true }),
+    academyLevel("pont-courbe", "Pont", "courbes", "Premières poignées",
+      "Former une arche avec une seule courbe ouverte.",
+      "Tirez vers le haut à droite au départ, puis vers le bas à droite à l’arrivée pour orienter la poignée d’entrée vers le pont.", [
+        path([node(180, 470, 180, 470, 300, 160, false), node(820, 470, 700, 160, 820, 470, false)], false),
+      ], { focus: "open-path", guidedSteps: [0, 1, 2] }),
+    academyLevel("cercle-equilibre", "Cercle", "courbes", "Tangentes régulières",
+      "Répartir quatre points et orienter leurs poignées.",
+      "Placez les quatre points cardinaux en tirant les poignées horizontalement en haut et en bas, verticalement sur les côtés.", [
+        path([
+          node(500, 160, 395.066, 160, 604.934, 160),
+          node(690, 350, 690, 245.066, 690, 454.934),
+          node(500, 540, 604.934, 540, 395.066, 540),
+          node(310, 350, 310, 454.934, 310, 245.066),
+        ]),
+      ], { guidedSteps: [0, 1, 4] }),
+    academyLevel("vague-s", "Vague en S", "courbes", "Continuité et inflexion",
+      "Changer le sens de courbure sans casser la tangente.",
+      "Placez trois points en gardant les poignées du milieu sur le même axe pour inverser la courbure sans casser le raccord.", [
+        path([
+          node(160, 420, 160, 420, 260, 160, false),
+          node(500, 350, 390, 160, 610, 540),
+          node(840, 280, 740, 540, 840, 280, false),
+        ], false),
+      ], { focus: "open-path" }),
+    academyLevel("coeur-debutant", "Croissant de lune", "courbes", "Poignées dissociées",
+      "Opposer un arc convexe et un arc concave entre deux pointes.",
+      "Gardez les côtés lisses et dissociez les poignées avec Alt/Option aux deux pointes du croissant.", [
+        path([
+          node(640, 130, 420, 60, 520, 190, false),
+          node(400, 350, 400, 240, 400, 460),
+          node(640, 570, 520, 510, 420, 640, false),
+          node(250, 350, 250, 510, 250, 190),
+        ]),
+      ], { focus: "independent-handles" }),
+    academyLevel("arche", "Arche", "hybrides", "Raccords droits-courbes",
+      "Joindre une voûte courbe à deux montants droits.",
+      "Tirez une poignée verticale vers la voûte à chaque point du haut et rétractez celle du montant avec Alt/Option pour le garder droit.", [
+        path([
+          node(250, 560), node(250, 300, 250, 300, 250, 120, false),
+          node(750, 300, 750, 120, 750, 300, false), node(750, 560),
+        ]),
+      ]),
+    academyLevel("capsule", "Capsule", "hybrides", "Raccords tangents",
+      "Enchaîner deux arrondis et deux lignes sans bosse.",
+      "Placez quatre points aux raccords avec des poignées horizontales côté arrondi et rétractez celles des segments droits avec Alt/Option.", [
+        path([
+          node(300, 200, 300, 200, 190, 200, false),
+          node(300, 500, 190, 500, 300, 500, false),
+          node(700, 500, 700, 500, 810, 500, false),
+          node(700, 200, 810, 200, 700, 200, false),
+        ]),
+      ]),
+    academyLevel("bulle-initiation", "Bulle de dialogue", "hybrides", "Arrondis et pointe",
+      "Préserver un corps arrondi autour d’une queue anguleuse.",
+      "Gardez le haut et les côtés lisses, puis construisez la queue avec deux épaules et une pointe reliées par des segments droits.", [
+        path([
+          node(500, 180, 355, 180, 645, 180),
+          node(760, 350, 760, 255, 760, 445),
+          node(550, 490, 650, 490, 550, 490, false),
+          node(420, 590), node(420, 490, 420, 490, 330, 490, false),
+          node(240, 350, 240, 445, 240, 255),
+        ]),
+      ], { focus: "independent-handles" }),
+    academyLevel("goutte-asymetrique", "Goutte asymétrique", "hybrides", "Poignées inégales",
+      "Changer la longueur des poignées sans casser leur alignement.",
+      "Gardez la pointe anguleuse et ajustez avec Alt/Option les longueurs inégales des poignées des flancs et du bas sans perdre leur alignement.", [
+        path([
+          node(525, 110, 445, 225, 585, 230, false),
+          node(695, 425, 705, 315, 682, 535, false),
+          node(485, 595, 610, 595, 375, 595, false),
+          node(315, 440, 305, 540, 326, 330, false),
+        ]),
+      ], { focus: "independent-handles" }),
+    academyLevel("ruban-mouvement", "Vague déferlante", "compositions", "Tangentes obliques et rythme",
+      "Faire monter une vague, retourner sa crête et déployer son creux.",
+      "Enchaînez les six points du profil ouvert en variant les longueurs avec Alt/Option et en cassant la tangente à la lèvre de la vague.", [
+        path([
+          node(135, 530, 135, 530, 310, 530, false),
+          node(435, 285, 365, 425, 495, 165, false),
+          node(675, 145, 575, 115, 785, 185, false),
+          node(805, 315, 835, 240, 715, 200, false),
+          node(585, 375, 565, 250, 610, 505, false),
+          node(865, 530, 720, 550, 865, 530, false),
+        ], false),
+      ], { focus: "open-path" }),
+    academyLevel("nuage-trois-lobes", "Champignon", "compositions", "Courbes de tailles différentes",
+      "Contraster un large chapeau, un dessous creux et un pied évasé.",
+      "Réservez les longues poignées au chapeau et dissociez les raccords du pied pour conserver les deux creux sous le bord.", [
+        path([
+          node(500, 115, 315, 115, 685, 115),
+          node(795, 360, 805, 205, 740, 415, false),
+          node(568, 392, 670, 412, 560, 475, false),
+          node(615, 585, 588, 535, 565, 618, false),
+          node(385, 585, 435, 618, 412, 535, false),
+          node(432, 392, 440, 475, 330, 412, false),
+          node(205, 360, 260, 415, 195, 205, false),
+        ]),
+      ]),
+    academyLevel("coupe-retro", "Bottine", "compositions", "Silhouette tendue et raccords",
+      "Tendre la cheville et l’empeigne, puis raccorder le bout arrondi à une semelle à talon.",
+      "Placez les dix points aux changements de direction et réglez les poignées inégales de la cheville et du bout avant de fermer par le dos de la bottine.", [
+        path([
+          node(335, 130, 325, 235, 335, 130, false),
+          node(565, 135, 565, 135, 548, 225, false),
+          node(572, 345, 536, 285, 622, 405, false),
+          node(785, 435, 708, 418, 845, 448, false),
+          node(860, 515, 864, 472, 855, 552, false),
+          node(795, 568, 842, 568, 795, 568, false),
+          node(515, 568), node(485, 608), node(295, 608),
+          node(298, 430, 298, 430, 298, 320, false),
+        ]),
+      ]),
+    academyLevel("anneau-double", "Anneau double", "compositions", "Deux contours et un trou",
+      "Dessiner une ouverture avec un second contour fermé.",
+      "Fermez le grand cercle puis, lorsque la Plume redevient libre, commencez le contour intérieur et fermez-le avec quatre points.", [
+        path([
+          node(500, 120, 372.975, 120, 627.025, 120),
+          node(730, 350, 730, 222.975, 730, 477.025),
+          node(500, 580, 627.025, 580, 372.975, 580),
+          node(270, 350, 270, 477.025, 270, 222.975),
+        ]),
+        path([
+          node(500, 260, 450.294, 260, 549.706, 260),
+          node(590, 350, 590, 300.294, 590, 399.706),
+          node(500, 440, 549.706, 440, 450.294, 440),
+          node(410, 350, 410, 399.706, 410, 300.294),
+        ]),
+      ], { focus: "contours" }),
+    academyLevel("coeur-cuspide", "Flamme", "defis", "Longues poignées dissociées",
+      "Sculpter deux langues de feu et leur creux avec six courbes tendues.",
+      "Dissociez les longues poignées des deux pointes et du creux avec Alt/Option, puis gardez une base ample sans ajouter de point.", [
+        path([
+          node(555, 95, 470, 205, 565, 220, false),
+          node(725, 425, 755, 305, 705, 545, false),
+          node(500, 605, 625, 605, 375, 605),
+          node(290, 435, 285, 535, 295, 330, false),
+          node(395, 215, 345, 270, 368, 315, false),
+          node(455, 365, 395, 375, 505, 345, false),
+        ]),
+      ], { prerequisites: ["coeur-debutant"], focus: "independent-handles", cameraPadding: 1.24 }),
+    academyLevel("trombone-academy", "Hameçon", "defis", "Retournements ouverts",
+      "Enrouler un œillet, prolonger la tige et remonter vers une pointe à ardillon.",
+      "Gardez l’œillet ouvert et le grand coude lisse, puis dissociez la poignée de la pointe avant le dernier segment de l’ardillon.", [
+        path([
+          node(395, 205, 395, 205, 350, 205, false),
+          node(335, 150, 335, 185, 335, 115),
+          node(400, 90, 365, 90, 435, 90),
+          node(465, 155, 465, 115, 465, 155, false),
+          node(465, 430, 465, 430, 465, 520, false),
+          node(610, 580, 510, 580, 710, 580),
+          node(770, 330, 770, 480, 770, 330, false),
+          node(675, 400),
+        ], false),
+      ], { prerequisites: ["ruban-mouvement", "capsule"], focus: "open-path" }),
+    academyLevel("fusee", "Fusée à hublot", "defis", "Symétrie hybride",
+      "Équilibrer une ogive, des ailerons à 45° et un hublot centré.",
+      "Dissociez les poignées de l’ogive, contraignez les ailerons avec Maj et fermez le hublot dans un second contour.", [
+        path([
+          node(500, 90, 425, 165, 575, 165, false),
+          node(608, 355, 608, 250, 608, 355, false),
+          node(738, 485), node(608, 485), node(568, 555),
+          node(432, 555), node(392, 485), node(262, 485),
+          node(392, 355, 392, 355, 392, 250, false),
+        ]),
+        path([
+          node(500, 234, 469.072, 234, 530.928, 234),
+          node(556, 290, 556, 259.072, 556, 320.928),
+          node(500, 346, 530.928, 346, 469.072, 346),
+          node(444, 290, 444, 320.928, 444, 259.072),
+        ]),
+      ], { prerequisites: ["chevron-45", "coupe-retro"], constrainAngles: true }),
+    academyLevel("cygne-col-de-cygne", "Hippocampe", "defis", "Contre-courbes et espace négatif",
+      "Dessiner un museau tendu, une poitrine bombée et une queue recourbée sans croisement.",
+      "Comparez le dos et la poitrine puis réglez les poignées inégales de la queue pour préserver l’ouverture de son crochet.", [
+        path([
+          node(758, 220), node(752, 272, 752, 272, 695, 266, false),
+          node(625, 282, 658, 256, 608, 312, false),
+          node(665, 415, 695, 348, 632, 495, false),
+          node(470, 610, 580, 610, 365, 610, false),
+          node(315, 505, 315, 570, 315, 435, false),
+          node(425, 425, 362, 412, 385, 472, false),
+          node(405, 515, 368, 512, 448, 518, false),
+          node(510, 448, 488, 505, 532, 391),
+          node(455, 312, 522, 355, 428, 258, false),
+          node(488, 152, 428, 205, 525, 118, false),
+          node(585, 105, 550, 105, 635, 115, false),
+          node(648, 212, 652, 152, 695, 218, false),
+        ]),
+      ], { prerequisites: ["goutte-asymetrique", "nuage-trois-lobes"], focus: "independent-handles" }),
+    academyLevel("trefle-contour", "Fleur à cinq pétales", "defis", "Répétition radiale",
+      "Répéter cinq pétales autour d’un centre sans aplatir leurs sommets.",
+      "Alternez cinq sommets lisses et cinq creux dissociés en faisant tourner les axes des poignées autour du centre.", [
+        path([
+          node(500, 100, 430, 100, 570, 100),
+          node(561.717, 265.053, 576.982, 186.523, 631.687, 226.268, false),
+          node(737.764, 272.746, 716.133, 206.172, 759.395, 339.32),
+          node(599.861, 382.447, 679.265, 372.697, 658.369, 437.007, false),
+          node(646.946, 552.254, 703.577, 511.109, 590.315, 593.399),
+          node(500, 455, 533.809, 527.505, 466.191, 527.505, false),
+          node(353.054, 552.254, 409.685, 593.399, 296.423, 511.109),
+          node(400.139, 382.447, 341.631, 437.007, 320.735, 372.697, false),
+          node(262.236, 272.746, 240.605, 339.32, 283.867, 206.172),
+          node(438.283, 265.053, 368.313, 226.268, 423.018, 186.523, false),
+        ]),
+      ], { prerequisites: ["coeur-debutant", "nuage-trois-lobes"], focus: "independent-handles" }),
+    academyLevel("cadenas-double-ajour", "Cadenas à double ajour", "defis", "Trois contours et deux ouvertures",
+      "Contrôler l’épaisseur d’une anse et dessiner une serrure sans trait de liaison.",
+      "Fermez successivement l’extérieur à huit points, l’anse intérieure à quatre points et la serrure à quatre points, avec une longue courbe au-dessus de ses trois côtés droits.", [
+        path([
+          node(300, 560), node(300, 320), node(360, 320),
+          node(360, 240, 360, 240, 360, 80, false),
+          node(640, 240, 640, 80, 640, 240, false),
+          node(640, 320), node(700, 320), node(700, 560),
+        ]),
+        path([
+          node(412, 306),
+          node(412, 240, 412, 240, 412, 130, false),
+          node(588, 240, 588, 130, 588, 240, false),
+          node(588, 306),
+        ]),
+        path([
+          node(470, 440, 470, 440, 340, 310, false),
+          node(530, 440, 660, 310, 530, 440, false),
+          node(555, 525), node(445, 525),
+        ]),
+      ], { prerequisites: ["anneau-double", "arche"], focus: "contours" }),
   ];
+
+  // La nouvelle topologie s'apprend avant la silhouette de synthèse ; ce
+  // changement d'ordre ne change ni la géométrie ni l'identité des niveaux.
+  const ringIndex = levels.findIndex((level) => level.id === "anneau-double");
+  const [ring] = levels.splice(ringIndex, 1);
+  levels.splice(levels.findIndex((level) => level.id === "coupe-retro"), 0, ring);
+
+  levels.forEach((level, index) => {
+    if (level.pedagogy.role === "core" && index > 0) level.pedagogy.prerequisites = [levels[index - 1].id];
+    Object.freeze(level.pedagogy.prerequisites);
+    Object.freeze(level.pedagogy);
+  });
+  global.BEZIER_ACADEMY_BLOCKS = blocks;
+  // Les résultats restent exportables, mais ne valident pas un nouveau dessin.
+  global.BEZIER_ACADEMY_LEGACY_TITLES = Object.freeze({
+    feuille: "Feuille", "oeil-minimal": "Œil minimal", "losange-doux": "Losange doux",
+    "ruban-souple": "Ruban souple", "bulle-dialogue": "Bulle de dialogue",
+    trefle: "Trèfle à quatre feuilles", nuage: "Nuage rythmé",
+    "ruban-ouvert": "Ruban ouvert", "petite-voiture": "Petite voiture",
+    cygne: "Cygne", "cadenas-ajoure": "Cadenas ajouré",
+    goutte: "Goutte (ancienne forme symétrique)",
+  });
 
   function gameLevel(id, title, skill, viewBox, d, maxNodes, closed, start, extra = {}) {
     const idealNodes = extra.idealNodes ?? maxNodes;
@@ -458,11 +412,170 @@
       17, false, { x: 274, y: 26.5 }, { end: { x: 7.2, y: 286 }, idealNodes: 9 }),
   ];
 
+  function suiteLevel(id, title, skill, objective, instruction, solution, extra = {}) {
+    const idealNodes = solution.reduce((total, contour) => total + contour.points.length, 0);
+    return {
+      id, title, skill, description: objective, instruction, viewBox: VIEWBOX,
+      targetMarkup: `<path fill-rule="evenodd" d="${solution.map(pathData).join(" ")}" />`,
+      idealNodes, maxNodes: idealNodes + (extra.slack ?? 2),
+      closed: solution.every((contour) => contour.closed),
+      starts: solution.map((contour) => ({ x: contour.points[0].x, y: contour.points[0].y })),
+      ends: solution.filter((contour) => !contour.closed).map((contour) => ({ x: contour.points.at(-1).x, y: contour.points.at(-1).y })),
+      passScore: 68, solution, demo: "handles", cameraPadding: extra.cameraPadding || 1.18,
+      ...(extra.overlayMarkup ? { overlayMarkup: extra.overlayMarkup } : {}),
+    };
+  }
+
+  const suiteLevels = [
+    suiteLevel("suite-feuille", "Feuille", "Deux nœuds, deux cuspides",
+      "Sculpter une feuille tendue en deux ancres seulement, comme le cœur d’origine.",
+      "Tirez de longues poignées asymétriques et dissociez les deux pointes avec Alt/Option.", [
+        path([
+          node(770, 150, 560, 110, 680, 380, false),
+          node(240, 540, 510, 585, 290, 265, false),
+        ]),
+      ], {
+        overlayMarkup: '<path d="M 240 540 C 415 415 570 300 722 188 M 405 422 L 420 338 M 515 342 L 602 355 M 545 318 L 555 245" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.45"/>',
+      }),
+    suiteLevel("suite-tasse", "Tasse fumante", "Anse et contre-forme",
+      "Construire une tasse à anse tendue puis évider l’ouverture intérieure de l’anse.",
+      "Fermez d’abord la silhouette extérieure (6 nœuds), puis tracez le D intérieur de l’anse en 3 nœuds.", [
+        path([
+          node(255, 220), node(635, 220),
+          node(635, 285, 635, 285, 805, 275, false),
+          node(618, 455, 800, 465, 602, 540, false),
+          node(445, 580, 545, 580, 345, 580),
+          node(255, 390, 255, 505, 255, 390, false),
+        ]),
+        path([
+          node(662, 330, 662, 330, 740, 330, false),
+          node(740, 372, 740, 344, 740, 400),
+          node(658, 414, 740, 414, 658, 414, false),
+        ]),
+      ], {
+        overlayMarkup: '<path d="M 355 182 C 335 150 375 128 355 98 M 445 175 C 425 140 465 118 445 86 M 535 182 C 515 150 555 128 535 98 M 205 612 L 685 612" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.45"/>',
+      }),
+    suiteLevel("suite-lettre-s", "Lettre S", "Règle des extrema H/V",
+      "Placer les ancres exactement aux extrema horizontaux et verticaux, comme en dessin de caractères.",
+      "Gardez les poignées strictement horizontales en haut et en bas, verticales sur les flancs (Maj).", [
+        path([
+          node(665, 175, 665, 175, 625, 120, false),
+          node(500, 110, 575, 110, 395, 110, false),
+          node(335, 235, 335, 155, 335, 325, false),
+          node(675, 455, 675, 355, 675, 540, false),
+          node(495, 590, 605, 590, 410, 590, false),
+          node(325, 520, 360, 575, 325, 520, false),
+        ], false),
+      ], {
+        overlayMarkup: '<path d="M 220 110 L 780 110 M 220 350 L 780 350 M 220 590 L 780 590" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="10 10" opacity="0.35"/>',
+      }),
+    suiteLevel("suite-plume", "Bec de plume", "Symétrie et trou central",
+      "Tracer l’outil lui-même : deux épaules symétriques, un col droit et l’évent circulaire.",
+      "Dissociez la pointe du bec avec Alt/Option, tracez le col en lignes droites, puis fermez l’évent central.", [
+        path([
+          node(500, 95, 455, 175, 545, 175, false),
+          node(685, 355, 650, 250, 632, 415, false),
+          node(602, 515), node(602, 595), node(398, 595), node(398, 515),
+          node(315, 355, 368, 415, 350, 250, false),
+        ]),
+        path([
+          node(500, 315, 477.909, 315, 522.091, 315),
+          node(540, 355, 540, 332.909, 540, 377.091),
+          node(500, 395, 522.091, 395, 477.909, 395),
+          node(460, 355, 460, 377.091, 460, 332.909),
+        ]),
+      ], {
+        overlayMarkup: '<path d="M 500 95 L 500 315 M 398 515 L 602 515" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.48"/>',
+      }),
+    suiteLevel("suite-guitare", "Guitare acoustique", "Double inflexion symétrique",
+      "Équilibrer les deux hanches et la taille cintrée autour de la rosace.",
+      "Placez les ancres aux largeurs extrêmes avec des poignées verticales, puis tracez la rosace.", [
+        path([
+          node(500, 125, 385, 125, 615, 125),
+          node(645, 250, 645, 185, 645, 305, false),
+          node(592, 345, 592, 315, 592, 382, false),
+          node(705, 480, 705, 410, 705, 565, false),
+          node(500, 605, 620, 605, 380, 605),
+          node(295, 480, 295, 565, 295, 410, false),
+          node(408, 345, 408, 382, 408, 315, false),
+          node(355, 250, 355, 305, 355, 185, false),
+        ]),
+        path([
+          node(500, 256, 470.177, 256, 529.823, 256),
+          node(554, 310, 554, 280.177, 554, 339.823),
+          node(500, 364, 529.823, 364, 470.177, 364),
+          node(446, 310, 446, 339.823, 446, 280.177),
+        ]),
+      ], {
+        overlayMarkup: '<path d="M 476 35 L 476 256 M 524 35 L 524 256 M 490 35 L 490 485 M 510 35 L 510 485 M 425 485 L 575 485 L 568 512 L 432 512 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>',
+      }),
+    suiteLevel("suite-appareil", "Appareil photo", "Boîtier hybride et objectif",
+      "Enchaîner un prisme anguleux, des flancs galbés et un objectif parfaitement circulaire.",
+      "Tracez le prisme par clics nets, arrondissez les deux côtés, puis fermez l’objectif central.", [
+        path([
+          node(375, 215), node(415, 155), node(585, 155), node(625, 215),
+          node(760, 215, 760, 215, 818, 215, false),
+          node(760, 565, 818, 565, 760, 565, false),
+          node(240, 565, 240, 565, 182, 565, false),
+          node(240, 215, 182, 215, 240, 215, false),
+        ]),
+        path([
+          node(500, 285, 442.01, 285, 557.99, 285),
+          node(605, 390, 605, 332.01, 605, 447.99),
+          node(500, 495, 557.99, 495, 442.01, 495),
+          node(395, 390, 395, 447.99, 395, 332.01),
+        ]),
+      ], {
+        overlayMarkup: '<circle cx="500" cy="390" r="64" fill="none" stroke="currentColor" stroke-width="4" opacity="0.42"/><circle cx="715" cy="285" r="18" fill="none" stroke="currentColor" stroke-width="4" opacity="0.45"/><path d="M 270 185 L 330 185" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" opacity="0.45"/>',
+      }),
+    suiteLevel("suite-colibri", "Colibri", "Tension organique en vol",
+      "Alterner pointes effilées (bec, aile, queue) et grandes courbes tendues en neuf nœuds.",
+      "Gardez le bec net, dissociez la pointe de l’aile et de la queue avec Alt/Option pour tendre le mouvement.", [
+        path([
+          node(855, 235),
+          node(710, 274, 710, 274, 675, 322, false),
+          node(615, 455, 668, 375, 525, 520, false),
+          node(330, 560, 445, 540, 385, 495, false),
+          node(435, 420, 405, 465, 345, 395, false),
+          node(170, 175, 265, 315, 355, 185, false),
+          node(515, 285, 455, 220, 555, 215, false),
+          node(655, 185, 595, 175, 700, 198, false),
+          node(710, 222),
+        ]),
+      ], {
+        overlayMarkup: '<circle cx="658" cy="228" r="9" fill="currentColor" opacity="0.65"/><path d="M 268 232 C 365 288 430 330 492 355" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.42"/>',
+      }),
+    suiteLevel("suite-voilier", "Voilier", "Trois contours gonflés",
+      "Assembler grand-voile, coque et foc avec des courbes tendues par le vent.",
+      "Fermez successivement la grand-voile (3 nœuds), la coque (4 nœuds), puis le foc (3 nœuds).", [
+        path([
+          node(500, 105, 500, 105, 645, 230, false),
+          node(740, 465, 735, 355, 635, 450, false),
+          node(472, 465, 548, 455, 480, 305, false),
+        ]),
+        path([
+          node(220, 500),
+          node(795, 500, 795, 500, 755, 570, false),
+          node(665, 595, 725, 595, 665, 595, false),
+          node(285, 595, 285, 595, 245, 560, false),
+        ]),
+        path([
+          node(436, 165, 436, 165, 365, 325, false),
+          node(255, 465, 320, 455, 320, 455, false),
+          node(420, 465, 368, 452, 412, 325, false),
+        ]),
+      ], {
+        overlayMarkup: '<path d="M 465 95 L 465 500 M 155 628 C 245 604 335 648 430 626 C 525 604 615 648 710 626 C 780 610 830 626 865 636" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.45"/>',
+      }),
+  ];
+
   global.BEZIER_ACADEMY_LEVELS = Object.freeze(levels);
   global.BEZIER_GAME_LEVELS = Object.freeze(gameLevels);
+  global.BEZIER_SUITE_LEVELS = Object.freeze(suiteLevels);
   global.BEZIER_LEVEL_TRACKS = Object.freeze({
     academy: Object.freeze({ id: "academy", label: "Bézier Academy", levels: global.BEZIER_ACADEMY_LEVELS }),
     "bezier-game": Object.freeze({ id: "bezier-game", label: "Bézier Game", levels: global.BEZIER_GAME_LEVELS }),
+    suite: Object.freeze({ id: "suite", label: "Suite Bézier", levels: global.BEZIER_SUITE_LEVELS }),
   });
   global.BEZIER_BUILTIN_LEVELS = global.BEZIER_ACADEMY_LEVELS;
   global.BEZIER_FULL_CURRICULUM = global.BEZIER_ACADEMY_LEVELS;
@@ -471,16 +584,16 @@
   let currentTrack = "academy";
 
   function selectedTrack() {
-    if (new URLSearchParams(location.search).get("testState") === "clean") return "academy";
+    if (new URLSearchParams(new URL(document.baseURI).search).get("testState") === "clean") return "academy";
     try {
       const stored = localStorage.getItem(TRACK_KEY);
-      if (stored === "academy" || stored === "bezier-game") return stored;
+      if (stored === "academy" || stored === "bezier-game" || stored === "suite") return stored;
     } catch { /* quota ou mode privé */ }
     return "bezier-game";
   }
 
   function applyTrack(id, persist) {
-    const trackId = id === "academy" ? "academy" : "bezier-game";
+    const trackId = id === "academy" || id === "suite" ? id : "bezier-game";
     const chosen = global.BEZIER_LEVEL_TRACKS[trackId].levels;
     currentTrack = trackId;
     if (persist !== false) {
@@ -489,8 +602,6 @@
     global.BEZIER_BUILTIN_LEVELS = chosen;
     global.BEZIER_FULL_CURRICULUM = chosen;
     global.BezierLab?.registerBuiltInLevels?.(chosen);
-    const position = document.getElementById("level-position");
-    if (position) position.textContent = position.textContent.replace(/sur \d+/, `sur ${chosen.length}`);
     const snapshot = global.BezierLab?.getState?.();
     global.syncBezierLevelTrack(trackId, snapshot?.practice?.active || snapshot?.authoring?.active);
   }

@@ -1,0 +1,520 @@
+(function attachBezierContinuation(global) {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const DUAL_CHALLENGES = Object.freeze([
+    Object.freeze({
+      id: "dual-heart",
+      title: "Cœur : Bézier Game → Figma Bend",
+      summary: "Observez le rythme 2 nœuds, puis pliez directement un segment au Bend Tool Figma.",
+      levelId: "bg-heart",
+      track: "bezier-game",
+      steps: Object.freeze([
+        Object.freeze({ profile: "bezier-game", mode: "pen", label: "Étape 1 · Bézier Game", instruction: "Commencez au creux du Cœur (repère Départ) ou observez le budget 2 nœuds." }),
+        Object.freeze({ profile: "figma", mode: "edit", label: "Étape 2 · Figma Bend Tool", instruction: "En profil Figma (mode Courber), glissez directement une courbe pour la plier sans toucher aux poignées." }),
+      ]),
+    }),
+    Object.freeze({
+      id: "dual-ring",
+      title: "Anneau : Illustrator → Seau Figma",
+      summary: "Comparez un tracé orienté Illustrator puis la peinture de région par cellule en mode Figma.",
+      levelId: "anneau-double",
+      track: "academy",
+      steps: Object.freeze([
+        Object.freeze({ profile: "illustrator", mode: "pen", label: "Étape 1 · Illustrator", instruction: "Fermez le contour extérieur en profil Illustrator (essayez Espace pendant un glisser pour déplacer l’ancre)." }),
+        Object.freeze({ profile: "figma", mode: "pen", label: "Étape 2 · Seau Figma", instruction: "Basculez en profil Figma puis cliquez « Seau » dans la barre Focus pour prévisualiser et peindre la région." }),
+      ]),
+    }),
+    Object.freeze({
+      id: "dual-affinity",
+      title: "Vague en S : Sharp → Smooth → Smart",
+      summary: "Comparez visuellement la morphologie des trois nœuds Affinity (□, ○, ⊙) sur une même courbe.",
+      levelId: "vague-s",
+      track: "academy",
+      steps: Object.freeze([
+        Object.freeze({ profile: "affinity", mode: "pen", label: "Étape 1 · Poser un Sharp □", instruction: "Cliquez sans glisser en profil Affinity : l’ancre devient un carré Sharp (□)." }),
+        Object.freeze({ profile: "affinity", mode: "edit", label: "Étape 2 · Convertir Smooth ○ / Smart ⊙", instruction: "Sélectionnez un nœud courbe puis testez Smooth (○) et Smart (⊙) depuis la barre contextuelle." }),
+      ]),
+    }),
+  ]);
+
+  let extremaVisible = false;
+  let activeChallenge = null;
+  let challengeStep = 0;
+
+  function createSvg(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  function cubicAt(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    const mt2 = mt * mt;
+    const t2 = t * t;
+    return {
+      x: mt2 * mt * p0.x + 3 * mt2 * t * p1.x + 3 * mt * t2 * p2.x + t2 * t * p3.x,
+      y: mt2 * mt * p0.y + 3 * mt2 * t * p1.y + 3 * mt * t2 * p2.y + t2 * t * p3.y,
+    };
+  }
+
+  function solveCubicDerivativeRoots(u0, u1, u2, u3) {
+    const a = u3 - 3 * u2 + 3 * u1 - u0;
+    const b = u2 - 2 * u1 + u0;
+    const c = u1 - u0;
+    const roots = [];
+    if (Math.abs(a) < 1e-9) {
+      if (Math.abs(b) > 1e-9) {
+        const t = -c / (2 * b);
+        if (t > 0.02 && t < 0.98) roots.push(t);
+      }
+      return roots;
+    }
+    const disc = b * b - a * c;
+    if (disc < 0) return roots;
+    const sq = Math.sqrt(disc);
+    for (const t of [(-b - sq) / a, (-b + sq) / a]) {
+      if (Number.isFinite(t) && t > 0.02 && t < 0.98) roots.push(t);
+    }
+    return roots;
+  }
+
+  // Résolution exacte des extrema horizontaux (y'=0) et verticaux (x'=0)
+  // pour enseigner la règle typographique des extrema H/V (CONT-401).
+  function computeExtrema(paths) {
+    const extrema = [];
+    const pushUnique = (x, y, axis) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      if (extrema.some((item) => item.axis === axis && Math.hypot(item.x - x, item.y - y) < 8)) return;
+      extrema.push({ x, y, axis });
+    };
+    for (const contour of paths || []) {
+      const pts = contour?.points || [];
+      if (pts.length < 2) continue;
+      const count = contour.closed ? pts.length : pts.length - 1;
+      for (let i = 0; i < pts.length; i += 1) {
+        const p = pts[i];
+        const handles = [p.in, p.out].filter((h) => h && Math.hypot(h.x - p.x, h.y - p.y) > 2);
+        for (const h of handles) {
+          const dx = Math.abs(h.x - p.x);
+          const dy = Math.abs(h.y - p.y);
+          if (dy <= dx * 0.06) pushUnique(p.x, p.y, "H");
+          else if (dx <= dy * 0.06) pushUnique(p.x, p.y, "V");
+        }
+      }
+      for (let i = 0; i < count; i += 1) {
+        const p0 = pts[i];
+        const p3 = pts[(i + 1) % pts.length];
+        const p1 = p0.out || p0;
+        const p2 = p3.in || p3;
+        for (const t of solveCubicDerivativeRoots(p0.x, p1.x, p2.x, p3.x)) {
+          const pos = cubicAt(p0, p1, p2, p3, t);
+          pushUnique(pos.x, pos.y, "V");
+        }
+        for (const t of solveCubicDerivativeRoots(p0.y, p1.y, p2.y, p3.y)) {
+          const pos = cubicAt(p0, p1, p2, p3, t);
+          pushUnique(pos.x, pos.y, "H");
+        }
+      }
+    }
+    return extrema;
+  }
+
+  // Extrait les extrema H/V depuis des contours solution OU directement depuis
+  // le balisage SVG cible (pour que Bézier Game et les niveaux personnalisés en profitent).
+  function computeExtremaFromMarkup(markup) {
+    const extrema = [];
+    const pushUnique = (x, y, axis) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      if (extrema.some((item) => item.axis === axis && Math.hypot(item.x - x, item.y - y) < 8)) return;
+      extrema.push({ x, y, axis });
+    };
+    const core = global.BezierCore;
+    const raw = String(markup || "");
+    const pathMatches = raw.matchAll(/\bd\s*=\s*"([^"]+)"/g);
+    for (const match of pathMatches) {
+      const subpaths = core?.splitPathData ? core.splitPathData(match[1]) : [{ d: match[1] }];
+      for (const sub of subpaths) {
+        const tokens = String(sub.d || "").match(/[A-Za-z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g) || [];
+        let idx = 0;
+        let cx = 0;
+        let cy = 0;
+        let sx = 0;
+        let sy = 0;
+        let cmd = "";
+        while (idx < tokens.length) {
+          if (/^[A-Za-z]$/.test(tokens[idx])) {
+            cmd = tokens[idx];
+            idx += 1;
+            if (cmd === "Z" || cmd === "z") {
+              cx = sx;
+              cy = sy;
+            }
+            continue;
+          }
+          if (cmd === "M" || cmd === "L") {
+            const x = Number(tokens[idx]);
+            const y = Number(tokens[idx + 1]);
+            idx += 2;
+            if (cmd === "M") {
+              sx = x;
+              sy = y;
+              cmd = "L";
+            }
+            cx = x;
+            cy = y;
+          } else if (cmd === "C") {
+            const p0 = { x: cx, y: cy };
+            const p1 = { x: Number(tokens[idx]), y: Number(tokens[idx + 1]) };
+            const p2 = { x: Number(tokens[idx + 2]), y: Number(tokens[idx + 3]) };
+            const p3 = { x: Number(tokens[idx + 4]), y: Number(tokens[idx + 5]) };
+            idx += 6;
+            for (const [anchor, handle] of [[p0, p1], [p3, p2]]) {
+              const dx = Math.abs(handle.x - anchor.x);
+              const dy = Math.abs(handle.y - anchor.y);
+              if (Math.hypot(dx, dy) > 2) {
+                if (dy <= dx * 0.06) pushUnique(anchor.x, anchor.y, "H");
+                else if (dx <= dy * 0.06) pushUnique(anchor.x, anchor.y, "V");
+              }
+            }
+            for (const t of solveCubicDerivativeRoots(p0.x, p1.x, p2.x, p3.x)) {
+              const pos = cubicAt(p0, p1, p2, p3, t);
+              pushUnique(pos.x, pos.y, "V");
+            }
+            for (const t of solveCubicDerivativeRoots(p0.y, p1.y, p2.y, p3.y)) {
+              const pos = cubicAt(p0, p1, p2, p3, t);
+              pushUnique(pos.x, pos.y, "H");
+            }
+            cx = p3.x;
+            cy = p3.y;
+          } else if (cmd === "Q") {
+            const p0 = { x: cx, y: cy };
+            const q = { x: Number(tokens[idx]), y: Number(tokens[idx + 1]) };
+            const p3 = { x: Number(tokens[idx + 2]), y: Number(tokens[idx + 3]) };
+            idx += 4;
+            const p1 = { x: p0.x + (2 / 3) * (q.x - p0.x), y: p0.y + (2 / 3) * (q.y - p0.y) };
+            const p2 = { x: p3.x + (2 / 3) * (q.x - p3.x), y: p3.y + (2 / 3) * (q.y - p3.y) };
+            for (const t of solveCubicDerivativeRoots(p0.x, p1.x, p2.x, p3.x)) {
+              const pos = cubicAt(p0, p1, p2, p3, t);
+              pushUnique(pos.x, pos.y, "V");
+            }
+            for (const t of solveCubicDerivativeRoots(p0.y, p1.y, p2.y, p3.y)) {
+              const pos = cubicAt(p0, p1, p2, p3, t);
+              pushUnique(pos.x, pos.y, "H");
+            }
+            cx = p3.x;
+            cy = p3.y;
+          } else {
+            idx += 1;
+          }
+        }
+      }
+    }
+    return extrema;
+  }
+
+  function computeLevelExtrema(level, fallbackPaths) {
+    if (Array.isArray(level?.solution) && level.solution.length) return computeExtrema(level.solution);
+    if (level?.targetMarkup) {
+      const fromMarkup = computeExtremaFromMarkup(level.targetMarkup);
+      if (fromMarkup.length) return fromMarkup;
+    }
+    return computeExtrema(fallbackPaths || []);
+  }
+
+  function ensureExtremaLayer() {
+    let layer = document.getElementById("extrema-overlay-layer");
+    if (layer) return layer;
+    const stage = document.getElementById("game-stage");
+    if (!stage) return null;
+    layer = createSvg("g", {
+      id: "extrema-overlay-layer",
+      class: "extrema-overlay-layer",
+      "aria-hidden": "true",
+      "pointer-events": "none",
+    });
+    const anchorsLayer = document.getElementById("anchors-layer");
+    if (anchorsLayer) stage.insertBefore(layer, anchorsLayer);
+    else stage.append(layer);
+    return layer;
+  }
+
+  function renderExtremaOverlay() {
+    const layer = ensureExtremaLayer();
+    const button = document.getElementById("stage-result-extrema");
+    if (!layer) return { visible: false, total: 0, aligned: 0 };
+    layer.replaceChildren();
+    if (button) button.setAttribute("aria-pressed", String(extremaVisible));
+    if (!extremaVisible) return { visible: false, total: 0, aligned: 0 };
+
+    const lab = global.BezierLab;
+    const level = lab?.getCurrentLevel?.();
+    const state = lab?.getState?.();
+    const extrema = computeLevelExtrema(level, state?.paths || []);
+    const userAnchors = (state?.paths || []).flatMap((contour) => contour.points || []);
+    const viewBox = level?.viewBox || [0, 0, 1000, 700];
+    const diag = Math.hypot(viewBox[2] || 1000, viewBox[3] || 700);
+    const tolerance = Math.max(18, diag * 0.032);
+    const tick = Math.max(12, diag * 0.018);
+    const radius = Math.max(3.5, diag * 0.005);
+    let aligned = 0;
+
+    for (const item of extrema) {
+      const hit = userAnchors.some((anchor) => Math.hypot(anchor.x - item.x, anchor.y - item.y) <= tolerance);
+      if (hit) aligned += 1;
+      const cls = `extrema-marker is-${item.axis.toLowerCase()} ${hit ? "is-aligned" : "is-missing"}`;
+      const group = createSvg("g", { class: cls });
+      const line = item.axis === "H"
+        ? createSvg("line", { x1: item.x - tick, y1: item.y, x2: item.x + tick, y2: item.y, class: "extrema-tangent" })
+        : createSvg("line", { x1: item.x, y1: item.y - tick, x2: item.x, y2: item.y + tick, class: "extrema-tangent" });
+      const dot = createSvg("circle", { cx: item.x, cy: item.y, r: radius, class: "extrema-dot" });
+      group.append(line, dot);
+      layer.append(group);
+    }
+    if (button) {
+      button.title = extrema.length
+        ? `${aligned}/${extrema.length} extrema H/V alignés sur vos ancres`
+        : "Aucun extremum courbe sur cette forme";
+    }
+    return { visible: true, total: extrema.length, aligned };
+  }
+
+  function setExtremaVisible(visible) {
+    extremaVisible = Boolean(visible);
+    return renderExtremaOverlay();
+  }
+
+  function clearExtrema() {
+    extremaVisible = false;
+    const layer = document.getElementById("extrema-overlay-layer");
+    layer?.replaceChildren();
+    const button = document.getElementById("stage-result-extrema");
+    if (button) button.setAttribute("aria-pressed", "false");
+  }
+
+  function ensureResultExtremaButton() {
+    let button = document.getElementById("stage-result-extrema");
+    if (button) return button;
+    const support = document.querySelector(".stage-result-support");
+    if (!support) return null;
+    button = document.createElement("button");
+    button.id = "stage-result-extrema";
+    button.type = "button";
+    button.className = "stage-result-link";
+    button.textContent = "Extrema H/V";
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => setExtremaVisible(!extremaVisible));
+    support.append(button);
+    return button;
+  }
+
+  function syncResultUi() {
+    const button = ensureResultExtremaButton();
+    if (!button) return;
+    const level = global.BezierLab?.getCurrentLevel?.();
+    const hasCurves = computeLevelExtrema(level, []).length > 0;
+    button.hidden = !hasCurves;
+    if (!hasCurves) clearExtrema();
+    else renderExtremaOverlay();
+  }
+
+  // CONT-304 — Micro-barre contextuelle par logiciel en mode Avancé + Focus
+  function ensureProfileBar() {
+    let bar = document.getElementById("profile-gimmick-bar");
+    if (bar) return bar;
+    const dock = document.querySelector(".bottom-command-dock");
+    if (!dock) return null;
+    bar = document.createElement("div");
+    bar.id = "profile-gimmick-bar";
+    bar.className = "profile-gimmick-bar";
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", "Commandes rapides du logiciel actif");
+    const row = dock.querySelector(".bottom-command-row");
+    if (row) dock.insertBefore(bar, row);
+    else dock.append(bar);
+    bar.addEventListener("click", (event) => {
+      const btn = event.target.closest("button[data-gimmick]");
+      if (!btn || btn.disabled) return;
+      const lab = global.BezierLab;
+      const action = btn.dataset.gimmick;
+      if (action === "affinity") lab?.setAffinityNodeKind?.(btn.dataset.value);
+      else if (action === "mirror") lab?.setMirrorMode?.(btn.dataset.value);
+      else if (action === "region") {
+        if (lab?.getState?.().regionPaintPreview) lab.applyFigmaRegionPaint?.();
+        else lab?.previewFigmaRegion?.();
+      } else if (action === "rubber") {
+        const current = lab?.getState?.().settings?.rubberBand !== false;
+        lab?.setRubberBand?.(!current);
+      } else if (action === "dual") {
+        openDualChallengeMenu();
+      }
+      syncProfileBar();
+      syncDualChallengeState();
+    });
+    return bar;
+  }
+
+  function syncProfileBar() {
+    const lab = global.BezierLab;
+    if (!lab) return;
+    const state = lab.getState();
+    const bar = ensureProfileBar();
+    if (!bar) return;
+    const profile = state.settings?.penProfile || "bezier-game";
+    bar.dataset.profile = profile;
+    const hasSelection = Boolean(state.selected);
+    const hasClosed = (state.paths || []).some((item) => item.closed && item.points?.length >= 3);
+
+    if (profile === "affinity") {
+      const current = state.settings?.affinityNodeKind || "sharp";
+      bar.innerHTML = [
+        '<span class="gimmick-kicker">Affinity</span>',
+        ...[["sharp", "□ Sharp"], ["smooth", "○ Smooth"], ["smart", "⊙ Smart"]].map(([id, label]) => (
+          `<button type="button" data-gimmick="affinity" data-value="${id}" aria-pressed="${current === id}"${hasSelection ? "" : " disabled"}>${label}</button>`
+        )),
+        '<span class="gimmick-tip">= poignées égales</span>',
+      ].join("");
+    } else if (profile === "figma") {
+      const mirror = state.settings?.figmaMirrorMode || "angle-length";
+      const preview = Boolean(state.regionPaintPreview);
+      bar.innerHTML = [
+        '<span class="gimmick-kicker">Figma</span>',
+        ...[["none", "Aucun"], ["angle", "Angle"], ["angle-length", "Sym."]].map(([id, label]) => (
+          `<button type="button" data-gimmick="mirror" data-value="${id}" aria-pressed="${mirror === id}">${label}</button>`
+        )),
+        `<button type="button" data-gimmick="region" aria-pressed="${preview}"${hasClosed ? "" : " disabled"}>${preview ? "Peindre région" : "Seau région"}</button>`,
+      ].join("");
+    } else if (profile === "illustrator") {
+      const rubber = state.settings?.rubberBand !== false;
+      bar.innerHTML = [
+        '<span class="gimmick-kicker">Illustrator</span>',
+        `<button type="button" data-gimmick="rubber" aria-pressed="${rubber}">Élastique · ${rubber ? "Actif" : "Coupé"}</button>`,
+        '<span class="gimmick-tip">Espace · déplacer l’ancre</span>',
+      ].join("");
+    } else {
+      bar.innerHTML = [
+        '<span class="gimmick-kicker">Bézier Game</span>',
+        '<span class="gimmick-tip">Départ &amp; fin magnétiques · objectif Par</span>',
+        '<button type="button" data-gimmick="dual">Défis 2 logiciels</button>',
+      ].join("");
+    }
+  }
+
+  // CONT-402 — Défis comparatifs « Même forme, 2 logiciels »
+  function ensureDualCard() {
+    let card = document.getElementById("dual-challenge-card");
+    if (card) return card;
+    const frame = document.getElementById("stage-frame");
+    if (!frame) return null;
+    card = document.createElement("aside");
+    card.id = "dual-challenge-card";
+    card.className = "dual-challenge-card";
+    card.hidden = true;
+    card.setAttribute("aria-live", "polite");
+    card.innerHTML = [
+      '<div class="dual-challenge-head"><strong id="dual-challenge-title"></strong><button type="button" id="dual-challenge-close" aria-label="Quitter le défi comparatif">×</button></div>',
+      '<div class="dual-challenge-tabs" id="dual-challenge-tabs"></div>',
+      '<p id="dual-challenge-step-label"></p>',
+      '<p id="dual-challenge-instruction"></p>',
+      '<div class="dual-challenge-actions"><button type="button" class="button button-primary" id="dual-challenge-next"></button><button type="button" class="button button-quiet" id="dual-challenge-switch">Changer de défi</button></div>',
+    ].join("");
+    frame.append(card);
+    card.querySelector("#dual-challenge-close").addEventListener("click", stopDualChallenge);
+    card.querySelector("#dual-challenge-next").addEventListener("click", advanceDualChallenge);
+    card.querySelector("#dual-challenge-switch").addEventListener("click", () => {
+      const idx = DUAL_CHALLENGES.findIndex((item) => item.id === activeChallenge?.id);
+      startDualChallenge(DUAL_CHALLENGES[(idx + 1) % DUAL_CHALLENGES.length].id);
+    });
+    return card;
+  }
+
+  function renderDualCard() {
+    const card = ensureDualCard();
+    if (!card) return;
+    if (!activeChallenge) {
+      card.hidden = true;
+      return;
+    }
+    const step = activeChallenge.steps[challengeStep];
+    card.hidden = false;
+    card.querySelector("#dual-challenge-title").textContent = activeChallenge.title;
+    card.querySelector("#dual-challenge-step-label").textContent = `${step.label} (${challengeStep + 1}/${activeChallenge.steps.length})`;
+    card.querySelector("#dual-challenge-instruction").textContent = step.instruction;
+    const nextButton = card.querySelector("#dual-challenge-next");
+    const isLast = challengeStep >= activeChallenge.steps.length - 1;
+    nextButton.textContent = isLast ? "Terminer le défi" : `Passer à : ${activeChallenge.steps[challengeStep + 1].label}`;
+    const tabs = card.querySelector("#dual-challenge-tabs");
+    tabs.innerHTML = activeChallenge.steps.map((item, idx) => (
+      `<span class="${idx === challengeStep ? "is-active" : idx < challengeStep ? "is-done" : ""}">${item.label}</span>`
+    )).join("");
+  }
+
+  async function startDualChallenge(id = DUAL_CHALLENGES[0].id) {
+    const found = DUAL_CHALLENGES.find((item) => item.id === id) || DUAL_CHALLENGES[0];
+    const lab = global.BezierLab;
+    if (!lab) return null;
+    const levels = await global.BezierFeatures?.load?.("curriculum");
+    if (Array.isArray(levels)) lab.registerBuiltInLevels?.(levels);
+    if (!lab.isAdvancedMode()) lab.setAdvancedMode(true);
+    activeChallenge = found;
+    challengeStep = 0;
+    lab.setLevelTrack?.(found.track);
+    lab.loadLevel?.(found.levelId);
+    const first = found.steps[0];
+    lab.setProfile?.(first.profile);
+    if (first.mode) lab.setMode?.(first.mode);
+    renderDualCard();
+    syncProfileBar();
+    return { id: found.id, step: 0, totalSteps: found.steps.length };
+  }
+
+  function advanceDualChallenge() {
+    if (!activeChallenge) return null;
+    const lab = global.BezierLab;
+    if (challengeStep + 1 >= activeChallenge.steps.length) {
+      stopDualChallenge();
+      return { completed: true };
+    }
+    challengeStep += 1;
+    const step = activeChallenge.steps[challengeStep];
+    lab?.setProfile?.(step.profile);
+    if (step.mode) lab?.setMode?.(step.mode);
+    renderDualCard();
+    syncProfileBar();
+    return { id: activeChallenge.id, step: challengeStep };
+  }
+
+  function stopDualChallenge() {
+    activeChallenge = null;
+    challengeStep = 0;
+    const card = document.getElementById("dual-challenge-card");
+    if (card) card.hidden = true;
+  }
+
+  function syncDualChallengeState() {
+    if (activeChallenge) renderDualCard();
+  }
+
+  function openDualChallengeMenu() {
+    return startDualChallenge(activeChallenge ? activeChallenge.id : DUAL_CHALLENGES[0].id);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && activeChallenge) stopDualChallenge();
+  });
+
+  // Expose API publique et synchronise immédiatement la micro-barre si mode avancé actif.
+  global.BezierContinuation = Object.freeze({
+    DUAL_CHALLENGES,
+    computeExtrema,
+    setExtremaVisible,
+    clearExtrema,
+    syncResultUi,
+    syncProfileBar,
+    startDualChallenge,
+    advanceDualChallenge,
+    stopDualChallenge,
+    getDualChallengeState: () => (activeChallenge ? { id: activeChallenge.id, step: challengeStep, totalSteps: activeChallenge.steps.length } : null),
+  });
+  syncProfileBar();
+})(window);

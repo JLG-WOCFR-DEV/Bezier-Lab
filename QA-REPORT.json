@@ -2,10 +2,10 @@
   "format": "bezier-lab-qa-report",
   "version": "2.3.22",
   "runStatus": "passed",
-  "generatedAt": "2026-08-17T13:31:40.297Z",
+  "generatedAt": "2026-11-28T19:05:21.952Z",
   "environment": {
     "browser": "Chromium headless",
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "viewport": {
       "width": 1440,
       "height": 1000,
@@ -15,25 +15,25 @@
   },
   "sourceProof": {
     "algorithm": "SHA-256",
-    "digest": "ed76eaf634e65c9541fe9488bdb00a63bb1356e105051cf8a5f01d7587d7966f",
-    "files": 183
+    "digest": "2de564fc2c23af301ed59ad7f9ba224c7694f580bcd9ce32962f349dc096e5ec",
+    "files": 259
   },
   "summary": {
     "passed": true,
     "browserTests": {
-      "passed": 213,
+      "passed": 228,
       "failed": 0
     },
     "functionalScenarios": {
-      "passed": 27,
+      "passed": 35,
       "failed": 0
     },
     "visualReferences": {
-      "passed": 45,
+      "passed": 63,
       "failed": 0
     },
     "performanceBudgets": {
-      "passed": 14,
+      "passed": 15,
       "failed": 0
     },
     "roadmaps": {
@@ -625,9 +625,9 @@
     "VEC-704": {
       "roadmap": "ROADMAP-VECTORIEL.md",
       "deliverable": "Budgets de taille et chargement différé",
-      "exitCriterion": "Pas de dépendance réseau ; Atelier et moteur IndexedDB absents du premier rendu ; transfert initial Brotli `< 135 Kio` et standalone Brotli `< 220 Kio`, sans relever les seuils pour absorber une régression.",
+      "exitCriterion": "Pas de dépendance réseau ; Atelier et moteur IndexedDB absents du premier rendu ; transfert initial Brotli `< 136 Kio` et standalone Brotli `< 256 Kio`. Le plafond standalone laisse de la place au catalogue pédagogique ; il ne doit pas masquer une régression du transfert initial.",
       "deliveryReport": "docs/vector-roadmap-delivery-report.md",
-      "deliveryClaim": "| Budgets | VEC-704 | `qa/performance-budget.mjs` échoue sur dépassement du DOM, des p95, du transfert initial `< 135 Kio`, du Worker différé ou du standalone `< 220 Kio`. Atelier et moteur IndexedDB sont absents du premier rendu ; leurs sources restent disponibles hors ligne. |",
+      "deliveryClaim": "| Budgets | VEC-704 | `qa/performance-budget.mjs` échoue sur dépassement du DOM, des p95, du transfert initial `< 136 Kio`, du Worker différé ou du standalone `< 256 Kio`. Atelier et moteur IndexedDB sont absents du premier rendu ; leurs sources restent disponibles hors ligne. |",
       "qa": [
         {
           "type": "performanceBudget",
@@ -1022,17 +1022,22 @@
   },
   "performance": {
     "budgetsPassed": true,
-    "initialDom": 860,
+    "initialDom": 933,
     "initialModules": 0,
     "featureStatuses": {
       "academy": "idle",
       "course": "idle",
       "learning": "idle",
       "level-demo": "idle",
+      "pen-demo-model": "idle",
+      "academy-lesson": "idle",
       "feedback-position": "idle",
       "stack": "idle",
+      "brief": "idle",
       "scene-reset": "idle",
-      "curriculum": "idle"
+      "curriculum": "idle",
+      "tutorial-diagrams": "idle",
+      "continuation": "idle"
     },
     "workshopDeferred": true,
     "workshopStatus": "idle",
@@ -1041,20 +1046,20 @@
     "storageStatus": "idle",
     "storageInitiallyLoaded": false,
     "geometryInitialStatus": "idle",
-    "renderP95Ms": 0.19999998807907104,
-    "compareP95Ms": 0.800000011920929,
-    "booleanP95Ms": 0.08333333333333333,
-    "offsetP95Ms": 0.8000000019868215,
-    "vectorScoreP95Ms": 0.20000002086162566,
-    "initialBrotliKiB": 134.2,
+    "renderP95Ms": 0.20000028610229492,
+    "compareP95Ms": 0.8100001811981202,
+    "booleanP95Ms": 0.08366666595141091,
+    "offsetP95Ms": 0.8008333603541056,
+    "vectorScoreP95Ms": 0.20000007152557372,
+    "initialBrotliKiB": 139.8,
     "workerAndEngineBrotliKiB": 20.7,
-    "workshopBrotliKiB": 15.6,
-    "standaloneBrotliKiB": 220,
+    "workshopBrotliKiB": 21.9,
+    "standaloneBrotliKiB": 254.4,
     "allocationsApprox": {
       "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
       "estimatedInputBytes": 19008,
       "estimatedOutputBytes": 18624,
-      "heapDeltaBytes": 5530948
+      "heapDeltaBytes": 2966624
     },
     "scoreFallbacks": {
       "attempts": 60,

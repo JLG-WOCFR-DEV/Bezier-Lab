@@ -161,7 +161,10 @@
     dialog = template.content.firstElementChild;
     if (!(dialog instanceof HTMLDialogElement)) throw new Error("Le dialogue résumé n’a pas pu être créé.");
     dialog.addEventListener("close", () => {
-      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      // Le navigateur restitue généralement le focus avant cet événement.
+      // Ne pas le reprendre si l’utilisateur a déjà choisi un autre contrôle.
+      const focused = document.activeElement;
+      if (returnFocus?.isConnected && (focused === document.body || dialog.contains(focused))) returnFocus.focus({ preventScroll: true });
     });
     document.body.appendChild(dialog);
     return dialog;

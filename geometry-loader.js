@@ -8,6 +8,33 @@
   const INLINE_WORKER_SOURCE_ID = "geometry-worker-script-source";
   const MAX_TRANSFER_VERTICES = 250000;
   let loadPromise = null;
+  let workerSourcePromise = null;
+
+  // Un script classique local est autorisé en file:, contrairement à fetch et
+  // Worker(file:). Ce paquet ne fait qu’enregistrer du texte, jamais le moteur.
+  function loadLocalWorkerSource() {
+    if (global.BezierGeometryWorkerSource) return Promise.resolve();
+    if (workerSourcePromise) return workerSourcePromise;
+    workerSourcePromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "vendor/geometry-worker-source.js";
+      script.async = true;
+      script.onload = () => {
+        script.remove();
+        if (global.BezierGeometryWorkerSource) resolve();
+        else reject(new Error("Le paquet Worker local ne contient pas sa source."));
+      };
+      script.onerror = () => {
+        script.remove();
+        reject(new Error("Worker local inaccessible : conservez le dossier vendor à côté du fichier HTML."));
+      };
+      document.head.append(script);
+    }).catch((error) => {
+      workerSourcePromise = null;
+      throw error;
+    });
+    return workerSourcePromise;
+  }
 
   function recordDuration(name, started, detail = {}) {
     const duration = Math.max(0, performance.now() - started);
@@ -302,6 +329,7 @@
       throw new Error("Les Web Workers ne sont pas disponibles dans ce navigateur.");
     }
     let worker = null;
+    let preparingSource = false;
     let blobUrl = null;
     let generation = 0;
     let nextId = 0;
@@ -316,11 +344,13 @@
 
     function workerUrl() {
       const inlineWorker = document.getElementById(INLINE_WORKER_SOURCE_ID);
-      if (!inlineWorker) return new URL(WORKER_SOURCE, document.baseURI).href;
+      const localSource = global.BezierGeometryWorkerSource;
+      if (!inlineWorker && !localSource) return new URL(WORKER_SOURCE, document.baseURI).href;
       if (!blobUrl) {
         const inlineEngine = document.getElementById(INLINE_SOURCE_ID);
-        if (!inlineEngine) throw new Error("Source Cavalier autonome absente pour le Worker.");
-        const source = `${inlineEngine.textContent || ""}\n${inlineWorker.textContent || ""}`;
+        if (inlineWorker && !inlineEngine) throw new Error("Source Cavalier autonome absente pour le Worker.");
+        const source = inlineWorker
+          ? `${inlineEngine.textContent || ""}\n${inlineWorker.textContent || ""}` : localSource;
         blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
       }
       return blobUrl;
@@ -377,6 +407,20 @@
     function ensureWorker() {
       if (closed) throw new Error("Le client Worker géométrique est fermé.");
       if (worker) return worker;
+      if (!options.workerFactory && new URL(document.baseURI).protocol === "file:"
+        && !document.getElementById(INLINE_WORKER_SOURCE_ID) && !global.BezierGeometryWorkerSource) {
+        if (!preparingSource) {
+          preparingSource = true;
+          loadLocalWorkerSource().then(() => {
+            preparingSource = false;
+            replayPending();
+          }, (error) => {
+            preparingSource = false;
+            rejectPending(error);
+          });
+        }
+        return null;
+      }
       const epoch = generation;
       const factory = options.workerFactory || ((url) => new global.Worker(url, { name: "bezier-geometry" }));
       const activeWorker = factory(workerUrl());
@@ -442,10 +486,12 @@
         rejectPending(error);
         return;
       }
+      if (!activeWorker) return;
       for (const record of Array.from(pending.values())) {
         if (!pending.has(record.id)) continue;
         try {
-          postRecord(activeWorker, record, cloneWorkerValue(record.payloadSnapshot));
+          postRecord(activeWorker, record, record.initialPayload || cloneWorkerValue(record.payloadSnapshot));
+          record.initialPayload = null;
         } catch (error) {
           pending.delete(record.id);
           settle(record, "reject", error);
@@ -489,7 +535,12 @@
         pending.set(id, record);
         requestOptions.signal?.addEventListener("abort", record.onAbort, { once: true });
         try {
-          postRecord(activeWorker, record, payload);
+          if (activeWorker) postRecord(activeWorker, record, payload);
+          else {
+            // Détacher tout de suite protège le premier envoi des mutations du
+            // demandeur pendant le chargement asynchrone du paquet local.
+            record.initialPayload = global.structuredClone(payload, { transfer: collectTransferables(payload) });
+          }
         } catch (error) {
           pending.delete(id);
           settle(record, "reject", error);
@@ -499,6 +550,7 @@
 
     function runLatest(channel, operation, payload = {}, requestOptions = {}) {
       if (!channel) return Promise.reject(new Error("Un canal latest-wins est requis."));
+      if (requestOptions.signal?.aborted) return Promise.reject(createAbortError());
       latest.get(channel)?.abort();
       const controller = new AbortController();
       latest.set(channel, controller);

@@ -26,7 +26,7 @@
     a { color: inherit; }
     main { width: min(1500px, 100%); margin: 0 auto; }
     .page-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
-    .eyebrow { color: var(--accent); font: 750 11px/1 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .eyebrow { color: var(--accent); font: 750 14px/1 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 7px 0 0; font-size: clamp(28px, 4vw, 48px); letter-spacing: -.045em; }
     p { color: var(--muted); line-height: 1.55; }
     .actions { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
@@ -43,7 +43,7 @@
     .card-body { padding: 16px; }
     .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
     .metric { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: #0e0e11; }
-    .metric span { display: block; color: var(--muted); font-size: 11px; }
+    .metric span { display: block; color: var(--muted); font-size: 14px; }
     .metric strong { display: block; margin-top: 7px; font: 730 clamp(18px, 2.5vw, 27px)/1 ui-monospace, monospace; }
     .metric small { display: block; margin-top: 7px; color: var(--muted); }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -63,10 +63,10 @@
     .budget.is-fail::before { content: "×"; color: #2a0f0f; background: var(--bad); font-weight: 900; }
     .budget strong { font-size: 12px; }
     .budget small { display: block; margin-top: 3px; color: var(--muted); }
-    .budget code { color: var(--muted); font: 11px ui-monospace, monospace; }
+    .budget code { color: var(--muted); font: 14px ui-monospace, monospace; }
     .preview-frame { position: relative; height: 310px; background: #08080a; overflow: hidden; }
     iframe { width: 1280px; height: 720px; border: 0; transform: scale(.43); transform-origin: top left; pointer-events: none; }
-    pre { max-height: 260px; overflow: auto; margin: 0; padding: 14px; background: #09090b; color: #b8b8bf; font: 11px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
+    pre { max-height: 260px; overflow: auto; margin: 0; padding: 14px; background: #09090b; color: #b8b8bf; font: 14px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
     .wide { grid-column: 1 / -1; }
     [hidden] { display: none !important; }
     @media (max-width: 900px) {
@@ -144,7 +144,7 @@
 
     <section class="card">
       <header><h2>Éditeur testé</h2><span>iframe isolée</span></header>
-      <div class="preview-frame"><iframe id="app-frame" title="Aperçu de Bézier Lab utilisé pour le benchmark" src="index.html?test=1&amp;quality=precise"></iframe></div>
+      <div class="preview-frame"><iframe id="app-frame" title="Aperçu de Bézier Lab utilisé pour le benchmark"></iframe></div>
     </section>
 
     <section class="card wide">
@@ -153,10 +153,13 @@
     </section>
   </div>
 </main>
+<script src="qa/browser-resources.js"></script>
+<script src="qa/browser-harness.js"></script>
 <script>
 (() => {
   "use strict";
   const frame = document.getElementById("app-frame");
+  window.BezierBrowserHarness.mount(frame, "index.html?test=1&quality=precise");
   const status = document.getElementById("status");
   const runButton = document.getElementById("run");
   const exportButton = document.getElementById("export");
@@ -220,7 +223,7 @@
     source.searchParams.set("run", String(Date.now()));
     await new Promise((resolve) => {
       frame.addEventListener("load", resolve, { once: true });
-      frame.src = source.href;
+      window.BezierBrowserHarness.mount(frame, source.href);
     });
     return waitForApp();
   }
@@ -235,6 +238,8 @@
   async function run() {
     runButton.disabled = true;
     exportButton.disabled = true;
+    document.documentElement.dataset.performanceStatus = "running";
+    window.BezierPerformanceError = null;
     status.className = "status is-running";
     status.textContent = "Mesure en cours";
     try {
@@ -434,7 +439,7 @@
       }
       const heapAfter = appWindow.performance.memory?.usedJSHeapSize ?? null;
       const geometryResource = appWindow.performance.getEntriesByName(
-        new URL("vendor/cavalier-contours/cavalier-contours.iife.js", appWindow.location.href).href,
+        new URL("vendor/cavalier-contours/cavalier-contours.iife.js", appWindow.document.baseURI).href,
       ).at(-1);
       const geometry = {
         engine: "cavalier-contours-js",
@@ -521,7 +526,7 @@
       setBudget(budgets, "Rendu conservé", "p95 à 200 nœuds ≤ 8 ms", ms(last.retainedRender.p95), last.retainedRender.p95 <= 8);
       setBudget(budgets, "Comparaison géométrique", "p95 ≤ 60 ms", ms(spatialP95), spatialP95 <= 60);
       setBudget(budgets, "DOM initial", "moins de 1 100 éléments", String(initialDom), initialDom < 1100);
-      const expectedDeferredFeatures = ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams"];
+      const expectedDeferredFeatures = ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "continuation"];
       const featuresIdle = Object.keys(featureStatuses).length === expectedDeferredFeatures.length
         && expectedDeferredFeatures.every((feature) => featureStatuses[feature] === "idle");
       setBudget(budgets, "Chargement différé", "tous les chargeurs de fonctions sont idle au démarrage", initiallyLoaded.length ? initiallyLoaded.join(", ") : "0 module", featuresIdle && initiallyLoaded.length === 0);

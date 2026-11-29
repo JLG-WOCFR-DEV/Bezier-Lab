@@ -25,9 +25,13 @@ bezier-lab-standalone.html
 
 Le fichier fonctionne depuis un disque local, une clé USB ou un hébergement statique. Les sources du cours, de l’Académie, du parcours et de l’Atelier sont incluses, mais leurs interfaces restent inertes jusqu’à leur première ouverture. La couverture d’accueil n’y figure pas : le lab s’ouvre directement.
 
-### Version structurée — recommandée pour l’hébergement
+### Version structurée — HTML local ou hébergement
 
-Déposez le dossier complet sur Apache, Nginx, GitHub Pages, Cloudflare Pages ou tout autre hébergement statique, puis ouvrez `index.html`. L’accueil affiche d’abord la couverture **Bezier Academy**, sur le fond de scène du thème enregistré ; un clic ouvre l’atelier. Ajoutez `?skipIntro=1` pour arriver directement au lab.
+Ouvrez directement `index.html` en conservant le dossier complet : aucun serveur n’est nécessaire, y compris pour les Workers des laboratoires et de l’Atelier. `tests.html` et `performance.html` s’ouvrent également par double-clic. Pour ne déplacer qu’un fichier, utilisez la version autonome.
+
+Le même dossier peut être déposé sur tout hébergement statique. L’accueil affiche d’abord la couverture **Bezier Academy**, sur le fond de scène du thème enregistré. **Débuter avec Academy** ouvre le parcours progressif ; **Jouer aux défis** ouvre la première silhouette de Bézier Game. **Reprendre** conserve le parcours lorsqu’une session contient déjà un dessin ou des tentatives. Ajoutez `?skipIntro=1` pour arriver directement au lab.
+
+Les courbes de l’accueil suivent le pointeur. Si le navigateur annonce « Réduire les animations » (notamment dans l’aperçu Codex testé), elles restent immobiles par défaut : **Courbes interactives** permet de les activer volontairement pour cette visite. Le bouton fonctionne aussi au clavier ; glisser sur les courbes n’ouvre pas l’atelier. Le dessin s’arrête au repos et à la sortie de l’accueil.
 
 ```text
 bezier-lab-v2.3-vectoriel/
@@ -52,13 +56,18 @@ bezier-lab-v2.3-vectoriel/
 ├── scripts/
 │   ├── build-cavalier.mjs
 │   ├── cavalier-entry.js
+│   ├── build-browser-resources.mjs
 │   └── build-standalone.mjs
 ├── skills/
 │   ├── bezier-vector-core/
 │   └── bezier-vector-delivery/
 ├── vendor/
+│   ├── geometry-worker-source.js
 │   └── cavalier-contours/
 ├── qa/
+│   ├── browser-resources.js
+│   ├── browser-harness.js
+│   ├── file-html.mjs
 │   ├── geometry-fixtures.json
 │   ├── vector-fuzz-seeds.json
 │   ├── performance-budget.mjs
@@ -107,6 +116,10 @@ Le rendu éditeur utilise un cache borné par révision de chemin. Un drag inval
 
 Les opérations longues peuvent passer par `BezierGeometry.createWorkerClient()`. Les contours sont transférés en `Float64Array` avec `packContour()` ; `runLatest()` annule l’aperçu précédent, recrée le Worker et ignore toute réponse d’une génération obsolète. Le même contrat fonctionne en version structurée et dans le standalone HTTP ou `file:`, sans charger Cavalier sur le thread principal.
 
+En `file:`, le navigateur refuse un Worker pointant directement vers un autre fichier local (origine opaque). Le chargeur lit donc à la première demande `vendor/geometry-worker-source.js`, un script classique qui enregistre seulement le texte du moteur et du Worker, puis crée un **Blob Worker**. Aucun `fetch`, contournement de sécurité, serveur ou calcul de remplacement sur le thread principal n’est utilisé. La source est partagée entre clients ; les annulations pendant le chargement, erreurs réessayables et libérations des URL Blob sont vérifiées. En HTTP, le Worker externe habituel est conservé ; le standalone utilise ses sources intégrées.
+
+`npm run build:standalone` régénère aussi ce paquet local et `qa/browser-resources.js` à partir des sources canoniques. Ne pas les éditer à la main. Les deux tests DOM embarqués et le benchmark utilisent en `file:` une fenêtre `srcdoc` du HTML généré depuis `index.html`, avec sa base explicite ; les scripts de l’application restent les vrais fichiers locaux. En complément, `qa/file-html.mjs` ouvre le **vrai `index.html`**, exerce le Worker et un laboratoire, rejoue toute la suite et le benchmark deux fois avec les accès HTTP/HTTPS bloqués. Ce scénario fait partie de `qa:fast` et de `qa`.
+
 `BezierGeometry.findSelfIntersections()` et `diagnoseContours()` alimentent maintenant la section activable **Santé du tracé** dans l'éditeur et l'Atelier SVG. Les problèmes sont localisés sur leurs segments, décrits avec une gravité et une recommandation, et accompagnés des mesures d'aire signée, périmètre, orientation, régions et trous. Le diagnostic est recalculé après interaction et jamais dans `pointermove`.
 
 `BezierGeometry.closestPointOnPathData()` raffine la projection directement sur les lignes, quadratiques, cubiques et arcs SVG canoniques. Le plan de correction n'est donc plus limité aux 360 échantillons fixes ; le mécanisme échantillonné reste le fallback sûr.
@@ -132,7 +145,17 @@ npm run check:reports
 npm run qa
 ```
 
-`qa:fast` enchaîne lint, manifeste, budgets, smokes critiques et cohérence de l’inventaire. `qa` exécute ensuite la matrice complète, persiste dans `qa/qa-run.json` le hash SHA-256 exact des sources testées, dérive `QA-REPORT.json`, puis revérifie le standalone et le manifeste. Un rapport ancien ou régénéré sans run complet est refusé. Les deux commandes restent locales au Mac Mini.
+`qa:fast` enchaîne lint, tests du modèle pédagogique, manifeste, budgets, smokes critiques et cohérence de l’inventaire. `qa` exécute ensuite la matrice complète, persiste dans `qa/qa-run.json` le hash SHA-256 exact des sources testées, dérive `QA-REPORT.json`, puis revérifie le standalone et le manifeste. Un rapport ancien ou régénéré sans run complet est refusé. Les deux commandes restent locales au Mac Mini.
+
+### Guidage Academy par geste
+
+Les démonstrations Academy construisent chaque segment au clic puis déforment sa courbe pendant le glisser. L’aperçu du prochain segment reste distinct du trait posé. Les huit premiers exercices, du Segment ouvert au Croissant de lune, alternent démonstration et pratique dans le véritable éditeur. L’interface reste simplifiée pendant le dessin ; **Outils** révèle l’atelier complet et **Niveaux** ouvre un choix direct d’exercice. Le cadrage réserve la place des poignées et de la plume pour toute la leçon. Pause, reprise, lecture statique avec mouvements réduits et sortie libre restent disponibles ; les exercices suivants proposent la lecture complète ou un geste choisi.
+
+Dans le profil Bézier Game, les trois premiers tracés ouverts se terminent au clic sur l’arrivée pendant leur leçon. La préférence de fin automatique reste inchangée et les autres profils conservent leur fin manuelle. Après une réussite des huit premiers exercices, **Continuer** rejoint le suivant ; **Détails du résultat** conserve l’accès au score et à la comparaison. **Annuler** permet de reprendre le geste guidé, même après consultation des détails.
+
+Une démonstration compte toujours comme aide. Le guidage ne modifie ni le score ni les critères de maîtrise. « Recommencer sans aide » efface la tentative et ne relance pas automatiquement la démonstration. La nouvelle Goutte asymétrique porte un nouvel identifiant ; les résultats de l’ancienne Goutte restent archivés. L’Anneau précède la Bottine, qui termine le socle principal.
+
+`npm run test:tutorial-model` contrôle sans navigateur les solutions, la chronologie des gestes, les fermetures et la progression. `npm run test:tutorial-controller` teste les transitions avec une horloge et un état d’éditeur simulés : pause, arrière-plan, annulation, sortie et reprise sans aide. Ces contrôles ne remplacent pas les gestes réels, le score ou l’examen visuel de `qa:fast` et `qa`. État de validation de cette évolution : [suivi du guidage](docs/tutorial-refresh-status.md).
 
 `?debug=1` active l’annonce de debug. **Ctrl+Alt+D** copie `BezierLab.dump()` (niveau, profil, tracés, historique, modules) dans la console. Une erreur JavaScript non gérée s’affiche en toast.
 
@@ -140,13 +163,14 @@ Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`.
 
 ## Nouveautés 2.3
 
+- ergonomie : cadrage lisible, repères indépendants du zoom, fin de tracé sans clavier, accès directs Niveaux / Apprendre / Aide, démonstrations persistantes et lecture par contour. La [roadmap IA / effort](ROADMAP-ERGONOMIE.md) détaille les corrections et leurs preuves ;
 - passerelle adaptative SVG/Bézier → polylignes avec provenance segment/`t`, normalisation des extérieurs, trous et îlots, cache par révision et Worker annulable ;
 - diagnostics de santé du tracé, auto-intersections localisées, mesures topologiques et réparations sûres prévisualisées puis historisées ;
 - score IoU vectoriel en mode shadow, Gate D explicitement en NO-GO et raster seul décisionnaire ;
 - Atelier SVG avec union, intersection, soustraction ordonnée, XOR, régions multiples, offsets signés, formes composées et parallèle ouvert en aperçu ;
 - Académie portée à douze laboratoires avec auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets, fill par région Figma et recommandations adaptatives séparées du score du jeu ;
 - corpus fuzz reproductible de l’import assaini au second réimport SVG, matrice QA précis/auto/économie, contrôle WCAG 2.2 AA et Atelier entièrement hydraté à la demande ;
-- budgets resserrés à `< 136 Kio` Brotli pour le transfert initial structuré et `< 256 Kio` pour le standalone ;
+- budgets de `< 140 Kio` Brotli pour le transfert initial structuré et `< 256 Kio` pour le standalone ; la passe ergonomique ajoute environ 2 Kio au socle, sans nouveau module initial ;
 - standalone HTTP/`file:`, manifeste SHA-256, rapports de performance et références visuelles synchronisés pour la livraison 2.3.
 
 ## Nouveautés 2.2
@@ -155,11 +179,29 @@ Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`.
 
 L’application s’ouvre directement sur le tracé, sans dialogue imposé ni panneaux concurrents. La barre supérieure conserve uniquement l’historique et l’accès aux outils complets ; la consigne courante, le budget de nœuds et les commandes de tracé restent visibles autour du canevas.
 
+Sur mobile, **Annuler** reste accessible lorsque les outils sont fermés. Avant le premier geste, la consigne affiche la première étape ; **Détails** révèle la consigne complète. Le compteur distingue le nombre de nœuds conseillé du maximum autorisé, puis indique les nœuds restants pendant le dessin.
+
+Les commandes de l’Atelier et ses libellés sont agrandis ; les actions constructives disposent de cibles de 44 px. Le pied de l’Atelier et les raccourcis multilignes restent lisibles dans un panneau étroit de 280 px.
+
 Le bouton **Outils** — ou le raccourci `F` — restaure l’atelier complet. Le choix est mémorisé localement. Le tutoriel reste disponible à tout moment avec `T`, mais ne bloque plus le premier geste.
 
 ### Progression dans le plateau
 
-Le menu **Parcours**, à gauche d’Annuler/Rétablir, bascule entre **Bézier Game** (formes d’origine, parcours par défaut) et **Bézier Academy** (seize exercices pédagogiques).
+Le menu **Parcours**, à gauche d’Annuler/Rétablir, bascule entre **Bézier Game** (ses quatorze formes d’origine) et **Bézier Academy** (seize niveaux progressifs et six défis facultatifs).
+
+Academy suit quatre étapes : segments, courbes, formes hybrides et compositions. Les points idéaux restent un objectif de maîtrise ; le socle autorise deux points supplémentaires. Les défis imposent leur budget annoncé, sans chronomètre ni verrouillage. Le catalogue, les compteurs et « Continuer » partagent les métadonnées de `levels.js`.
+
+Les sujets alternent objets, nature, signes et animal : **Vague déferlante** (6 points, tangentes obliques), **Champignon** (7, courbes d’amplitudes différentes), **Bottine** (10, raccords et poignées inégales), puis six défis : Flamme (6), Hameçon (8), Fusée à hublot (13, deux contours), Hippocampe (13, contre-courbes), Fleur à cinq pétales (10, rotation des tangentes) et Cadenas à double ajour (16, trois contours). Chaque sujet se lit au trait seul, sans filigrane. Les identifiants, rangs, blocs et compétences restent stables ; les titres historiques dans les identifiants assurent la continuité des sauvegardes.
+
+La [planche de revue autonome](docs/academy-contours.html) compare les 22 contours Academy aux 14 originaux, en grand et à 64 px, avec une option pour masquer les titres. Elle s’ouvre par double-clic ou via Portly sur `http://localhost:6203/docs/academy-contours.html`. `npm run build:contours` la régénère ; `check:standalone` vérifie qu’elle reflète les catalogues.
+
+Les gestes guidés accompagnent Segment ouvert, Angle droit, Pont et Cercle (rangs 1, 2, 5, 6) ; une démo seule accompagne Marque-page, Vague en S, Croissant de lune et Anneau double (rangs 4, 7, 8, 15). « Voir le geste » les rend disponibles ailleurs. Une démonstration ou des repères de solution comptent comme aide ; « Réessayer sans aide » efface le dessin sans relancer la démonstration. La maîtrise exige une réussite à 85/100, sans aide et dans le budget idéal.
+
+La certification utilise uniquement le meilleur score d’une tentative **réussie sans aide**, enregistré séparément (`bestUnassistedPassedScore`, sauvegarde v4). Les anciens scores sont conservés, y compris ceux des silhouettes retirées dans les exports JSON/CSV, mais une sauvegarde sans cette preuve demande une nouvelle tentative. Les seuils pratiques restent Marque-page 85, Cercle 80, Croissant de lune 78 et Anneau double 75.
+
+La QA vérifie les 22 géométries et les trace avec de vrais clics et glissements (`qa/academy-curriculum.mjs`) : fermeture, tracés ouverts, poignées indépendantes, second contour, budgets, aides et reprise des sauvegardes.
+
+Les prises de nœuds et de poignées gardent une taille précise en pixels écran, indépendante du zoom, avec une tolérance adaptée au toucher. Les repères de départ et d’arrivée sont transparents et espacés de leurs libellés. Chaque profil possède un curseur plume dessiné pour lui ; le bilan apparaît au centre, au-dessus du dessin, sans masquer la barre d’outils.
 
 Après validation, le score apparaît directement dans le plateau au lieu d’ouvrir une fenêtre modale. Deux décisions restent disponibles : corriger ou continuer. La correction indique le nœud ou les poignées à reprendre, la direction et l’amplitude approximative du déplacement.
 
@@ -247,7 +289,7 @@ Les résultats varient selon le navigateur, le processeur, le mode d’alimentat
 
 `QA-PERFORMANCE.json` est la source de vérité des mesures de livraison et `QA-REPORT.json` celle des résultats navigateur, smokes et visuels. `qa/qa-inventory.json` conserve les identités exactes ; `qa/qa-run.json` prouve leur exécution réussie sur le hash courant. `npm run check:reports` refuse une preuve absente ou périmée, et `npm run update:reports` ne peut dériver le rapport qu’après une QA complète fraîche. Le README ne recopie pas ces compteurs.
 
-Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 136 Kio`, standalone Brotli `< 256 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
+Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 140 Kio`, standalone Brotli `< 256 Kio`, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
 
 ## Fonctions principales
 

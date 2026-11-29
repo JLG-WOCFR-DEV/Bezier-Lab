@@ -32,7 +32,7 @@ export default [
     },
   },
   {
-    files: ["*.js", "modules/**/*.js"],
+    files: ["*.js", "modules/**/*.js", "qa/browser-harness.js"],
     ignores: ["eslint.config.js"],
     languageOptions: {
       ecmaVersion: 2024,

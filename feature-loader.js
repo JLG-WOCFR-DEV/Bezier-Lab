@@ -35,6 +35,18 @@
       css: "css/level-demo.css",
       script: "modules/level-demo.js",
       api: "BezierLevelDemo",
+      dependencies: ["academy-lesson"],
+      openButtons: [],
+    }),
+    "pen-demo-model": Object.freeze({
+      script: "modules/pen-demo-model.js",
+      api: "BezierPenDemoModel",
+      openButtons: [],
+    }),
+    "academy-lesson": Object.freeze({
+      script: "modules/academy-lesson.js",
+      api: "BezierAcademyLesson",
+      dependencies: ["pen-demo-model"],
       openButtons: [],
     }),
     "feedback-position": Object.freeze({
@@ -75,6 +87,12 @@
     "tutorial-diagrams": Object.freeze({
       script: "modules/tutorial-diagrams.js",
       api: "BezierTutorialDiagrams",
+      openButtons: [],
+    }),
+    continuation: Object.freeze({
+      css: "css/continuation.css",
+      script: "modules/continuation.js",
+      api: "BezierContinuation",
       openButtons: [],
     }),
   });
@@ -198,6 +216,7 @@
       { href: definition.script, as: "script" },
     ];
     for (const resource of resources) {
+      if (!resource.href) continue;
       if (document.querySelector(`link[data-feature-preload="${feature}-${resource.as}"]`)) continue;
       const link = document.createElement("link");
       link.rel = "preload";
@@ -362,7 +381,7 @@
   });
 
   // Après le snapshot initial, la démonstration peut être chargée sans alourdir ce premier rendu.
-  if (document.documentElement.dataset.intro !== "on" && new URLSearchParams(location.search).get("testState") !== "clean") {
+  if (document.documentElement.dataset.intro !== "on" && new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean") {
     loadFeature("level-demo").then((demo) => demo.start()).catch(() => {});
   }
   const loadCurriculum = () => loadFeature("curriculum")

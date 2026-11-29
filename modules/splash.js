@@ -15,22 +15,30 @@
   const intro = document.getElementById("intro");
   if (!(intro instanceof HTMLElement)) throw new Error("La couverture d’accueil est absente du document.");
   intro.setAttribute("aria-label", "Accueil Bézier Academy");
-  intro.innerHTML = '<canvas aria-hidden="true" id="intro-canvas"></canvas><button id="intro-enter" type="button"><span>Bezier Academy</span></button>';
+  intro.innerHTML = '<canvas aria-hidden="true" id="intro-canvas"></canvas><div class="intro-copy"><button id="intro-enter" type="button" aria-describedby="intro-description"><span>Bézier Academy</span><small id="intro-action">Commencer le parcours</small></button><p id="intro-description">Apprenez la Plume, un geste après l’autre.</p><button id="intro-game" type="button">Jouer aux défis</button></div>'
+    + '<div class="intro-motion-control"><button id="intro-motion" type="button" aria-pressed="false" aria-describedby="intro-motion-note">Courbes interactives</button><p id="intro-motion-note"></p></div>';
   const canvas = document.getElementById("intro-canvas");
   const enterButton = document.getElementById("intro-enter");
+  const gameButton = document.getElementById("intro-game");
+  const motionButton = document.getElementById("intro-motion");
+  const motionNote = document.getElementById("intro-motion-note");
   if (!(canvas instanceof HTMLCanvasElement) || !(enterButton instanceof HTMLButtonElement)) {
     throw new Error("La couverture d’accueil n’a pas pu être construite.");
   }
 
   const ctx = canvas.getContext("2d", { alpha: false });
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, hasInput: false };
-  const reduceMotion = global.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+  const motionPreference = global.matchMedia("(prefers-reduced-motion: reduce)");
+  let motionEnabled = !motionPreference.matches;
   let frame = 0;
   let running = false;
   let leaving = false;
   let width = 0;
   let height = 0;
   let dpr = 1;
+  let pressOrigin = null;
+  let dragged = false;
+  let resumeSession = false;
 
   function parseRgb(value) {
     const color = String(value || "").trim();
@@ -58,6 +66,7 @@
   }
 
   function resize() {
+    if (leaving || intro.hidden) return;
     dpr = Math.min(global.devicePixelRatio || 1, 2);
     width = Math.max(1, intro.clientWidth);
     height = Math.max(1, intro.clientHeight);
@@ -66,6 +75,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     restPointer();
     paint();
+    setRunning(true);
   }
 
   function paint() {
@@ -94,11 +104,21 @@
     if (!running) return;
     pointer.x += (pointer.tx - pointer.x) * FOLLOW;
     pointer.y += (pointer.ty - pointer.y) * FOLLOW;
+    const settled = Math.hypot(pointer.tx - pointer.x, pointer.ty - pointer.y) < 0.1;
+    if (settled) {
+      pointer.x = pointer.tx;
+      pointer.y = pointer.ty;
+    }
     paint();
+    if (settled) {
+      setRunning(false);
+      return;
+    }
     frame = global.requestAnimationFrame(tick);
   }
 
   function setRunning(next) {
+    next = next && motionEnabled && !leaving && !document.hidden && document.documentElement.dataset.intro === "on";
     if (next === running) return;
     running = next;
     if (running) {
@@ -109,11 +129,27 @@
   }
 
   function onPointerMove(event) {
-    if (reduceMotion || leaving) return;
+    if (pressOrigin && Math.hypot(event.clientX - pressOrigin.x, event.clientY - pressOrigin.y) > 8) dragged = true;
+    if (!motionEnabled || leaving) return;
     const bounds = intro.getBoundingClientRect();
     pointer.hasInput = true;
     pointer.tx = event.clientX - bounds.left;
     pointer.ty = event.clientY - bounds.top;
+    setRunning(true);
+  }
+
+  function updateMotion(enabled) {
+    motionEnabled = enabled;
+    motionButton.setAttribute("aria-pressed", String(enabled));
+    motionNote.textContent = enabled
+      ? "Bougez le pointeur pour déformer les courbes."
+      : motionPreference.matches
+        ? "Animations réduites · vous pouvez activer les courbes ici."
+        : "Courbes en pause.";
+    // Une activation volontaire ne conserve pas une ancienne cible de mouvement.
+    pointer.tx = pointer.x;
+    pointer.ty = pointer.y;
+    setRunning(false);
   }
 
   function inertLab(inert) {
@@ -123,10 +159,29 @@
     }
   }
 
-  function enter() {
+  async function enter(destination = resumeSession ? null : "academy") {
     if (leaving || document.documentElement.dataset.intro !== "on") return;
     leaving = true;
     setRunning(false);
+    enterButton.disabled = gameButton.disabled = true;
+    intro.setAttribute("aria-busy", "true");
+    try {
+      if (destination) {
+        await global.BezierFeatures.load("curriculum");
+        global.BezierLab.setLevelTrack(destination);
+        if (destination === "bezier-game") {
+          const challenge = global.BEZIER_GAME_LEVELS.find((level) => !level.tutorial);
+          if (challenge) global.BezierLab.loadLevel(challenge.id);
+        }
+      }
+    } catch {
+      leaving = false;
+      enterButton.disabled = gameButton.disabled = false;
+      intro.removeAttribute("aria-busy");
+      document.getElementById("intro-description").textContent = "Le parcours n’a pas pu être chargé. Réessayez.";
+      return;
+    }
+    intro.removeAttribute("aria-busy");
     intro.classList.add("is-leaving");
     let settled = false;
     const finish = () => {
@@ -138,11 +193,11 @@
       intro.removeEventListener("transitionend", finish);
       const stage = document.getElementById("game-stage");
       stage?.focus?.({ preventScroll: true });
-      if (new URLSearchParams(location.search).get("testState") !== "clean") {
+      if (new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean") {
         global.BezierFeatures?.load?.("level-demo")?.then((demo) => demo.start?.()).catch(() => {});
       }
     };
-    if (reduceMotion) {
+    if (motionPreference.matches) {
       finish();
       return;
     }
@@ -156,12 +211,15 @@
     inertLab(true);
     refreshTheme();
     resize();
+    updateMotion(motionEnabled);
+    const saved = global.BezierLab?.getState?.();
+    resumeSession = Boolean(saved?.paths?.length || Object.values(saved?.progress?.levels || {}).some((level) => level.attempts > 0 || level.completed));
+    document.getElementById("intro-action").textContent = resumeSession ? "Reprendre" : "Commencer le parcours";
     enterButton.focus({ preventScroll: true });
-    if (!reduceMotion && !document.hidden) setRunning(true);
-    else paint();
   }
 
   new MutationObserver(() => {
+    if (leaving || intro.hidden) return;
     refreshTheme();
     paint();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -171,11 +229,27 @@
       setRunning(false);
       return;
     }
-    if (!reduceMotion) setRunning(true);
+    setRunning(true);
   });
+  motionPreference.addEventListener("change", () => updateMotion(!motionPreference.matches));
+  motionButton.addEventListener("click", () => updateMotion(!motionEnabled));
+  intro.addEventListener("pointerdown", (event) => {
+    pressOrigin = { x: event.clientX, y: event.clientY };
+    dragged = false;
+  }, { passive: true });
+  intro.addEventListener("pointerup", () => { pressOrigin = null; }, { passive: true });
+  intro.addEventListener("pointercancel", () => { pressOrigin = null; dragged = true; }, { passive: true });
   intro.addEventListener("pointermove", onPointerMove, { passive: true });
-  intro.addEventListener("click", enter);
-  enterButton.addEventListener("click", enter);
+  intro.addEventListener("pointerleave", () => {
+    if (!motionEnabled || leaving) return;
+    restPointer();
+    setRunning(true);
+  }, { passive: true });
+  intro.addEventListener("click", (event) => {
+    if (event.target.closest(".intro-motion-control")) return;
+    if (event.target.closest("#intro-game")) { enter("bezier-game"); return; }
+    if (!dragged || event.detail === 0 || event.target.closest("#intro-enter")) enter();
+  });
 
   global.BezierSplash = Object.freeze({ start, enter });
   start();

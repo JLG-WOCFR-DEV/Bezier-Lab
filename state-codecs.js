@@ -2,7 +2,7 @@
   "use strict";
 
   const SETTINGS_VERSION = 7;
-  const PROGRESS_VERSION = 3;
+  const PROGRESS_VERSION = 4;
   const LEVELS_VERSION = 1;
   const SAFE_LEVEL_ID = /^[a-z0-9][a-z0-9._:-]{0,127}$/i;
   const RESERVED_LEVEL_IDS = new Set(["__proto__", "constructor", "prototype"]);
@@ -49,6 +49,7 @@
       penProfile: enumValue("penProfile", migratedProfile, "bezier-game"),
       guidedAutoFinish: booleanValue(source.guidedAutoFinish, false),
       freePlay: booleanValue(source.freePlay, false),
+      rubberBand: booleanValue(source.rubberBand, true),
       figmaMirrorMode: enumValue("figmaMirrorMode", source.figmaMirrorMode, "angle-length"),
       affinityNodeKind: enumValue("affinityNodeKind", source.affinityNodeKind, "sharp"),
       tutorialVersion: finite(source.tutorialVersion, 0, { min: 0, max: 1000, integer: true }),
@@ -99,6 +100,12 @@
     if (source.bestUnassistedScore != null) {
       result.bestUnassistedScore = finite(source.bestUnassistedScore, null, { min: 0, max: 100, integer: true });
     }
+    // Un ancien meilleur score ne prouve ni la réussite géométrique ni
+    // l'absence de démonstration. Aucune certification déduite à la migration.
+    if (source.bestUnassistedPassedScore != null) {
+      result.bestUnassistedPassedScore = finite(source.bestUnassistedPassedScore, null, { min: 0, max: 100, integer: true });
+    }
+    if (source.demoSeen === true) result.demoSeen = true;
     if (typeof source.lastPlayedAt === "string" && Number.isFinite(Date.parse(source.lastPlayedAt))) {
       result.lastPlayedAt = source.lastPlayedAt;
     }

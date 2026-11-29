@@ -14,7 +14,9 @@ const baselineDirectory = path.join(root, "qa", "visual-baselines");
 const failureDirectory = path.join(root, "qa", "visual-failures");
 const update = process.argv.includes("--update");
 const only = process.argv.find((argument) => argument.startsWith("--only="))?.slice("--only=".length) || null;
+const selectedNames = new Set(only?.split(",") || []);
 const capturedNames = [];
+const failures = [];
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -65,6 +67,14 @@ const executablePath = await firstExisting([
 const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
 
 async function traceLevel(page, points) {
+  if (points === exactHouse || points === distortedHouse) {
+    points = await page.evaluate((distorted) => {
+      const contour = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "angles-nets").solution[0];
+      const points = [...contour.points, contour.points[0]].map((p) => [p.x, p.y]);
+      if (distorted) { points[2][0] += 120; points[2][1] -= 100; }
+      return points;
+    }, points === distortedHouse);
+  }
   const coordinates = await page.locator("#game-stage").evaluate((stage, stagePoints) => stagePoints.map(([x, y]) => {
     const point = stage.createSVGPoint();
     point.x = x;
@@ -82,13 +92,17 @@ async function installChallengeHud(page) {
 }
 
 async function capture(name, viewport, setup = async () => {}, comparisonLimits = {}) {
-  if (only && name !== only) return;
+  if (only && !selectedNames.has(name)) return;
   capturedNames.push(`${name}.png`);
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: "dark" });
   const page = await context.newPage();
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+    await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+    // Les captures historiques utilisent la Maison ; les nouvelles captures
+    // du parcours choisissent explicitement leur exercice dans setup.
+    await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.addStyleTag({ content: `
       *, *::before, *::after {
         animation: none !important;
@@ -98,6 +112,17 @@ async function capture(name, viewport, setup = async () => {}, comparisonLimits 
     ` });
     await setup(page);
     await page.evaluate(() => document.fonts?.ready);
+    // Les panneaux et messages peuvent déclencher le recadrage debouncé
+    // à 120 ms. Comparer seulement la caméra restée stable au-delà de ce délai.
+    await page.waitForFunction(() => {
+      const viewBox = document.getElementById("game-stage").getAttribute("viewBox");
+      const previous = window.__qaStableCamera;
+      if (!previous || previous.viewBox !== viewBox) {
+        window.__qaStableCamera = { viewBox, since: performance.now() };
+        return false;
+      }
+      return performance.now() - previous.since >= 200;
+    }, null, { polling: "raf" });
     // Deux frames laissent Chrome finaliser les glyphes et les viewBox avant
     // la capture ; sans cela, un même petit texte pouvait varier d'un pixel.
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -129,15 +154,103 @@ async function capture(name, viewport, setup = async () => {}, comparisonLimits 
       throw new Error(`Régression visuelle : ${name}. ${comparison.errorMessage} Capture et diff enregistrées dans qa/visual-failures.`);
     }
     console.log(`✓ Référence stable : ${name}`);
+  } catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error));
+    console.error(`✗ ${failures.at(-1)}`);
   } finally {
     await context.close();
   }
 }
 
-const exactHouse = [[250, 520], [250, 320], [500, 70], [750, 320], [750, 520], [250, 520]];
-const distortedHouse = [[250, 520], [250, 320], [650, 170], [750, 320], [750, 520], [250, 520]];
+const exactHouse = Symbol("current polygon");
+const distortedHouse = Symbol("current polygon with a misplaced node");
 
 try {
+  for (const [name, theme, viewport] of [
+    ["desktop-context-dark", "dark", { width: 1440, height: 900 }],
+    ["desktop-context-light", "light", { width: 1440, height: 900 }],
+    ["mobile-context-dark", "dark", { width: 390, height: 844 }],
+  ]) await capture(name, viewport, async (page) => {
+    await page.evaluate((theme) => {
+      window.BezierLab.setAdvancedMode(false);
+      window.BezierLab.loadLevel("cercle-equilibre");
+      document.documentElement.dataset.theme = theme;
+    }, theme);
+  });
+  await capture("desktop-learning-cards", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      window.BezierLab.setAdvancedMode(false);
+      await window.BezierFeatures.open("learning", "game");
+    });
+  });
+  await capture("desktop-academy-ribbon", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => { await window.BezierFeatures.load("curriculum"); window.BezierLab.setLevelTrack("academy"); window.BezierLab.loadLevel("ruban-mouvement"); });
+  });
+  await capture("desktop-academy-coupe", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => { await window.BezierFeatures.load("curriculum"); window.BezierLab.setLevelTrack("academy"); window.BezierLab.loadLevel("coupe-retro"); });
+  });
+  await capture("desktop-academy-swan", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => { await window.BezierFeatures.load("curriculum"); window.BezierLab.setLevelTrack("academy"); window.BezierLab.loadLevel("cygne-col-de-cygne"); });
+  });
+  await capture("desktop-academy-lock", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => { await window.BezierFeatures.load("curriculum"); window.BezierLab.setLevelTrack("academy"); window.BezierLab.loadLevel("cadenas-double-ajour"); });
+  });
+  await capture("mobile-academy-lock", { width: 390, height: 844 }, async (page) => {
+    await page.evaluate(async () => {
+      await window.BezierFeatures.load("curriculum");
+      window.BezierLab.setLevelTrack("academy");
+      window.BezierLab.loadLevel("cadenas-double-ajour");
+      (await window.BezierFeatures.load("level-demo")).start({ force: true });
+    });
+  });
+  await capture("desktop-intro-reduced", { width: 1440, height: 900 }, async (page) => {
+    await page.goto(`${origin}/index.html`, { waitUntil: "networkidle" });
+    await page.locator("#intro-motion").waitFor();
+  });
+  await capture("desktop-intro-light", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(() => localStorage.setItem("bezier-lab-settings-v1", JSON.stringify({ theme: "light" })));
+    await page.goto(`${origin}/index.html`, { waitUntil: "networkidle" });
+    await page.locator("#intro-motion").waitFor();
+  });
+  await capture("mobile-intro-reduced", { width: 390, height: 844 }, async (page) => {
+    await page.goto(`${origin}/index.html`, { waitUntil: "networkidle" });
+    await page.locator("#intro-motion").waitFor();
+  });
+  await capture("desktop-academy-segment", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      window.BezierLab.loadLevel("segment-ouvert");
+      (await window.BezierFeatures.load("level-demo")).start({ force: true });
+    });
+    await page.locator("#academy-demo-dismiss").waitFor();
+  });
+  await capture("mobile-academy-heart", { width: 390, height: 844 }, async (page) => {
+    await page.evaluate(async () => {
+      window.BezierLab.loadLevel("coeur-debutant");
+      (await window.BezierFeatures.load("level-demo")).start({ force: true });
+    });
+    await page.locator("#stage-frame[data-level-demo='coeur-debutant']").waitFor();
+  });
+  await capture("desktop-academy-curriculum", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      await window.BezierFeatures.open("learning");
+      window.BezierLearning.setView("game");
+    });
+    await page.locator(".learning-level-card").first().waitFor();
+  });
+  await capture("desktop-academy-challenges", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      await window.BezierFeatures.open("learning");
+      window.BezierLearning.setView("game");
+    });
+    await page.locator("#practice-block-defis").scrollIntoViewIfNeeded();
+  });
+  await capture("desktop-academy-ring-demo", { width: 1440, height: 900 }, async (page) => {
+    await page.evaluate(async () => {
+      window.BezierLab.loadLevel("anneau-double");
+      (await window.BezierFeatures.load("level-demo")).start({ force: true });
+    });
+    await page.getByRole("combobox", { name: "Contour de démonstration" }).waitFor();
+  });
   await capture("desktop-demo-house", { width: 1440, height: 900 }, async (page) => {
     await page.evaluate(async () => (await window.BezierFeatures.load("level-demo")).start({ force: true }));
     await page.locator("#stage-frame[data-level-demo='angles-nets']").waitFor({ state: "attached" });
@@ -149,11 +262,14 @@ try {
   });
   await capture("desktop-tutorial-track", { width: 1440, height: 900 }, async (page) => {
     await page.evaluate(async () => (await window.BezierFeatures.load("level-demo")).start({ force: true }));
-    await page.locator("#skip-tutorial-stages").waitFor({ state: "visible" });
+    await page.locator("#academy-demo-controls").waitFor({ state: "visible" });
     await page.getByRole("button", { name: "Afficher les outils" }).click();
     await page.locator("#level-list").waitFor({ state: "visible" });
   });
   await capture("desktop-node-guidance", { width: 1440, height: 900 }, async (page) => {
+    // Garder le libellé sur une couche explicite pendant stop + clic : Chrome
+    // peut sinon alterner deux rasterisations à boîtes et police identiques.
+    await page.addStyleTag({ content: ".stage-levels-label { transform: translateZ(0); }" });
     await page.evaluate(async () => {
       const demo = await window.BezierFeatures.load("level-demo");
       demo.start({ force: true });
@@ -161,8 +277,9 @@ try {
     });
     const start = await page.locator("#game-stage").evaluate((stage) => {
       const point = stage.createSVGPoint();
-      point.x = 250;
-      point.y = 520;
+      const first = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === window.BezierLab.getState().levelId).solution[0].points[0];
+      point.x = first.x;
+      point.y = first.y;
       const screen = point.matrixTransform(stage.getScreenCTM());
       return { x: screen.x, y: screen.y };
     });
@@ -175,7 +292,7 @@ try {
       demo.start({ force: true });
       demo.stop();
     });
-    await page.locator("#skip-tutorial-stages").waitFor({ state: "visible" });
+    await page.locator("#academy-demo-button").waitFor({ state: "visible" });
   });
   await capture("desktop-demo-circle", { width: 1440, height: 900 }, async (page) => {
     await page.evaluate(async () => {
@@ -192,10 +309,9 @@ try {
       return { x: screen.x, y: screen.y };
     });
     await page.mouse.click(start.x, start.y);
-    await page.locator("#level-demo-layer .level-demo-blueprint").waitFor({ state: "attached" });
-    if (await page.locator("#level-demo-layer .level-demo-cursor").count()) {
-      throw new Error("Le pointeur de démonstration masque encore le modèle gris du Cercle.");
-    }
+    await page.locator('#academy-demo-controls[data-lesson-mode="practice"]').waitFor();
+    await page.locator("#level-demo-layer .academy-lesson-active-node").waitFor();
+    if (await page.locator("#level-demo-layer .academy-lesson-cursor").isVisible()) throw new Error("La plume animée reste visible pendant la pratique.");
   });
   await capture("desktop-demo-heart", { width: 1440, height: 900 }, async (page) => {
     await page.evaluate(() => window.BezierLab.loadLevel("coeur-cuspide"));
@@ -206,13 +322,13 @@ try {
     await installChallengeHud(page);
     await traceLevel(page, exactHouse);
     await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
-    await page.locator(".node-remaining-callout.is-challenge.is-visible").waitFor({ state: "visible" });
+    await page.locator(".node-remaining-callout.is-challenge").waitFor({ state: "hidden" });
   });
   await capture("desktop-focus-dark", { width: 1440, height: 900 });
   await capture("mobile-focus-dark", { width: 390, height: 844 });
   await capture("sidecar-focus-dark", { width: 280, height: 844 });
   await capture("sidecar-tools-open", { width: 280, height: 844 }, async (page) => {
-    await page.getByRole("button", { name: "Afficher les outils" }).click();
+    await page.keyboard.press("f");
     await page.locator('html[data-compact-tools="open"]').waitFor({ state: "attached" });
   });
   await capture("desktop-focus-light", { width: 1440, height: 900 }, async (page) => {
@@ -243,6 +359,10 @@ try {
       await page.getByRole("button", { name: "Afficher les outils" }).click();
       await page.evaluate((selectedMode) => window.BezierLab.setPerformanceMode(selectedMode), mode);
       await page.locator(".performance-mode-setting").scrollIntoViewIfNeeded();
+      // Le toast change la hauteur réservée sous la cible : ajuster une fois
+      // son contenu rendu, au lieu d'hériter du cadrage précédant le message.
+      await page.evaluate(() => document.fonts?.ready);
+      await page.locator("#zoom-fit-button").click();
     });
   }
   await capture("desktop-result-mastery", { width: 1440, height: 900 }, async (page) => {
@@ -274,7 +394,7 @@ try {
   await capture("desktop-path-health", { width: 1440, height: 900 }, async (page) => {
     await page.getByRole("button", { name: "Afficher les outils" }).click();
     await page.evaluate(() => {
-      window.BezierLab.loadLevel("nuage");
+      window.BezierLab.loadLevel("nuage-trois-lobes");
       window.BezierLab.setProfile("figma");
     });
     await traceLevel(page, [[300, 250], [700, 550], [300, 550], [700, 250], [300, 250]]);
@@ -459,7 +579,7 @@ try {
   await capture("desktop-figma-region-preview", { width: 1440, height: 900 }, async (page) => {
     await page.getByRole("button", { name: "Afficher les outils" }).click();
     await page.evaluate(() => {
-      window.BezierLab.loadLevel("nuage");
+      window.BezierLab.loadLevel("nuage-trois-lobes");
       window.BezierLab.setProfile("figma");
     });
     await traceLevel(page, [[300, 250], [700, 550], [300, 550], [700, 250], [300, 250]]);
@@ -554,4 +674,5 @@ if (!only) {
   }
 }
 
+if (failures.length) throw new Error(failures.join("\n"));
 console.log(update ? "✓ Références visuelles générées" : "✓ Régressions visuelles absentes");

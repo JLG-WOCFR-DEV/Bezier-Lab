@@ -64,6 +64,9 @@
     <script src="geometry-core.js"></script>
     <script src="state-codecs.js"></script>
     <script src="editor-history.js"></script>
+    <script src="pen-catalog.js"></script>
+    <script src="levels-base.js"></script>
+    <script>window.__starterLevel = window.BEZIER_BUILTIN_LEVELS[0];</script>
     <script src="levels.js"></script>
     <script src="storage.js"></script>
     <script src="perf.js"></script>
@@ -72,6 +75,8 @@
     <script src="modules/academy.js"></script>
     <script src="modules/course.js"></script>
     <script src="modules/learning.js"></script>
+    <script src="qa/browser-resources.js"></script>
+    <script src="qa/browser-harness.js"></script>
     <script>
       (() => {
         "use strict";
@@ -160,7 +165,75 @@
         }
 
         test("Le moteur est chargé", () => assert(Core && typeof Core.buildCompoundPath === "function"));
-        test("Seize niveaux intégrés sont disponibles", () => equal(levels.length, 16));
+        test("Academy propose seize niveaux et six défis facultatifs", () => {
+          equal(levels.length, 22);
+          equal(levels.filter((level) => level.pedagogy.role === "core").length, 16);
+          equal(levels.filter((level) => level.pedagogy.role === "challenge").length, 6);
+          equal(window.BEZIER_ACADEMY_BLOCKS.length, 5);
+          equal(levels.slice(0, 4).map((level) => level.id), ["segment-ouvert", "angle-droit", "chevron-45", "angles-nets"]);
+          equal(levels.filter((level) => level.pedagogy.guidedSteps?.length).map((level) => level.id), ["segment-ouvert", "angle-droit", "pont-courbe", "cercle-equilibre"]);
+        });
+        test("Le niveau de démarrage est une copie conforme du premier niveau Academy", () => {
+          const starter = window.__starterLevel, first = levels[0];
+          for (const key of ["id", "title", "skill", "description", "instruction", "targetMarkup", "idealNodes", "maxNodes", "closed", "tutorial", "demo", "passScore", "contextMarkup", "overlayMarkup"]) {
+            equal(starter[key], first[key], key);
+          }
+          equal(JSON.stringify([starter.starts, starter.ends, starter.viewBox, starter.solution.map((c) => c.points)]),
+            JSON.stringify([first.starts, first.ends, first.viewBox, first.solution.map((c) => c.points)]));
+          equal(JSON.stringify(starter.pedagogy), JSON.stringify(first.pedagogy));
+        });
+        test("Les cibles Academy correspondent aux solutions sans intersections accidentelles", () => {
+          for (const level of levels) {
+            const host = document.createElementNS(Core.SVG_NS, "svg");
+            host.innerHTML = level.targetMarkup;
+            const target = host.querySelector("path").getAttribute("d");
+            const solution = Core.buildCompoundPath(level.solution);
+            assert(Geometry.pathsCoincide(target, solution, { tolerance: .1 }), level.id);
+            equal(Geometry.findSelfIntersections(Geometry.flattenPathData(target)).length, 0, level.id);
+            equal(level.maxNodes, level.idealNodes + (level.pedagogy.role === "core" ? 2 : 0), level.id);
+            assert(!level.contextMarkup && !level.overlayMarkup, `Contour autonome ${level.id}`);
+            assert(!/Échap/i.test(level.instruction), `Fin ajoutée par le moteur ${level.id}`);
+            const allPoints = level.solution.flatMap((contour) => contour.points);
+            for (let i = 0; i < allPoints.length; i += 1) for (let j = i + 1; j < allPoints.length; j += 1) {
+              assert(Math.hypot(allPoints[i].x - allPoints[j].x, allPoints[i].y - allPoints[j].y) >= 48, `Nœuds trop proches ${level.id} : ${i}, ${j}`);
+            }
+            for (const contour of level.solution) {
+              equal(new Set(contour.points.map((p) => `${p.x},${p.y}`)).size, contour.points.length, level.id);
+              for (const p of contour.points.filter((point) => point.linked)) {
+                const a = { x: p.in.x - p.x, y: p.in.y - p.y }, b = { x: p.out.x - p.x, y: p.out.y - p.y };
+                assert(Math.abs(a.x * b.y - a.y * b.x) < .01 && a.x * b.x + a.y * b.y <= 0, `Tangente ${level.id}`);
+              }
+            }
+          }
+        });
+        test("Les quatre premiers niveaux Academy ne demandent aucune poignée", () => {
+          for (const level of levels.slice(0, 4)) assert(!level.targetMarkup.includes("C "), level.id);
+          const chevron = levels[2].solution[0].points;
+          for (let i = 1; i < chevron.length; i += 1) equal(Math.abs(chevron[i].x - chevron[i - 1].x), Math.abs(chevron[i].y - chevron[i - 1].y));
+        });
+        test("Les épreuves avancées combinent tangentes inégales et trois contours sans recycler les validations", () => {
+          const ribbon = levels.find((level) => level.id === "ruban-mouvement");
+          equal(Core.countNodes(ribbon.solution), ribbon.idealNodes);
+          assert(ribbon.solution.flatMap((path) => path.points).some((p) => p.in.x !== p.x && p.in.y !== p.y), "La vague doit proposer une tangente oblique");
+          const lock = levels.find((level) => level.id === "cadenas-double-ajour");
+          equal(lock.solution.length, 3);
+          assert(lock.solution.every((contour) => contour.closed));
+          equal(lock.maxNodes, Core.countNodes(lock.solution));
+          const host = document.createElementNS(Core.SVG_NS, "svg");
+          host.innerHTML = lock.targetMarkup;
+          host.style.cssText = "position:absolute;left:-2000px;width:1000px;height:700px";
+          document.body.append(host);
+          try {
+            const target = host.querySelector("path");
+            for (const hole of lock.solution.slice(1)) {
+              const center = hole.points.reduce((sum, p) => ({ x: sum.x + p.x / hole.points.length, y: sum.y + p.y / hole.points.length }), { x: 0, y: 0 });
+              assert(!target.isPointInFill(new DOMPoint(center.x, center.y)), "Une ouverture du cadenas doit rester vide");
+            }
+          } finally { host.remove(); }
+          for (const id of ["ruban-ouvert", "petite-voiture", "cygne", "cadenas-ajoure"]) {
+            assert(window.BEZIER_ACADEMY_LEGACY_TITLES[id] && !levels.some((level) => level.id === id), id);
+          }
+        });
         test("Quatorze niveaux Bézier Game d’origine sont disponibles", () => {
           const gameLevels = Array.from(window.BEZIER_GAME_LEVELS || []);
           const tutorials = gameLevels.filter((level) => level.tutorial === true);
@@ -171,7 +244,7 @@
           assert(tutorials.every((level) => (level.demoPoints || []).length === level.idealNodes));
           equal(gameLevels.map((level) => `${level.id}:${level.idealNodes}/${level.maxNodes}`).join(","),
             "bg-angle:3/3,bg-house:5/5,bg-circle:4/4,bg-heart:2/2,bg-car:9/15,bg-airplane:10/12,bg-paperclip:8/10,bg-tool:8/10,bg-tintin:9/16,bg-cloud:5/8,bg-duck:9/12,bg-cap:9/11,bg-clef:6/12,bg-ribbon:9/17");
-          assert(new Set([...levels, ...gameLevels].map((level) => level.id)).size === 30);
+          assert(new Set([...levels, ...gameLevels].map((level) => level.id)).size === 36);
         });
         test("Les identifiants de niveau sont uniques", () => equal(new Set(levels.map((level) => level.id)).size, levels.length));
         test("Clamp borne correctement une valeur", () => equal(Core.clamp(14, 0, 10), 10));
@@ -238,25 +311,22 @@
           const ring = levels.find((level) => level.id === "anneau-double");
           equal(ring?.starts?.length, 2);
           equal(ring?.solution?.length, 2);
-          assert(ring?.description.includes("deuxième cercle fermé dessiné séparément"));
-          assert(ring?.instruction.includes("nouveau repère intérieur"));
+          assert(ring.solution.every((contour, i) => contour.points[0].x === ring.starts[i].x && contour.points[0].y === ring.starts[i].y));
         });
-        test("La maison enseigne deux pentes à 45° et le cœur démarre en haut", () => {
-          const house = levels.find((level) => level.id === "angles-nets");
-          const heart = levels.find((level) => level.id === "coeur-cuspide");
-          equal(house?.demo, "click");
-          const housePoints = house?.solution?.[0]?.points || [];
-          for (const [start, end] of [[housePoints[1], housePoints[2]], [housePoints[2], housePoints[3]]]) {
-            assert(start && end && Math.abs(Math.abs(end.x - start.x) - Math.abs(end.y - start.y)) < 0.001,
-              "Chaque pente du toit doit réellement former un angle de 45°.");
+        test("Le polygone Academy enseigne les angles à 45° et la flamme impose six courbes", () => {
+          const polygon = levels.find((level) => level.id === "angles-nets");
+          const minimal = levels.find((level) => level.id === "coeur-cuspide");
+          equal(polygon.demo, "click");
+          const points = polygon.solution[0].points;
+          for (let i = 0; i < points.length; i += 1) {
+            const a = points[i], b = points[(i + 1) % points.length];
+            assert(a.x === b.x || a.y === b.y || Math.abs(Math.abs(b.x - a.x) - Math.abs(b.y - a.y)) < .001);
           }
-          equal((house?.targetMarkup.match(/-?\d+(?:\.\d+)?/g) || []).map(Number),
-            [250, 520, 250, 320, 500, 70, 750, 320, 750, 520],
-            "Le modèle gris doit reprendre la même maison à 45° que la solution.");
-          equal(heart?.demo, "handles");
-          equal(heart?.starts?.[0], { x: 500, y: 200 });
-          equal(coordinates(heart?.solution?.[0]?.points || [])[0], { x: 500, y: 200 });
-          equal(heart?.idealNodes, 2);
+          equal(minimal.demo, "handles");
+          equal(minimal.starts[0], coordinates(minimal.solution[0].points)[0]);
+          equal(minimal.idealNodes, 6);
+          equal(minimal.maxNodes, 6);
+          assert(minimal.solution[0].points.filter((point) => !point.linked).length >= 4);
         });
         test("Les quatre niveaux de pratique guidée sont disponibles", () => {
           const ids = new Set(levels.map((level) => level.id));
@@ -967,10 +1037,7 @@
             inputClient.close();
           }
 
-          const workerSource = await fetch("geometry-worker.js").then((response) => {
-            assert(response.ok, `Source Worker indisponible : HTTP ${response.status}`);
-            return response.text();
-          });
+          const workerSource = window.BezierBrowserResources.worker;
           const fakeEngine = `
             self.CavalierContours = {
               VERSION: "0.1.1",
@@ -1013,10 +1080,7 @@
           }
         });
         test("Le fuzz reproductible traverse import, flatten, opérations Worker et SVG sans valeur non finie", async () => {
-          const corpus = await fetch("qa/vector-fuzz-seeds.json").then((response) => {
-            assert(response.ok, `Corpus fuzz indisponible : HTTP ${response.status}`);
-            return response.json();
-          });
+          const corpus = structuredClone(window.BezierBrowserResources.fuzz);
           equal(corpus.generator, "mulberry32");
           assert(corpus.version >= 2, "Le corpus fuzz doit décrire le pipeline SVG complet.");
           assert(corpus.seeds.length >= 8 && corpus.casesPerSeed >= 3, "Le corpus fuzz est trop réduit.");
@@ -1304,6 +1368,19 @@
           } finally {
             client.close();
           }
+        });
+        test("Un canal déjà annulé ne charge ni ne crée de Worker", async () => {
+          let created = 0;
+          const client = window.BezierGeometry.createWorkerClient({ workerFactory: () => { created += 1; } });
+          const controller = new AbortController();
+          controller.abort();
+          try {
+            const error = await client.runLatest("annulé", "ping", {}, { signal: controller.signal })
+              .then(() => null, (failure) => failure);
+            equal(error?.name, "AbortError");
+            equal(created, 0);
+            equal(client.status().pending, 0);
+          } finally { client.close(); }
         });
         test("Un résultat Worker non fini est rejeté", async () => {
           class FakeWorker {
@@ -2034,13 +2111,13 @@
           equal(result.percent, 25);
         });
         test("L’évaluation pratique reconnaît quatre seuils validés", () => {
-          const progress = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item) => [item.levelId, { completed: true, bestScore: item.minimum, attempts: 1 }])) };
+          const progress = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item) => [item.levelId, { completed: true, bestUnassistedPassedScore: item.minimum, attempts: 1 }])) };
           const result = Learning.gradeAssessment(80, progress);
           assert(result.practicalComplete);
           assert(result.passed);
         });
         test("Un exercice sous son seuil bloque l’évaluation finale", () => {
-          const progress = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item, index) => [item.levelId, { completed: true, bestScore: index === 0 ? item.minimum - 1 : 100 }])) };
+          const progress = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item, index) => [item.levelId, { completed: true, bestUnassistedPassedScore: index === 0 ? item.minimum - 1 : 100 }])) };
           const result = Learning.gradeAssessment(100, progress);
           assert(!result.passed);
         });
@@ -2055,6 +2132,20 @@
           const progress = Learning.computeProgress(snapshot, { chapters, modules: LearningCatalog.academyModules, levels });
           equal(progress.percent, 100);
           equal(progress.completed, progress.total);
+        });
+        test("Continuer couvre les seize exercices sans imposer les défis", () => {
+          const snapshot = { course: { completed: {} }, academy: { progress: {} }, game: { levels: {} }, assessment: { passed: false } };
+          const steps = Learning.buildCurriculumStatus(snapshot, { levels });
+          equal(steps.flatMap((step) => step.units).filter((unit) => unit.kind === "game").map((unit) => unit.id), levels.slice(0, 16).map((level) => level.id));
+          const progress = Learning.computeProgress(snapshot, { levels });
+          equal(progress.game.total, 16);
+          equal(progress.challenges.total, 6);
+        });
+        test("Un ancien score même maîtrisé ne certifie pas une réussite sans aide", () => {
+          const old = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item) => [item.levelId, { completed: true, mastered: true, bestScore: 100, bestUnassistedScore: 100 }])) };
+          const migrated = window.BezierStateCodecs.decodeProgress(old);
+          assert(!Learning.gradeAssessment(100, migrated).passed);
+          assert(Object.values(migrated.levels).every((entry) => entry.bestScore === 100 && entry.mastered && entry.bestUnassistedPassedScore == null));
         });
         test("Le parcours recommandé contient onze étapes", () => {
           const snapshot = { course: { completed: {} }, academy: { progress: {} }, game: { levels: {} }, assessment: { passed: false } };
@@ -2076,7 +2167,7 @@
           });
           equal(chapters.length, 9);
           equal(LearningCatalog.academyModules.length, 12);
-          equal(levels.length, 16);
+          equal(levels.length, 22);
           equal(progress.total, 38);
           equal(LearningCatalog.examQuestions.length, 30);
         });
@@ -2529,7 +2620,7 @@
             },
           });
           equal(progress, {
-            version: 3,
+            version: 4,
             levels: {
               "angles-nets": {
                 bestScore: 100,
@@ -2559,7 +2650,7 @@
               },
             },
           });
-          equal(progress.version, 3);
+          equal(progress.version, 4);
           equal(progress.levels["angles-nets"].lastMetrics, {
             rasterSilhouette: 100,
             vectorSilhouette: 98.5,
@@ -2705,9 +2796,7 @@
           assert(window.BezierGeometry, "Chargeur géométrique absent");
           const Engine = await window.BezierGeometry.load();
           equal(Engine.VERSION, "0.1.1");
-          const response = await fetch("qa/geometry-fixtures.json");
-          assert(response.ok, "Corpus géométrique inaccessible");
-          const corpus = await response.json();
+          const corpus = structuredClone(window.BezierBrowserResources.geometry);
           equal(corpus.format, "bezier-lab-geometry-corpus");
           const epsilon = corpus.tolerance;
           const closeTo = (actual, expected, message) => assert(Math.abs(actual - expected) <= epsilon, `${message} : ${actual} ≠ ${expected}`);
@@ -2778,11 +2867,68 @@
           equal(compound.supported, false);
           equal(compound.reason, "compound-shape");
         });
+        test("Le filigrane est inerte, assaini et indépendant du score parfait", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Contexte de niveau";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:1280px;height:900px;border:0;visibility:hidden";
+          window.BezierBrowserHarness.mount(frame, "index.html?testState=clean");
+          const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+          document.body.append(frame);
+          try {
+            await loaded;
+            const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;
+            await win.BezierFeatures.load("curriculum");
+            // An independent fixture is stable while the Academy artwork changes.
+            const p = (x, y) => ({ x, y, in: { x, y }, out: { x, y }, linked: true });
+            const fixture = { id: "qa-context", title: "Contexte", skill: "Deux clics", description: "Tracer", instruction: "Tracer", viewBox: [0, 0, 1000, 700],
+              targetMarkup: '<path d="M300 350L700 350"/>', closed: false, starts: [{ x: 300, y: 350 }], ends: [{ x: 700, y: 350 }],
+              idealNodes: 2, maxNodes: 4, passScore: 68, solution: [{ closed: false, finished: true, points: [p(300, 350), p(700, 350)] }],
+              contextMarkup: '<g onclick="alert(1)"><circle cx="500" cy="200" r="100" fill="#D9D3C7"/><foreignObject><div>Non</div></foreignObject><path d="M0 0L1000 700" style="pointer-events:all"/></g>',
+              overlayMarkup: '<circle cx="500" cy="200" r="10" fill="#2b2a27" onload="alert(1)"/>' };
+            lab.registerBuiltInLevels([fixture, { ...fixture, id: "qa-context-plain", contextMarkup: "", overlayMarkup: "" }]);
+            const trace = async (id) => {
+              lab.loadLevel(id);
+              const stage = doc.getElementById("game-stage");
+              for (const point of fixture.solution[0].points) {
+                const screen = new win.DOMPoint(point.x, point.y).matrixTransform(stage.getScreenCTM());
+                const opts = { bubbles: true, clientX: screen.x, clientY: screen.y, pointerId: 1, pointerType: "mouse", button: 0 };
+                stage.dispatchEvent(new win.PointerEvent("pointerdown", opts));
+                stage.dispatchEvent(new win.PointerEvent("pointerup", opts));
+              }
+              stage.focus();
+              stage.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+              await lab.evaluate();
+              return lab.getState().lastScore;
+            };
+            const illustrated = await trace("qa-context");
+            const context = doc.getElementById("level-context-layer"), overlay = doc.getElementById("level-overlay-layer");
+            assert(context.querySelector("circle"), "Le contexte n’est pas rendu");
+            assert(!context.querySelector("foreignObject, [onclick], [style]") && !overlay.querySelector("[onload]"), "Le balisage actif a survécu");
+            for (const layer of [context, overlay]) {
+              equal(layer.getAttribute("aria-hidden"), "true");
+              assert([layer, ...layer.querySelectorAll("*")].every((node) => win.getComputedStyle(node).pointerEvents === "none"));
+            }
+            assert(context.compareDocumentPosition(doc.getElementById("target-layer")) & 4);
+            assert(doc.getElementById("target-layer").compareDocumentPosition(overlay) & 4);
+            assert(overlay.compareDocumentPosition(doc.getElementById("user-path")) & 4);
+            const plain = await trace("qa-context-plain");
+            assert(illustrated && plain, "Le tracé parfait n’a pas été évalué");
+            equal(illustrated.final, plain.final);
+            assert(illustrated.passed && illustrated.final >= 99, "Le contexte influence le tracé parfait");
+            // La réussite charge la feuille du résultat et le module continuation en différé :
+            // les laisser aboutir avant de retirer l’iframe, sinon la requête est interrompue (ERR_ABORTED).
+            await Promise.all([
+              win.BezierFeatures.loadStyle("result", "css/result.css"),
+              win.BezierFeatures.load("continuation"),
+            ]);
+          } finally { frame.remove(); }
+        });
+
         test("La barre de commandes reste entièrement atteignable à 390 px", async () => {
           const frame = document.createElement("iframe");
           frame.title = "Smoke mobile";
           frame.style.cssText = "position:fixed;left:-10000px;top:0;width:390px;height:844px;border:0;visibility:hidden";
-          frame.src = "index.html?test=1&testState=clean";
+          window.BezierBrowserHarness.mount(frame, "index.html?advanced=1&test=1&testState=clean");
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
@@ -2834,7 +2980,7 @@
           const frame = document.createElement("iframe");
           frame.title = "Smoke debug";
           frame.style.cssText = "position:fixed;left:-10000px;top:0;width:390px;height:844px;border:0;visibility:hidden";
-          frame.src = "index.html?test=1&testState=clean";
+          window.BezierBrowserHarness.mount(frame, "index.html?advanced=1&test=1&testState=clean");
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
@@ -2851,6 +2997,179 @@
             assert(Number.isInteger(dump.history?.undo) && Number.isInteger(dump.history?.redo), "dump() n’expose pas l’historique");
             assert(Array.isArray(dump.features), "dump() n’expose pas les modules chargés");
             assert(!frame.contentDocument.getElementById("debug-hud"), "Un HUD de debug ne doit pas entrer dans le DOM initial");
+          } finally {
+            frame.remove();
+          }
+        });
+
+        test("Le parcours Suite Bézier expose 8 silhouettes avec filigranes et solutions exactes", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Smoke Suite Bézier";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:1280px;height:800px;border:0;visibility:hidden";
+          window.BezierBrowserHarness.mount(frame, "index.html?advanced=1&test=1&testState=clean");
+          document.body.append(frame);
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = window.setTimeout(() => reject(new Error("Chargement Suite Bézier trop long")), 8000);
+              frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
+            });
+            const win = frame.contentWindow, doc = frame.contentDocument;
+            await win.BezierFeatures.load("curriculum");
+            const suite = Array.from(win.BEZIER_SUITE_LEVELS || []);
+            equal(suite.length, 8);
+            win.BezierLab.setLevelTrack("suite");
+            equal(doc.getElementById("level-track-select").value, "suite");
+            for (const level of suite) {
+              assert(Array.isArray(level.solution) && level.solution.length >= 1, `${level.id} sans solution`);
+              equal(level.idealNodes, level.solution.reduce((sum, contour) => sum + contour.points.length, 0));
+              assert(typeof level.overlayMarkup === "string" && level.overlayMarkup.length > 0, `${level.id} sans overlayMarkup`);
+            }
+            win.BezierLab.loadLevel("suite-colibri");
+            assert(doc.querySelectorAll("#level-overlay-layer *").length >= 2, "Le filigrane du Colibri n’est pas rendu");
+          } finally {
+            frame.remove();
+          }
+        });
+
+        test("Gimmicks logiciels : Rubber Band Illustrator, formes de nœuds Affinity et Comparer sans aide", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Smoke gimmicks";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:1280px;height:800px;border:0;visibility:hidden";
+          window.BezierBrowserHarness.mount(frame, "index.html?advanced=1&test=1&testState=clean");
+          document.body.append(frame);
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = window.setTimeout(() => reject(new Error("Chargement gimmicks trop long")), 8000);
+              frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
+            });
+            const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;
+            lab.setProfile("illustrator");
+            lab.setRubberBand(false);
+            equal(lab.getState().settings.rubberBand, false);
+            lab.setRubberBand(true);
+            equal(lab.getState().settings.rubberBand, true);
+            lab.setProfile("affinity");
+            const stage = doc.getElementById("game-stage");
+            const rect = stage.getBoundingClientRect();
+            const down = new win.PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, clientX: rect.left + 200, clientY: rect.top + 200 });
+            const up = new win.PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 1, clientX: rect.left + 200, clientY: rect.top + 200 });
+            stage.dispatchEvent(down);
+            stage.dispatchEvent(up);
+            const anchor = doc.querySelector(".anchor-point");
+            assert(anchor && anchor.tagName.toLowerCase() === "rect", "Le nœud Affinity n’est pas un rect morphable");
+            equal(anchor.getAttribute("data-affinity-kind"), "sharp");
+            equal(anchor.getAttribute("rx"), "0");
+            // Illustrator : Espace pendant la pose déplace l’ancre en vol
+            lab.restartLevel();
+            lab.setProfile("illustrator");
+            stage.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 2, clientX: rect.left + 220, clientY: rect.top + 220 }));
+            stage.dispatchEvent(new win.PointerEvent("pointermove", { bubbles: true, pointerId: 2, clientX: rect.left + 260, clientY: rect.top + 220 }));
+            const beforeAnchor = lab.getState().paths[0].points[0].x;
+            doc.dispatchEvent(new win.KeyboardEvent("keydown", { bubbles: true, code: "Space", key: " " }));
+            stage.dispatchEvent(new win.PointerEvent("pointermove", { bubbles: true, pointerId: 2, clientX: rect.left + 260, clientY: rect.top + 220 }));
+            stage.dispatchEvent(new win.PointerEvent("pointermove", { bubbles: true, pointerId: 2, clientX: rect.left + 320, clientY: rect.top + 220 }));
+            doc.dispatchEvent(new win.KeyboardEvent("keyup", { bubbles: true, code: "Space", key: " " }));
+            stage.dispatchEvent(new win.PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 2, clientX: rect.left + 320, clientY: rect.top + 220 }));
+            assert(lab.getState().paths[0].points[0].x > beforeAnchor + 5, "Espace pendant la pose doit déplacer l’ancre");
+            // Figma : Bend Tool direct sur un segment en mode Sélection
+            lab.restartLevel();
+            lab.setProfile("figma");
+            stage.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 3, clientX: rect.left + 220, clientY: rect.top + 300 }));
+            stage.dispatchEvent(new win.PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 3, clientX: rect.left + 220, clientY: rect.top + 300 }));
+            stage.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 4, clientX: rect.left + 460, clientY: rect.top + 300 }));
+            stage.dispatchEvent(new win.PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 4, clientX: rect.left + 460, clientY: rect.top + 300 }));
+            doc.dispatchEvent(new win.KeyboardEvent("keydown", { bubbles: true, key: "Escape" }));
+            doc.querySelector('[data-mode="edit"]').click();
+            const beforeBendOutY = lab.getState().paths[0].points[0].out.y;
+            stage.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 5, clientX: rect.left + 340, clientY: rect.top + 300 }));
+            stage.dispatchEvent(new win.PointerEvent("pointermove", { bubbles: true, pointerId: 5, clientX: rect.left + 340, clientY: rect.top + 240 }));
+            stage.dispatchEvent(new win.PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 5, clientX: rect.left + 340, clientY: rect.top + 240 }));
+            assert(lab.getState().paths[0].points[0].out.y < beforeBendOutY - 10, "Le Bend Tool Figma doit courber les poignées du segment");
+            equal(lab.getState().paths[0].points.length, 2);
+            const beforeHintUsed = lab.getState().hintUsed;
+            lab.setCompareHold(true);
+            equal(lab.getState().hintUsed, beforeHintUsed);
+            lab.setCompareHold(false);
+          } finally {
+            frame.remove();
+          }
+        });
+
+        test("Vague 2 : Extrema H/V, barre Focus par logiciel, défis 2 logiciels et galerie SVG de niveaux", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Smoke vague 2";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:1280px;height:800px;border:0;visibility:hidden";
+          window.BezierBrowserHarness.mount(frame, "index.html?test=1&testState=clean");
+          document.body.append(frame);
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = window.setTimeout(() => reject(new Error("Chargement vague 2 trop long")), 8000);
+              frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
+            });
+            const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;
+            equal(win.BezierFeatures.status("continuation"), "idle");
+            const continuation = await win.BezierFeatures.load("continuation");
+            assert(continuation && typeof continuation.computeExtrema === "function", "Le module continuation n’est pas chargé");
+            // CONT-401 : un cercle cubique possède exactement 4 extrema H/V (2 H et 2 V)
+            const k = 55.228;
+            const circleSolution = [{
+              closed: true,
+              finished: true,
+              points: [
+                { x: 500, y: 200, in: { x: 500 - k, y: 200 }, out: { x: 500 + k, y: 200 }, linked: true },
+                { x: 600, y: 300, in: { x: 600, y: 300 - k }, out: { x: 600, y: 300 + k }, linked: true },
+                { x: 500, y: 400, in: { x: 500 + k, y: 400 }, out: { x: 500 - k, y: 400 }, linked: true },
+                { x: 400, y: 300, in: { x: 400, y: 300 + k }, out: { x: 400, y: 300 - k }, linked: true },
+              ],
+            }];
+            const circleExtrema = continuation.computeExtrema(circleSolution);
+            equal(circleExtrema.length, 4);
+            equal(circleExtrema.filter((item) => item.axis === "H").length, 2);
+            equal(circleExtrema.filter((item) => item.axis === "V").length, 2);
+            const levels = await win.BezierFeatures.load("curriculum");
+            lab.registerBuiltInLevels(levels);
+            lab.setLevelTrack("bezier-game");
+            lab.loadLevel("bg-circle");
+            const overlay = continuation.setExtremaVisible(true);
+            assert(overlay.visible && overlay.total >= 4, `L’overlay Extrema H/V doit tracer les tangentes du cercle (${overlay.total})`);
+            assert(doc.querySelectorAll("#extrema-overlay-layer .extrema-marker").length >= 4, "Les repères SVG Extrema H/V sont absents");
+            continuation.clearExtrema();
+            equal(doc.querySelectorAll("#extrema-overlay-layer .extrema-marker").length, 0);
+            // CONT-304 : barre contextuelle Focus par logiciel
+            lab.setAdvancedMode(true);
+            lab.setProfile("affinity");
+            continuation.syncProfileBar();
+            const bar = doc.getElementById("profile-gimmick-bar");
+            assert(bar && bar.dataset.profile === "affinity", "La barre Focus doit suivre le profil Affinity");
+            equal(bar.querySelectorAll('button[data-gimmick="affinity"]').length, 3);
+            lab.setProfile("figma");
+            continuation.syncProfileBar();
+            equal(bar.dataset.profile, "figma");
+            equal(bar.querySelectorAll('button[data-gimmick="mirror"]').length, 3);
+            lab.setProfile("illustrator");
+            continuation.syncProfileBar();
+            equal(bar.dataset.profile, "illustrator");
+            assert(bar.querySelector('button[data-gimmick="rubber"]'), "Le basculeur Élastique manque dans la barre Illustrator");
+            // CONT-402 : défi guidé « Même forme, 2 logiciels »
+            const started = await continuation.startDualChallenge("dual-heart");
+            equal(started.id, "dual-heart");
+            equal(lab.getCurrentLevel()?.id, "bg-heart");
+            equal(lab.getState().settings.penProfile, "bezier-game");
+            assert(!doc.getElementById("dual-challenge-card").hidden, "La carte Défi 2 logiciels doit être visible");
+            continuation.advanceDualChallenge();
+            equal(lab.getState().settings.penProfile, "figma");
+            assert(doc.getElementById("game-stage").classList.contains("is-edit-mode"), "L’étape 2 du défi Cœur doit activer le mode Sélection / Courber");
+            continuation.stopDualChallenge();
+            assert(doc.getElementById("dual-challenge-card").hidden, "La carte Défi 2 logiciels doit se fermer");
+            // CONT-305 : tiroir visuel de niveaux à miniatures SVG
+            lab.setLevelTrack("academy");
+            lab.loadLevel("segment-ouvert");
+            lab.setAdvancedMode(false);
+            const demo = await win.BezierFeatures.load("level-demo");
+            await demo.openLevelPicker();
+            const thumbs = doc.querySelectorAll(".stage-level-thumb");
+            assert(thumbs.length >= 22, `Le tiroir de niveaux doit rendre les miniatures SVG (${thumbs.length})`);
+            doc.getElementById("stage-level-picker")?.hidePopover?.();
           } finally {
             frame.remove();
           }

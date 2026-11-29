@@ -493,3 +493,8 @@
     min-height: 36px;
   }
 }
+
+.tutorial-camera-tip { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: center; margin-top: 12px; padding: 10px 12px; border-block: 1px solid var(--border); }
+.tutorial-camera-tip svg { width: 28px; height: 28px; fill: none; stroke: var(--accent); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.tutorial-camera-tip strong { color: var(--ink-soft); font-size: 13px; }
+.tutorial-camera-tip p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }

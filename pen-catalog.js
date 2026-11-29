@@ -82,13 +82,13 @@
       openBehavior: "Arrivée imposée et magnétique",
       closeBehavior: "Retour magnétique au repère de départ",
       handleBehavior: "Poignées liées, Alt/Option pour séparer",
-      create: "Commencez dans le repère pulsant. Le premier point est aligné exactement sur la position attendue.",
+      create: "Commencez dans le repère Départ. Le premier point est aligné exactement sur la position attendue.",
       open: "Pour une forme ouverte, atteignez le repère Fin avec le nombre de nœuds attendu : le tracé s’y aimante. Appuyez sur Entrée pour confirmer, sauf si la complétion automatique est activée.",
       close: "Pour une forme fermée, revenez près du repère Départ. Un clic ferme ; un glisser règle explicitement la poignée entrante du premier point.",
       handles: "Le jeu utilise une convention proche d’Illustrator : poignées liées par défaut, Maj pour les angles et Alt/Option pour les dissocier.",
-      fidelity: "Ce profil reprend les stages tutoriels, le départ pulsant, le budget fixe, Maj à 45°, Alt/Option pour dissocier, la fermeture sur le repère et l’absence de sélection directe du jeu public. Une option locale laisse choisir entre confirmation manuelle et fin automatique. Aucune poignée n’est optimisée silencieusement.",
+      fidelity: "Ce profil reprend les stages tutoriels, le départ guidé, le budget fixe, Maj à 45°, Alt/Option pour dissocier, la fermeture sur le repère et l’absence de sélection directe du jeu public. Une option locale laisse choisir entre confirmation manuelle et fin automatique. Aucune poignée n’est optimisée silencieusement.",
       steps: Object.freeze([
-        "Posez le premier nœud dans le repère Départ pulsant ; un clic hors de la zone est refusé.",
+        "Posez le premier nœud dans le repère Départ ; un clic hors de la zone est refusé.",
         "Construisez le contour sans dépasser le budget. Une pose terminée se corrige avec Annuler, pas par sélection directe.",
         "Approchez le dernier nœud du repère Fin — ou du Départ pour une forme fermée.",
         "Relâchez : l’ancre s’aimante. Confirmez avec Entrée, ou activez la complétion automatique dans les propriétés.",
@@ -104,7 +104,9 @@
     smart: "angle-length",
   });
   const AFFINITY_KIND_IDS = new Set(Object.keys(AFFINITY_NODE_KINDS));
-  const GUIDED = Object.freeze({ startRadiusPx: 34, endRadiusPx: 34, magnetRadiusPx: 48 });
+  const GUIDED = Object.freeze({ startRadiusPx: 8, endRadiusPx: 8, magnetRadiusPx: 10 });
+  // Dimensions visuelles en pixels écran, indépendantes des tolérances GUIDED.
+  const VISUAL_GUIDES = Object.freeze({ markerRadius: 6, haloRadius: 10, nodeRadius: 8, handleRadius: 3, pressRadius: 6 });
   const HINT_LEVELS = Object.freeze([
     Object.freeze({ description: "Aucune aide géométrique" }),
     Object.freeze({ description: "Afficher uniquement les zones d’ancrage expertes" }),
@@ -224,7 +226,7 @@
           title: "Commencer au repère",
           instruction: "Posez le premier nœud dans le cercle Départ. Un clic en dehors de cette zone est refusé.",
           key: "Départ",
-          gesture: "Cliquer dans le repère pulsant",
+          gesture: "Cliquer dans le repère Départ",
         }),
         Object.freeze({
           id: "curve",
@@ -258,6 +260,7 @@
     AFFINITY_NODE_KINDS,
     AFFINITY_KIND_IDS,
     GUIDED,
+    VISUAL_GUIDES,
     HINT_LEVELS,
     PRACTICE_SEQUENCES,
   });

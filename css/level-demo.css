@@ -3,6 +3,30 @@
   pointer-events: none;
 }
 
+/* Plumes vectorielles : canevas 16 px, silhouette de 14 px, contour de 1 px.
+   Un seul contour extérieur évite les raccords épais entre plume et manche.
+   Marge transparente et ratio 1:1 ; pointe active (1, 1), également en démo. */
+html[data-pen-profile="illustrator"] {
+  --pen-tool-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1 10 4 11 8 14 11 11 14 8 11 4 10Z' fill='%2317191d' stroke='%23fff' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M1.5 1.5 6 6M8 11 11 8' fill='none' stroke='%23fff' stroke-width='.75'/%3E%3Ccircle cx='6.5' cy='6.5' r='1' fill='%23fff'/%3E%3C/svg%3E");
+}
+html[data-pen-profile="affinity"] {
+  --pen-tool-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1 9 3 10.5 6.5 10 8.5 14 12.5 12.5 14 8.5 10 6.5 10.5 3 9Z' fill='%2317191d' stroke='%23fff' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M1.5 1.5 5.5 5.5M8.5 10 10 8.5' fill='none' stroke='%23fff' stroke-width='.75'/%3E%3Ccircle cx='6.5' cy='6.5' r='1' fill='none' stroke='%23fff' stroke-width='.75'/%3E%3C/svg%3E");
+}
+html[data-pen-profile="figma"] {
+  --pen-tool-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1 11 4.5 9.5 8 14 12.5 12.5 14 8 9.5 4.5 11Z' fill='%23fff' stroke='%2317191d' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M1.5 1.5 6 6M8 9.5 9.5 8' fill='none' stroke='%2317191d' stroke-width='.75'/%3E%3Ccircle cx='6.5' cy='6.5' r='1' fill='%2317191d'/%3E%3C/svg%3E");
+}
+html[data-pen-profile="bezier-game"] {
+  --pen-tool-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1 10 3.5 11 7.5 14 10.5 10.5 14 7.5 11 3.5 10Z' fill='%23fff' stroke='%2317191d' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M1.5 1.5 5.5 5.5M7.5 11 11 7.5' fill='none' stroke='%2317191d' stroke-width='.75'/%3E%3Ccircle cx='6.5' cy='6.5' r='1.3' fill='none' stroke='%2317191d' stroke-width='.75'/%3E%3C/svg%3E");
+}
+.game-stage.is-pen-mode { cursor: var(--pen-tool-cursor) 1 1, crosshair; }
+.pen-cursor-hud[data-pen-tool="true"] .pen-cursor-icon {
+  width: 12px;
+  height: 12px;
+  font-size: 0;
+  border-radius: 0;
+  background: var(--pen-tool-cursor) center / contain no-repeat;
+}
+
 .level-track-divider {
   display: flex;
   align-items: center;
@@ -62,20 +86,9 @@
 }
 
 .stage-tutorial-skip[hidden] { display: none; }
+#academy-demo-button { min-height: 44px; }
 .stage-tutorial-skip svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .stage-tutorial-skip-short { display: none; }
-
-.guided-marker-halo:not(.is-end):not(.is-ready) {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: guided-start-halo-breathe 1.4s ease-in-out infinite;
-}
-
-.target-start-marker.guided-marker-pulse:not(.is-active-target) {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: guided-start-marker-breathe 1.4s ease-in-out infinite;
-}
 
 .node-remaining-callout {
   position: absolute;
@@ -97,19 +110,10 @@
 }
 
 .node-remaining-callout[hidden] { display: none; }
+html[data-stage-result] .node-remaining-callout { display: none !important; }
 .node-remaining-callout strong { color: var(--path); font-size: 16px; }
 .node-remaining-callout.is-visible { animation: node-remaining-callout 1.45s cubic-bezier(.22, 1, .36, 1) both; }
 .node-remaining-callout.is-challenge { animation: none; opacity: 1; transform: translate(-50%, -50%); }
-
-@keyframes guided-start-marker-breathe {
-  0%, 100% { scale: 1; }
-  50% { scale: 1.42; }
-}
-
-@keyframes guided-start-halo-breathe {
-  0%, 100% { opacity: .42; scale: .84; }
-  50% { opacity: .92; scale: 1.18; }
-}
 
 @keyframes node-remaining-callout {
   0% { opacity: 0; transform: translate(-50%, -24%) scale(.9); }
@@ -158,20 +162,19 @@
 .level-demo-blueprint-handle-dot {
   fill: var(--stage);
   stroke: currentColor;
-  stroke-width: 1.5px;
+  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
 .level-demo-blueprint-node {
-  fill: color-mix(in srgb, var(--stage) 72%, transparent);
+  fill: none;
   stroke: color-mix(in srgb, var(--ink-soft) 76%, var(--stage));
-  stroke-width: 2px;
+  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
 .level-demo-blueprint-node.is-start {
-  stroke: var(--help);
-  stroke-width: 2.5px;
+  stroke-width: 1px;
 }
 
 .level-demo-progress,
@@ -185,7 +188,6 @@
   stroke-width: 3px;
   stroke-dasharray: var(--demo-length);
   stroke-dashoffset: var(--demo-length);
-  filter: drop-shadow(0 0 5px var(--help-soft));
 }
 
 .level-demo-node {
@@ -196,20 +198,20 @@
 }
 
 .level-demo-node circle {
-  fill: var(--panel-strong);
-  stroke: var(--help);
-  stroke-width: 2px;
+  fill: var(--stage);
+  stroke: var(--ink-soft);
+  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
-.level-demo-node.is-start circle {
-  fill: var(--help-soft);
-  stroke-width: 3px;
+.level-demo-node.is-current circle {
+  stroke: var(--help);
+  stroke-width: 1.25px;
 }
 
 .level-demo-node text {
   fill: var(--ink);
-  font: 800 13px/1 var(--font-mono);
+  font: 600 10px/1 var(--font-mono);
   text-anchor: middle;
   dominant-baseline: middle;
 }
@@ -224,7 +226,7 @@
 .level-demo-key rect {
   fill: var(--panel-strong);
   stroke: var(--help);
-  stroke-width: 2px;
+  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
@@ -234,8 +236,17 @@
   text-anchor: middle;
 }
 
-.level-demo-key-label { fill: var(--muted) !important; font-size: 9px; font-weight: 750; letter-spacing: .08em; }
-.level-demo-key-value { font-size: 16px; font-weight: 800; }
+.level-demo-key-value { font-size: 11px; font-weight: 600; dominant-baseline: middle; }
+
+.academy-demo-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; flex: 0 0 100%; padding: 8px; border: 1px solid var(--help); border-radius: 8px; background: var(--panel-strong); color: var(--ink); pointer-events: auto; }
+.academy-demo-controls[hidden] { display: none; }
+.academy-demo-controls select, .academy-demo-controls button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--ink); font: 14px/1.3 var(--font-sans); }
+.academy-demo-controls span { font: 13px/1.4 var(--font-sans); }
+.academy-demo-controls button { margin-left: auto; border-color: var(--help); }
+.level-demo[data-academy="true"].is-static .level-demo-key { display: none; }
+.is-level-demo .guided-screen-label { display: none; }
+.level-demo-node text { font-size: 12px; }
+@media (max-width: 760px) { .academy-demo-controls { grid-column: 1 / -1; grid-row: 4; } .academy-demo-controls select { font-size: 16px; } .academy-demo-controls span { flex: 1 1 120px; } }
 
 .level-demo-handle,
 .level-demo-handle-dot {
@@ -255,35 +266,18 @@
 .level-demo-handle-dot {
   fill: var(--stage);
   stroke: var(--help);
-  stroke-width: 1.5px;
+  stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
 .level-demo-cursor {
   color: var(--help);
-  filter: drop-shadow(0 3px 5px rgb(0 0 0 / .45));
-}
-
-.level-demo-cursor > path {
-  fill: var(--stage);
-  stroke: currentColor;
-  stroke-width: 2.5px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.level-demo-cursor-halo {
-  fill: var(--help-soft);
-  stroke: var(--help);
-  stroke-width: 1.5px;
-  vector-effect: non-scaling-stroke;
-  animation: level-demo-pulse 600ms cubic-bezier(.65, 0, .35, 1) infinite alternate;
 }
 
 .level-demo-press {
-  fill: var(--help-soft);
+  fill: none;
   stroke: var(--help);
-  stroke-width: 2px;
+  stroke-width: 1px;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
@@ -292,16 +286,14 @@
 }
 
 .level-demo-press.is-drag { animation-duration: 580ms; }
-.level-demo-press.is-closing { stroke-width: 3px; }
+.level-demo-press.is-closing { stroke-width: 1.25px; }
 
 @keyframes level-demo-fade { to { opacity: .86; } }
 @keyframes level-demo-handle-draw { to { opacity: .86; stroke-dashoffset: 0; } }
 @keyframes level-demo-node { from { opacity: 0; scale: .72; } to { opacity: 1; scale: 1; } }
-@keyframes level-demo-pulse { to { scale: 1.18; opacity: .55; } }
 @keyframes level-demo-press {
-  0% { opacity: 0; scale: .45; }
-  35% { opacity: .9; scale: .75; }
-  100% { opacity: 0; scale: 1.65; }
+  0%, 100% { opacity: 0; }
+  35% { opacity: .85; }
 }
 @keyframes level-demo-key {
   0%, 100% { opacity: 0; scale: .94; }
@@ -313,7 +305,6 @@
   .level-demo-node,
   .level-demo-handle,
   .level-demo-handle-dot,
-  .level-demo-cursor-halo,
   .level-demo-press,
   .level-demo-key {
     animation: none;
@@ -331,3 +322,209 @@
   .node-remaining-callout.is-visible { animation: none; }
   .node-remaining-callout.is-visible { opacity: 1; transform: translate(-50%, -50%); }
 }
+
+/* Academy keeps the existing palette and tools. Only the active lesson
+   simplifies the scene; leaving it restores the workshop without preferences. */
+html[data-academy-lesson="true"] .layout-switcher,
+html[data-academy-lesson="true"] .header-track-control,
+html[data-academy-lesson="true"] .hint-level-control,
+html[data-academy-lesson="true"] .header-appearance-button,
+html[data-academy-lesson="true"] .header-brief-button,
+html[data-academy-lesson="true"] .header-help-button,
+html[data-academy-lesson="true"] .stage-instruction-lane,
+html[data-academy-lesson="true"] #stage-tutorial-slot,
+html[data-academy-lesson="true"] .node-remaining-callout,
+html[data-academy-lesson="true"] .guided-start-label,
+html[data-academy-lesson="true"] .guided-screen-label,
+html[data-academy-lesson="true"] .guided-start-instruction,
+html[data-academy-lesson="true"] .guided-marker-halo,
+html[data-academy-lesson="true"] .empty-state { display: none !important; }
+
+html[data-academy-lesson="true"] .target-geometry {
+  stroke: color-mix(in srgb, var(--target) 85%, var(--stage)) !important;
+}
+
+.academy-lesson-controls {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--help) 36%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel-strong) 84%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink);
+  pointer-events: auto;
+}
+.academy-lesson-controls[hidden], .academy-lesson-controls [hidden] { display: none !important; }
+.academy-lesson-copy { display: grid; gap: 6px; position: relative; min-width: 0; }
+.academy-lesson-copy:has(kbd:not([hidden])) { padding-right: 60px; }
+.academy-lesson-copy strong { font: 650 14px/1.35 var(--font-sans); }
+.academy-lesson-copy > span { min-height: 3em; font: 400 14px/1.5 var(--font-sans); overflow-wrap: anywhere; }
+.academy-lesson-copy kbd {
+  position: absolute; top: 0; right: 0; display: inline-grid; place-items: center;
+  box-sizing: border-box; min-width: 28px; height: 22px; padding: 0 6px;
+  border-radius: 4px; color: var(--ink); font: 600 11px/1 var(--font-mono);
+}
+.academy-lesson-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.academy-lesson-actions button, .academy-lesson-actions select {
+  margin: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 500 13px/1.35 var(--font-sans);
+}
+.academy-lesson-actions button:hover { border-color: var(--help); }
+.academy-lesson-actions :focus-visible { outline: 2px solid var(--help); outline-offset: 3px; }
+.academy-lesson-drawing { pointer-events: none; color: var(--help); }
+.academy-lesson-path, .academy-lesson-preview, .academy-lesson-handles line {
+  fill: none;
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+}
+.academy-lesson-path { stroke-width: 3px; }
+.academy-lesson-preview { stroke-width: 1px; stroke-dasharray: 4 4; }
+.academy-lesson-handles line { stroke-width: 1.25px; }
+.academy-lesson-handles circle, .academy-lesson-active-node circle {
+  fill: var(--stage);
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.academy-lesson-active-node text {
+  fill: var(--ink);
+  font: 600 11px/1 var(--font-mono);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.academy-lesson-past-node { fill: currentColor; opacity: .55; }
+.academy-lesson-cursor circle { fill: none; stroke: currentColor; stroke-width: 1px; opacity: 0; }
+.academy-lesson-cursor.is-pressed circle { opacity: 1; }
+html[data-stage-result] .academy-lesson-controls { display: none !important; }
+
+@media (max-width: 760px) {
+  .academy-lesson-controls { padding: 10px 12px; gap: 8px; }
+  .academy-lesson-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .academy-lesson-actions button, .academy-lesson-actions select { min-width: 0; padding: 8px; }
+  .academy-lesson-copy > span { min-height: 3em; font-size: 14px; }
+  .academy-lesson-actions select { font-size: 16px; }
+}
+
+.stage-level-picker {
+  pointer-events: auto;
+  position: fixed;
+  inset: calc(var(--app-header-height, 64px) + 64px) auto auto 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 24px));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-strong);
+  color: var(--ink);
+}
+.stage-level-picker:not(:popover-open) { display: none; }
+.stage-level-picker:popover-open { display: grid; gap: 10px; }
+.stage-level-picker label { font: 650 14px/1.3 var(--font-sans); }
+.stage-level-picker-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.stage-level-picker select, .stage-level-picker #stage-level-open {
+  min-width: 0; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel); color: var(--ink); font: 500 15px/1.3 var(--font-sans);
+}
+.stage-level-picker #stage-level-open { background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+.stage-level-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-top: 4px;
+}
+.stage-level-thumb {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  text-align: center;
+}
+.stage-level-thumb.is-active, .stage-level-thumb:hover { border-color: var(--accent); background: var(--panel-strong); }
+.stage-level-thumb svg { width: 52px; height: 36px; fill: none; stroke: var(--ink-soft); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+.stage-level-thumb svg * { fill: none; stroke: currentColor; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.stage-level-thumb span { font: 600 11px/1.2 var(--font-sans); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-level-thumb small { color: var(--muted); font: 10px/1 var(--font-mono); }
+
+/* Override the older demo's centered flex layout: the copy uses the full card. */
+.academy-demo-controls.academy-lesson-controls {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  justify-items: stretch;
+  align-content: start;
+}
+.academy-lesson-actions button { margin-left: 0; }
+
+/* Academy: one drawing status row, with optional keyboard help underneath. */
+html[data-academy-journey="true"] .stage-drawing-actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+  max-width: min(1000px, calc(100vw - 24px));
+}
+html[data-academy-journey="true"] #stage-feedback {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+  max-width: 100% !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
+  animation: none;
+}
+html[data-academy-journey="true"] #stage-feedback::after { display: none !important; }
+html[data-academy-journey="true"] .stage-feedback-copy { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+html[data-academy-journey="true"] #stage-node-counter { flex: 0 0 auto; white-space: nowrap; }
+#stage-node-counter small { color: var(--muted); font: inherit; font-size: 11px; }
+html[data-academy-journey="true"] .stage-message-lane:empty { display: none; }
+html[data-academy-shortcuts="hidden"] .bottom-command-row { visibility: hidden; position: absolute; bottom: 0; pointer-events: none; }
+.keyboard-dock-menu [hidden], #academy-shortcuts-toggle[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  html[data-academy-journey="true"] .stage-drawing-actions { gap: 4px; }
+  html[data-academy-journey="true"] #stage-node-counter { padding: 6px !important; font-size: 12px !important; }
+  html[data-academy-journey="true"] #stage-node-counter small { display: block; }
+  html[data-academy-journey="true"] #stage-feedback { grid-template-columns: minmax(0, 1fr); padding: 6px !important; }
+  html[data-academy-journey="true"] .stage-feedback-icon { display: none; }
+}
+
+html[data-academy-journey="true"] #stage-node-counter { box-shadow: none; }
+
+#level-demo-layer, #level-demo-layer *, .target-start-layer, .target-start-layer * { pointer-events: none !important; }
+
+
+
+#stage-levels-button { min-width: 0; }
+.stage-levels-label { flex-shrink: 0; }
+#stage-profile-label { flex: 1 1 auto; }
+
+html[data-academy-journey="true"] .bottom-command-dock { width: min(1000px, calc(100vw - 24px)) !important; }
+html[data-academy-journey="true"] .stage-drawing-actions { width: 100%; }
+@media (max-width: 720px) {
+  html[data-academy-journey="true"] #stage-feedback { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-academy-journey="true"] .is-success #stage-feedback-message {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+
+html[data-academy-shortcuts="hidden"] .bottom-command-row, html[data-academy-shortcuts="hidden"] .bottom-command-row * { visibility: hidden !important; pointer-events: none !important; }

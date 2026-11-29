@@ -1483,14 +1483,18 @@
   }
 
   .learning-nav button[data-learning-view] {
-    grid-template-columns: 22px;
-    min-width: 39px;
-    min-height: 37px;
-    padding: 5px 8px;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    min-height: 54px;
+    padding: 5px;
   }
 
   .learning-nav button[data-learning-view] span {
-    display: none;
+    display: block;
+    font-size: 12px;
   }
 
   .learning-content-header {
@@ -1693,3 +1697,47 @@
 .learning-content-header h2[tabindex="-1"]:focus {
   outline: none;
 }
+.learning-practice-block { margin-block: var(--space-6, 24px); }
+.learning-level-preview { width: 100%; height: 110px; color: var(--ink); fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+#learning-dialog .learning-level-target :is(path, circle, ellipse, rect, line, polyline, polygon) { fill: none; stroke: var(--ink); stroke-width: 1.75; vector-effect: non-scaling-stroke; }
+.learning-level-card h4 { margin: 0; font-family: var(--font-display); font-size: 18px; }
+
+.learning-content-header { min-height: 0; padding-block: 12px; }
+.learning-practice-resume { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; padding: 14px 16px; }
+.learning-practice-resume p { margin: 0; }
+.learning-practice-resume .button { margin-left: auto; }
+.learning-block-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 12px; }
+.learning-block-jumps button { min-height: 40px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--ink-soft); font-size: 13px; }
+.learning-block-jumps button:hover { color: var(--ink); background: var(--panel); }
+.learning-practice-block { margin-block: 18px; }
+.learning-practice-block .learning-section-heading { margin-bottom: 12px; }
+.learning-practice-block .learning-section-heading p { margin-block: 4px 0; font-size: 14px; }
+.learning-level-preview { height: 82px; }
+.learning-level-card { padding: 14px; gap: 8px; }
+.learning-level-card > p { font-size: 14px; line-height: 1.45; }
+.learning-hero-card { min-height: 116px; padding: 20px; }
+@media (max-width: 720px) {
+  .learning-primary-tabs { justify-content: stretch; overflow-x: visible; gap: 4px; padding: 6px; }
+  .learning-primary-tabs button { flex: 1; min-width: 0; padding: 8px 6px; white-space: normal; font-size: 13px; min-height: 44px; }
+  .learning-practice-resume { display: grid; gap: 8px; }
+  .learning-practice-resume .button { margin-left: 0; white-space: normal; }
+  .learning-block-jumps button { min-height: 44px; }
+  .learning-level-card > p { font-size: 16px; }
+}
+
+/* One focus target per exercise: silhouette, name, progress. */
+button.learning-level-card {
+  min-height: 190px;
+  gap: 12px;
+  text-align: start;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+button.learning-level-card:hover { background: var(--panel); border-color: var(--ink-soft); }
+button.learning-level-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.learning-level-title { font: 600 18px/1.3 var(--font-display); }
+.learning-level-card > .learning-state { align-self: flex-start; margin-top: auto; }
+.learning-level-preview { height: 110px; stroke: none; }
+html[data-advanced="false"] .learning-layout { grid-template-columns: minmax(0, 1fr); }
+html[data-advanced="false"] :is(.learning-nav, .learning-name-field, .learning-header-progress, .learning-brand .eyebrow, .learning-practice-resume > strong) { display: none; }

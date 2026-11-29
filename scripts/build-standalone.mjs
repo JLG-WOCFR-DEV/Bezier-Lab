@@ -3,11 +3,13 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transform } from "esbuild";
+import { buildBrowserResources } from "./build-browser-resources.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const standalonePath = path.join(root, "bezier-lab-standalone.html");
 const manifestPath = path.join(root, "MANIFEST.sha256");
 const checkOnly = process.argv.includes("--check");
+await buildBrowserResources(root, checkOnly);
 
 const normalize = (value) => value.replace(/\r\n/g, "\n").trim();
 
@@ -31,7 +33,9 @@ function replaceOnce(document, pattern, replacement, label) {
   if (matches.length !== 1) {
     throw new Error(`${label} devait apparaître une fois, trouvé ${matches.length}.`);
   }
-  return document.replace(pattern, replacement);
+  // Une chaîne de remplacement interprète $&, $` et $' dans le code minifié.
+  // Le callback insère les sources à l’identique, sans réinjecter la balise trouvée.
+  return document.replace(pattern, () => replacement);
 }
 
 async function inlineLayoutAppIcons(markup) {
@@ -52,7 +56,7 @@ async function inlineLayoutAppIcons(markup) {
       return `<svg aria-hidden="true" class="${className}"${cleaned}>`;
     });
     svg = svg.replace(/\s+/g, " ");
-    result = result.replace(tag, svg);
+    result = result.replace(tag, () => svg);
   }
   return result;
 }
@@ -86,8 +90,8 @@ async function buildStandalone() {
 
   const featureStyles = [];
   const featureScripts = [];
-  for (const feature of ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams"]) {
-    if (feature !== "curriculum" && feature !== "tutorial-diagrams") {
+  for (const feature of ["academy", "course", "learning", "level-demo", "pen-demo-model", "academy-lesson", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "continuation"]) {
+    if (!["curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson"].includes(feature)) {
       featureStyles.push(`<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`);
     }
     const featurePath = feature === "curriculum" ? "levels.js" : `modules/${feature}.js`;
@@ -101,6 +105,7 @@ async function buildStandalone() {
   featureStyles.push(
     `<template id="result-style-template"><style>${await compactSource("css/result.css", "css")}</style></template>`,
   );
+  featureStyles.push(`<template id="advanced-style-template"><style>${await compactSource("css/advanced.css", "css")}</style></template>`);
   const workshopSource = await compactSource("workshop.js");
   if (/<\/script/i.test(workshopSource)) throw new Error("workshop.js contient une fermeture </script> non intégrable.");
   featureScripts.push(`<script id="workshop-script-source" type="text/plain">${workshopSource}</script>`);
@@ -120,6 +125,7 @@ async function buildStandalone() {
     `<script id="cavalier-contours-script-source" type="text/plain">${cavalierSource}</script>`,
     `<script id="geometry-worker-script-source" type="text/plain">${geometryWorkerSource}</script>`,
   ].join("");
+  const embeddedSources = [...featureStyles, ...featureScripts, geometrySource, bundledCore, `<style>${baseCss}</style>`];
   document = replaceOnce(
     document,
     /<script defer="" src="core\.js"><\/script>/,
@@ -127,15 +133,21 @@ async function buildStandalone() {
     "Le point d’injection des fonctions différées",
   );
 
-  for (const bundle of ["geometry-core", "state-codecs", "editor-history", "levels-base", "storage-loader", "perf", "pen-catalog", "workshop-loader", "app", "geometry-loader", "feature-loader"]) {
+  for (const bundle of ["geometry-core", "state-codecs", "editor-history", "levels-base", "storage-loader", "perf", "pen-catalog", "workshop-loader", "modules/level-artwork", "app", "geometry-loader", "feature-loader"]) {
     const scriptText = await compactSource(`${bundle}.js`);
     if (/<\/script/i.test(scriptText)) throw new Error(`${bundle}.js contient une fermeture </script> non intégrable.`);
+    const embeddedScript = `<script>${scriptText}</script>`;
+    embeddedSources.push(embeddedScript);
     document = replaceOnce(
       document,
       new RegExp(`<script defer="" src="${bundle}\\.js"></script>`),
-      `<script>${scriptText}</script>`,
+      embeddedScript,
       `Le script ${bundle}.js`,
     );
+  }
+
+  for (const embeddedSource of embeddedSources) {
+    if (!document.includes(embeddedSource)) throw new Error("Une source intégrée au standalone a été altérée pendant l’assemblage.");
   }
 
   return `${document}\n`;
@@ -149,6 +161,8 @@ async function listFiles(directory = root) {
     // Ce cache du système n'est ni une source produit ni une preuve de livraison.
     if (entry.name === ".DS_Store" || entry.name === ".git" || entry.name === "node_modules" || entry.name === "artifacts" || entry.name === "visual-failures" || entry.name === "playwright-report" || entry.name === "test-results") continue;
     const absolute = path.join(directory, entry.name);
+    // Le cache de sessions du détecteur change sans modification du produit.
+    if (path.relative(root, absolute) === ".impeccable/hook.cache.json") continue;
     if (entry.isDirectory()) files.push(...await listFiles(absolute));
     else if (absolute !== manifestPath) files.push(absolute);
   }

@@ -42,7 +42,7 @@ Le bundle et les deux licences sont stockés sous `vendor/cavalier-contours/`. `
 - version structurée : ajout dynamique d'un `<script>` local ;
 - version autonome : matérialisation d'une source intégrée et inerte.
 
-Les poids générés sont mesurés par la QA et consignés dans `QA-PERFORMANCE.json`, unique source de vérité. Le moteur et l’Atelier restent hors du chemin critique ; les gates Brotli sont `< 136 Kio` pour le transfert structuré initial et `< 256 Kio` pour le standalone.
+Les poids générés sont mesurés par la QA et consignés dans `QA-PERFORMANCE.json`, unique source de vérité. Le moteur et l’Atelier restent hors du chemin critique ; les gates Brotli sont `< 140 Kio` pour le transfert structuré initial (ajustement ergonomique documenté dans `ROADMAP-ERGONOMIE.md`) et `< 256 Kio` pour le standalone.
 
 ### Contrat de chargement
 
@@ -71,6 +71,8 @@ La sortie Cavalier est sérialisée en commandes SVG `M/L/A/Z`. Le `bulge` reste
 Le rendu retenu met en cache le `d` de chaque chemin avec une révision indépendante. Un drag n’invalide que son `pathIndex`; les mutations structurelles vident le cache. Cette étape ne déclenche aucun calcul Cavalier dans `pointermove`.
 
 Les calculs longs sont envoyés à `geometry-worker.js` sous forme de tableaux `Float64Array` transférés. Le client associe chaque requête à un identifiant et une génération. Un canal `latest-wins` termine le Worker pour annuler réellement le calcul précédent, rejette sa promesse avec `AbortError`, recrée une instance saine et rejoue les autres canaux en vol depuis leurs snapshots. Les erreurs et réponses de l’ancienne instance sont ignorées par identité/génération. Dans le standalone, le Blob Worker est composé depuis les sources inertes intégrées ; Cavalier n’est pas matérialisé sur le thread principal.
+
+**Compatibilité des fichiers locaux (septembre 2026).** La distribution structurée doit elle aussi fonctionner sans serveur. En `file:`, `geometry-loader.js` charge à la demande un script classique généré, `vendor/geometry-worker-source.js`. Celui-ci contient seulement une chaîne issue du bundle Cavalier et de `geometry-worker.js` ; cette chaîne est exécutée dans un Blob Worker, jamais sur le thread principal. Les requêtes en attente détachent leurs buffers immédiatement et conservent leurs snapshots. Fermer ou annuler avant la fin du chargement ne doit pas créer un Worker orphelin ; un échec de source autorise une nouvelle tentative. `close()` révoque l’URL Blob. La voie HTTP et les sources inertes du standalone restent inchangées. Le paquet local est lui aussi borné à 24 Kio Brotli, sans coût de chargement initial. `qa/file-html.mjs` vérifie ces contrats avec le réseau HTTP/HTTPS bloqué, ainsi que les pages de tests et de performance locales ; aucune option désactivant la sécurité du navigateur n’est admise.
 
 ### Diagnostics et correction continue
 

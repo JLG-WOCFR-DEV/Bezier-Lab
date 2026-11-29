@@ -1,7 +1,7 @@
 (function attachBezierPerformance(global) {
   "use strict";
 
-  const query = new URLSearchParams(global.location.search);
+  const query = new URLSearchParams(new URL(document.baseURI).search);
   const allowedModes = new Set(["auto", "precise", "economy"]);
   const MAX_SAMPLES = 240;
   const MAX_EVENTS = 320;

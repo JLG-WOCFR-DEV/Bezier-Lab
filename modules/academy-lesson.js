@@ -1,0 +1,397 @@
+(function attachAcademyLesson(global) {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+  const guides = global.BezierPenCatalog.VISUAL_GUIDES;
+  let session = null, frameId = 0, checkFrame = 0;
+  const model = () => global.BezierPenDemoModel;
+  const svg = (tag, attrs = {}) => {
+    const element = document.createElementNS(NS, tag);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, String(value));
+    return element;
+  };
+  const button = (text, action, id) => {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.textContent = text;
+    if (id) element.id = id;
+    element.addEventListener("click", action);
+    return element;
+  };
+
+  function stop() {
+    if (!session) return false;
+    cancelAnimationFrame(frameId);
+    cancelAnimationFrame(checkFrame);
+    frameId = checkFrame = 0;
+    const { layer, controls, frame, stage, describedBy, layoutObserver } = session;
+    layoutObserver?.disconnect();
+    layer.replaceChildren();
+    controls.hidden = true;
+    frame.classList.remove("is-level-demo", "is-academy-lesson");
+    frame.removeAttribute("data-level-demo");
+    delete document.documentElement.dataset.academyLesson;
+    if (describedBy == null) stage.removeAttribute("aria-describedby");
+    else stage.setAttribute("aria-describedby", describedBy);
+    session = null;
+    global.BezierLab?.refreshGuidance?.();
+    return true;
+  }
+
+  function setCopy(title, detail) {
+    if (!session) return;
+    session.controls.dataset.lessonMode = session.mode;
+    session.controls.dataset.lessonStep = String(session.step);
+    if (session.status.textContent !== title) session.status.textContent = title;
+    if (session.note.textContent !== detail) session.note.textContent = detail;
+  }
+
+  function stepInstruction(step) {
+    if (step.kind === "finish") return "Choisissez Terminer ou appuyez sur Échap, sans fermer le chemin.";
+    if (step.kind === "close") return step.independent
+      ? "Revenez au départ. Maintenez Alt pendant le glisser pour régler la seconde poignée du creux."
+      : "Cliquez sur le point de départ pour fermer le contour.";
+    const p = session.level.solution[step.contourIndex].points[step.pointIndex];
+    if (step.independent) return "Tirez d’abord l’entrée, puis maintenez Alt sans relâcher pour orienter la sortie.";
+    const d = { x: step.dragTo.x - p.x, y: step.dragTo.y - p.y };
+    if (Math.hypot(d.x, d.y) < 1) return step.autoFinish
+      ? "Cliquez sur l’arrivée : le tracé se termine automatiquement."
+      : "Cliquez sur ce point sans glisser.";
+    const direction = Math.abs(d.y) < 1 ? (d.x > 0 ? "la droite" : "la gauche")
+      : Math.abs(d.x) < 1 ? (d.y > 0 ? "le bas" : "le haut")
+      : `${d.y > 0 ? "le bas" : "le haut"} et ${d.x > 0 ? "la droite" : "la gauche"}`;
+    return `Appuyez sur le point, tirez vers ${direction}, puis relâchez.${step.autoFinish ? " Le tracé se termine automatiquement à l’arrivée." : ""}`;
+  }
+
+  function render(frame, hint = false, updateCopy = true) {
+    const current = session;
+    if (!current) return;
+    const { drawing, preview, handles, anchors, cursor, level, scale } = current;
+    if (!current.group.parentNode) current.layer.append(current.group);
+    current.lastFrame = frame;
+    drawing.setAttribute("d", hint ? "" : frame.pathData);
+    preview.setAttribute("d", hint ? "" : frame.previewData);
+    cursor.style.display = hint ? "none" : "";
+    cursor.setAttribute("transform", `translate(${frame.cursor.x} ${frame.cursor.y}) scale(${1 / scale})`);
+    cursor.classList.toggle("is-pressed", Boolean(frame.pressed));
+    const step = current.timeline.steps[current.step];
+    const contourIndex = hint ? step.contourIndex : frame.contourIndex;
+    const pointIndex = hint ? step.pointIndex : frame.pointIndex;
+    const contour = level.solution[contourIndex];
+    const points = hint ? contour.points : frame.paths[contourIndex]?.points || [];
+    const anchor = points[pointIndex];
+    handles.replaceChildren();
+    anchors.replaceChildren();
+    if (anchor) {
+      const showLength = !hint || current.step < 2 || step.independent || step.kind === "close";
+      for (const side of ["in", "out"]) {
+        if (hint && step.kind === "node" && pointIndex === 0 && side === "in") continue;
+        if (!contour.closed && ((pointIndex === 0 && side === "in") || (pointIndex === contour.points.length - 1 && side === "out"))) continue;
+        const handle = anchor[side];
+        if (Math.hypot(handle.x - anchor.x, handle.y - anchor.y) < 1) continue;
+        const end = showLength ? handle : { x: anchor.x + (handle.x - anchor.x) * .55, y: anchor.y + (handle.y - anchor.y) * .55 };
+        handles.append(svg("line", { x1: anchor.x, y1: anchor.y, x2: end.x, y2: end.y }));
+        if (showLength) handles.append(svg("circle", { cx: handle.x, cy: handle.y, r: guides.handleRadius / scale }));
+      }
+      if (!hint) frame.paths.forEach((path) => path.points.forEach((point) => {
+        anchors.append(svg("circle", { cx: point.x, cy: point.y, r: 3 / scale, class: "academy-lesson-past-node" }));
+      }));
+      const node = svg("g", { transform: `translate(${anchor.x} ${anchor.y}) scale(${1 / scale})`, class: "academy-lesson-active-node" });
+      node.append(svg("circle", { r: guides.nodeRadius }), svg("text", { y: .5 }));
+      node.lastChild.textContent = String(pointIndex + 1);
+      anchors.append(node);
+    }
+    current.key.textContent = hint ? step.kind === "finish" ? "Échap" : step.independent ? "Alt" : level.pedagogy.constrainAngles && current.step > 0 ? "Maj" : "" : frame.modifier;
+    current.key.hidden = !current.key.textContent;
+    if (!hint && updateCopy) setCopy(`Démonstration · geste ${frame.stepIndex + 1}/${current.timeline.steps.length}`, frame.label);
+  }
+
+  function awaitPractice(reason = "") {
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+    const current = session;
+    if (!current) return;
+    current.mode = "practice";
+    current.frame.classList.remove("is-level-demo");
+    current.pause.hidden = true;
+    current.retry.hidden = true;
+    if (document.activeElement === current.pause) current.replay.focus({ preventScroll: true });
+    current.replay.textContent = "Revoir ce geste";
+    const step = current.timeline.steps[current.step];
+    render(model().sample(current.timeline, step.end - .001), true);
+    const recovery = { anchor: "Placez le nœud près du repère ; annulez s’il est déjà posé ailleurs. ", incoming: "La poignée d’entrée ne suit pas encore le repère : annulez et reprenez le geste. ", outgoing: "La poignée de sortie ne suit pas encore le repère : annulez et reprenez le geste. ", count: "Un nœud en trop ? Annulez le dernier geste. ", close: "Le contour doit rejoindre son départ. ", finish: "Le tracé doit rester ouvert. " };
+    setCopy(`À vous · geste ${current.step + 1}/${current.timeline.steps.length}`, `${recovery[reason] || ""}${stepInstruction(step)}`);
+  }
+
+  function finishPlayback() {
+    const current = session;
+    if (!current) return;
+    if (current.guided) return awaitPractice();
+    current.mode = "paused";
+    current.pause.hidden = true;
+    current.retry.hidden = false;
+    if (document.activeElement === current.pause) current.replay.focus({ preventScroll: true });
+    setCopy("À vous de tracer", "Vous pouvez revoir un geste, puis choisir À moi pour dessiner librement.");
+  }
+
+  function pausePlayback() {
+    if (!session || session.mode !== "playing") return;
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+    session.mode = "paused";
+    session.pause.textContent = "Reprendre";
+    setCopy(`En pause · geste ${session.step + 1}/${session.timeline.steps.length}`, session.note.textContent);
+  }
+
+  function playStep(index = session?.step || 0, single = true) {
+    cancelAnimationFrame(frameId);
+    const current = session;
+    if (!current) return;
+    current.step = Math.max(0, Math.min(index, current.timeline.steps.length - 1));
+    current.shown.add(current.step);
+    current.mode = "playing";
+    current.frame.classList.add("is-level-demo");
+    current.pause.hidden = current.reduced;
+    current.retry.hidden = true;
+    current.pause.textContent = "Pause";
+    current.replay.textContent = "Revoir ce geste";
+    current.seek.value = String(current.step);
+    current.elapsed = current.timeline.steps[current.step].start;
+    current.playEnd = current.guided || single ? current.timeline.steps[current.step].end : current.timeline.duration;
+    if (current.reduced) {
+      render(model().sample(current.timeline, current.timeline.steps[current.step].end - .001));
+      if (current.guided) awaitPractice();
+      else { current.mode = "paused"; setCopy(`Geste ${current.step + 1}/${current.timeline.steps.length}`, stepInstruction(current.timeline.steps[current.step])); }
+      return;
+    }
+    current.clock = performance.now() - current.elapsed;
+    tick(performance.now());
+  }
+
+  function tick(now) {
+    const current = session;
+    if (!current || current.mode !== "playing") return;
+    // A hidden tab must not silently consume the demonstration.
+    if (document.hidden) { pausePlayback(); return; }
+    const end = current.playEnd;
+    current.elapsed = Math.min(end, now - current.clock);
+    const frame = model().sample(current.timeline, current.elapsed === end && end < current.timeline.duration ? end - .001 : current.elapsed);
+    if (!current.guided) { current.step = frame.stepIndex; current.seek.value = String(current.step); }
+    render(frame);
+    if (current.elapsed >= end) finishPlayback();
+    else frameId = requestAnimationFrame(tick);
+  }
+
+  function checkPractice() {
+    checkFrame = 0;
+    const current = session;
+    if (!current?.guided) return;
+    const state = global.BezierLab.getState();
+    if (state.levelId !== current.level.id || state.practice || state.authoring || state.settings.freePlay) { stop(); return; }
+    const result = model().progress(current.level, current.timeline, state.paths);
+    if (result.index === current.timeline.steps.length) {
+      cancelAnimationFrame(frameId);
+      current.mode = "complete";
+      current.step = current.timeline.steps.length - 1;
+      current.seek.value = String(current.step);
+      current.layer.replaceChildren();
+      current.pause.hidden = true;
+      current.retry.hidden = false;
+      current.key.hidden = true;
+      current.frame.classList.remove("is-level-demo");
+      setCopy("Les gestes sont en place", "Vérifiez votre tracé, puis recommencez sans aide pour viser la maîtrise.");
+      // Keep the completed lesson dormant so Undo can restore its guidance.
+      // Leaving the level or choosing a result action still ends the session.
+      return;
+    }
+    const changed = result.index !== current.step;
+    const advancing = result.index > current.step && current.mode !== "complete";
+    // The Alt key-up following a successful drag must not skip the next demo.
+    if (!changed && current.mode === "playing") return;
+    current.step = result.index;
+    current.seek.value = String(current.step);
+    if (advancing && !current.shown.has(current.step) && current.level.pedagogy.guidedSteps.includes(current.step)) playStep(current.step);
+    else {
+      const step = current.timeline.steps[current.step];
+      const hasAttempt = state.paths[step.contourIndex]?.points[step.pointIndex];
+      awaitPractice(hasAttempt ? result.reason : "");
+    }
+  }
+
+  function schedulePracticeCheck(event) {
+    if (!session?.guided || event?.target?.closest?.(".academy-demo-controls")) return;
+    if (event?.type === "pointerup" || event?.type === "pointercancel") session.pointerDown = false;
+    if (session.pointerDown) return;
+    if (event?.type === "pointerup" && !event.target.closest?.("#game-stage,#undo-button,#redo-button,#stage-finish-button,.keyboard-dock-menu")) return;
+    if (event?.type === "keyup" && !event.target.closest?.("#game-stage")) return;
+    cancelAnimationFrame(checkFrame);
+    checkFrame = requestAnimationFrame(checkPractice);
+  }
+
+  function start({ level, referenceLevel = level, contourIndex = -1, layer, frame }) {
+    stop();
+    const stage = document.getElementById("game-stage");
+    let controls = document.getElementById("academy-demo-controls");
+    if (!controls) {
+      controls = document.createElement("div");
+      controls.id = "academy-demo-controls";
+      document.querySelector(".stage-toolbar").append(controls);
+    }
+    controls.className = "academy-demo-controls academy-lesson-controls";
+    controls.replaceChildren();
+    controls.hidden = false;
+    const copy = document.createElement("div");
+    copy.className = "academy-lesson-copy";
+    const status = document.createElement("strong"), note = document.createElement("span"), key = document.createElement("kbd");
+    status.setAttribute("role", "status");
+    note.id = "academy-lesson-instruction";
+    key.hidden = true;
+    copy.append(status, note, key);
+    const actions = document.createElement("div");
+    actions.className = "academy-lesson-actions";
+    const pause = button("Pause", () => {
+      if (session.mode === "playing") pausePlayback();
+      else { session.mode = "playing"; session.clock = performance.now() - session.elapsed; pause.textContent = "Pause"; tick(performance.now()); }
+    });
+    const replay = button("Revoir ce geste", () => playStep());
+    const seek = document.createElement("select");
+    seek.setAttribute("aria-label", "Geste à revoir");
+    const profile = global.BezierLab.getState().settings.penProfile || "bezier-game";
+    const timeline = model().build(level, { autoFinishOnArrival: profile === "bezier-game"
+      && (level.pedagogy.autoFinishOnArrival === true || global.BezierLab.getState().settings.guidedAutoFinish === true) });
+    timeline.steps.forEach((step, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `${index + 1}. ${step.kind === "node" ? `Point ${step.pointIndex + 1}` : step.kind === "close" ? "Fermer" : "Terminer"}${level.solution.length > 1 ? ` · contour ${step.contourIndex + 1}` : ""}`;
+      seek.append(option);
+    });
+    seek.addEventListener("change", () => playStep(Number(seek.value)));
+    // During guided practice, replay only the current gesture: skipping an
+    // instruction must never masquerade as a successfully completed gesture.
+    const guided = Array.isArray(level.pedagogy.guidedSteps);
+    seek.hidden = guided;
+    const dismiss = button(guided ? "Sans guidage" : "À moi", () => { stop(); stage.focus({ preventScroll: true }); }, "academy-demo-dismiss");
+    const retry = button("Recommencer sans aide", () => { stop(); global.BezierLab.restartLevel(); });
+    actions.append(pause, replay, seek, dismiss, retry);
+    if (referenceLevel.solution.length > 1) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Contour de démonstration");
+      ["Vue d’ensemble", ...referenceLevel.solution.map((_, index) => `Contour ${index + 1}`)].forEach((title, index) => {
+        const option = document.createElement("option");
+        option.value = String(index - 1); option.textContent = title; select.append(option);
+      });
+      select.value = String(contourIndex);
+      select.addEventListener("change", () => {
+        global.BezierLevelDemo.start({ force: true, contourIndex: Number(select.value) });
+        document.querySelector('[aria-label="Contour de démonstration"]')?.focus({ preventScroll: true });
+      });
+      actions.prepend(select);
+    }
+    controls.append(copy, actions);
+    frame.classList.add("is-academy-lesson");
+    frame.dataset.levelDemo = level.id;
+    document.documentElement.dataset.academyLesson = "true";
+    const describedBy = stage.getAttribute("aria-describedby");
+    stage.setAttribute("aria-describedby", [describedBy, note.id].filter(Boolean).join(" "));
+    const group = svg("g", { class: "academy-lesson-drawing", "aria-hidden": "true" });
+    const drawing = svg("path", { class: "academy-lesson-path" });
+    const preview = svg("path", { class: "academy-lesson-preview" });
+    const handles = svg("g", { class: "academy-lesson-handles" });
+    const anchors = svg("g");
+    const cursor = svg("g", { class: "academy-lesson-cursor" });
+    const pen = getComputedStyle(document.documentElement).getPropertyValue("--pen-tool-cursor").trim();
+    const href = pen.startsWith("url(") ? pen.slice(4, -1).replace(/^["']|["']$/g, "") : "";
+    // Même canevas que le curseur natif ; la pointe (1, 1) coïncide avec le geste.
+    cursor.append(
+      svg("circle", { r: guides.pressRadius }),
+      svg("image", { x: -1, y: -1, width: 16, height: 16, preserveAspectRatio: "xMidYMid meet", href }),
+    );
+    group.append(drawing, preview, handles, anchors, cursor);
+    layer.replaceChildren(group);
+    // Reserve every position used during the whole gesture, including the
+    // reflected handle under the pointer. Never reframe between two nodes.
+    const framingPoints = timeline.phases.flatMap((phase) => [phase.from, phase.to,
+      ...phase.after.flatMap((path) => path.points.flatMap((point) => [point, point.in, point.out]))]);
+    const xs = framingPoints.map((point) => point.x), ys = framingPoints.map((point) => point.y);
+    const framingBounds = { x: Math.min(...xs), y: Math.min(...ys),
+      width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+    session = { level, layer, frame, stage, describedBy, controls, status, note, key, pause, replay, seek, retry, framingBounds,
+      timeline, guided, shown: new Set(), group, drawing, preview, handles, anchors, cursor,
+      scale: stage.getScreenCTM()?.a || 1, reduced: global.matchMedia("(prefers-reduced-motion: reduce)").matches, step: 0 };
+    pause.hidden = session.reduced;
+    retry.hidden = true;
+    global.BezierLab?.refreshGuidance?.();
+    // Reserve the longest instruction before fitting, so changing gestures or
+    // hiding Pause cannot change the camera after the demonstration.
+    status.textContent = `Démonstration · geste ${timeline.steps.length}/${timeline.steps.length}`;
+    key.textContent = level.pedagogy.constrainAngles ? "Maj" : "Alt";
+    key.hidden = !level.pedagogy.constrainAngles && !timeline.steps.some((step) => step.independent);
+    const instructions = timeline.steps.map(stepInstruction);
+    for (const instruction of instructions) {
+      note.textContent = instruction;
+      copy.style.minHeight = `${Math.max(copy.offsetHeight, Number.parseFloat(copy.style.minHeight) || 0)}px`;
+    }
+    const actionsHeight = actions.offsetHeight;
+    actions.style.minHeight = `${actionsHeight}px`;
+    playStep(0, false);
+    // Fit after the real instruction and visible actions have their height,
+    // otherwise the initial target can slip underneath the mobile lesson.
+    global.BezierLab.fit();
+    refreshViewport();
+    if (typeof global.ResizeObserver === "function") {
+      let width = controls.getBoundingClientRect().width;
+      session.layoutObserver = new global.ResizeObserver(() => {
+        const nextWidth = controls.getBoundingClientRect().width;
+        if (session && session.mode !== "complete" && Math.abs(nextWidth - width) > 1) {
+          width = nextWidth;
+          global.BezierLab.refreshLayout?.();
+        }
+      });
+      session.layoutObserver.observe(controls);
+    }
+    return { levelId: level.id, kind: level.demo, points: level.solution.reduce((sum, contour) => sum + contour.points.length, 0),
+      contours: level.solution.length, startPoint: 1, gestures: timeline.steps.length, reducedMotion: session.reduced, guided };
+  }
+
+  function onInput(event) {
+    if (!session || event.target.closest?.(".academy-demo-controls")) return;
+    // Replacing a decorative SVG marker during a gesture may retarget click to
+    // the frame. That click still belongs to the drawing, not to dismissing help.
+    if (event.type === "click" && session.stageGesture) { session.stageGesture = false; return; }
+    if (event.target.closest?.("#stage-levels-button,#stage-level-picker,#stage-help-button,#stage-help-menu,#zoom-in-button,#zoom-out-button,#zoom-fit-button,#stage-result-details,#stage-result-replay")) return;
+    if (session.guided && event.target.closest?.("#game-stage")) {
+      if (event.type === "pointerdown") { session.pointerDown = true; session.stageGesture = true; }
+      if (event.type === "pointerdown" && ["playing", "paused"].includes(session.mode)) awaitPractice();
+      return;
+    }
+    // Restore the header after a control's click target has been resolved.
+    // Restoring it during pointerdown can move the button before pointerup.
+    if (event.type === "pointerdown" && event.target.closest?.("button,a,input,select,summary,[role='button']")) return;
+    if (event.type === "pointerdown" && event.target.closest?.("#game-stage")) stop();
+    else if (["pointerdown", "click"].includes(event.type) && !event.target.closest?.("#undo-button,#redo-button,#stage-finish-button,.keyboard-dock-menu")) stop();
+  }
+
+  document.addEventListener("click", onInput, true);
+  document.addEventListener("pointerup", schedulePracticeCheck);
+  document.addEventListener("pointercancel", schedulePracticeCheck);
+  document.addEventListener("keyup", schedulePracticeCheck);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    // requestAnimationFrame may be suspended before its callback can observe
+    // document.hidden. Stop the clock in this event, not only in tick().
+    pausePlayback();
+    if (session) session.pointerDown = false;
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target.closest?.("#undo-button,#redo-button,#stage-finish-button")) schedulePracticeCheck(event);
+  });
+  function refreshViewport() {
+    if (!session || session.mode === "complete") return;
+    session.scale = session.stage.getScreenCTM()?.a || 1;
+    if (session.lastFrame) render(session.lastFrame, session.mode === "practice", false);
+  }
+  global.addEventListener("resize", refreshViewport);
+  global.BezierAcademyLesson = Object.freeze({ start, stop, onInput, refreshViewport, isActive: () => Boolean(session),
+    getFramingBounds: (levelId) => session && (!levelId || session.level.id === levelId) ? { ...session.framingBounds } : null,
+    autoFinishOnArrival: (levelId) => session?.guided === true && session.level.id === levelId && session.timeline.steps.some((step) => step.autoFinish) });
+})(window);

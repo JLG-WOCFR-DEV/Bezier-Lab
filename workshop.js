@@ -74,7 +74,7 @@
     let workshopOpenRequestToken = 0;
 
     function referenceCatalogEnabled() {
-      const query = new URLSearchParams(global.location.search);
+      const query = new URLSearchParams(new URL(document.baseURI).search);
       return query.get("reference-shapes") === "1" || query.get("debug") === "1";
     }
 

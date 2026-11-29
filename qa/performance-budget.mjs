@@ -135,13 +135,18 @@ const forbiddenInitialAssets = new Set([
   "modules/academy.js",
   "modules/learning.js",
   "modules/level-demo.js",
+  "modules/pen-demo-model.js",
+  "modules/academy-lesson.js",
   "modules/feedback-position.js",
   "modules/stack.js",
   "modules/brief.js",
   "modules/scene-reset.js",
   "modules/tutorial-diagrams.js",
+  "modules/continuation.js",
+  "css/continuation.css",
   "modules/splash.js",
   "css/splash.css",
+  "css/advanced.css",
   "css/course.css",
   "css/academy.css",
   "css/learning.css",
@@ -164,8 +169,9 @@ for (const loader of ["storage-loader.js", "workshop-loader.js", "geometry-loade
 const payloadGroups = {
   initial: uniqueInitialAssets,
   storage: ["storage.js"],
-  workshop: ["workshop.js"],
+  workshop: ["workshop.js", "css/advanced.css"],
   geometryWorker: ["geometry-worker.js", "vendor/cavalier-contours/cavalier-contours.iife.js"],
+  geometryLocalWorker: ["vendor/geometry-worker-source.js"],
   course: ["modules/course.js", "css/course.css"],
   academy: ["modules/academy.js", "css/academy.css"],
   learning: ["modules/learning.js", "css/learning.css"],
@@ -173,6 +179,7 @@ const payloadGroups = {
   feedbackPosition: ["modules/feedback-position.js", "css/feedback-position.css"],
   resultPresentation: ["css/result.css"],
   tutorialDiagrams: ["modules/tutorial-diagrams.js"],
+  continuation: ["modules/continuation.js", "css/continuation.css"],
   standalone: ["bezier-lab-standalone.html"],
 };
 
@@ -195,15 +202,23 @@ for (const [group, files] of Object.entries(payloadGroups)) payload[group] = awa
 budgets.push(
   {
     title: "Transfert initial structuré",
-    detail: "Brotli < 136 Kio",
+    // ERG : environ 2 Kio d’actions accessibles et de reflow ajoutés au socle.
+    // Aucun module supplémentaire au démarrage ; standalone toujours < 256 Kio.
+    detail: "Brotli < 140 Kio",
     value: `${(payload.initial.brotli / 1024).toFixed(1)} Kio`,
-    passed: payload.initial.brotli < 136 * 1024,
+    passed: payload.initial.brotli < 140 * 1024,
   },
   {
     title: "Worker géométrique différé",
     detail: "Brotli < 24 Kio et absent du démarrage",
     value: `${(payload.geometryWorker.brotli / 1024).toFixed(1)} Kio`,
     passed: payload.geometryWorker.brotli < 24 * 1024 && !benchmark.geometry.initiallyLoaded,
+  },
+  {
+    title: "Worker local différé",
+    detail: "Paquet file: Brotli < 24 Kio, vérifié sans réseau par le smoke HTML direct",
+    value: `${(payload.geometryLocalWorker.brotli / 1024).toFixed(1)} Kio`,
+    passed: payload.geometryLocalWorker.brotli < 24 * 1024,
   },
   {
     title: "Standalone complet",

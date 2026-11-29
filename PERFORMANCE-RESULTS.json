@@ -1,12 +1,12 @@
 {
   "format": "bezier-lab-performance-results",
   "version": "2.3",
-  "generatedAt": "2026-08-25T23:57:12.781Z",
+  "generatedAt": "2026-11-28T17:11:47.998Z",
   "benchmark": {
     "format": "bezier-lab-performance-benchmark",
     "version": "2.3",
-    "generatedAt": "2026-08-25T23:57:09.819Z",
-    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "generatedAt": "2026-11-28T17:11:34.223Z",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "viewport": {
       "width": 1440,
       "height": 1000,
@@ -19,12 +19,15 @@
         "course": "idle",
         "learning": "idle",
         "level-demo": "idle",
+        "pen-demo-model": "idle",
+        "academy-lesson": "idle",
         "feedback-position": "idle",
         "stack": "idle",
         "brief": "idle",
         "scene-reset": "idle",
         "curriculum": "idle",
-        "tutorial-diagrams": "idle"
+        "tutorial-diagrams": "idle",
+        "continuation": "idle"
       },
       "workshopInitiallyLoaded": false,
       "workshopDeferred": true,
@@ -32,32 +35,32 @@
       "storageInitiallyLoaded": false,
       "storageDeferred": true,
       "storageStatus": "idle",
-      "initialDom": 891,
+      "initialDom": 933,
       "stages": [
         {
           "label": "Éditeur initial",
-          "dom": 891,
+          "dom": 933,
           "duration": 0
         },
         {
           "label": "Atelier",
-          "dom": 1117,
-          "duration": 3.0999999940395355
+          "dom": 1158,
+          "duration": 3.299999713897705
         },
         {
           "label": "Cours",
-          "dom": 1340,
-          "duration": 4.300000011920929
+          "dom": 1381,
+          "duration": 7.300000190734863
         },
         {
           "label": "Académie",
-          "dom": 1492,
-          "duration": 3.399999976158142
+          "dom": 1533,
+          "duration": 6.400000095367432
         },
         {
           "label": "Parcours",
-          "dom": 1719,
-          "duration": 6.5
+          "dom": 1817,
+          "duration": 10.099999904632568
         }
       ]
     },
@@ -67,80 +70,80 @@
         "iterations": 120,
         "comparisonIterations": 24,
         "retainedRender": {
-          "mean": 0.007499999801317851,
-          "p95": 0.09999999403953552,
-          "max": 0.10000002384185791
+          "mean": 0.02333333094914754,
+          "p95": 0.09999990463256836,
+          "max": 0.10000038146972656
         },
         "geometryComparison": {
-          "mean": 0.44999999925494194,
+          "mean": 0.4666666587193807,
           "p95": 0.5,
-          "max": 0.5
+          "max": 0.5999999046325684
         },
-        "domNodes": 1098,
-        "svgNodes": 252,
-        "restoredDomNodes": 991,
-        "restoredSvgNodes": 145,
-        "measuredAt": "2026-08-25T23:57:09.345Z"
+        "domNodes": 1140,
+        "svgNodes": 255,
+        "restoredDomNodes": 1032,
+        "restoredSvgNodes": 147,
+        "measuredAt": "2026-11-28T17:11:33.609Z"
       },
       {
         "nodes": 50,
         "iterations": 120,
         "comparisonIterations": 24,
         "retainedRender": {
-          "mean": 0.019166666517655053,
-          "p95": 0.09999999403953552,
-          "max": 0.10000002384185791
+          "mean": 0.04416666428248087,
+          "p95": 0.10000038146972656,
+          "max": 0.3000001907348633
         },
         "geometryComparison": {
-          "mean": 0.45000000049670535,
-          "p95": 0.584999994933605,
-          "max": 0.5999999940395355
+          "mean": 0.48749999205271405,
+          "p95": 0.5999999046325684,
+          "max": 0.6000003814697266
         },
-        "domNodes": 1538,
-        "svgNodes": 692,
-        "restoredDomNodes": 991,
-        "restoredSvgNodes": 145,
-        "measuredAt": "2026-08-25T23:57:09.399Z"
+        "domNodes": 1580,
+        "svgNodes": 695,
+        "restoredDomNodes": 1032,
+        "restoredSvgNodes": 147,
+        "measuredAt": "2026-11-28T17:11:33.681Z"
       },
       {
         "nodes": 100,
         "iterations": 120,
         "comparisonIterations": 24,
         "retainedRender": {
-          "mean": 0.029999999950329464,
-          "p95": 0.10000002384185791,
-          "max": 0.10000002384185791
+          "mean": 0.0625,
+          "p95": 0.10000038146972656,
+          "max": 0.40000009536743164
         },
         "geometryComparison": {
-          "mean": 0.433333333581686,
-          "p95": 0.5,
-          "max": 0.5
+          "mean": 0.48333332935969037,
+          "p95": 0.6000003099441529,
+          "max": 0.9000000953674316
         },
-        "domNodes": 2088,
-        "svgNodes": 1242,
-        "restoredDomNodes": 991,
-        "restoredSvgNodes": 145,
-        "measuredAt": "2026-08-25T23:57:09.458Z"
+        "domNodes": 2130,
+        "svgNodes": 1245,
+        "restoredDomNodes": 1032,
+        "restoredSvgNodes": 147,
+        "measuredAt": "2026-11-28T17:11:33.768Z"
       },
       {
         "nodes": 200,
         "iterations": 120,
         "comparisonIterations": 24,
         "retainedRender": {
-          "mean": 0.057500000049670534,
-          "p95": 0.19999998807907104,
-          "max": 0.20000001788139343
+          "mean": 0.09083333412806192,
+          "p95": 0.20000028610229492,
+          "max": 0.40000009536743164
         },
         "geometryComparison": {
-          "mean": 0.42499999950329465,
-          "p95": 0.5,
-          "max": 0.5
+          "mean": 0.4833333492279053,
+          "p95": 0.5849999189376829,
+          "max": 1.200000286102295
         },
-        "domNodes": 3188,
-        "svgNodes": 2342,
-        "restoredDomNodes": 991,
-        "restoredSvgNodes": 145,
-        "measuredAt": "2026-08-25T23:57:09.525Z"
+        "domNodes": 3230,
+        "svgNodes": 2345,
+        "restoredDomNodes": 1032,
+        "restoredSvgNodes": 147,
+        "measuredAt": "2026-11-28T17:11:33.886Z"
       }
     ],
     "comparison": {
@@ -149,38 +152,38 @@
         "target": 1200
       },
       "spatial": {
-        "mean": 0.5599999994039535,
-        "p95": 0.6999999895691872,
-        "max": 0.7000000178813934
+        "mean": 0.6299999952316284,
+        "p95": 0.8100001811981202,
+        "max": 1
       },
       "bruteForce": {
-        "mean": 1.5750000029802322,
-        "p95": 1.6850000143051147,
-        "max": 1.7000000178813934
+        "mean": 2.375,
+        "p95": 4.379999756813048,
+        "max": 4.799999713897705
       },
-      "speedup": 2.40714291344796
+      "speedup": 5.407405897532425
     },
     "geometry": {
       "engine": "cavalier-contours-js",
       "version": "0.1.1",
       "initiallyLoaded": false,
       "initialStatus": "idle",
-      "loadDuration": 2.5,
+      "loadDuration": 3.6999998092651367,
       "decodedBytes": 73616,
       "boolean": {
-        "mean": 0.03641666669398548,
-        "p95": 0.06750000094374016,
-        "max": 0.08333333333333333
+        "mean": 0.04222916672627132,
+        "p95": 0.08366666595141091,
+        "max": 0.1
       },
       "offset": {
-        "mean": 0.2318958332637946,
-        "p95": 0.7333333343267441,
-        "max": 0.7833333313465118
+        "mean": 0.25958333273728695,
+        "p95": 0.8008333603541056,
+        "max": 1.2666666507720947
       },
       "score": {
-        "mean": 0.10333333313465118,
-        "p95": 0.20000000447034838,
-        "max": 0.20000001788139343
+        "mean": 0.11333332061767579,
+        "p95": 0.20000007152557372,
+        "max": 0.2999997138977051
       },
       "corpus": [
         {
@@ -192,19 +195,19 @@
             "offset": 4
           },
           "cold": {
-            "boolean": 1.4000000059604645,
-            "offset": 0.7000000178813934
+            "boolean": 1.299999713897705,
+            "offset": 0.8000001907348633
           },
           "warm": {
             "boolean": {
-              "mean": 0.020499999970197677,
-              "p95": 0.030249999687075618,
-              "max": 0.034999999403953555
+              "mean": 0.022000001668930062,
+              "p95": 0.030250017642974854,
+              "max": 0.03499999046325684
             },
             "offset": {
-              "mean": 0.02399999998509884,
-              "p95": 0.0357500008493662,
-              "max": 0.05
+              "mean": 0.0259999978542328,
+              "p95": 0.04025000929832459,
+              "max": 0.045000004768371585
             }
           },
           "estimatedInputBytes": 288,
@@ -233,19 +236,19 @@
             "offset": 64
           },
           "cold": {
-            "boolean": 0.19999998807907104,
-            "offset": 0.30000001192092896
+            "boolean": 0.2999997138977051,
+            "offset": 0.40000009536743164
           },
           "warm": {
             "boolean": {
-              "mean": 0.03899999991059304,
-              "p95": 0.045250000283122066,
-              "max": 0.05
+              "mean": 0.04924999475479127,
+              "p95": 0.090499986410141,
+              "max": 0.1
             },
             "offset": {
-              "mean": 0.16650000005960466,
-              "p95": 0.17600000001490118,
-              "max": 0.19500000029802322
+              "mean": 0.18775000572204587,
+              "p95": 0.24075000882148745,
+              "max": 0.2549999952316284
             }
           },
           "estimatedInputBytes": 4608,
@@ -274,19 +277,19 @@
             "offset": 4
           },
           "cold": {
-            "boolean": 0.30000001192092896,
+            "boolean": 0.5,
             "offset": 0
           },
           "warm": {
             "boolean": {
-              "mean": 0.01699999988079071,
-              "p95": 0.020000000298023225,
-              "max": 0.020000000298023225
+              "mean": 0.018500003814697272,
+              "p95": 0.020250004529953007,
+              "max": 0.025
             },
             "offset": {
-              "mean": 0.013750000074505803,
-              "p95": 0.015250000506639484,
-              "max": 0.019999998807907104
+              "mean": 0.013749996423721312,
+              "p95": 0.02050000429153443,
+              "max": 0.02999999523162842
             }
           },
           "estimatedInputBytes": 288,
@@ -315,19 +318,19 @@
             "offset": 192
           },
           "cold": {
-            "boolean": 0,
-            "offset": 1.2000000178813934
+            "boolean": 0.19999980926513672,
+            "offset": 1.200000286102295
           },
           "warm": {
             "boolean": {
-              "mean": 0.06916666701436042,
-              "p95": 0.08333333333333333,
-              "max": 0.08333333333333333
+              "mean": 0.07916666666666664,
+              "p95": 0.09999998410542806,
+              "max": 0.09999998410542806
             },
             "offset": {
-              "mean": 0.7233333329359689,
-              "p95": 0.7516666665673256,
-              "max": 0.7833333313465118
+              "mean": 0.8108333309491474,
+              "p95": 0.9341666658719383,
+              "max": 1.2666666507720947
             }
           },
           "estimatedInputBytes": 13824,
@@ -352,7 +355,7 @@
         "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
         "estimatedInputBytes": 19008,
         "estimatedOutputBytes": 18624,
-        "heapDeltaBytes": 1231860
+        "heapDeltaBytes": 2966624
       },
       "fallbacks": {
         "attempts": 60,
@@ -365,94 +368,94 @@
       }
     },
     "runtime": {
-      "generatedAt": "2026-08-25T23:57:09.819Z",
+      "generatedAt": "2026-11-28T17:11:34.223Z",
       "mode": "auto",
       "effective": "precise",
       "frames": {
-        "count": 16,
-        "last": 16.699999999999932,
-        "mean": 31.25,
-        "p95": 79.15,
-        "max": 216.70000000000005
+        "count": 17,
+        "last": 16.799999999999955,
+        "mean": 38.241176470588236,
+        "p95": 99.93999999999991,
+        "max": 233.30000000000007
       },
       "longFrames": 0,
       "measures": {
         "render.full": {
           "count": 16,
-          "last": 0.5,
-          "mean": 0.943749999627471,
-          "p95": 3.0250000059604645,
-          "max": 3.4000000059604645
+          "last": 1.4000000953674316,
+          "mean": 5.081250071525574,
+          "p95": 20.175000071525574,
+          "max": 22.799999713897705
         },
         "benchmark.render.p95": {
           "count": 8,
-          "last": 0.19999998807907104,
-          "mean": 0.1250000001862645,
-          "p95": 0.19999998807907104,
-          "max": 0.19999998807907104
+          "last": 0.20000028610229492,
+          "mean": 0.13812522292137142,
+          "p95": 0.20000028610229492,
+          "max": 0.20000028610229492
         },
         "benchmark.compare.p95": {
           "count": 8,
-          "last": 0.5,
-          "mean": 0.53375000115484,
-          "p95": 0.594750010818243,
-          "max": 0.6000000193715095
+          "last": 0.5849999189376829,
+          "mean": 0.6318749427795409,
+          "p95": 0.7849997997283933,
+          "max": 0.7849997997283933
         },
         "geometry.engine.load": {
           "count": 1,
-          "last": 2.4000000059604645,
-          "mean": 2.4000000059604645,
-          "p95": 2.4000000059604645,
-          "max": 2.4000000059604645
+          "last": 3.5999999046325684,
+          "mean": 3.5999999046325684,
+          "p95": 3.5999999046325684,
+          "max": 3.5999999046325684
         },
         "geometry.boolean": {
           "count": 38,
-          "last": 0,
-          "mean": 0.04417982456846195,
-          "p95": 0.10000002384185791,
-          "max": 0.19999998807907104
+          "last": 0.09999990463256836,
+          "mean": 0.056342082483726644,
+          "p95": 0.11500029563903794,
+          "max": 0.19999980926513672
         },
         "geometry.offset": {
           "count": 4,
-          "last": 0.7516666665673256,
-          "mean": 0.24466666698455813,
-          "p95": 0.6653166665844616,
-          "max": 0.7516666665673256
+          "last": 0.9341666658719383,
+          "mean": 0.3089166720708212,
+          "p95": 0.8301541673143704,
+          "max": 0.9341666658719383
         },
         "geometry.flatten": {
           "count": 68,
           "last": 0,
-          "mean": 0.04411764705882353,
-          "p95": 0.1650000005960463,
-          "max": 0.699999988079071
+          "mean": 0.04411766108344583,
+          "p95": 0.10000038146972656,
+          "max": 0.8999996185302734
         },
         "geometry.score": {
           "count": 68,
           "last": 0,
-          "mean": 0.0794117643552668,
-          "p95": 0.20000001788139343,
-          "max": 0.8999999761581421
+          "mean": 0.08529411343967214,
+          "p95": 0.2649999141693114,
+          "max": 1.0999999046325684
         },
         "feature.course.load": {
           "count": 1,
-          "last": 4.199999988079071,
-          "mean": 4.199999988079071,
-          "p95": 4.199999988079071,
-          "max": 4.199999988079071
+          "last": 7.300000190734863,
+          "mean": 7.300000190734863,
+          "p95": 7.300000190734863,
+          "max": 7.300000190734863
         },
         "feature.academy.load": {
           "count": 1,
-          "last": 3.2999999821186066,
-          "mean": 3.2999999821186066,
-          "p95": 3.2999999821186066,
-          "max": 3.2999999821186066
+          "last": 6.199999809265137,
+          "mean": 6.199999809265137,
+          "p95": 6.199999809265137,
+          "max": 6.199999809265137
         },
         "feature.learning.load": {
           "count": 1,
-          "last": 6.5,
-          "mean": 6.5,
-          "p95": 6.5,
-          "max": 6.5
+          "last": 10.099999904632568,
+          "mean": 10.099999904632568,
+          "p95": 10.099999904632568,
+          "max": 10.099999904632568
         }
       },
       "context": {
@@ -466,7 +469,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 605.8999999761581,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -475,7 +478,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 605.8999999761581,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -485,7 +488,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 605.8999999761581,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -494,7 +497,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 605.8999999761581,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -504,7 +507,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 605.8999999761581,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -513,7 +516,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 605.8999999761581,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -523,26 +526,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 605.8999999761581,
-          "metadata": {
-            "operation": "iou",
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.flatten",
-          "duration": 0.10000002384185791,
-          "at": 606,
-          "metadata": {
-            "operation": "vector-score",
-            "paths": 2,
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.score",
-          "duration": 0.10000002384185791,
-          "at": 606,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -551,7 +535,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -561,7 +545,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606,
+          "at": 764.5999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -569,8 +553,8 @@
         },
         {
           "name": "geometry.flatten",
-          "duration": 0.09999999403953552,
-          "at": 606.0999999940395,
+          "duration": 0.10000038146972656,
+          "at": 764.7000002861023,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -579,8 +563,8 @@
         },
         {
           "name": "geometry.score",
-          "duration": 0.09999999403953552,
-          "at": 606.0999999940395,
+          "duration": 0.10000038146972656,
+          "at": 764.7000002861023,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -588,8 +572,8 @@
         },
         {
           "name": "geometry.flatten",
-          "duration": 0,
-          "at": 606.0999999940395,
+          "duration": 0.09999990463256836,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -598,8 +582,8 @@
         },
         {
           "name": "geometry.score",
-          "duration": 0,
-          "at": 606.0999999940395,
+          "duration": 0.09999990463256836,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -608,26 +592,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
-          "metadata": {
-            "operation": "vector-score",
-            "paths": 2,
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.score",
-          "duration": 0,
-          "at": 606.0999999940395,
-          "metadata": {
-            "operation": "iou",
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.flatten",
-          "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -637,7 +602,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -646,7 +611,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -656,7 +621,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -665,7 +630,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -675,7 +640,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -684,7 +649,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -694,7 +659,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -703,7 +668,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -713,7 +678,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -722,7 +687,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -732,7 +697,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -741,7 +706,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -751,7 +716,26 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.8000001907349,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0.09999990463256836,
+          "at": 764.9000000953674,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.09999990463256836,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -760,7 +744,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.0999999940395,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -770,26 +754,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.0999999940395,
-          "metadata": {
-            "operation": "iou",
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.flatten",
-          "duration": 0.09999999403953552,
-          "at": 606.1999999880791,
-          "metadata": {
-            "operation": "vector-score",
-            "paths": 2,
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.score",
-          "duration": 0.09999999403953552,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -798,7 +763,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -808,7 +773,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -817,7 +782,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -827,7 +792,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -836,7 +801,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -846,7 +811,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -855,7 +820,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.1999999880791,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -865,26 +830,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.1999999880791,
-          "metadata": {
-            "operation": "iou",
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.flatten",
-          "duration": 0.09999999403953552,
-          "at": 606.2999999821186,
-          "metadata": {
-            "operation": "vector-score",
-            "paths": 2,
-            "tolerance": 0.35
-          }
-        },
-        {
-          "name": "geometry.score",
-          "duration": 0.09999999403953552,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -893,7 +839,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -903,7 +849,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -912,7 +858,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -922,7 +868,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -931,7 +877,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -941,7 +887,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.2999999821186,
+          "at": 764.9000000953674,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -949,8 +895,8 @@
         },
         {
           "name": "geometry.flatten",
-          "duration": 0.09999999403953552,
-          "at": 606.3999999761581,
+          "duration": 0.09999990463256836,
+          "at": 765,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -959,8 +905,8 @@
         },
         {
           "name": "geometry.score",
-          "duration": 0.09999999403953552,
-          "at": 606.3999999761581,
+          "duration": 0.09999990463256836,
+          "at": 765,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -969,7 +915,26 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.3999999761581,
+          "at": 765.0999999046326,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0.09999990463256836,
+          "at": 765.0999999046326,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 765.0999999046326,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -979,7 +944,7 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.3999999761581,
+          "at": 765.0999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -988,7 +953,7 @@
         {
           "name": "geometry.flatten",
           "duration": 0,
-          "at": 606.3999999761581,
+          "at": 765.0999999046326,
           "metadata": {
             "operation": "vector-score",
             "paths": 2,
@@ -998,7 +963,45 @@
         {
           "name": "geometry.score",
           "duration": 0,
-          "at": 606.3999999761581,
+          "at": 765.0999999046326,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 765.0999999046326,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 765.0999999046326,
+          "metadata": {
+            "operation": "iou",
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.flatten",
+          "duration": 0,
+          "at": 765.0999999046326,
+          "metadata": {
+            "operation": "vector-score",
+            "paths": 2,
+            "tolerance": 0.35
+          }
+        },
+        {
+          "name": "geometry.score",
+          "duration": 0,
+          "at": 765.0999999046326,
           "metadata": {
             "operation": "iou",
             "tolerance": 0.35
@@ -1006,24 +1009,24 @@
         },
         {
           "name": "feature.course.load",
-          "duration": 4.199999988079071,
-          "at": 613.8999999761581,
+          "duration": 7.300000190734863,
+          "at": 775.8000001907349,
           "metadata": {
             "feature": "course"
           }
         },
         {
           "name": "feature.academy.load",
-          "duration": 3.2999999821186066,
-          "at": 617.2999999821186,
+          "duration": 6.199999809265137,
+          "at": 782.0999999046326,
           "metadata": {
             "feature": "academy"
           }
         },
         {
           "name": "feature.learning.load",
-          "duration": 6.5,
-          "at": 623.8999999761581,
+          "duration": 10.099999904632568,
+          "at": 792.3000001907349,
           "metadata": {
             "feature": "learning"
           }
@@ -1036,15 +1039,15 @@
       "files": [
         {
           "file": "index.html",
-          "raw": 76203,
-          "gzip": 18042,
-          "brotli": 15416
+          "raw": 79584,
+          "gzip": 18732,
+          "brotli": 15949
         },
         {
           "file": "styles.css",
-          "raw": 192768,
-          "gzip": 30240,
-          "brotli": 23361
+          "raw": 155673,
+          "gzip": 25244,
+          "brotli": 20057
         },
         {
           "file": "geometry-core.js",
@@ -1060,9 +1063,9 @@
         },
         {
           "file": "state-codecs.js",
-          "raw": 7939,
-          "gzip": 2229,
-          "brotli": 1946
+          "raw": 8396,
+          "gzip": 2378,
+          "brotli": 2079
         },
         {
           "file": "editor-history.js",
@@ -1072,9 +1075,9 @@
         },
         {
           "file": "levels-base.js",
-          "raw": 1171,
-          "gzip": 703,
-          "brotli": 641
+          "raw": 1232,
+          "gzip": 733,
+          "brotli": 638
         },
         {
           "file": "storage-loader.js",
@@ -1084,15 +1087,15 @@
         },
         {
           "file": "perf.js",
-          "raw": 13248,
-          "gzip": 3772,
-          "brotli": 3230
+          "raw": 13258,
+          "gzip": 3776,
+          "brotli": 3238
         },
         {
           "file": "pen-catalog.js",
-          "raw": 14708,
-          "gzip": 4165,
-          "brotli": 3784
+          "raw": 14923,
+          "gzip": 4258,
+          "brotli": 3871
         },
         {
           "file": "workshop-loader.js",
@@ -1101,27 +1104,33 @@
           "brotli": 1460
         },
         {
+          "file": "modules/level-artwork.js",
+          "raw": 3018,
+          "gzip": 1291,
+          "brotli": 1094
+        },
+        {
           "file": "app.js",
-          "raw": 288334,
-          "gzip": 64594,
-          "brotli": 51478
+          "raw": 316383,
+          "gzip": 71698,
+          "brotli": 56803
         },
         {
           "file": "geometry-loader.js",
-          "raw": 22322,
-          "gzip": 5751,
-          "brotli": 5137
+          "raw": 24606,
+          "gzip": 6306,
+          "brotli": 5639
         },
         {
           "file": "feature-loader.js",
-          "raw": 14857,
-          "gzip": 3977,
-          "brotli": 3473
+          "raw": 15455,
+          "gzip": 4066,
+          "brotli": 3555
         }
       ],
-      "raw": 781265,
-      "gzip": 168230,
-      "brotli": 138747
+      "raw": 782243,
+      "gzip": 173239,
+      "brotli": 143204
     },
     "storage": {
       "files": [
@@ -1140,14 +1149,20 @@
       "files": [
         {
           "file": "workshop.js",
-          "raw": 86936,
-          "gzip": 18537,
-          "brotli": 15939
+          "raw": 86946,
+          "gzip": 18543,
+          "brotli": 15935
+        },
+        {
+          "file": "css/advanced.css",
+          "raw": 42522,
+          "gzip": 7482,
+          "brotli": 6460
         }
       ],
-      "raw": 86936,
-      "gzip": 18537,
-      "brotli": 15939
+      "raw": 129468,
+      "gzip": 26025,
+      "brotli": 22395
     },
     "geometryWorker": {
       "files": [
@@ -1167,6 +1182,19 @@
       "raw": 84340,
       "gzip": 24017,
       "brotli": 21180
+    },
+    "geometryLocalWorker": {
+      "files": [
+        {
+          "file": "vendor/geometry-worker-source.js",
+          "raw": 79905,
+          "gzip": 23284,
+          "brotli": 20449
+        }
+      ],
+      "raw": 79905,
+      "gzip": 23284,
+      "brotli": 20449
     },
     "course": {
       "files": [
@@ -1210,39 +1238,39 @@
       "files": [
         {
           "file": "modules/learning.js",
-          "raw": 81901,
-          "gzip": 21476,
-          "brotli": 19025
+          "raw": 86524,
+          "gzip": 22732,
+          "brotli": 20163
         },
         {
           "file": "css/learning.css",
-          "raw": 32176,
-          "gzip": 5122,
-          "brotli": 4316
+          "raw": 35216,
+          "gzip": 5761,
+          "brotli": 4899
         }
       ],
-      "raw": 114077,
-      "gzip": 26598,
-      "brotli": 23341
+      "raw": 121740,
+      "gzip": 28493,
+      "brotli": 25062
     },
     "levelDemo": {
       "files": [
         {
           "file": "modules/level-demo.js",
-          "raw": 27777,
-          "gzip": 7936,
-          "brotli": 7068
+          "raw": 51890,
+          "gzip": 13661,
+          "brotli": 12069
         },
         {
           "file": "css/level-demo.css",
-          "raw": 8920,
-          "gzip": 2192,
-          "brotli": 1883
+          "raw": 20446,
+          "gzip": 4629,
+          "brotli": 3999
         }
       ],
-      "raw": 36697,
-      "gzip": 10128,
-      "brotli": 8951
+      "raw": 72336,
+      "gzip": 18290,
+      "brotli": 16068
     },
     "feedbackPosition": {
       "files": [
@@ -1267,14 +1295,14 @@
       "files": [
         {
           "file": "css/result.css",
-          "raw": 7011,
-          "gzip": 1900,
-          "brotli": 1611
+          "raw": 19976,
+          "gzip": 4553,
+          "brotli": 3919
         }
       ],
-      "raw": 7011,
-      "gzip": 1900,
-      "brotli": 1611
+      "raw": 19976,
+      "gzip": 4553,
+      "brotli": 3919
     },
     "tutorialDiagrams": {
       "files": [
@@ -1289,18 +1317,37 @@
       "gzip": 1028,
       "brotli": 885
     },
+    "continuation": {
+      "files": [
+        {
+          "file": "modules/continuation.js",
+          "raw": 22170,
+          "gzip": 6154,
+          "brotli": 5436
+        },
+        {
+          "file": "css/continuation.css",
+          "raw": 4037,
+          "gzip": 1253,
+          "brotli": 1027
+        }
+      ],
+      "raw": 26207,
+      "gzip": 7407,
+      "brotli": 6463
+    },
     "standalone": {
       "files": [
         {
           "file": "bezier-lab-standalone.html",
-          "raw": 1121388,
-          "gzip": 297590,
-          "brotli": 235838
+          "raw": 1235475,
+          "gzip": 329787,
+          "brotli": 260466
         }
       ],
-      "raw": 1121388,
-      "gzip": 297590,
-      "brotli": 235838
+      "raw": 1235475,
+      "gzip": 329787,
+      "brotli": 260466
     }
   }
 }
