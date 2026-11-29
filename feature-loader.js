@@ -89,6 +89,13 @@
       api: "BezierTutorialDiagrams",
       openButtons: [],
     }),
+    retouche: Object.freeze({
+      css: "css/retouche.css",
+      script: "modules/retouche.js",
+      api: "BezierRetouche",
+      dependencies: ["curriculum"],
+      openButtons: ["stage-result-retouche"],
+    }),
     continuation: Object.freeze({
       css: "css/continuation.css",
       script: "modules/continuation.js",

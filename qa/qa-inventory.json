@@ -232,6 +232,7 @@
     "Vague 2 : Extrema H/V, barre Focus par logiciel, défis 2 logiciels et galerie SVG de niveaux"
   ],
   "functionalScenarios": [
+    "Retouche : corriger la vague puis retrouver le geste sur la baleine",
     "Suite Bézier : tracer, comparer et retoucher",
     "Planche Academy : 46 contours autonomes en HTTP et file",
     "Jeu : filigranes, cartes et mode avancé explicite",

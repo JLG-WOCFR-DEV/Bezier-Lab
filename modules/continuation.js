@@ -309,7 +309,7 @@
     return button;
   }
 
-  function syncResultUi() {
+  function syncResultUi(score) {
     const button = ensureResultExtremaButton();
     if (!button) return;
     const level = global.BezierLab?.getCurrentLevel?.();
@@ -332,6 +332,21 @@
     edit.hidden = !level?.solution?.some((path) => path.points.some((p) => p.x !== p.out?.x || p.y !== p.out?.y || p.x !== p.in?.x || p.y !== p.in?.y));
     edit.textContent = global.BezierLab.getState().settings.penProfile === "bezier-game"
       ? "Retoucher avec Illustrator" : "Retoucher mon tracé";
+    let exercise = document.getElementById("stage-result-retouche");
+    if (!exercise) {
+      exercise = document.createElement("button");
+      exercise.id = "stage-result-retouche";
+      exercise.type = "button";
+      exercise.className = "stage-result-link";
+    }
+    if (level?.id === "vague-s" && document.querySelector(".stage-result-sheet.is-academy-intro")) {
+      document.getElementById("stage-result-next").after(exercise);
+    } else {
+      edit.after(exercise);
+    }
+    const exerciseLevel = level?.id === "vague-s" || level?.id === "suite-baleine";
+    exercise.hidden = edit.hidden || (!exerciseLevel && !score?.passed);
+    exercise.textContent = level?.id === "suite-baleine" ? "Retoucher un lobe" : "Essayer sur la Vague en S";
     const hasCurves = computeLevelExtrema(level, []).length > 0;
     button.hidden = !hasCurves;
     if (!hasCurves) clearExtrema();

@@ -144,6 +144,8 @@ const forbiddenInitialAssets = new Set([
   "modules/tutorial-diagrams.js",
   "modules/continuation.js",
   "css/continuation.css",
+  "modules/retouche.js",
+  "css/retouche.css",
   "modules/splash.js",
   "css/splash.css",
   "css/advanced.css",
@@ -179,6 +181,7 @@ const payloadGroups = {
   feedbackPosition: ["modules/feedback-position.js", "css/feedback-position.css"],
   resultPresentation: ["css/result.css"],
   tutorialDiagrams: ["modules/tutorial-diagrams.js"],
+  retouche: ["modules/retouche.js", "css/retouche.css"],
   continuation: ["modules/continuation.js", "css/continuation.css"],
   standalone: ["bezier-lab-standalone.html"],
 };

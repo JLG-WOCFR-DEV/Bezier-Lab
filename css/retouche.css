@@ -1,0 +1,25 @@
+#retouche-dialog {
+  width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  box-sizing: border-box; padding: clamp(14px, 3vw, 28px);
+  background: var(--panel-strong); color: var(--ink); border: 1px solid var(--border);
+}
+#retouche-dialog header, #retouche-dialog footer { display: flex; gap: 10px; align-items: center; }
+#retouche-dialog header { justify-content: space-between; }
+#retouche-dialog h2 { margin: 0; font-size: clamp(20px, 3vw, 27px); }
+#retouche-dialog p { margin: 8px 0 12px; }
+#retouche-dialog [data-close] { min-width: 44px; min-height: 44px; color: inherit; background: transparent; border: 0; font-size: 24px; }
+#retouche-dialog footer { flex-wrap: wrap; justify-content: flex-end; }
+#retouche-dialog button[hidden] { display: none; }
+#retouche-dialog svg { width: 100%; max-height: 53dvh; display: block; background: var(--stage); border-radius: 8px; touch-action: none; }
+#retouche-dialog svg * { vector-effect: non-scaling-stroke; }
+.retouche-target, .retouche-line { fill: none; stroke-linecap: round; pointer-events: none; }
+.retouche-target { stroke: var(--ink-soft); stroke-width: 3px; stroke-dasharray: 4 6; }
+.retouche-line { stroke: var(--accent); stroke-width: 2px; }
+.retouche-reference { stroke: var(--help); fill: var(--stage); stroke-dasharray: 3 3; pointer-events: none; }
+.retouche-handles line { stroke: var(--accent); pointer-events: none; }
+.retouche-anchors circle, .retouche-handles circle { fill: var(--ink); stroke: transparent; stroke-width: 22px; cursor: pointer; }
+.retouche-handles circle { fill: var(--accent); cursor: grab; }
+.retouche-anchors [aria-pressed="true"], #retouche-dialog svg circle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.retouche-help { color: var(--ink-soft); font-size: 14px; }
+#retouche-dialog [role="status"]:empty { display: none; }
+#retouche-dialog [aria-pressed="true"][data-compare] { border-color: var(--help); }

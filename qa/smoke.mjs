@@ -18,6 +18,7 @@ const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventor
 const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
+  "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
   "Planche Academy : 46 contours autonomes en HTTP et file",
   "Jeu : filigranes, cartes et mode avancé explicite",
@@ -207,6 +208,61 @@ async function inspectStageFeedback(page) {
   });
 }
 
+await check("Retouche : corriger la vague puis retrouver le geste sur la baleine", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  const level = await page.evaluate(async () => {
+    await window.BezierFeatures.load("curriculum");
+    window.BezierLab.loadLevel("vague-s");
+    return window.BezierLab.getCurrentLevel();
+  });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await traceAcademySolution(page, level);
+  const entry = page.locator("#stage-result-retouche");
+  await entry.waitFor({ state: "visible" });
+  const saved = await page.evaluate(() => window.BezierLab.getState());
+  await entry.click();
+  const dialog = page.locator("#retouche-dialog");
+  const compare = dialog.locator("[data-compare]");
+  const check = dialog.locator("[data-check]");
+  const next = dialog.locator("[data-next]");
+  const handle = dialog.locator('[data-side="out"]');
+  async function dragTo(x, y) {
+    const end = await dialog.locator("svg").evaluate((svg, pos) => {
+      const p = new DOMPoint(...pos).matrixTransform(svg.getScreenCTM());
+      return { x: p.x, y: p.y };
+    }, [x, y]);
+    await handle.hover();
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 5 });
+    await page.mouse.up();
+  }
+  assert(await compare.isDisabled() && await check.isDisabled(), "L’exercice révèle la comparaison avant le premier geste");
+  await handle.press("ArrowRight");
+  await check.click();
+  assert(await next.isHidden(), "Un déplacement minime valide la vague");
+  await compare.click();
+  assert(await dialog.locator(".retouche-reference line").count() > 0, "Poignées de référence absentes");
+  await dragTo(251, 181);
+  await check.click();
+  await next.click();
+  assert(await dialog.locator("h2").textContent() === "Queue de baleine", "Transfert absent");
+  assert(await dialog.locator("[data-side]").count() === 0 && await compare.isDisabled(), "La baleine désigne sa poignée");
+  await dialog.locator('[data-anchor="2"]').press("Enter");
+  await dragTo(811, 315);
+  await check.click();
+  await next.click();
+  assert(await dialog.isHidden(), "Le retour au résultat a échoué");
+  const after = await page.evaluate(() => window.BezierLab.getState());
+  assert(after.levelId === saved.levelId && JSON.stringify(after.paths) === JSON.stringify(saved.paths)
+    && JSON.stringify(after.progress) === JSON.stringify(saved.progress), "La retouche a altéré la tentative du joueur");
+  await entry.click();
+  await page.keyboard.press("Escape");
+  assert(await dialog.isHidden() && await entry.evaluate((b) => document.activeElement === b), "Échap ne rend pas le focus à la fiche");
+  assert(!errors.length, errors.join("\n"));
+}));
+
 await check("Suite Bézier : tracer, comparer et retoucher", async () => withContext({ viewport: { width: 1440, height: 1000 } }, async (context) => {
   const page = await context.newPage();
   await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
@@ -229,6 +285,13 @@ await check("Suite Bézier : tracer, comparer et retoucher", async () => withCon
     const first = await page.evaluate(() => window.BezierLab.getState());
     assert(first.lastScore.final >= 85 && first.lastScore.nodes === level.idealNodes, JSON.stringify(first.lastScore));
     scores.push({ id, score: first.lastScore.final, nodes: first.lastScore.nodes });
+    if (id === "suite-baleine") {
+      await page.getByRole("button", { name: "Retoucher un lobe" }).click();
+      const exercise = page.locator("#retouche-dialog");
+      assert(await exercise.locator("h2").textContent() === "Queue de baleine", "La fiche doit rouvrir directement le transfert");
+      assert(await exercise.locator("[data-side]").count() === 0, "Le transfert révèle la poignée à choisir");
+      await page.keyboard.press("Escape");
+    }
     const compare = page.locator("#stage-result-compare");
     await compare.focus();
     await page.keyboard.down("Space");
@@ -3905,6 +3968,11 @@ await check("Version autonome HTTP et file", async () => {
         assert(!geometry.loadedAfterWorker, "Le Worker a chargé Cavalier sur le thread principal");
         assert(geometry.worker?.value === "standalone" && geometry.worker?.version === "0.1.1", "Le Worker géométrique autonome ne répond pas");
         assert(geometry.loaded && geometry.version === "0.1.1" && geometry.area === 100, "Cavalier ne fonctionne pas dans le standalone");
+        if (mode === "precise") {
+          await page.evaluate(() => window.BezierFeatures.open("retouche"));
+          await page.locator("#retouche-dialog[open] [data-side]").waitFor({ state: "visible" });
+          await page.keyboard.press("Escape");
+        }
         // Le mode Focus est une préférence persistante : réafficher sa barre avant
         // de tester le vrai geste utilisateur, au lieu de contourner le bouton via JS.
         await showAdvancedTools(page);

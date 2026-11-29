@@ -2,7 +2,7 @@
   "format": "bezier-lab-qa-report",
   "version": "2.3.22",
   "runStatus": "passed",
-  "generatedAt": "2026-11-29T22:06:58.447Z",
+  "generatedAt": "2026-11-29T22:32:49.459Z",
   "environment": {
     "browser": "Chromium headless",
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
@@ -15,8 +15,8 @@
   },
   "sourceProof": {
     "algorithm": "SHA-256",
-    "digest": "7082628d166cb730e441f30638b10df9da60b90fdc915e42c0aa5bd7a604472a",
-    "files": 259
+    "digest": "2b9f15dd22d560f085be776409115aa20bc3e2ca9040e8ac4d33c14aab888e0f",
+    "files": 261
   },
   "summary": {
     "passed": true,
@@ -25,7 +25,7 @@
       "failed": 0
     },
     "functionalScenarios": {
-      "passed": 36,
+      "passed": 37,
       "failed": 0
     },
     "visualReferences": {
@@ -1037,6 +1037,7 @@
       "scene-reset": "idle",
       "curriculum": "idle",
       "tutorial-diagrams": "idle",
+      "retouche": "idle",
       "continuation": "idle"
     },
     "workshopDeferred": true,
@@ -1046,20 +1047,20 @@
     "storageStatus": "idle",
     "storageInitiallyLoaded": false,
     "geometryInitialStatus": "idle",
-    "renderP95Ms": 0.7000002861022949,
-    "compareP95Ms": 1.21499981880188,
-    "booleanP95Ms": 0.10166672865549714,
-    "offsetP95Ms": 1.0016666690508524,
-    "vectorScoreP95Ms": 0.3550001382827756,
-    "initialBrotliKiB": 139.8,
+    "renderP95Ms": 0.19999983310699462,
+    "compareP95Ms": 0.7050002813339235,
+    "booleanP95Ms": 0.08333333333333333,
+    "offsetP95Ms": 0.7666666507720947,
+    "vectorScoreP95Ms": 0.2549999713897702,
+    "initialBrotliKiB": 139.9,
     "workerAndEngineBrotliKiB": 20.7,
     "workshopBrotliKiB": 21.9,
-    "standaloneBrotliKiB": 255.1,
+    "standaloneBrotliKiB": 257.2,
     "allocationsApprox": {
       "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
       "estimatedInputBytes": 19008,
       "estimatedOutputBytes": 18624,
-      "heapDeltaBytes": 2262628
+      "heapDeltaBytes": 1369492
     },
     "scoreFallbacks": {
       "attempts": 60,
