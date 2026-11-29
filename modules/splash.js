@@ -15,11 +15,12 @@
   const intro = document.getElementById("intro");
   if (!(intro instanceof HTMLElement)) throw new Error("La couverture d’accueil est absente du document.");
   intro.setAttribute("aria-label", "Accueil Bézier Academy");
-  intro.innerHTML = '<canvas aria-hidden="true" id="intro-canvas"></canvas><div class="intro-copy"><button id="intro-enter" type="button" aria-describedby="intro-description"><span>Bézier Academy</span><small id="intro-action">Commencer le parcours</small></button><p id="intro-description">Apprenez la Plume, un geste après l’autre.</p><button id="intro-game" type="button">Jouer aux défis</button></div>'
+  intro.innerHTML = '<canvas aria-hidden="true" id="intro-canvas"></canvas><div class="intro-copy"><button id="intro-enter" type="button" aria-describedby="intro-description"><span>Bézier Academy</span><small id="intro-action">Commencer le parcours</small></button><p id="intro-description">Apprenez la Plume, un geste après l’autre.</p><div class="intro-routes"><button id="intro-game" type="button">Jouer aux défis</button><button id="intro-suite" type="button">Jouer à la suite</button></div></div>'
     + '<div class="intro-motion-control"><button id="intro-motion" type="button" aria-pressed="false" aria-describedby="intro-motion-note">Courbes interactives</button><p id="intro-motion-note"></p></div>';
   const canvas = document.getElementById("intro-canvas");
   const enterButton = document.getElementById("intro-enter");
   const gameButton = document.getElementById("intro-game");
+  const suiteButton = document.getElementById("intro-suite");
   const motionButton = document.getElementById("intro-motion");
   const motionNote = document.getElementById("intro-motion-note");
   if (!(canvas instanceof HTMLCanvasElement) || !(enterButton instanceof HTMLButtonElement)) {
@@ -100,10 +101,16 @@
     ctx.fillRect(0, 0, width, height);
   }
 
-  function tick() {
+  let previousFrameTime = 0;
+
+  function tick(time) {
     if (!running) return;
-    pointer.x += (pointer.tx - pointer.x) * FOLLOW;
-    pointer.y += (pointer.ty - pointer.y) * FOLLOW;
+    // Même amortissement à 60 Hz et lorsque le navigateur espace ses images.
+    const frames = Math.max(0, time - previousFrameTime) * 60 / 1000;
+    previousFrameTime = time;
+    const follow = 1 - (1 - FOLLOW) ** frames;
+    pointer.x += (pointer.tx - pointer.x) * follow;
+    pointer.y += (pointer.ty - pointer.y) * follow;
     const settled = Math.hypot(pointer.tx - pointer.x, pointer.ty - pointer.y) < 0.1;
     if (settled) {
       pointer.x = pointer.tx;
@@ -122,6 +129,7 @@
     if (next === running) return;
     running = next;
     if (running) {
+      previousFrameTime = performance.now();
       frame = global.requestAnimationFrame(tick);
       return;
     }
@@ -163,12 +171,13 @@
     if (leaving || document.documentElement.dataset.intro !== "on") return;
     leaving = true;
     setRunning(false);
-    enterButton.disabled = gameButton.disabled = true;
+    enterButton.disabled = gameButton.disabled = suiteButton.disabled = true;
     intro.setAttribute("aria-busy", "true");
     try {
       if (destination) {
         await global.BezierFeatures.load("curriculum");
         global.BezierLab.setLevelTrack(destination);
+        if (destination === "suite") global.BezierLab.loadLevel("suite-feuille");
         if (destination === "bezier-game") {
           const challenge = global.BEZIER_GAME_LEVELS.find((level) => !level.tutorial);
           if (challenge) global.BezierLab.loadLevel(challenge.id);
@@ -176,7 +185,7 @@
       }
     } catch {
       leaving = false;
-      enterButton.disabled = gameButton.disabled = false;
+      enterButton.disabled = gameButton.disabled = suiteButton.disabled = false;
       intro.removeAttribute("aria-busy");
       document.getElementById("intro-description").textContent = "Le parcours n’a pas pu être chargé. Réessayez.";
       return;
@@ -193,7 +202,7 @@
       intro.removeEventListener("transitionend", finish);
       const stage = document.getElementById("game-stage");
       stage?.focus?.({ preventScroll: true });
-      if (new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean") {
+      if (destination !== "suite" && new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean") {
         global.BezierFeatures?.load?.("level-demo")?.then((demo) => demo.start?.()).catch(() => {});
       }
     };
@@ -247,6 +256,7 @@
   }, { passive: true });
   intro.addEventListener("click", (event) => {
     if (event.target.closest(".intro-motion-control")) return;
+    if (event.target.closest("#intro-suite")) { enter("suite"); return; }
     if (event.target.closest("#intro-game")) { enter("bezier-game"); return; }
     if (!dragged || event.detail === 0 || event.target.closest("#intro-enter")) enter();
   });

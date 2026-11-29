@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { runAcademyDrawingChecks, runAcademyGuidanceChecks, runAcademyFailureChecks, runAcademyPersistenceChecks, runPenPrecisionChecks } from "./academy-curriculum.mjs";
+import { traceAcademySolution, runAcademyDrawingChecks, runAcademyGuidanceChecks, runAcademyFailureChecks, runAcademyPersistenceChecks, runPenPrecisionChecks } from "./academy-curriculum.mjs";
 import { runSplashInteractionChecks } from "./splash-interaction.mjs";
 import { runErgonomicsChecks } from "./ergonomics.mjs";
 import { runFileHtmlChecks } from "./file-html.mjs";
@@ -18,7 +18,8 @@ const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventor
 const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
-  "Planche Academy : 44 contours autonomes en HTTP et file",
+  "Suite Bézier : tracer, comparer et retoucher",
+  "Planche Academy : 46 contours autonomes en HTTP et file",
   "Jeu : filigranes, cartes et mode avancé explicite",
   "Suite navigateur intégrée",
   "HTML direct : suite complète, Worker différé, laboratoire et benchmark sans réseau",
@@ -206,12 +207,51 @@ async function inspectStageFeedback(page) {
   });
 }
 
-await check("Planche Academy : 44 contours autonomes en HTTP et file", async () => withContext({ viewport: { width: 1600, height: 1000 } }, async (context) => {
+await check("Suite Bézier : tracer, comparer et retoucher", async () => withContext({ viewport: { width: 1440, height: 1000 } }, async (context) => {
+  const page = await context.newPage();
+  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("curriculum");
+    window.BezierLab.setLevelTrack("suite");
+  });
+  const scores = [];
+  for (const id of ["suite-croissant-lune", "suite-baleine"]) {
+    await page.locator("#stage-levels-button").click();
+    await page.locator("#stage-track-select").selectOption("academy");
+    assert(await page.locator("#stage-level-select option").count() === 22, "Le tiroir doit afficher Academy");
+    await page.locator("#stage-track-select").selectOption("suite");
+    await page.locator(`button[data-level-id="${id}"].stage-level-thumb`).click();
+    await page.waitForFunction((id) => window.BezierLab.getState().levelId === id, id);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const level = await page.evaluate(() => window.BezierLab.getCurrentLevel());
+    await traceAcademySolution(page, level);
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+    const first = await page.evaluate(() => window.BezierLab.getState());
+    assert(first.lastScore.final >= 85 && first.lastScore.nodes === level.idealNodes, JSON.stringify(first.lastScore));
+    scores.push({ id, score: first.lastScore.final, nodes: first.lastScore.nodes });
+    const compare = page.locator("#stage-result-compare");
+    await compare.focus();
+    await page.keyboard.down("Space");
+    assert(await compare.getAttribute("aria-pressed") === "true", "La solution doit apparaître pendant la comparaison");
+    await page.keyboard.up("Space");
+    await page.locator("#stage-result-edit").click();
+    const edited = await page.evaluate(() => window.BezierLab.getState());
+    assert(JSON.stringify(first.paths) === JSON.stringify(edited.paths) && edited.lastScore === null, "La retouche doit conserver les courbes et rouvrir la validation");
+    assert(edited.settings.penProfile === "illustrator" && await page.locator("#game-stage.is-edit-mode").count(), "Les poignées doivent être éditables");
+    await page.locator("#stage-finish-button").click();
+    await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+    await page.locator("#stage-result-edit").click();
+    await page.evaluate(() => window.BezierLab.setAdvancedMode(false));
+  }
+  return scores;
+}));
+
+await check("Planche Academy : 46 contours autonomes en HTTP et file", async () => withContext({ viewport: { width: 1600, height: 1000 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
   const inspect = async () => {
-    assert(await page.locator("article").count() === 44, "La planche perd un niveau");
-    assert(await page.locator(".large").count() === 44 && await page.locator(".small").count() === 44, "Les deux tailles ne couvrent pas tous les niveaux");
+    assert(await page.locator("article").count() === 46, "La planche perd un niveau");
+    assert(await page.locator(".large").count() === 46 && await page.locator(".small").count() === 46, "Les deux tailles ne couvrent pas tous les niveaux");
     const contours = await page.locator(".contour").evaluateAll((items) => items.map((svg) => {
       const rect = svg.getBoundingClientRect(), view = svg.viewBox.baseVal;
       return { small: svg.classList.contains("small"), width: rect.width, height: rect.height,
@@ -233,7 +273,7 @@ await check("Planche Academy : 44 contours autonomes en HTTP et file", async () 
   await page.goto(pathToFileURL(path.join(root, "docs/academy-contours.html")).href, { waitUntil: "load" });
   await inspect();
   assert(errors.length === 0, errors.join("\n"));
-  return { levels: 36, sizes: ["large", "64px"], offline: true, blindReview: true };
+  return { levels: 46, sizes: ["large", "64px"], offline: true, blindReview: true };
 }));
 
 await check("Jeu : filigranes, cartes et mode avancé explicite", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => runLot2Checks(context, origin)));
@@ -362,7 +402,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
   await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
-  assert(!await page.evaluate(() => window.BezierStorage?.isLoaded?.()), "Le moteur IndexedDB est chargé avant l’hydratation différée");
+  assert(await page.evaluate(() => window.BezierBootMetrics.storageInitiallyLoaded === false), "Le moteur IndexedDB est chargé au démarrage");
   await page.evaluate(() => window.BezierStorage.ready());
   assert(await page.evaluate(() => window.BezierStorage?.isLoaded?.()), "La façade de stockage ne charge pas IndexedDB à la demande");
   await page.waitForFunction(() => document.querySelectorAll("#level-list [data-level-index]").length >= 16);
@@ -3781,6 +3821,14 @@ await check("Version autonome HTTP et file", async () => {
       await withContext({ viewport: { width: 1280, height: 720 } }, async (context) => {
         const page = await context.newPage();
         const errors = collectRuntimeErrors(page);
+        await page.addInitScript(() => {
+          window.addEventListener("load", () => {
+            window.__storageAtLoad = {
+              loaded: window.BezierStorage.isLoaded(),
+              inline: Boolean(document.getElementById("storage-script-source")),
+            };
+          }, { once: true });
+        });
         await page.goto(`${target}&quality=${mode}`, { waitUntil: "load" });
         const leakedSource = await page.locator("body").evaluate((body) => [...body.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).map((node) => node.textContent.trim().slice(0, 100)));
         assert(leakedSource.length === 0, `Du JavaScript intégré apparaît comme texte dans le standalone : ${leakedSource}`);
@@ -3803,8 +3851,8 @@ await check("Version autonome HTTP et file", async () => {
           const sceneResetInitiallyLoaded = Boolean(window.BezierSceneReset);
           const sceneResetDialogInitiallyPresent = Boolean(document.getElementById("scene-reset-dialog"));
           const sceneResetInlineSourcePresent = Boolean(document.getElementById("scene-reset-script-source"));
-          const storageInitiallyLoaded = window.BezierStorage?.isLoaded?.();
-          const storageInlineSourcePresent = Boolean(document.getElementById("storage-script-source"));
+          const storageInitiallyLoaded = window.__storageAtLoad.loaded;
+          const storageInlineSourcePresent = window.__storageAtLoad.inline;
           await window.BezierStorage.ready();
           const storageLoaded = window.BezierStorage?.isLoaded?.();
           const client = window.BezierGeometry.createWorkerClient();

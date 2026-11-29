@@ -567,6 +567,29 @@
       ], {
         overlayMarkup: '<path d="M 465 95 L 465 500 M 155 628 C 245 604 335 648 430 626 C 525 604 615 648 710 626 C 780 610 830 626 865 636" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="0.45"/>',
       }),
+    suiteLevel("suite-croissant-lune", "Lune en faucille", "Deux courbes, deux rayons",
+      "Creuser une forme en réglant la longueur de deux paires de poignées.",
+      "Partez de la corne haute. Faites le tour du dos par la gauche, puis revenez par le creux.", [
+        path([
+          node(640, 122, 440, 170, 415, 72, false),
+          node(272, 350, 272, 190, 272, 510),
+          node(640, 578, 415, 628, 440, 530, false),
+          node(440, 350, 440, 453, 440, 247),
+        ]),
+      ], { overlayMarkup: '<circle cx="341" cy="380" r="14" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="368" cy="412" r="6" fill="currentColor"/>' }),
+    suiteLevel("suite-baleine", "Queue de baleine", "Du lobe lisse à l’encoche",
+      "Relier deux lobes souples par une encoche franche.",
+      "Partez du V central. Étirez les tangentes aux sommets des lobes et cassez-les aux deux pointes.", [
+        path([
+          node(500, 317, 485, 284, 515, 284, false),
+          node(650, 226, 588, 226, 732, 226),
+          node(827, 184, 795, 222, 806, 335, false),
+          node(547, 493, 594, 397, 540, 515, false),
+          node(453, 493, 460, 515, 406, 397, false),
+          node(173, 184, 194, 335, 205, 222, false),
+          node(350, 226, 268, 226, 412, 226),
+        ]),
+      ], { overlayMarkup: '<path d="M 490 448 Q 406 318 302 280 M 510 448 Q 594 318 698 280" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' }),
   ];
 
   global.BEZIER_ACADEMY_LEVELS = Object.freeze(levels);

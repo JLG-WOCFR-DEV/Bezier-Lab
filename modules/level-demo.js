@@ -94,7 +94,7 @@
     if (document.getElementById("stage-level-picker")) return;
     // Create introductory controls only when choosing a level or showing a result.
     document.querySelector(".stage-toolbar").insertAdjacentHTML("beforeend",
-      '<div id="stage-level-picker" class="stage-level-picker" popover="auto" aria-label="Choisir un exercice"><label for="stage-level-select">Choisir un exercice</label><div class="stage-level-picker-row"><select id="stage-level-select"></select><button id="stage-level-open" type="button">Ouvrir l’exercice</button></div><div class="stage-level-thumbs" id="stage-level-thumbs" role="list"></div></div>');
+      '<div id="stage-level-picker" class="stage-level-picker" popover="auto" aria-label="Choisir un exercice"><label for="stage-track-select">Parcours</label><select id="stage-track-select"></select><label for="stage-level-select">Choisir un exercice</label><div class="stage-level-picker-row"><select id="stage-level-select"></select><button id="stage-level-open" type="button">Ouvrir l’exercice</button></div><div class="stage-level-thumbs" id="stage-level-thumbs" role="list"></div></div>');
     document.getElementById("stage-result-title").insertAdjacentHTML("afterend", '<span id="stage-result-intro-summary" hidden></span>');
     document.getElementById("stage-result-next").insertAdjacentHTML("beforebegin",
       '<button class="stage-result-link" id="stage-result-details" type="button" aria-expanded="false" aria-controls="stage-result-summary" hidden>Détails du résultat</button>');
@@ -107,8 +107,7 @@
     });
     document.getElementById("stage-level-open").addEventListener("click", () => {
       const levelId = document.getElementById("stage-level-select").value;
-      document.getElementById("stage-level-picker").hidePopover();
-      global.BezierLab.loadLevel(levelId);
+      openPickerLevel(levelId);
     });
     document.getElementById("stage-level-picker").addEventListener("toggle", (event) => {
       document.getElementById("stage-levels-button").setAttribute("aria-expanded", String(event.newState === "open"));
@@ -163,15 +162,32 @@
   async function openLevelPicker() {
     const levelId = global.BezierLab.getState().levelId;
     await global.BezierFeatures.load("curriculum");
-    const state = global.BezierLab.getState();
-    if (state.levelId !== levelId || document.documentElement.dataset.academyFocus !== "true") return;
+    if (global.BezierLab.getState().levelId !== levelId || global.BezierLab.isAdvancedMode()) return;
     ensureIntroductionUi();
     const picker = document.getElementById("stage-level-picker");
+    if (picker.matches(":popover-open")) { picker.hidePopover(); return; }
+    const tracks = global.BEZIER_LEVEL_TRACKS;
+    const track = document.getElementById("stage-track-select");
+    track.replaceChildren(...Object.values(tracks).map((item) => new Option(item.label, item.id)));
+    track.value = document.getElementById("level-track-select").value;
+    const render = () => renderPickerLevels(tracks[track.value].levels, levelId);
+    track.onchange = render;
+    render();
+    picker.showPopover();
+    document.getElementById("stage-level-select").focus({ preventScroll: true });
+  }
+
+  function openPickerLevel(id) {
+    const track = document.getElementById("stage-track-select").value;
+    document.getElementById("stage-level-picker").hidePopover();
+    global.BezierLab.setLevelTrack(track);
+    global.BezierLab.loadLevel(id);
+  }
+
+  function renderPickerLevels(list, levelId) {
     const select = document.getElementById("stage-level-select");
     const thumbs = document.getElementById("stage-level-thumbs");
-    if (picker.matches(":popover-open")) { picker.hidePopover(); return; }
     select.replaceChildren();
-    const list = Array.from(global.BEZIER_BUILTIN_LEVELS || []);
     const hasBlocks = list.some((item) => item.pedagogy?.block);
     if (hasBlocks) {
       for (const block of global.BEZIER_ACADEMY_BLOCKS || []) {
@@ -180,7 +196,7 @@
         for (const level of list.filter((item) => item.pedagogy?.block === block.id)) {
           const option = document.createElement("option");
           option.value = level.id; option.textContent = level.title;
-          option.selected = level.id === state.levelId;
+          option.selected = level.id === levelId;
           group.append(option);
         }
         if (group.children.length) select.append(group);
@@ -189,7 +205,7 @@
       for (const level of list) {
         const option = document.createElement("option");
         option.value = level.id; option.textContent = level.title;
-        option.selected = level.id === state.levelId;
+        option.selected = level.id === levelId;
         select.append(option);
       }
     }
@@ -198,19 +214,17 @@
       for (const level of list) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `stage-level-thumb${level.id === state.levelId ? " is-active" : ""}`;
+        btn.className = `stage-level-thumb${level.id === levelId ? " is-active" : ""}`;
         btn.setAttribute("role", "listitem");
         btn.dataset.levelId = level.id;
         btn.innerHTML = `<svg viewBox="${(level.viewBox || [0, 0, 1000, 700]).join(" ")}" aria-hidden="true">${level.targetMarkup || ""}</svg><span>${level.title}</span><small>${level.idealNodes} nœuds</small>`;
         btn.addEventListener("click", () => {
-          picker.hidePopover();
-          global.BezierLab.loadLevel(level.id);
+          openPickerLevel(level.id);
         });
         thumbs.append(btn);
       }
     }
-    picker.showPopover();
-    select.focus({ preventScroll: true });
+
   }
 
   function tutorialLevels() {

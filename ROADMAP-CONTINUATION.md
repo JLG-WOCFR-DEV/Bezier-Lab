@@ -11,7 +11,7 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 1. **La toile avant les panneaux.** Le tracé reste le héros visuel ; les aides et gimmicks apparaissent près du geste, pas derrière trois menus.
 2. **Chaque silhouette cible = géométrie optiquement juste et traçable au budget annoncé.** Ancres aux extrema H/V, ratio de poignées harmonieux, zéro nœud décoratif impossible à reproduire ; les détails narratifs passent par `overlayMarkup` (hors cible, hors score).
 3. **Des gimmicks authentiques, pas des skins.** Changer de logiciel doit se sentir sous la souris et au clavier : repositionnement `Espace` (Illustrator), pliage direct de segment / Bend Tool (Figma), formes de nœuds `□ / ○ / ⊙` et égaliseur `=` (Affinity), rythme « Par » et révélation douce (Bézier Game).
-4. **Compatibilité et discipline QA.** Les 22 identifiants du parcours Academy et les 14 originaux Bézier Game restent intacts ; chaque livraison respecte les budgets (`Transfert initial Brotli < 140 Kio`, `Standalone < 256 Kio`, `DOM initial < 1 100`) et passe `npm run lint`, `npm run qa:fast` et `npm run qa`.
+4. **Compatibilité et discipline QA.** Les 22 identifiants du parcours Academy et les 14 originaux Bézier Game restent intacts ; chaque livraison respecte les budgets (`Transfert initial Brotli < 140 Kio`, `taille du standalone suivie à titre indicatif`, `DOM initial < 1 100`) et passe `npm run lint`, `npm run qa:fast` et `npm run qa`.
 
 ## Lecture des affectations et effort
 

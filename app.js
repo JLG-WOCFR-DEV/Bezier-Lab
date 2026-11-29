@@ -2053,8 +2053,9 @@
     if ($.root.dataset.academyFocus !== String(active)) $.root.dataset.academyFocus = String(active);
     window.BezierLevelDemo?.syncDrawingUi();
     const button = document.getElementById("stage-levels-button");
-    button?.setAttribute("aria-controls", active ? "stage-level-picker" : "level-panel");
-    button?.setAttribute("aria-expanded", String(active ? Boolean(document.getElementById("stage-level-picker")?.matches(":popover-open"))
+    const picker = active || (!state.advancedMode && currentLevel().id.startsWith("suite-"));
+    button?.setAttribute("aria-controls", picker ? "stage-level-picker" : "level-panel");
+    button?.setAttribute("aria-expanded", String(picker ? Boolean(document.getElementById("stage-level-picker")?.matches(":popover-open"))
       : (isCompactViewport() ? state.compactPanel === "left" : state.settings.focusMode === false && state.settings.leftPanelOpen)));
   }
 
@@ -4302,6 +4303,7 @@
       } else {
         invalidateScore();
         commitTransaction(drag.before);
+        window.BezierContinuation?.segmentBent();
         updatePenProfileUi();
         renderScene();
       }
@@ -4483,7 +4485,7 @@
       return false;
     }
 
-    if (profileId === "figma" && reason !== "escape") {
+    if (profileId === "figma" && reason !== "escape" && reason !== "bend") {
       showToast("Réseau toujours actif", "Dans le profil Figma, appuyez sur Échap pour laisser la branche ouverte, ou cliquez un nœud existant pour la fermer.", "info");
       return false;
     }
@@ -4554,6 +4556,7 @@
       pathIndex,
       points: pathItem.points.length,
     });
+    if (reason === "bend") return true;
     if (level.closed) {
       const profileLabel = currentPenProfileDefinition().label;
       showToast("Contour laissé ouvert", `${profileLabel} a terminé le tracé sans fermer la silhouette. Vous pouvez reprendre une extrémité avec la Plume.`, "warning");
@@ -6720,7 +6723,7 @@
       $.stage.focus({ preventScroll: true });
     });
     document.getElementById("stage-levels-button")?.addEventListener("click", async (event) => {
-      if ($.root.dataset.academyFocus === "true") {
+      if (event.currentTarget.getAttribute("aria-controls") === "stage-level-picker") {
         const button = event.currentTarget;
         button.disabled = true;
         button.setAttribute("aria-busy", "true");
@@ -6994,6 +6997,8 @@
       setAffinityNodeKind: (kind) => setAffinityNodeKind(kind, { announce: false }),
       setRubberBand,
       setCompareHold,
+      invalidateScore,
+      finishActivePath,
       previewFigmaRegion: () => toggleFigmaRegionPreview(),
       applyFigmaRegionPaint: () => applyFigmaRegionPaint(),
       setHintLevel: (level) => setHintLevel(level, { announce: false }),

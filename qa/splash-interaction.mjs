@@ -91,6 +91,10 @@ export async function runSplashInteractionChecks(context, origin) {
   await page.locator("#intro").waitFor({ state: "hidden" });
   assert(await page.locator("#level-track-select").inputValue() === "bezier-game", "Les défis ouvrent le mauvais parcours");
   assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "bg-car", "Les défis n’ouvrent pas la première silhouette");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Jouer à la suite" }).press("Enter");
+  await page.locator("#intro").waitFor({ state: "hidden" });
+  assert(await page.evaluate(() => window.BezierLab.getState().levelId) === "suite-feuille", "La suite doit ouvrir directement la Feuille");
   await page.close();
   return { reducedDefault: true, explicitOptIn: true, pointerDeformation: true, livePreference: true, idleAndExitStopped: true };
 }

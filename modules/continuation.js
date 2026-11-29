@@ -10,8 +10,8 @@
       levelId: "bg-heart",
       track: "bezier-game",
       steps: Object.freeze([
-        Object.freeze({ profile: "bezier-game", mode: "pen", label: "Étape 1 · Bézier Game", instruction: "Commencez au creux du Cœur (repère Départ) ou observez le budget 2 nœuds." }),
-        Object.freeze({ profile: "figma", mode: "edit", label: "Étape 2 · Figma Bend Tool", instruction: "En profil Figma (mode Courber), glissez directement une courbe pour la plier sans toucher aux poignées." }),
+        Object.freeze({ profile: "bezier-game", mode: "pen", label: "Étape 1 · Bézier Game", instruction: "Tracez le lobe gauche. Au creux, glissez vers le haut à gauche. À la pointe, glissez vers le bas à droite. Passez ensuite à Figma." }),
+        Object.freeze({ profile: "figma", mode: "edit", label: "Étape 2 · Figma Bend Tool", instruction: "Saisissez le milieu de votre lobe et tirez vers le contour cible. Observez les poignées aux deux extrémités." }),
       ]),
     }),
     Object.freeze({
@@ -41,6 +41,7 @@
   let extremaVisible = false;
   let activeChallenge = null;
   let challengeStep = 0;
+  let heartBent = false;
 
   function createSvg(tag, attrs = {}) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -312,6 +313,25 @@
     const button = ensureResultExtremaButton();
     if (!button) return;
     const level = global.BezierLab?.getCurrentLevel?.();
+    let edit = document.getElementById("stage-result-edit");
+    if (!edit) {
+      edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "stage-result-link";
+      edit.id = "stage-result-edit";
+      edit.addEventListener("click", () => {
+        const lab = global.BezierLab;
+        const profile = lab.getState().settings.penProfile;
+        lab.invalidateScore();
+        if (!lab.isAdvancedMode()) lab.setAdvancedMode(true);
+        if (profile === "bezier-game") lab.setProfile("illustrator");
+        lab.setMode("edit");
+      });
+      button.before(edit);
+    }
+    edit.hidden = !level?.solution?.some((path) => path.points.some((p) => p.x !== p.out?.x || p.y !== p.out?.y || p.x !== p.in?.x || p.y !== p.in?.y));
+    edit.textContent = global.BezierLab.getState().settings.penProfile === "bezier-game"
+      ? "Retoucher avec Illustrator" : "Retoucher mon tracé";
     const hasCurves = computeLevelExtrema(level, []).length > 0;
     button.hidden = !hasCurves;
     if (!hasCurves) clearExtrema();
@@ -456,10 +476,11 @@
     const levels = await global.BezierFeatures?.load?.("curriculum");
     if (Array.isArray(levels)) lab.registerBuiltInLevels?.(levels);
     if (!lab.isAdvancedMode()) lab.setAdvancedMode(true);
-    activeChallenge = found;
-    challengeStep = 0;
     lab.setLevelTrack?.(found.track);
     lab.loadLevel?.(found.levelId);
+    activeChallenge = found;
+    challengeStep = 0;
+    heartBent = false;
     const first = found.steps[0];
     lab.setProfile?.(first.profile);
     if (first.mode) lab.setMode?.(first.mode);
@@ -471,6 +492,17 @@
   function advanceDualChallenge() {
     if (!activeChallenge) return null;
     const lab = global.BezierLab;
+    if (activeChallenge.id === "dual-heart") {
+      const state = lab.getState();
+      if (state.levelId !== activeChallenge.levelId) { stopDualChallenge(); return null; }
+      const ready = challengeStep === 0 ? state.paths.some((path) => path.points.length >= 2) : heartBent;
+      if (!ready) {
+        document.getElementById("dual-challenge-instruction").textContent = challengeStep === 0
+          ? "Posez les deux ancres du lobe, au creux puis à la pointe, avant de passer à Figma."
+          : "Glissez le milieu du segment pour terminer le défi.";
+        return null;
+      }
+    }
     if (challengeStep + 1 >= activeChallenge.steps.length) {
       stopDualChallenge();
       return { completed: true };
@@ -478,6 +510,10 @@
     challengeStep += 1;
     const step = activeChallenge.steps[challengeStep];
     lab?.setProfile?.(step.profile);
+    if (activeChallenge.id === "dual-heart") {
+      if (lab.getState().activePathIndex !== null) lab.finishActivePath({ reason: "bend" });
+      lab.invalidateScore();
+    }
     if (step.mode) lab?.setMode?.(step.mode);
     renderDualCard();
     syncProfileBar();
@@ -499,6 +535,10 @@
     return startDualChallenge(activeChallenge ? activeChallenge.id : DUAL_CHALLENGES[0].id);
   }
 
+  document.addEventListener("bezier:level-loaded", () => {
+    if (activeChallenge && global.BezierLab.getCurrentLevel().id !== activeChallenge.levelId) stopDualChallenge();
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && activeChallenge) stopDualChallenge();
   });
@@ -513,6 +553,12 @@
     syncProfileBar,
     startDualChallenge,
     advanceDualChallenge,
+    segmentBent() {
+      if (activeChallenge?.id === "dual-heart" && challengeStep === 1 && global.BezierLab.getState().settings.penProfile === "figma") {
+        heartBent = true;
+        document.getElementById("dual-challenge-instruction").textContent = "Les ancres sont restées en place. Les deux poignées ont changé pour faire passer le lobe sous votre pointeur.";
+      }
+    },
     stopDualChallenge,
     getDualChallengeState: () => (activeChallenge ? { id: activeChallenge.id, step: challengeStep, totalSteps: activeChallenge.steps.length } : null),
   });

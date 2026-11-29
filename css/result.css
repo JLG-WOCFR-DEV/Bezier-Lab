@@ -381,6 +381,8 @@
   min-height: 0;
 }
 
+.stage-result-support:has(#stage-result-edit:not([hidden])) { flex-wrap: wrap; }
+
 .stage-result-link {
   min-height: 26px;
   padding: 0;

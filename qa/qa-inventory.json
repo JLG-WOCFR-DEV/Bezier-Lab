@@ -227,12 +227,13 @@
     "Le filigrane est inerte, assaini et indépendant du score parfait",
     "La barre de commandes reste entièrement atteignable à 390 px",
     "L’API de debug expose un dump sans alourdir le DOM initial",
-    "Le parcours Suite Bézier expose 8 silhouettes avec filigranes et solutions exactes",
+    "Le parcours Suite Bézier expose 10 silhouettes avec filigranes et solutions exactes",
     "Gimmicks logiciels : Rubber Band Illustrator, formes de nœuds Affinity et Comparer sans aide",
     "Vague 2 : Extrema H/V, barre Focus par logiciel, défis 2 logiciels et galerie SVG de niveaux"
   ],
   "functionalScenarios": [
-    "Planche Academy : 44 contours autonomes en HTTP et file",
+    "Suite Bézier : tracer, comparer et retoucher",
+    "Planche Academy : 46 contours autonomes en HTTP et file",
     "Jeu : filigranes, cartes et mode avancé explicite",
     "Suite navigateur intégrée",
     "HTML direct : suite complète, Worker différé, laboratoire et benchmark sans réseau",

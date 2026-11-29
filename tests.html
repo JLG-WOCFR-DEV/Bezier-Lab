@@ -3002,7 +3002,7 @@
           }
         });
 
-        test("Le parcours Suite Bézier expose 8 silhouettes avec filigranes et solutions exactes", async () => {
+        test("Le parcours Suite Bézier expose 10 silhouettes avec filigranes et solutions exactes", async () => {
           const frame = document.createElement("iframe");
           frame.title = "Smoke Suite Bézier";
           frame.style.cssText = "position:fixed;left:-10000px;top:0;width:1280px;height:800px;border:0;visibility:hidden";
@@ -3016,7 +3016,7 @@
             const win = frame.contentWindow, doc = frame.contentDocument;
             await win.BezierFeatures.load("curriculum");
             const suite = Array.from(win.BEZIER_SUITE_LEVELS || []);
-            equal(suite.length, 8);
+            equal(suite.length, 10);
             win.BezierLab.setLevelTrack("suite");
             equal(doc.getElementById("level-track-select").value, "suite");
             for (const level of suite) {
@@ -3156,10 +3156,25 @@
             equal(lab.getCurrentLevel()?.id, "bg-heart");
             equal(lab.getState().settings.penProfile, "bezier-game");
             assert(!doc.getElementById("dual-challenge-card").hidden, "La carte Défi 2 logiciels doit être visible");
+            equal(continuation.advanceDualChallenge(), null);
+            const heartStage = doc.getElementById("game-stage");
+            function heartPointer(type, x, y) {
+              const screen = new win.DOMPoint(x, y).matrixTransform(heartStage.getScreenCTM());
+              heartStage.dispatchEvent(new win.PointerEvent(type, { bubbles: true, clientX: screen.x, clientY: screen.y, pointerId: 1, button: 0 }));
+            }
+            for (const y of [60, 300]) {
+              heartPointer("pointerdown", 150, y);
+              heartPointer("pointerup", 150, y);
+            }
             continuation.advanceDualChallenge();
+            equal(lab.getState().paths[0].points.length, 2);
+            equal(continuation.advanceDualChallenge(), null);
             equal(lab.getState().settings.penProfile, "figma");
             assert(doc.getElementById("game-stage").classList.contains("is-edit-mode"), "L’étape 2 du défi Cœur doit activer le mode Sélection / Courber");
-            continuation.stopDualChallenge();
+            heartPointer("pointerdown", 150, 180);
+            heartPointer("pointermove", 112, 180);
+            heartPointer("pointerup", 112, 180);
+            assert(continuation.advanceDualChallenge()?.completed, "Une déformation réelle termine le défi");
             assert(doc.getElementById("dual-challenge-card").hidden, "La carte Défi 2 logiciels doit se fermer");
             // CONT-305 : tiroir visuel de niveaux à miniatures SVG
             lab.setLevelTrack("academy");
