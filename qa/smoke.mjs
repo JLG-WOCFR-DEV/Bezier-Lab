@@ -18,6 +18,7 @@ const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventor
 const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
+  "Illustrator : replacer une ancre avec Espace en une seule pose",
   "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
   "Planche Academy : 46 contours autonomes en HTTP et file",
@@ -207,6 +208,80 @@ async function inspectStageFeedback(page) {
     };
   });
 }
+
+await check("Illustrator : replacer une ancre avec Espace en une seule pose", async () => withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+  const state = () => page.evaluate(() => window.BezierLab.getState());
+  const move = async (x, y) => {
+    const screen = await page.locator("#game-stage").evaluate((svg, xy) => {
+      const p = new DOMPoint(...xy).matrixTransform(svg.getScreenCTM());
+      return { x: p.x, y: p.y };
+    }, [x, y]);
+    await page.mouse.move(screen.x, screen.y);
+  };
+  await page.evaluate(() => { window.BezierLab.setProfile("figma"); window.BezierLab.setFreePlay(true); });
+  await move(540, 350);
+  await page.mouse.down();
+  await page.mouse.up();
+  const saved = await state();
+  await page.locator("#stage-help-button").click();
+  await page.locator("#space-exercise-button").click();
+  await page.locator(".space-pose-guides circle").waitFor();
+  await page.waitForFunction(() => window.BezierLab.getState().levelId === "cercle-equilibre");
+  assert(saved.paths.length === 1, "Le dessin initial doit contenir une ancre");
+  async function beginPose(x = 614) {
+    await move(x, 350);
+    await page.mouse.down();
+    await move(x, 385);
+  }
+  await beginPose(690);
+  await page.mouse.up();
+  assert(!(await state()).practice.completed && !(await state()).paths.length, "Une pose directe sur la cible a été validée ou conservée");
+
+  await beginPose();
+  await page.keyboard.down("Space");
+  await move(690, 385);
+  await page.keyboard.up("Space");
+  await page.mouse.up();
+  assert(!(await state()).practice.completed && !(await state()).paths.length, "La pose doit continuer après Espace");
+
+  await beginPose();
+  await page.keyboard.down("Space");
+  await move(690, 385);
+  await page.keyboard.up("Space");
+  await move(690, 420);
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.mouse.up();
+  assert(!(await state()).practice.completed && !(await state()).paths.length, "Une interruption doit annuler la pose");
+
+  await beginPose();
+  const before = (await state()).paths[0].points[0];
+  await page.keyboard.down("Space");
+  await move(690, 385);
+  const during = (await state()).paths[0].points[0];
+  assert(Math.abs(during.x - 690) < 2 && Math.abs(during.y - 350) < 2, "Le premier déplacement avec Espace doit déplacer l’ancre");
+  for (const side of ["in", "out"]) {
+    assert(Math.hypot(during[side].x - during.x - (before[side].x - before.x), during[side].y - during.y - (before[side].y - before.y)) < 1, "Espace doit transporter la tangente intacte");
+  }
+  await page.keyboard.up("Space");
+  await move(690, 420);
+  await page.mouse.up();
+  assert((await state()).practice.completed, "Le geste complet doit réussir");
+  await page.locator("#practice-restart-button").click();
+  assert(!(await state()).paths.length && !(await state()).practice.completed, "Recommencer doit remettre l’exercice à zéro");
+  await page.locator("#practice-close-button").click();
+  const restored = await state();
+  assert(restored.levelId === saved.levelId && restored.settings.penProfile === saved.settings.penProfile
+    && JSON.stringify(restored.progress) === JSON.stringify(saved.progress)
+    && JSON.stringify(restored.paths) === JSON.stringify(saved.paths), "Le retour doit restaurer la session");
+  assert(restored.settings.freePlay, "Le mode libre doit être restauré");
+  await page.locator("#game-stage").focus();
+  await page.keyboard.press("Control+z");
+  assert(!(await state()).paths.length, "L’historique du dessin initial doit être restauré");
+  assert(!errors.length, errors.join("\n"));
+}));
 
 await check("Retouche : corriger la vague puis retrouver le geste sur la baleine", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
   const page = await context.newPage();

@@ -353,6 +353,45 @@
     else renderExtremaOverlay();
   }
 
+  // Le cercle fournit le flanc droit et sa tangente verticale dans le vrai canevas.
+  const spaceStart = { x: 614, y: 350 };
+  const spaceGoal = { x: 690, y: 350 };
+  const spaceExercise = {
+    levelId: "cercle-equilibre",
+    steps: [{
+      id: "space-pose", title: "Replacer une ancre en vol",
+      instruction: "Sur la croix, pressez et tirez vers le bas. Gardez le bouton enfoncé. Maintenez Espace et décalez l’ancre sur le cercle. Relâchez Espace, allongez la poignée vers le bas, puis lâchez le bouton.",
+      key: "Espace", gesture: "Déplacer l’ancre pendant la pose",
+    }],
+    conclusion: "Espace a déplacé l’ancre avec ses deux poignées. En relâchant la touche, vous avez pu finir la tangente depuis sa nouvelle position.",
+    draw(layer) {
+      const group = createSvg("g", { class: "space-pose-guides", "pointer-events": "none", "aria-hidden": "true" });
+      group.append(createSvg("path", { d: `M ${spaceStart.x - 11} ${spaceStart.y} h 22 m -11 -11 v 22` }),
+        createSvg("circle", { cx: spaceGoal.x, cy: spaceGoal.y, r: 16 }));
+      layer.append(group);
+    },
+    check(drag, p, type) {
+      const distance = global.BezierCore.distance;
+      if (type !== "pointerup") return "Pose interrompue. Reprenez sur la croix.";
+      if (distance(drag.origin, spaceStart) > 20) return "Commencez sur la croix, légèrement à gauche du contour.";
+      if (!drag.releaseGrip || drag.spaceReposition || distance(p, spaceGoal) > 16) {
+        return "Gardez le bouton enfoncé et déplacez l’ancre dans le cercle avec Espace. Relâchez ensuite la touche.";
+      }
+      if (drag.releaseGrip.y - p.y < 6 || p.out.y - drag.releaseGrip.y < 6 || Math.abs(p.out.x - p.x) > (p.out.y - p.y) * 0.45) {
+        return "Tirez d’abord vers le bas. Après avoir relâché Espace, prolongez la poignée dans cette même direction avant de lâcher la souris.";
+      }
+      return "";
+    },
+  };
+
+  async function startSpaceExercise() {
+    await global.BezierFeatures.load("curriculum");
+    const lab = global.BezierLab;
+    if (!lab.isAdvancedMode() || lab.getState().authoring?.active || lab.getState().practice?.active) return;
+    stopDualChallenge();
+    lab.startPractice("illustrator", spaceExercise);
+  }
+
   // CONT-304 — Micro-barre contextuelle par logiciel en mode Avancé + Focus
   function ensureProfileBar() {
     let bar = document.getElementById("profile-gimmick-bar");
@@ -372,7 +411,8 @@
       if (!btn || btn.disabled) return;
       const lab = global.BezierLab;
       const action = btn.dataset.gimmick;
-      if (action === "affinity") lab?.setAffinityNodeKind?.(btn.dataset.value);
+      if (action === "space") startSpaceExercise().catch(() => lab.notify("Exercice indisponible", "Réessayez depuis le menu Aide.", "warning"));
+      else if (action === "affinity") lab?.setAffinityNodeKind?.(btn.dataset.value);
       else if (action === "mirror") lab?.setMirrorMode?.(btn.dataset.value);
       else if (action === "region") {
         if (lab?.getState?.().regionPaintPreview) lab.applyFigmaRegionPaint?.();
@@ -396,6 +436,8 @@
     const bar = ensureProfileBar();
     if (!bar) return;
     const profile = state.settings?.penProfile || "bezier-game";
+    const practiceLocked = Boolean(state.practice?.active || state.authoring?.active);
+    document.getElementById("space-exercise-button").disabled = practiceLocked;
     bar.dataset.profile = profile;
     const hasSelection = Boolean(state.selected);
     const hasClosed = (state.paths || []).some((item) => item.closed && item.points?.length >= 3);
@@ -424,7 +466,7 @@
       bar.innerHTML = [
         '<span class="gimmick-kicker">Illustrator</span>',
         `<button type="button" data-gimmick="rubber" aria-pressed="${rubber}">Élastique · ${rubber ? "Actif" : "Coupé"}</button>`,
-        '<span class="gimmick-tip">Espace · déplacer l’ancre</span>',
+        `<button type="button" data-gimmick="space"${practiceLocked ? " disabled" : ""}>Exercice Espace</button>`,
       ].join("");
     } else {
       bar.innerHTML = [
@@ -566,6 +608,7 @@
     clearExtrema,
     syncResultUi,
     syncProfileBar,
+    startSpaceExercise,
     startDualChallenge,
     advanceDualChallenge,
     segmentBent() {

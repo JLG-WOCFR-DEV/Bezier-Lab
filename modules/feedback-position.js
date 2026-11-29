@@ -8,7 +8,7 @@
     if (!element || element.hidden) return null;
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
-    if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return null;
+    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) return null;
     return {
       left: rect.left - frame.left,
       right: rect.right - frame.left,
@@ -94,5 +94,44 @@
     return true;
   }
 
-  global.BezierFeedbackPosition = Object.freeze({ position });
+  function positionCoach(elements) {
+    if (!elements.practiceCoach || elements.practiceCoach.hidden) return;
+    const frameRect = elements.stageFrame.getBoundingClientRect();
+    if (frameRect.width <= 0 || frameRect.height <= 0) return;
+
+    const leftPanel = visibleRect(elements.levelPanel, frameRect);
+    const rightPanel = visibleRect(elements.inspectorPanel, frameRect);
+    const command = visibleRect(elements.commandIsland, frameRect);
+    const brand = visibleRect(elements.brandCluster, frameRect);
+    const status = visibleRect(elements.stageStatus, frameRect);
+    const dock = visibleRect(elements.bottomCommandDock, frameRect);
+    const topControls = [command, brand, status].filter(Boolean);
+
+    const leftSafe = leftPanel ? leftPanel.right + 12 : 12;
+    const rightSafe = rightPanel ? rightPanel.left - 12 : frameRect.width - 12;
+    const topSafe = Math.max(12, ...topControls.map((rect) => rect.bottom + 12));
+    const bottomSafe = dock ? dock.top - 12 : frameRect.height - 12;
+    let width = Math.min(360, Math.max(260, rightSafe - leftSafe));
+
+    elements.practiceCoach.style.width = `${width.toFixed(1)}px`;
+    const coachHeight = elements.practiceCoach.offsetHeight || 190;
+    let left = leftSafe;
+    let top = topSafe;
+
+    if (rightSafe - leftSafe < 270 || window.innerWidth <= 820) {
+      width = Math.min(340, Math.max(240, frameRect.width - 16));
+      left = (frameRect.width - width) / 2;
+      top = Math.max(topSafe, bottomSafe - coachHeight);
+      elements.practiceCoach.style.width = `${width.toFixed(1)}px`;
+    } else if (top + coachHeight > bottomSafe) {
+      top = Math.max(12, bottomSafe - coachHeight);
+    }
+
+    left = clamp(left, 8, Math.max(8, frameRect.width - width - 8));
+    top = clamp(top, 8, Math.max(8, frameRect.height - coachHeight - 8));
+    elements.practiceCoach.style.left = `${left.toFixed(1)}px`;
+    elements.practiceCoach.style.top = `${top.toFixed(1)}px`;
+  }
+
+  global.BezierFeedbackPosition = Object.freeze({ position, positionCoach });
 })(window);

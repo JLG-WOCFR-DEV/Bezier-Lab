@@ -738,7 +738,7 @@
   }
 
   function practiceSequence(profileId = currentPenProfileId()) {
-    return PRACTICE_SEQUENCES[profileId] || PRACTICE_SEQUENCES["bezier-game"];
+    return state.practice?.exercise || PRACTICE_SEQUENCES[profileId] || PRACTICE_SEQUENCES["bezier-game"];
   }
 
   function currentPracticeStep() {
@@ -750,6 +750,8 @@
     const history = editorHistory.exportStacks();
     return clone({
       levelId: currentLevel().id,
+      freePlay: state.settings.freePlay,
+      resultOpen: !$.stageResultSheet.hidden,
       geometry: snapshot(),
       undo: history.undo,
       redo: history.redo,
@@ -777,42 +779,7 @@
   }
 
   function positionPracticeCoach() {
-    if (!state.practice?.active || !$.practiceCoach || $.practiceCoach.hidden) return;
-    const frameRect = $.stageFrame.getBoundingClientRect();
-    if (frameRect.width <= 0 || frameRect.height <= 0) return;
-
-    const leftPanel = visibleRelativeRect($.levelPanel, frameRect);
-    const rightPanel = visibleRelativeRect($.inspectorPanel, frameRect);
-    const command = visibleRelativeRect($.commandIsland, frameRect);
-    const brand = visibleRelativeRect($.brandCluster, frameRect);
-    const status = visibleRelativeRect($.stageStatus, frameRect);
-    const dock = visibleRelativeRect($.bottomCommandDock, frameRect);
-    const topControls = [command, brand, status].filter(Boolean);
-
-    let leftSafe = leftPanel ? leftPanel.right + 12 : 12;
-    let rightSafe = rightPanel ? rightPanel.left - 12 : frameRect.width - 12;
-    const topSafe = Math.max(12, ...topControls.map((rect) => rect.bottom + 12));
-    const bottomSafe = dock ? dock.top - 12 : frameRect.height - 12;
-    let width = Math.min(360, Math.max(260, rightSafe - leftSafe));
-
-    $.practiceCoach.style.width = `${round(width, 1)}px`;
-    const coachHeight = $.practiceCoach.offsetHeight || 190;
-    let left = leftSafe;
-    let top = topSafe;
-
-    if (rightSafe - leftSafe < 270 || window.innerWidth <= 820) {
-      width = Math.min(340, Math.max(240, frameRect.width - 16));
-      left = (frameRect.width - width) / 2;
-      top = Math.max(topSafe, bottomSafe - coachHeight);
-      $.practiceCoach.style.width = `${round(width, 1)}px`;
-    } else if (top + coachHeight > bottomSafe) {
-      top = Math.max(12, bottomSafe - coachHeight);
-    }
-
-    left = clamp(left, 8, Math.max(8, frameRect.width - width - 8));
-    top = clamp(top, 8, Math.max(8, frameRect.height - coachHeight - 8));
-    $.practiceCoach.style.left = `${round(left, 1)}px`;
-    $.practiceCoach.style.top = `${round(top, 1)}px`;
+    if (state.practice?.active) window.BezierFeedbackPosition?.positionCoach($);
   }
 
   function renderPracticeCoach() {
@@ -840,10 +807,10 @@
 
     if (completed) {
       if ($.practiceTitle) $.practiceTitle.textContent = "Séquence terminée";
-      if ($.practiceStepCount) $.practiceStepCount.textContent = `${total} gestes sur ${total}`;
-      if ($.practiceInstruction) $.practiceInstruction.textContent = `Vous avez reproduit les gestes distinctifs du profil ${profile.label}. Revenez au niveau pour les appliquer sur une forme notée.`;
+      if ($.practiceStepCount) $.practiceStepCount.textContent = total === 1 ? "Geste réussi" : `${total} gestes sur ${total}`;
+      if ($.practiceInstruction) $.practiceInstruction.textContent = sequence.conclusion || `Vous avez reproduit les gestes distinctifs du profil ${profile.label}. Revenez au niveau pour les appliquer sur une forme notée.`;
       if ($.practiceGestureKey) $.practiceGestureKey.textContent = "✓";
-      if ($.practiceGestureLabel) $.practiceGestureLabel.textContent = "Tous les gestes ont été reconnus";
+      if ($.practiceGestureLabel) $.practiceGestureLabel.textContent = total === 1 ? sequence.steps[0].gesture : "Tous les gestes ont été reconnus";
       if ($.practiceFinishButton) $.practiceFinishButton.hidden = false;
       setPracticeNudge("Pratique réussie. Le tracé d’exercice ne modifie pas vos scores.", "success");
     } else if (step) {
@@ -861,6 +828,8 @@
 
   function practiceAccepts(stepId, type, detail) {
     switch (stepId) {
+      case "space-pose":
+        return type === "anchor-created" && detail.profileId === "illustrator";
       case "curve":
         if (type !== "anchor-created" || !detail.hasCurve) return false;
         return state.practice?.profileId === "bezier-game" || detail.pathPointCount >= 2;
@@ -936,6 +905,7 @@
     state.practice.completedSteps.push(step.id);
     if (state.practice.stepIndex >= practiceSequence(state.practice.profileId).steps.length - 1) {
       state.practice.completed = true;
+      if (state.practice.exercise) renderTargetHelpers();
     } else {
       state.practice.stepIndex += 1;
     }
@@ -946,13 +916,14 @@
     return true;
   }
 
-  function startPractice(profileId = currentPenProfileId()) {
+  function startPractice(profileId = currentPenProfileId(), exercise = null) {
     const safeProfileId = PEN_PROFILE_IDS.has(profileId) ? profileId : currentPenProfileId();
     if (state.practice?.active) exitPractice({ announce: false });
     const saved = capturePracticeSession();
     state.settings.freePlay = false;
-    const sequence = practiceSequence(safeProfileId);
+    const sequence = exercise || practiceSequence(safeProfileId);
     state.practice = {
+      exercise,
       active: true,
       profileId: safeProfileId,
       stepIndex: 0,
@@ -967,7 +938,8 @@
     setMode("pen");
     hideValidationFeedback({ clearMarker: true, clearReport: true });
     renderPracticeCoach();
-    showToast("Pratique guidée", `Quatre gestes ${PEN_PROFILES[safeProfileId].label} à reproduire. Vos scores ne seront pas modifiés.`, "info");
+    window.BezierFeatures.load("feedback-position").then(positionPracticeCoach).catch(() => {});
+    if (!exercise) showToast("Pratique guidée", `Quatre gestes ${PEN_PROFILES[safeProfileId].label} à reproduire. Vos scores ne seront pas modifiés.`, "info");
   }
 
   function restartPractice() {
@@ -991,6 +963,7 @@
     $.root.dataset.practice = "false";
     if ($.practiceCoach) $.practiceCoach.hidden = true;
 
+    state.settings.freePlay = saved.freePlay;
     setPenProfile(saved.profileId, { announce: false });
     loadLevel(saved.levelId);
     state.paths = clone(saved.geometry?.paths || []);
@@ -1019,6 +992,7 @@
       renderDiagnostic(state.lastDiagnostic.userSamples, state.lastDiagnostic.distances, state.lastDiagnostic.diagonal);
     }
     renderScene();
+    if (saved.resultOpen && state.lastScore) showStageResult(state.lastScore);
     if (announce) showToast(wasCompleted ? "Pratique terminée" : "Pratique quittée", "Votre niveau précédent a été restauré sans modification.", wasCompleted ? "success" : "info");
   }
 
@@ -2739,6 +2713,7 @@
 
   function renderTargetHelpers() {
     $.targetStartLayer.replaceChildren();
+    if (state.practice?.exercise && !state.practice.completed) state.practice.exercise.draw($.targetStartLayer);
     const level = currentLevel();
     const guided = currentPenProfileId() === "bezier-game" && !freePlay();
     const totalContours = expectedContourCount(level);
@@ -3785,6 +3760,8 @@
       pointIndex,
       contourIndex,
       anchor: point(anchor.x, anchor.y),
+      origin: anchor,
+      lastPointer: rawAnchor,
       before,
       moved: false,
       broken: false,
@@ -4137,6 +4114,7 @@
     drag.equalSnap = false;
 
     if (drag.kind === "create") {
+      drag.lastPointer = candidate;
       if (drag.spaceReposition) {
         if (drag.repositionLast) {
           const dx = candidate.x - drag.repositionLast.x;
@@ -4322,6 +4300,16 @@
 
     const pathItem = state.paths[drag.pathIndex];
     const pathPoint = pathItem?.points?.[drag.pointIndex];
+    if (drag.kind === "create" && currentPracticeStep()?.id === "space-pose") {
+      const hint = state.practice.exercise.check(drag, pathPoint, event.type);
+      if (hint) {
+        restoreSnapshot(drag.before);
+        state.practice.nudge = hint;
+        setPracticeNudge(hint);
+        window.requestAnimationFrame(positionPracticeCoach);
+        return;
+      }
+    }
     if (drag.kind === "create" && pathPoint && !drag.moved) {
       pathPoint.in = point(pathPoint.x, pathPoint.y);
       pathPoint.out = point(pathPoint.x, pathPoint.y);
@@ -5374,22 +5362,6 @@
       label.textContent = `${Math.max(1, Math.round(report.movePixels || report.maxPixels || 0))} px`;
       $.validationMarkerLayer.append(label);
     }
-  }
-
-  function visibleRelativeRect(element, frameRect) {
-    if (!element) return null;
-    const style = window.getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return null;
-    const rect = element.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    return {
-      left: rect.left - frameRect.left,
-      right: rect.right - frameRect.left,
-      top: rect.top - frameRect.top,
-      bottom: rect.bottom - frameRect.top,
-      width: rect.width,
-      height: rect.height,
-    };
   }
 
   function positionValidationFeedback(report) {
@@ -6491,7 +6463,7 @@
       if (state.drag?.kind === "create" && state.drag.guidedMagnet !== "start") {
         if (!state.drag.spaceReposition) {
           state.drag.spaceReposition = true;
-          state.drag.repositionLast = null;
+          state.drag.repositionLast = state.drag.lastPointer;
         }
         return;
       }
@@ -6622,7 +6594,8 @@
 
   function handleKeyUp(event) {
     if (event.code === "Space") {
-      if (state.drag?.kind === "create") {
+      if (state.drag?.spaceReposition) {
+        state.drag.releaseGrip = state.drag.lastPointer;
         state.drag.spaceReposition = false;
         state.drag.repositionLast = null;
       }
@@ -6752,13 +6725,14 @@
         window.BezierLearning.open("game");
       } catch { showToast("Apprendre indisponible", "Le module n’a pas pu être chargé. Réessayez.", "warning"); }
     });
-    document.getElementById("dual-challenge-button")?.addEventListener("click", async () => {
+    document.querySelectorAll("#dual-challenge-button, #space-exercise-button").forEach((button) => button.addEventListener("click", async () => {
       document.getElementById("stage-help-menu")?.hidePopover?.();
       try {
-        await window.BezierFeatures?.load?.("continuation");
-        await window.BezierContinuation?.startDualChallenge?.();
-      } catch { showToast("Défis indisponibles", "Le module comparatif n’a pas pu être chargé.", "warning"); }
-    });
+        const exercises = await window.BezierFeatures.load("continuation");
+        if (button.id === "space-exercise-button") await exercises.startSpaceExercise();
+        else await exercises.startDualChallenge();
+      } catch { showToast("Exercice indisponible", "Réessayez depuis le menu Aide.", "warning"); }
+    }));
     document.querySelectorAll("[data-help-target]").forEach((button) => button.addEventListener("click", () => {
       document.getElementById("stage-help-menu").hidePopover();
       document.getElementById("stage-help-button").focus({ preventScroll: true });
@@ -7028,7 +7002,7 @@
       focusCorrection: (index = 0) => focusCorrectionItem(state.correctionPlan?.[Number(index) || 0], { announce: false }),
       toggleComparisonReplay,
       openTutorial: (profileId) => openTutorial(profileId),
-      startPractice: (profileId) => startPractice(profileId),
+      startPractice,
       restartPractice,
       exitPractice: () => exitPractice({ announce: false }),
       openWorkshop: async (levelId = null) => {

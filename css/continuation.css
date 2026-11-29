@@ -119,3 +119,8 @@ html[data-advanced="true"][data-focus="true"]:not([data-stage-result]):not(:has(
   .profile-gimmick-bar { display: none !important; }
   .dual-challenge-card { top: auto; bottom: 84px; right: 8px; left: 8px; width: auto; }
 }
+
+.space-pose-guides { fill: none; stroke: var(--help); }
+.space-pose-guides path, .space-pose-guides circle { stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.space-pose-guides circle { stroke: var(--accent); stroke-dasharray: 4 3; }
+#target-start-layer:has(.space-pose-guides) { display: inline !important; }
