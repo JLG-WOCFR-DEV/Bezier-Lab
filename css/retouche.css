@@ -28,3 +28,14 @@
 .retouche-hint summary { cursor: pointer; width: fit-content; }
 .retouche-reference .retouche-overlay { fill: none; stroke: var(--help); stroke-width: 5px; stroke-dasharray: none; stroke-opacity: .65; }
 #retouche-dialog svg.is-pen { cursor: crosshair; }
+.retouche-bend { display: none; }
+.is-bending .retouche-bend { display: inline; }
+.is-bending .retouche-line { opacity: .4; }
+.bend-line { fill: none; stroke: var(--accent); stroke-width: 2px; pointer-events: none; }
+.bend-guides { fill: var(--stage); stroke: var(--ink-soft); pointer-events: none; }
+.bend-guides line { stroke-dasharray: 3 3; }
+.bend-hit { fill: none; stroke: transparent; stroke-width: 26px; pointer-events: stroke; cursor: grab; }
+.bend-hit:active { cursor: grabbing; }
+.retouche-bend:has(.bend-hit:focus-visible) .bend-line { stroke-width: 4px; }
+.bend-grip { display: none; fill: var(--stage); stroke: var(--accent); stroke-width: 2px; pointer-events: none; }
+.retouche-bend:has(.bend-hit:focus-visible) .bend-grip { display: inline; }

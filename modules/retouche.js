@@ -13,11 +13,21 @@
     <svg viewBox="85 88 830 510" aria-label="Courbe à retoucher et ancres fixes" role="group">
       <path class="retouche-target"/><g class="retouche-reference"></g><path class="retouche-line"/>
       <g class="retouche-anchors"></g><g class="retouche-handles"></g>
+      <g class="retouche-bend">
+        <path class="bend-line"/>
+        <g class="bend-guides" aria-hidden="true">
+          <g><line/><circle r="4"/><rect x="-4" y="-4" width="8" height="8"/></g>
+          <g><line/><circle r="4"/><rect x="-4" y="-4" width="8" height="8"/></g>
+        </g>
+        <circle class="bend-grip" r="5" aria-hidden="true"/>
+        <path class="bend-hit" tabindex="0" role="button" aria-label="Courber le bord droit avec les flèches"/>
+      </g>
     </svg>
     <p class="retouche-help">Choisissez une ancre pour afficher ses poignées. Glissez une poignée ou déplacez-la avec les flèches.</p>
     <details class="retouche-hint" hidden><summary>Indice</summary><p>Le sommet est-il au bon endroit ?</p></details>
     <p role="status"></p>
     <footer><button type="button" class="button button-quiet" data-compare aria-pressed="false">Comparer les poignées</button>
+      <button type="button" class="button button-secondary" data-bend hidden>Essayer le Bend Tool de Figma</button>
       <button type="button" class="button button-primary" data-check>Vérifier</button>
       <button type="button" class="button button-primary" data-next hidden></button></footer>`;
   document.body.append(dialog);
@@ -26,6 +36,10 @@
   const compare = find("[data-compare]");
   const check = find("[data-check]");
   const next = find("[data-next]");
+  const tryBend = find("[data-bend]");
+  const bendHit = find(".bend-hit");
+  const bendGuides = [...find(".bend-guides").children];
+  const keyboardBendT = 0.3;
   const help = find(".retouche-help");
   const originalHelp = help.textContent;
   const hint = find(".retouche-hint");
@@ -34,6 +48,36 @@
   // Indices des deux pointes dans le contour « suite-baleine ».
   const leftTip = 5, rightTip = 2;
   let level, original, drawing, selected, initialError, targetSamples, drag, lobe;
+
+  let illustratorAttempt;
+
+  function rightEdge(path) {
+    return buildSubpath({ points: path.points.slice(rightTip, rightTip + 2) });
+  }
+
+  function renderBend() {
+    const d = rightEdge(drawing);
+    bendHit.setAttribute("d", d);
+    find(".bend-line").setAttribute("d", d);
+    const [start, end] = drawing.points.slice(rightTip, rightTip + 2);
+    bendGuides.forEach((group, i) => {
+      const anchor = i === 0 ? start : end;
+      const handle = i === 0 ? start.out : end.in;
+      const dx = handle.x - anchor.x, dy = handle.y - anchor.y;
+      group.setAttribute("transform", `translate(${anchor.x} ${anchor.y})`);
+      group.querySelector("line").setAttribute("x2", dx);
+      group.querySelector("line").setAttribute("y2", dy);
+      group.querySelector("circle").setAttribute("cx", dx);
+      group.querySelector("circle").setAttribute("cy", dy);
+    });
+    const grip = global.BezierGeometryCore.splitCubic([start, start.out, end.in, end], keyboardBendT).left[3];
+    find(".bend-grip").setAttribute("cx", grip.x);
+    find(".bend-grip").setAttribute("cy", grip.y);
+  }
+
+  function bend(t, dx, dy) {
+    global.BezierCore.bendSegment(drawing.points[rightTip], drawing.points[rightTip + 1], t, dx, dy);
+  }
 
   function translate(anchor, dx, dy) {
     for (const point of [anchor, anchor.in, anchor.out]) {
@@ -87,6 +131,7 @@
 
   function renderGeometry() {
     find(".retouche-line").setAttribute("d", buildSubpath(drawing));
+    if (lobe === "bend") renderBend();
     for (const dot of svg.querySelectorAll("[data-anchor]")) {
       const point = drawing.points[Number(dot.dataset.anchor)];
       dot.setAttribute("cx", point.x);
@@ -112,6 +157,8 @@
     if (challengeLobe !== "left") drawing = structuredClone(original);
     lobe = challengeLobe;
     svg.classList.toggle("is-pen", lobe === "left");
+    svg.classList.toggle("is-bending", lobe === "bend");
+    tryBend.hidden = true;
     drag = null;
     const index = wave ? 0 : rightTip;
     if (lobe === "left") {
@@ -139,7 +186,7 @@
     find(".retouche-target").setAttribute("d", buildSubpath(original));
     find(".retouche-reference").replaceChildren();
     const anchors = drawing.points.flatMap((point, i) => {
-      if (lobe === "left" && i !== leftTip) return [];
+      if (lobe === "bend" || (lobe === "left" && i !== leftTip)) return [];
       return [element("circle", { cx: point.x, cy: point.y, r: 8, "data-anchor": i, tabindex: 0, role: "button",
         "aria-label": lobe === "left" ? "Pointe du lobe gauche" : `Ancre ${i + 1}` })];
     });
@@ -156,7 +203,19 @@
     initialError = deviation();
   }
 
+  tryBend.addEventListener("click", () => {
+    illustratorAttempt = { drawing, lobe };
+    begin("suite-baleine", "bend");
+    stepLabel.textContent = "Figma · Bend Tool · Lobe droit";
+    find("#retouche-task").textContent = "Tirez directement sur le bord droit pour lui rendre son galbe.";
+    help.textContent = "Les deux ancres restent fixes. Au clavier, utilisez les flèches pour courber le segment.";
+    hint.querySelector("p").textContent = "Saisissez le bord là où il s’écarte le plus du pointillé. Observez les deux poignées pendant le glissement.";
+    compare.textContent = "Voir mon tracé Illustrator";
+    bendHit.focus();
+  });
+
   function edited() {
+    tryBend.hidden = true;
     renderGeometry();
     compare.disabled = check.disabled = false;
     check.hidden = false;
@@ -184,6 +243,17 @@
   });
   svg.addEventListener("pointerdown", (event) => {
     if (drag || event.button !== 0) return;
+    if (lobe === "bend") {
+      if (event.target !== bendHit) return;
+      const pos = svgPosition(event);
+      const hit = global.BezierGeometryCore.closestPointOnPathData(bendHit.getAttribute("d"), pos);
+      if (!hit || hit.t < 0.08 || hit.t > 0.92) return;
+      event.preventDefault();
+      bendHit.focus({ preventScroll: true });
+      drag = { id: event.pointerId, t: hit.t, before: structuredClone(drawing), last: pos };
+      svg.setPointerCapture(event.pointerId);
+      return;
+    }
     const side = event.target.dataset.side;
     const index = event.target.dataset.anchor;
     const pose = lobe === "left" && !side;
@@ -209,7 +279,17 @@
   });
   function pointerMove(event) {
     if (drag?.id !== event.pointerId) return;
-    const pos = svgPosition(event), anchor = drawing.points[selected];
+    const pos = svgPosition(event);
+    if (lobe === "bend") {
+      const dx = pos.x - drag.last.x, dy = pos.y - drag.last.y;
+      if (!dx && !dy) return;
+      bend(drag.t, dx, dy);
+      drag.changed = true;
+      drag.last = pos;
+      renderGeometry();
+      return;
+    }
+    const anchor = drawing.points[selected];
     if (drag.pose) {
       if (drag.space) translate(anchor, pos.x - drag.last.x, pos.y - drag.last.y);
       else { anchor.in.x = pos.x; anchor.in.y = pos.y; }
@@ -219,7 +299,8 @@
   }
   function cancelDrag() {
     if (!drag) return;
-    drawing.points[selected] = drag.before;
+    if (lobe === "bend") drawing = drag.before;
+    else drawing.points[selected] = drag.before;
     drag = null;
     renderGeometry();
   }
@@ -250,13 +331,19 @@
       return;
     }
     const direction = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
+    const step = event.shiftKey ? 15 : 3;
+    if (event.target === bendHit && direction) {
+      event.preventDefault();
+      bend(keyboardBendT, direction[0] * step, direction[1] * step);
+      edited();
+      return;
+    }
     const side = event.target.dataset.side;
     if (!direction || (!side && !(lobe && index !== undefined))) return;
     event.preventDefault();
     if (index !== undefined) selectAnchor(Number(index));
     const point = drawing.points[selected];
     const control = side ? point[side] : point;
-    const step = event.shiftKey ? 15 : 3;
     moveControl(point, side, control.x + direction[0] * step, control.y + direction[1] * step);
   });
   dialog.addEventListener("keyup", (event) => {
@@ -271,16 +358,23 @@
     const reference = find(".retouche-reference");
     reference.replaceChildren();
     if (!visible) return;
-    if (lobe) reference.append(element("path", { d: buildSubpath(original), class: "retouche-overlay" }));
+    if (lobe === "bend") reference.append(element("path", { d: rightEdge(illustratorAttempt.drawing), class: "retouche-overlay" }));
+    else if (lobe) reference.append(element("path", { d: buildSubpath(original), class: "retouche-overlay" }));
     else original.points.forEach((point, i) => guides(reference, point, i, true));
   });
   check.addEventListener("click", () => {
-    const error = deviation();
+    const error = lobe === "bend" ? 0 : deviation();
     const ratio = error / initialError;
     const tip = lobe === "left" ? leftTip : rightTip;
     const tipError = lobe ? global.BezierCore.distance(drawing.points[tip], original.points[tip]) : 0;
-    const passed = lobe ? error <= 9 && tipError <= 12 : ratio <= 0.45;
-    if (lobe) {
+    const passed = lobe === "bend"
+      ? global.BezierGeometryCore.pathsCoincide(rightEdge(drawing), rightEdge(original), { tolerance: 9 })
+      : lobe ? error <= 9 && tipError <= 12 : ratio <= 0.45;
+    if (lobe === "bend") {
+      status.textContent = passed
+        ? "Le bord suit la silhouette. En tirant sur le segment, vous avez ajusté ses deux poignées."
+        : "Un écart subsiste. Reprenez le bord à l’endroit où il s’éloigne du pointillé.";
+    } else if (lobe) {
       status.textContent = passed
         ? lobe === "right" ? "Le sommet était en place. Allonger la poignée a rendu son galbe au bord droit."
           : "Le sommet et le bord gauche suivent la silhouette. Les deux lobes sont corrigés."
@@ -294,12 +388,18 @@
     check.hidden = passed;
     next.hidden = !passed;
     if (passed) {
-      next.textContent = lobe === "right" ? "Passer au lobe gauche"
+      tryBend.hidden = lobe !== "right" && lobe !== "left";
+      const continueFrom = lobe === "bend" ? illustratorAttempt.lobe : lobe;
+      next.textContent = continueFrom === "right" ? "Passer au lobe gauche"
         : level.id === "vague-s" ? "Essayer sur la Queue de baleine" : "Revenir à mon tracé";
       next.focus();
     }
   });
   next.addEventListener("click", () => {
+    if (lobe === "bend") {
+      ({ drawing, lobe } = illustratorAttempt);
+      illustratorAttempt = null;
+    }
     if (lobe === "right") begin("suite-baleine", "left");
     else if (level.id === "vague-s") begin("suite-baleine");
     else { dialog.close(); return; }

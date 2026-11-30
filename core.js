@@ -68,6 +68,17 @@
     );
   }
 
+  // Déplace B(t) du delta demandé en répartissant l’effort entre les deux
+  // contrôles cubiques, selon leur influence au point saisi.
+  function bendSegment(start, end, parameter, dx, dy) {
+    const t = clamp(parameter, 0.08, 0.92);
+    const w1 = 3 * (1 - t) ** 2 * t;
+    const w2 = 3 * (1 - t) * t ** 2;
+    const denom = w1 * w1 + w2 * w2;
+    start.out = point(start.out.x + dx * (w1 / denom), start.out.y + dy * (w1 / denom));
+    end.in = point(end.in.x + dx * (w2 / denom), end.in.y + dy * (w2 / denom));
+  }
+
   function reflectHandle(anchor, movedHandle, oppositeLength) {
     const dx = movedHandle.x - anchor.x;
     const dy = movedHandle.y - anchor.y;
@@ -1483,6 +1494,7 @@
   global.BezierCore = Object.freeze({
     SVG_NS,
     average,
+    bendSegment,
     buildCompoundPath,
     buildSubpath,
     classifyEditableSegment,

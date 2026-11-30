@@ -19,6 +19,7 @@ const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
   "Illustrator : replacer une ancre avec Espace en une seule pose",
+  "Figma : courber le lobe de la baleine à ancres fixes",
   "Baleine : diagnostiquer le lobe et tracer avec ou sans Espace",
   "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
@@ -367,6 +368,87 @@ await check("Baleine : diagnostiquer le lobe et tracer avec ou sans Espace", asy
     await check.click();
     await next.click();
     assert(await dialog.isHidden(), "Le retour depuis la baleine doit fermer le défi");
+  }
+  assert(!errors.length, errors.join("\n"));
+}));
+
+await check("Figma : courber le lobe de la baleine à ancres fixes", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  const dialog = page.getByRole("dialog", { name: "Un lobe à corriger" });
+  const svg = dialog.locator("svg");
+  const check = dialog.locator("[data-check]"), next = dialog.locator("[data-next]");
+  const tryBend = dialog.getByRole("button", { name: "Essayer le Bend Tool de Figma" });
+  const curve = dialog.locator(".retouche-line");
+  async function move(x, y) {
+    const screen = await svg.evaluate((el, xy) => {
+      const p = new DOMPoint(...xy).matrixTransform(el.getScreenCTM());
+      return [p.x, p.y];
+    }, [x, y]);
+    await page.mouse.move(...screen, { steps: 4 });
+  }
+  for (const keyboard of [false, true]) {
+    if (keyboard) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await context.setOffline(true);
+    }
+    const url = keyboard ? pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href : `${origin}/index.html`;
+    await page.goto(url + "?testState=clean");
+    await page.evaluate(async () => (await window.BezierFeatures.load("retouche")).openWhaleChallenge());
+    const initial = await curve.getAttribute("d");
+    assert(await tryBend.isHidden(), "La comparaison exige un premier tracé Illustrator");
+    await svg.locator('[data-anchor="2"]').press("Enter");
+    const handle = svg.locator('[data-side="out"]');
+    for (let i = 0; i < 8; i++) await handle.press("Shift+ArrowDown");
+    await handle.press("Shift+ArrowLeft");
+    await check.click();
+    const illustrator = await curve.getAttribute("d");
+    // Couvrir les deux entrées : immédiatement après le lobe droit et après le gauche.
+    if (keyboard) {
+      await next.click();
+      const tip = svg.locator('[data-anchor="5"]');
+      for (let i = 0; i < 4; i++) await tip.press("Shift+ArrowLeft");
+      await tip.press("Shift+ArrowUp"); await tip.press("Shift+ArrowUp");
+      await check.click();
+    }
+    await tryBend.click();
+    const edge = svg.locator(".bend-hit");
+    const overlay = dialog.getByRole("button", { name: "Voir mon tracé Illustrator" });
+    const controls = () => svg.locator(".bend-guides g").evaluateAll((groups) => groups.map((g) => ({
+      anchor: g.getAttribute("transform"), handle: g.querySelector("line").getAttribute("x2") + "," + g.querySelector("line").getAttribute("y2"),
+    })));
+    const before = await controls();
+    assert(await curve.getAttribute("d") === initial && await check.isDisabled() && await overlay.isDisabled(), "Figma doit reprendre le même défaut sans révéler la correction");
+    const [x, y] = await svg.locator(".bend-grip").evaluate((el) => [+el.getAttribute("cx"), +el.getAttribute("cy")]);
+    await move(x, y); await page.mouse.down(); await page.mouse.up();
+    assert(await check.isDisabled(), "Un clic seul a compté comme une courbure");
+    await move(x, y); await page.mouse.down(); await move(x - 20, y - 18);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur"))); await page.mouse.up();
+    assert(await curve.getAttribute("d") === initial && await check.isDisabled(), "Une courbure interrompue doit être annulée");
+    await edge.press("ArrowLeft"); await check.click();
+    assert(await next.isHidden(), "Un geste dans le mauvais sens a suffi à valider");
+    await overlay.click();
+    const compared = await svg.locator(".retouche-overlay").getAttribute("d");
+    assert(illustrator.includes(compared.slice(compared.indexOf("C "))), "La superposition doit reprendre le segment réellement corrigé avec Illustrator");
+    await edge.press("ArrowRight");
+    if (keyboard) {
+      await edge.press("Shift+ArrowRight");
+      for (let i = 0; i < 3; i++) await edge.press("ArrowRight");
+      await edge.press("Shift+ArrowDown");
+    } else {
+      await move(x, y); await page.mouse.down(); await move(x + 24, y + 15); await page.mouse.up();
+    }
+    const after = await controls();
+    assert(after.every((value, i) => value.anchor === before[i].anchor && value.handle !== before[i].handle), "Le Bend doit agir sur les deux poignées en gardant les deux ancres fixes");
+    await check.click();
+    assert(await next.isVisible(), "Le segment qui épouse la cible doit réussir");
+    await next.click();
+    if (keyboard) assert(await dialog.isHidden(), "Le retour depuis le deuxième lobe doit fermer le défi");
+    else {
+      assert(await svg.locator('[data-anchor="5"]').count() === 1 && await check.isDisabled(), "Le parcours doit reprendre au lobe gauche");
+      assert((await curve.getAttribute("d")).includes(compared.slice(compared.indexOf("C "))), "Le lobe gauche doit reprendre le dessin Illustrator du joueur");
+      await page.keyboard.press("Escape");
+    }
   }
   assert(!errors.length, errors.join("\n"));
 }));

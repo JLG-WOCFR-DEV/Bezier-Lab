@@ -4088,13 +4088,7 @@
       const dy = candidate.y - drag.last.y;
       if (distance(candidate, drag.startPoint) > stageUnitsForPixels(2.5)) drag.moved = true;
       if (drag.moved && (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4)) {
-        const t = clamp(drag.t, 0.08, 0.92);
-        const mt = 1 - t;
-        const w1 = 3 * mt * mt * t;
-        const w2 = 3 * mt * t * t;
-        const denom = w1 * w1 + w2 * w2 || 1;
-        a.out = point(a.out.x + dx * (w1 / denom), a.out.y + dy * (w1 / denom));
-        b.in = point(b.in.x + dx * (w2 / denom), b.in.y + dy * (w2 / denom));
+        Core.bendSegment(a, b, drag.t, dx, dy);
         if (a.linked !== false && pointMirrorMode(a) !== "none" && distance(a.in, a) > 0.8) {
           const len = pointMirrorMode(a) === "angle-length" ? distance(a.out, a) : distance(a.in, a);
           a.in = reflectHandle(a, a.out, len);
