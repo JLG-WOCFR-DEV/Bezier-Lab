@@ -1,5 +1,6 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
+import { traceAcademySolution } from "./academy-curriculum.mjs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -654,6 +655,20 @@ try {
     await page.locator("#stage-result-correct").click();
     await page.evaluate(() => window.BezierLab.evaluate());
     await page.locator("#stage-result-practice").waitFor({ state: "visible" });
+  });
+  await capture("mobile-trace-review-light", { width: 390, height: 844 }, async (page) => {
+    await page.evaluate(async () => {
+      document.getElementById("theme-button").click();
+      await window.BezierFeatures.load("curriculum");
+      window.BezierLab.setLevelTrack("suite");
+      window.BezierLab.loadLevel("suite-croissant-lune");
+    });
+    const level = await page.evaluate(() => window.BezierLab.getCurrentLevel());
+    // Un léger coude sur le flanc permet de lire ses poignées sur le tracé réellement joué.
+    level.solution[0].points[1].out.x += 16;
+    await traceAcademySolution(page, level);
+    await page.getByRole("button", { name: "Examiner mon tracé" }).click();
+    await page.getByRole("button", { name: "Peigne de courbure" }).click();
   });
   await capture("mobile-result-mastery", { width: 390, height: 844 }, async (page) => {
     await traceLevel(page, exactHouse);

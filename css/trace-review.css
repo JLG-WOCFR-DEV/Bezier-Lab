@@ -1,0 +1,10 @@
+#stage-result-sheet.is-trace-review > :not(.trace-review-panel) { display: none; }
+.trace-review-panel { grid-column: 1 / -1; min-width: 0; }
+.trace-review-panel p { margin: 4px 0 10px; color: var(--ink-soft); line-height: 1.4; }
+.trace-review-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.trace-review-controls [aria-pressed="true"] { border-color: var(--help); }
+#trace-review-layer { stroke: var(--help); fill: var(--stage); stroke-width: 2px; }
+#trace-review-layer * { vector-effect: non-scaling-stroke; }
+#trace-review-layer .review-point { fill: none; stroke-width: 3px; }
+#trace-review-layer .review-comb { fill: none; stroke: var(--accent); stroke-width: 1.5px; }
+#stage-frame:has(#trace-review-layer:not(:empty)) :is(.handles-layer, .anchors-layer, .level-overlay-layer) { opacity: 0; }

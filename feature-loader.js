@@ -102,6 +102,13 @@
       dependencies: ["curriculum"],
       openButtons: ["stage-result-retouche"],
     }),
+    "trace-review": Object.freeze({
+      css: "css/trace-review.css",
+      script: "modules/trace-review.js",
+      api: "BezierTraceReview",
+      dependencies: ["continuation"],
+      openButtons: [],
+    }),
     campaign: Object.freeze({
       css: "css/campaign.css",
       script: "modules/campaign.js",

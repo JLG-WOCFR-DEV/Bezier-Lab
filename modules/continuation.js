@@ -309,6 +309,15 @@
     return button;
   }
 
+  function editResult() {
+    const lab = global.BezierLab;
+    const profile = lab.getState().settings.penProfile;
+    lab.invalidateScore();
+    if (!lab.isAdvancedMode()) lab.setAdvancedMode(true);
+    if (profile === "bezier-game") lab.setProfile("illustrator");
+    lab.setMode("edit");
+  }
+
   function syncResultUi(score) {
     const button = ensureResultExtremaButton();
     if (!button) return;
@@ -319,14 +328,7 @@
       edit.type = "button";
       edit.className = "stage-result-link";
       edit.id = "stage-result-edit";
-      edit.addEventListener("click", () => {
-        const lab = global.BezierLab;
-        const profile = lab.getState().settings.penProfile;
-        lab.invalidateScore();
-        if (!lab.isAdvancedMode()) lab.setAdvancedMode(true);
-        if (profile === "bezier-game") lab.setProfile("illustrator");
-        lab.setMode("edit");
-      });
+      edit.addEventListener("click", editResult);
       button.before(edit);
     }
     edit.hidden = !level?.solution?.some((path) => path.points.some((p) => p.x !== p.out?.x || p.y !== p.out?.y || p.x !== p.in?.x || p.y !== p.in?.y));
@@ -629,10 +631,13 @@
   // Expose API publique et synchronise immédiatement la micro-barre si mode avancé actif.
   global.BezierContinuation = Object.freeze({
     DUAL_CHALLENGES,
+    cubicAt,
+    solveCubicDerivativeRoots,
     computeExtrema,
     setExtremaVisible,
     clearExtrema,
     syncResultUi,
+    editResult,
     syncProfileBar,
     startSpaceExercise,
     syncPracticeAction,

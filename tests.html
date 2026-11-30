@@ -2921,7 +2921,7 @@
               win.BezierFeatures.loadStyle("result", "css/result.css"),
               win.BezierFeatures.load("continuation"),
             ]);
-          } finally { frame.remove(); }
+          } finally { await window.BezierBrowserHarness.unmount(frame); }
         });
 
         test("La barre de commandes reste entièrement atteignable à 390 px", async () => {
@@ -2972,7 +2972,7 @@
             equal(lab.previewFigmaRegion(), false);
             equal(lab.applyFigmaRegionPaint(), false);
           } finally {
-            frame.remove();
+            await window.BezierBrowserHarness.unmount(frame);
           }
         });
 
@@ -2998,7 +2998,7 @@
             assert(Array.isArray(dump.features), "dump() n’expose pas les modules chargés");
             assert(!frame.contentDocument.getElementById("debug-hud"), "Un HUD de debug ne doit pas entrer dans le DOM initial");
           } finally {
-            frame.remove();
+            await window.BezierBrowserHarness.unmount(frame);
           }
         });
 
@@ -3027,7 +3027,7 @@
             win.BezierLab.loadLevel("suite-colibri");
             assert(doc.querySelectorAll("#level-overlay-layer *").length >= 2, "Le filigrane du Colibri n’est pas rendu");
           } finally {
-            frame.remove();
+            await window.BezierBrowserHarness.unmount(frame);
           }
         });
 
@@ -3091,7 +3091,7 @@
             equal(lab.getState().hintUsed, beforeHintUsed);
             lab.setCompareHold(false);
           } finally {
-            frame.remove();
+            await window.BezierBrowserHarness.unmount(frame);
           }
         });
 
@@ -3186,7 +3186,7 @@
             assert(thumbs.length >= 22, `Le tiroir de niveaux doit rendre les miniatures SVG (${thumbs.length})`);
             doc.getElementById("stage-level-picker")?.hidePopover?.();
           } finally {
-            frame.remove();
+            await window.BezierBrowserHarness.unmount(frame);
           }
         });
 

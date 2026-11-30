@@ -60,6 +60,12 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 
 ---
 
+### Phase 7 — Diagnostic du tracé (lot 2)
+
+- [x] Depuis une réussite, examiner sur la toile les nœuds et poignées de la tentative en cours. Chaque observation localise le contour et le point concernés.
+- [x] Signaler les raccords légèrement cassés, les extrema voisins, les retraits qui conservent le bord et les poignées longues. Le peigne optionnel représente la courbure signée.
+- [x] Revenir au résultat ou passer en retouche avec le tracé du joueur. Les observations sont indépendantes du score.
+
 ## Tableau détaillé des lots
 
 | ID | Lot | Effort | Charge | Critère de sortie observable |

@@ -18,6 +18,7 @@ const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventor
 const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
+  "Diagnostic : examiner et retoucher les courbes de la tentative",
   "Poire : placer cinq nœuds libres puis comparer leur position finale",
   "Illustrator : replacer une ancre avec Espace en une seule pose",
   "Figma : courber le lobe de la baleine à ancres fixes",
@@ -709,6 +710,69 @@ await check("Suite Bézier : tracer, comparer et retoucher", async () => withCon
     await page.evaluate(() => window.BezierLab.setAdvancedMode(false));
   }
   return scores;
+}));
+
+await check("Diagnostic : examiner et retoucher les courbes de la tentative", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  for (const offline of [false, true]) {
+    if (offline) {
+      await context.setOffline(true);
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+    const url = offline ? pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href : origin + "/index.html";
+    await page.goto(url + "?testState=clean");
+    await page.evaluate(async () => {
+      await window.BezierFeatures.load("curriculum");
+      window.BezierLab.setLevelTrack("suite");
+      window.BezierLab.loadLevel("suite-feuille");
+    });
+    const level = await page.evaluate(() => window.BezierLab.getCurrentLevel());
+    await traceAcademySolution(page, level);
+    const entry = page.getByRole("button", { name: "Examiner mon tracé" });
+    await entry.waitFor();
+    assert(await page.evaluate(() => !window.BezierTraceReview), "Le diagnostic doit être différé jusqu’à sa première ouverture");
+    const state = () => page.evaluate(() => {
+      const { paths, progress, lastScore } = window.BezierLab.getState();
+      return { paths, progress, score: lastScore?.final };
+    });
+    const before = await state();
+    await entry.click();
+    const panel = page.getByRole("region", { name: "Diagnostic de votre tracé" });
+    await panel.waitFor();
+    const comb = panel.getByRole("button", { name: "Peigne de courbure" });
+    await comb.click();
+    assert((await page.locator("#trace-review-layer .review-comb").getAttribute("d")).includes("l"), "Le peigne doit porter sur les courbes du joueur");
+    const next = panel.getByRole("button", { name: "Observation suivante" });
+    if (await next.isVisible()) {
+      const first = await panel.locator("p").textContent();
+      await next.click();
+      assert(await panel.locator("p").textContent() !== first, "Le repère ne change pas");
+    }
+    const geometry = await page.evaluate(() => {
+      const analyze = points => window.BezierTraceReview.analyze([{ points, closed: false }]).findings.map(f => f.type);
+      const straight = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 100, y: 0 }];
+      const kink = [{ x: 0, y: 0 }, { x: 50, y: 10, in: { x: 40, y: 10 }, out: { x: 60, y: 12 } }, { x: 100, y: 20 }];
+      const curve = [{ x: 0, y: 0, out: { x: 80, y: -25 } }, { x: 110, y: 95, in: { x: 90, y: 90 } }];
+      const rounded = [{ x: -100, y: 30, out: { x: -60, y: 20 } }, { x: 0, y: 0, in: { x: -40, y: 12.5 }, out: { x: 80, y: -25 } }, curve[1]];
+      const quadratic = { points: [{ x: 0, y: 0, out: { x: 40, y: 50 } }, { x: 80, y: 0, in: { x: 40, y: 50 } }], segmentKinds: ["quadratic"] };
+      return { line: analyze(straight), kink: analyze(kink), curve: analyze(curve), rounded: analyze(rounded), corner: analyze([{ x: 0, y: 0 }, { x: 0, y: 50 }, { x: 50, y: 50 }]),
+        elevated: window.BezierTraceReview.analyze([quadratic]).curves[0].curve[1].y };
+    });
+    assert(geometry.line.includes("redundant") && geometry.kink.includes("kink") && geometry.curve.includes("handle") && !geometry.curve.includes("extremum") && geometry.rounded.includes("extremum")
+      && !geometry.corner.length && Math.abs(geometry.elevated - 100 / 3) < 0.001, "Diagnostic géométrique inattendu " + JSON.stringify(geometry));
+    await panel.getByRole("button", { name: "Retour au résultat" }).click();
+    assert(JSON.stringify(await state()) === JSON.stringify(before) && await page.locator("#trace-review-layer > *").count() === 0, "L’examen doit conserver score, progression et tracé");
+    await entry.click();
+    await panel.locator("strong").press("Enter");
+    await panel.locator("strong").press("Escape");
+    assert(await entry.evaluate(el => el === document.activeElement) && await panel.isHidden(), "Échap doit rendre le résultat et son focus");
+    await entry.click();
+    await panel.getByRole("button", { name: "Retoucher", exact: true }).click();
+    const after = await state();
+    assert(JSON.stringify(after.paths) === JSON.stringify(before.paths) && !after.score && await panel.isHidden(), "La retouche doit rouvrir le dessin examiné");
+  }
+  assert(!errors.length, errors.join("\n"));
 }));
 
 await check("Campagne : record de nœuds, badge Par et bilan exportable", async () => withContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }, async (context) => {

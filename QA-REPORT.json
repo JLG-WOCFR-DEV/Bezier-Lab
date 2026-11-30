@@ -2,7 +2,7 @@
   "format": "bezier-lab-qa-report",
   "version": "2.3.22",
   "runStatus": "passed",
-  "generatedAt": "2026-11-30T16:09:22.485Z",
+  "generatedAt": "2026-11-30T22:02:58.451Z",
   "environment": {
     "browser": "Chromium headless",
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
@@ -15,8 +15,8 @@
   },
   "sourceProof": {
     "algorithm": "SHA-256",
-    "digest": "b263ff3e44b4649e317bf7323ab342b787085b2ff951a0cf917710a8cc6b1e63",
-    "files": 264
+    "digest": "f4bfc21ee060cce739d0ba17091407bcb433c7f0ff3247f4bd1db52ca3ad4a77",
+    "files": 267
   },
   "summary": {
     "passed": true,
@@ -25,11 +25,11 @@
       "failed": 0
     },
     "functionalScenarios": {
-      "passed": 43,
+      "passed": 44,
       "failed": 0
     },
     "visualReferences": {
-      "passed": 63,
+      "passed": 64,
       "failed": 0
     },
     "performanceBudgets": {
@@ -1022,7 +1022,7 @@
   },
   "performance": {
     "budgetsPassed": true,
-    "initialDom": 937,
+    "initialDom": 938,
     "initialModules": 0,
     "featureStatuses": {
       "academy": "idle",
@@ -1039,6 +1039,7 @@
       "tutorial-diagrams": "idle",
       "pear": "idle",
       "retouche": "idle",
+      "trace-review": "idle",
       "campaign": "idle",
       "continuation": "idle"
     },
@@ -1049,20 +1050,20 @@
     "storageStatus": "idle",
     "storageInitiallyLoaded": false,
     "geometryInitialStatus": "idle",
-    "renderP95Ms": 0.19999999925494194,
-    "compareP95Ms": 1.3100000007078052,
-    "booleanP95Ms": 0.09999999962747097,
-    "offsetP95Ms": 0.7833333338300387,
-    "vectorScoreP95Ms": 0.30000000074505806,
-    "initialBrotliKiB": 140.4,
+    "renderP95Ms": 0.20000000298023224,
+    "compareP95Ms": 1.1100000016391278,
+    "booleanP95Ms": 0.10050000024338561,
+    "offsetP95Ms": 0.8675000004470348,
+    "vectorScoreP95Ms": 0.3100000005215401,
+    "initialBrotliKiB": 140.5,
     "workerAndEngineBrotliKiB": 20.7,
     "workshopBrotliKiB": 21.9,
-    "standaloneBrotliKiB": 266.2,
+    "standaloneBrotliKiB": 268.5,
     "allocationsApprox": {
       "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
       "estimatedInputBytes": 19008,
       "estimatedOutputBytes": 18624,
-      "heapDeltaBytes": 2148868
+      "heapDeltaBytes": 4863700
     },
     "scoreFallbacks": {
       "attempts": 60,

@@ -239,6 +239,7 @@
     "Figma : courber le lobe de la baleine à ancres fixes",
     "Retouche : corriger la vague puis retrouver le geste sur la baleine",
     "Suite Bézier : tracer, comparer et retoucher",
+    "Diagnostic : examiner et retoucher les courbes de la tentative",
     "Campagne : record de nœuds, badge Par et bilan exportable",
     "Planche Academy : 46 contours autonomes en HTTP et file",
     "Jeu : filigranes, cartes et mode avancé explicite",
@@ -337,6 +338,7 @@
     "mobile-focus-dark.png",
     "mobile-intro-reduced.png",
     "mobile-result-mastery.png",
+    "mobile-trace-review-light.png",
     "mobile-tutorial-track.png",
     "sidecar-focus-dark.png",
     "sidecar-tools-open.png"

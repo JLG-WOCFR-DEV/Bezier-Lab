@@ -6095,6 +6095,7 @@
     if (!$.stageResultSheet) return;
     const restoreStage = $.stageResultSheet.contains(document.activeElement);
     setCompareHold(false);
+    window.BezierTraceReview?.close();
     window.BezierContinuation?.clearExtrema?.();
     stopComparisonReplay();
     $.resultQualityLayer?.replaceChildren();
@@ -6260,6 +6261,7 @@
     if (!passed) $.stageResultSummary.textContent += " Passer ne compte pas comme une réussite : ce niveau restera à corriger.";
     $.stageResultCoach.hidden = !score.coachingMessage;
     $.stageResultCoach.textContent = score.coachingMessage ? `Conseil · ${score.coachingMessage}` : "";
+    document.getElementById("stage-result-review").hidden = !passed;
     const replayAvailable = Array.isArray(currentLevel().solution) && currentLevel().solution.length > 0;
     if ($.stageResultCompare) {
       $.stageResultCompare.hidden = !replayAvailable;
@@ -6634,6 +6636,17 @@
       if ($.stageResultNext.className.includes("danger")) (state.progress.levels[currentLevel().id] ??= {}).skipped = true, saveProgress();
       hideStageResult();
       loadLevel(state.levelIndex < state.levels.length - 1 ? state.levelIndex + 1 : state.levelIndex);
+    });
+    document.getElementById("stage-result-review").addEventListener("click", async () => {
+      const score = state.lastScore;
+      if (!score?.passed) return;
+      try {
+        const review = await window.BezierFeatures.load("trace-review");
+        if (state.lastScore !== score || $.stageResultSheet.hidden) return;
+        stopComparisonReplay();
+        window.BezierContinuation.clearExtrema();
+        review.open(state.paths);
+      } catch (error) { console.warn(error); }
     });
     $.stageResultReplay?.addEventListener("click", toggleComparisonReplay);
     $.stageResultCompare?.addEventListener("pointerdown", () => setCompareHold(true));
