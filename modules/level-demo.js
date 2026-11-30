@@ -209,13 +209,18 @@
         select.append(option);
       }
     }
-    const pickerSage = document.getElementById("picker-sage-entry");
-    if (pickerSage) pickerSage.remove();
-    if (document.getElementById("stage-track-select").value === "suite") {
-      const entry = global.createBezierSageButton();
-      entry.id = "picker-sage-entry";
-      thumbs.after(entry);
+    const suite = document.getElementById("stage-track-select").value === "suite";
+    const entries = [];
+    for (const key of ["sage", "pear"]) {
+      const entryId = `picker-${key}-entry`;
+      document.getElementById(entryId)?.remove();
+      if (suite) {
+        const entry = global.createBezierSuiteExerciseButton(key);
+        entry.id = entryId;
+        entries.push(entry);
+      }
     }
+    thumbs.after(...entries);
     if (thumbs) {
       thumbs.replaceChildren();
       for (const level of list) {

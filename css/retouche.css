@@ -1,17 +1,17 @@
-#retouche-dialog {
+.contour-exercise {
   width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
   box-sizing: border-box; padding: clamp(14px, 3vw, 28px);
   background: var(--panel-strong); color: var(--ink); border: 1px solid var(--border);
 }
-#retouche-dialog header, #retouche-dialog footer { display: flex; gap: 10px; align-items: center; }
-#retouche-dialog header { justify-content: space-between; }
-#retouche-dialog h2 { margin: 0; font-size: clamp(20px, 3vw, 27px); }
-#retouche-dialog p { margin: 8px 0 12px; }
-#retouche-dialog [data-close] { min-width: 44px; min-height: 44px; color: inherit; background: transparent; border: 0; font-size: 24px; }
-#retouche-dialog footer { flex-wrap: wrap; justify-content: flex-end; }
-#retouche-dialog button[hidden] { display: none; }
-#retouche-dialog svg { width: 100%; max-height: 53dvh; display: block; background: var(--stage); border-radius: 8px; touch-action: none; }
-#retouche-dialog svg * { vector-effect: non-scaling-stroke; }
+.contour-exercise header, .contour-exercise footer { display: flex; gap: 10px; align-items: center; }
+.contour-exercise header { justify-content: space-between; }
+.contour-exercise h2 { margin: 0; font-size: clamp(20px, 3vw, 27px); }
+.contour-exercise p { margin: 8px 0 12px; }
+.contour-exercise [data-close] { min-width: 44px; min-height: 44px; color: inherit; background: transparent; border: 0; font-size: 24px; }
+.contour-exercise footer { flex-wrap: wrap; justify-content: flex-end; }
+.contour-exercise button[hidden] { display: none; }
+.contour-exercise svg { width: 100%; max-height: 53dvh; display: block; background: var(--stage); border-radius: 8px; touch-action: none; }
+.contour-exercise svg * { vector-effect: non-scaling-stroke; }
 .retouche-target, .retouche-line { fill: none; stroke-linecap: round; pointer-events: none; }
 .retouche-target { stroke: var(--ink-soft); stroke-width: 3px; stroke-dasharray: 4 6; }
 .retouche-line { stroke: var(--accent); stroke-width: 2px; }
@@ -19,15 +19,15 @@
 .retouche-handles line { stroke: var(--accent); pointer-events: none; }
 .retouche-anchors circle, .retouche-handles circle { fill: var(--ink); stroke: transparent; stroke-width: 22px; cursor: pointer; }
 .retouche-handles circle { fill: var(--accent); cursor: grab; }
-.retouche-anchors [aria-pressed="true"], #retouche-dialog svg circle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.retouche-anchors [aria-pressed="true"], .contour-exercise svg circle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .retouche-help { color: var(--ink-soft); font-size: 14px; }
-#retouche-dialog [role="status"]:empty { display: none; }
-#retouche-dialog [aria-pressed="true"][data-compare] { border-color: var(--help); }
+.contour-exercise [role="status"]:empty { display: none; }
+.contour-exercise [aria-pressed="true"][data-compare] { border-color: var(--help); }
 #retouche-step { color: var(--ink-soft); font: 600 12px/1.4 var(--font-mono); }
 .retouche-hint { margin: 10px 0; }
 .retouche-hint summary { cursor: pointer; width: fit-content; }
 .retouche-reference .retouche-overlay { fill: none; stroke: var(--help); stroke-width: 5px; stroke-dasharray: none; stroke-opacity: .65; }
-#retouche-dialog svg.is-pen { cursor: crosshair; }
+.contour-exercise svg.is-pen { cursor: crosshair; }
 .retouche-bend { display: none; }
 .is-bending .retouche-bend { display: inline; }
 .is-bending .retouche-line { opacity: .4; }
@@ -44,3 +44,13 @@
 .is-sage .sage-preview[d] { display: inline; stroke: var(--help); stroke-width: 2px; stroke-dasharray: 7 4; }
 .is-sage:has(.sage-preview[d]) .retouche-line { opacity: .45; }
 .sage-before { fill: none; stroke-width: 2px; }
+.pear-target { fill: var(--ink-soft); fill-opacity: .12; stroke: var(--ink-soft); stroke-width: 1.8px; }
+.pear-stem { fill: none; stroke: var(--ink-soft); stroke-width: 3px; stroke-linecap: round; pointer-events: none; }
+#pear-dialog[data-phase="place"] svg { cursor: crosshair; }
+#pear-dialog[data-phase="place"] .retouche-line { stroke-dasharray: 2 5; stroke-width: 1px; }
+#pear-dialog:not([data-phase="place"]) .pear-target { fill-opacity: .05; stroke-dasharray: 4 5; }
+#pear-dialog .retouche-handles circle { stroke-width: 17px; }
+#pear-dialog .retouche-anchors circle { stroke-width: 15px; }
+#pear-dialog[data-phase="done"] .retouche-anchors circle { cursor: default; }
+.pear-cursor, .pear-before { pointer-events: none; fill: none; stroke: var(--help); stroke-width: 1.5px; }
+.pear-before line { stroke-dasharray: 2 3; }

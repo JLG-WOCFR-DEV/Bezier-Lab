@@ -645,26 +645,28 @@
   const trackSelect = document.getElementById("level-track-select");
   trackSelect?.addEventListener("change", () => global.applyBezierLevelTrack(trackSelect.value));
 
-  function sageButton() {
+  function exerciseButton(key) {
+    const pear = key === "pear";
     const button = document.createElement("button");
     button.type = "button";
     button.className = "button button-secondary";
-    button.textContent = "Un nœud de trop · Feuille de sauge";
+    button.textContent = pear ? "Où poser les nœuds ? · Poire" : "Un nœud de trop · Feuille de sauge";
     button.addEventListener("click", async () => {
       try {
-        const api = await global.BezierFeatures.load("retouche");
+        const api = await global.BezierFeatures.load(pear ? "pear" : "retouche");
         const picker = button.closest("[popover]");
         if (picker && !picker.matches(":popover-open")) return;
         if (picker) {
           picker.hidePopover();
           document.getElementById("stage-levels-button").focus({ preventScroll: true });
         }
-        api.openSage();
+        if (pear) api.open();
+        else api.openSage();
       } catch { /* Le chargeur signale l’échec et permet de réessayer. */ }
     });
     return button;
   }
-  global.createBezierSageButton = sageButton;
+  global.createBezierSuiteExerciseButton = exerciseButton;
 
   global.syncBezierLevelTrack = (id, locked) => {
     const trackId = id || currentTrack;
@@ -673,15 +675,19 @@
       trackSelect.value = trackId;
       trackSelect.disabled = Boolean(locked);
     }
-    let sage = document.getElementById("suite-sage-entry");
-    if (!sage && trackId === "suite" && document.getElementById("level-list")) {
-      sage = sageButton();
-      sage.id = "suite-sage-entry";
-      document.getElementById("level-list").before(sage);
-    }
-    if (sage) {
-      sage.hidden = trackId !== "suite";
-      sage.disabled = Boolean(locked);
+    const list = document.getElementById("level-list");
+    for (const key of ["sage", "pear"]) {
+      const entryId = `suite-${key}-entry`;
+      let button = document.getElementById(entryId);
+      if (!button && trackId === "suite" && list) {
+        button = exerciseButton(key);
+        button.id = entryId;
+        list.before(button);
+      }
+      if (button) {
+        button.hidden = trackId !== "suite";
+        button.disabled = Boolean(locked);
+      }
     }
     const meta = document.getElementById("level-panel-meta");
     const label = global.BEZIER_LEVEL_TRACKS[trackId]?.label;

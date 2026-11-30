@@ -4,7 +4,7 @@
   const { SVG_NS, buildSubpath, compareSampleSets, clamp } = global.BezierCore;
   const dialog = document.createElement("dialog");
   dialog.id = "retouche-dialog";
-  dialog.className = "modal";
+  dialog.className = "modal contour-exercise";
   dialog.setAttribute("aria-labelledby", "retouche-title");
   dialog.setAttribute("aria-describedby", "retouche-task");
   dialog.innerHTML = `
@@ -30,6 +30,7 @@
     <footer><button type="button" class="button button-quiet" data-compare aria-pressed="false">Comparer les poignées</button>
       <button type="button" class="button button-quiet" data-undo-cut hidden>Annuler le retrait</button>
       <button type="button" class="button button-primary" data-cut hidden>Retirer ce nœud</button>
+      <button type="button" class="button button-secondary" data-pear hidden>Où poser les nœuds ? · Poire</button>
       <button type="button" class="button button-secondary" data-sage hidden>Un nœud de trop · Feuille de sauge</button>
       <button type="button" class="button button-secondary" data-bend hidden>Essayer le Bend Tool de Figma</button>
       <button type="button" class="button button-primary" data-check>Vérifier</button>
@@ -56,6 +57,7 @@
   let illustratorAttempt;
   let sixNodes = null, removedIndex = null;
   const cut = find("[data-cut]"), undoCut = find("[data-undo-cut]"), trySage = find("[data-sage]");
+  const tryPear = find("[data-pear]");
   const preview = find(".sage-preview");
 
   function previewRemoval(index) {
@@ -180,7 +182,7 @@
     previewRemoval(null);
     svg.classList.remove("is-sage");
     svg.setAttribute("viewBox", "85 88 830 510");
-    cut.hidden = undoCut.hidden = trySage.hidden = true;
+    cut.hidden = undoCut.hidden = trySage.hidden = tryPear.hidden = true;
     compare.hidden = false;
     const wave = id === "vague-s";
     const levels = wave ? global.BEZIER_ACADEMY_LEVELS : global.BEZIER_SUITE_LEVELS;
@@ -239,7 +241,7 @@
     help.textContent = "Survolez ou sélectionnez un nœud pour voir la feuille après son retrait.";
     status.textContent = "";
     cut.hidden = false;
-    undoCut.hidden = compare.hidden = check.hidden = next.hidden = true;
+    undoCut.hidden = compare.hidden = check.hidden = next.hidden = tryPear.hidden = true;
     compare.setAttribute("aria-pressed", "false");
     find(".retouche-reference").replaceChildren();
     renderAnchors();
@@ -292,6 +294,15 @@
 
   cut.addEventListener("click", removeSelected);
   undoCut.addEventListener("click", resetLeaf);
+  tryPear.addEventListener("click", async () => {
+    try {
+      const pear = await global.BezierFeatures.load("pear");
+      if (dialog.open && !tryPear.hidden) {
+        dialog.close();
+        pear.open();
+      }
+    } catch { /* Le chargeur permet de réessayer. */ }
+  });
   trySage.addEventListener("click", openSage);
   svg.addEventListener("pointerover", (event) => {
     const index = event.target.dataset.anchor;
@@ -317,7 +328,7 @@
   });
 
   function edited() {
-    trySage.hidden = true;
+    trySage.hidden = tryPear.hidden = true;
     if (sixNodes) {
       compare.hidden = true;
       compare.setAttribute("aria-pressed", "false");
@@ -491,7 +502,7 @@
         ? "De six à cinq nœuds. Votre feuille conserve sa pointe et le galbe du bord."
         : "Le budget est atteint. Suivez le pointillé pour repérer le bord à reprendre, ou annulez le retrait.";
       if (passed) {
-        compare.hidden = compare.disabled = false;
+        tryPear.hidden = compare.hidden = compare.disabled = false;
         check.hidden = true;
         next.hidden = false;
         next.textContent = "Revenir à mon tracé";

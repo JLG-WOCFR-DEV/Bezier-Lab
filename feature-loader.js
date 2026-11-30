@@ -89,6 +89,12 @@
       api: "BezierTutorialDiagrams",
       openButtons: [],
     }),
+    pear: Object.freeze({
+      script: "modules/pear.js",
+      api: "BezierPear",
+      dependencies: ["retouche"],
+      openButtons: [],
+    }),
     retouche: Object.freeze({
       css: "css/retouche.css",
       script: "modules/retouche.js",

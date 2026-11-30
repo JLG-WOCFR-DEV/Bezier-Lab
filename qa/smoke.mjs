@@ -18,6 +18,7 @@ const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventor
 const fast = process.argv.includes("--fast");
 const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
+  "Poire : placer cinq nœuds libres puis comparer leur position finale",
   "Illustrator : replacer une ancre avec Espace en une seule pose",
   "Figma : courber le lobe de la baleine à ancres fixes",
   "Sauge : prévisualiser un retrait et retrouver le contour en cinq nœuds",
@@ -296,6 +297,86 @@ await check("Illustrator : replacer une ancre avec Espace en une seule pose", as
   assert(!errors.length, errors.join("\n"));
 }));
 
+await check("Poire : placer cinq nœuds libres puis comparer leur position finale", async () => withContext({ viewport: { width: 1280, height: 900 }, hasTouch: true }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  const dialog = page.locator("#pear-dialog"), svg = dialog.locator("svg"), action = dialog.locator("[data-action]");
+  const dots = svg.locator("[data-anchor]"), handles = svg.locator("[data-side]");
+  // Commencer sur le flanc gauche, parcourir la poire en sens inverse et décaler le galbe.
+  const solution = [
+    [75, 235, 78, 186, 69, 333], [286, 251, 263, 341, 297, 208], [244, 148, 260, 176, 222, 112],
+    [201, 74, 230, 48, 161, 49], [148, 121, 166, 76, 130, 166],
+  ];
+  const positions = (locator) => locator.evaluateAll((els) => els.map((el) => [el.cx.baseVal.value, el.cy.baseVal.value]));
+  async function screen(x, y) {
+    return svg.evaluate((el, xy) => {
+      const p = new DOMPoint(...xy).matrixTransform(el.getScreenCTM());
+      return [p.x, p.y];
+    }, [x, y]);
+  }
+  async function pull(dot, x, y) {
+    const [[cx, cy]] = await positions(dot);
+    await page.mouse.move(...await screen(cx, cy));
+    await page.mouse.down();
+    await page.mouse.move(...await screen(x, y), { steps: 3 });
+    await page.mouse.up();
+  }
+  for (const offline of [false, true]) {
+    if (offline) {
+      await context.setOffline(true);
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+    const url = offline ? pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href : origin + "/index.html";
+    await page.goto(url + "?testState=clean");
+    const state = () => page.evaluate(() => {
+      const { paths, levelId, progress } = window.BezierLab.getState();
+      return JSON.stringify({ paths, levelId, progress });
+    });
+    const before = await state();
+    await page.locator("#stage-levels-button").click();
+    await page.locator("#stage-track-select").selectOption("suite");
+    await page.locator("#picker-pear-entry").click();
+    assert(await dots.count() === 0 && await handles.count() === 0 && await action.isDisabled(), "Le modèle doit commencer sans guide de placement");
+    await svg.press("ArrowLeft"); await svg.press("Enter");
+    assert(await dots.count() === 1, "Pose au clavier absente");
+    await dots.first().press("Delete");
+    for (const [i, p] of solution.entries()) {
+      const coords = await screen(p[0] + (i === 0 ? 16 : 1), p[1]);
+      if (offline) await page.touchscreen.tap(...coords);
+      else await page.mouse.click(...coords);
+    }
+    await dots.first().press("Shift+ArrowRight");
+    const first = await positions(dots);
+    await page.mouse.click(...await screen(185, 195));
+    assert(await dots.count() === 5 && await handles.count() === 0 && await action.isEnabled(), "La pose doit rester limitée à cinq ancres libres");
+    await action.click();
+    await action.click();
+    assert(await dialog.getAttribute("data-phase") === "trace", "Cinq points seuls ne suffisent pas à valider un mauvais flanc");
+    for (const [i, [x,y,ix,iy,ox,oy]] of solution.entries()) {
+      const dot = dots.nth(i);
+      await dot.focus();
+      if (i === 0) {
+        const old = await positions(handles);
+        await pull(dot, x + 1, y);
+        const moved = await positions(handles);
+        assert(Math.abs(moved[0][0] - old[0][0] - (x + 1 - first[0][0])) < 2, "Déplacer une ancre doit transporter ses poignées");
+      }
+      await dot.press("Enter");
+      assert(await handles.first().evaluate((el) => el === document.activeElement), "La poignée doit être accessible au clavier");
+      await pull(handles.nth(0), ix + 1, iy);
+      await pull(handles.nth(1), ox + 1, oy);
+    }
+    await action.click();
+    assert(await dialog.getAttribute("data-phase") === "done", `Le contour décalé et parcouru en sens inverse doit réussir (${offline ? "file" : "HTTP"}) : ${await svg.locator(".retouche-line").getAttribute("d")}`);
+    assert(JSON.stringify(await positions(svg.locator(".pear-before circle"))) === JSON.stringify(first), "La comparaison doit conserver les positions choisies avant les poignées");
+    await dialog.getByRole("button", { name: "Recommencer" }).click();
+    assert(await dots.count() === 0 && await svg.locator(".pear-before circle").count() === 0, "Le nouvel essai doit repartir de la silhouette seule");
+    await dialog.getByRole("button", { name: "Fermer l’exercice" }).click();
+    assert(await state() === before, "La poire a modifié le tracé ou la progression en cours");
+  }
+  assert(!errors.length, errors.join("\n"));
+}));
+
 await check("Sauge : prévisualiser un retrait et retrouver le contour en cinq nœuds", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
@@ -353,7 +434,11 @@ await check("Sauge : prévisualiser un retrait et retrouver le contour en cinq n
     await compare.click();
     assert(await svg.locator(".sage-before").getAttribute("d") === initial && await svg.locator(".retouche-reference circle").count() === 6, "La comparaison doit montrer le tracé initial et ses six ancres");
     assert(await line.getAttribute("d") !== await svg.locator(".retouche-target").getAttribute("d"), "Une géométrie proche doit réussir sans recopier la solution");
-    await dialog.getByRole("button", { name: "Revenir à mon tracé" }).click();
+    await dialog.getByRole("button", { name: "Où poser les nœuds ? · Poire" }).click();
+    const pear = page.getByRole("dialog", { name: "Où poser les nœuds ?" });
+    await pear.waitFor({ state: "visible" });
+    assert(await dialog.isHidden(), "La sauge réussie doit mener directement à la poire");
+    await pear.getByRole("button", { name: "Fermer l’exercice" }).click();
     const after = await state();
     assert(before.levelId === after.levelId && JSON.stringify(before.paths) === JSON.stringify(after.paths) && JSON.stringify(before.progress) === JSON.stringify(after.progress), "La retouche doit préserver la tentative en cours");
   }
