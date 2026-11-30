@@ -1,0 +1,62 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-09-30T23:25:25.571Z",
+        "reason": "Agent: analyse statique des trois sous-titres de templates différés sans leurs CSS ; learning-brand p est rendu à 14px, course-title-group p et academy-header-copy p à 13px après hydratation."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-09-30T23:25:25.633Z",
+        "reason": "Agent: faux positif de templates pédagogiques inertes sans leurs CSS différées ; les titres learning-brand h2, course-title-group h2 et academy-header-copy h2 mesurent 19–27px et les textes 13–14px après ouverture."
+      },
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "performance.html"
+        ],
+        "createdAt": "2026-10-01T00:23:03.780Z",
+        "reason": "Agent: le libellé Bézier Lab 2.3 est la version technique du banc de mesure local, sans badge, fond ni bordure ; ce contexte identifie le build mesuré."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "performance.html"
+        ],
+        "createdAt": "2026-10-01T00:23:03.844Z",
+        "reason": "Agent: vérifié sur le rendu : les corps de cartes ont 16px de padding, les en-têtes centrent leur texte sur 52px avec 16px latéraux, et le rapport brut a 14px de padding ; la prévisualisation bord à bord contient une iframe, pas du texte collé au cadre."
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-10-01T13:10:15.381Z",
+        "reason": "Agent: après correction des textes fonctionnels, le seul signal statique restant concerne Pen trainer, masqué par .brand-copy en desktop et mobile ; les commandes Focus/zoom et tous les textes rendus de l’Atelier sont vérifiés à 280, 390 et 1280px par qa/ergonomics.mjs."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-10-01T13:10:15.441Z",
+        "reason": "Agent: vérification du rendu : groupes historiques sans bordure réelle, texte centré dans les boutons et les en-têtes de 38px ; Atelier avec header/footer/cartes rembourrés ; les raccourcis multilignes ont désormais 8px de padding par côté vertical, protégé par qa/ergonomics.mjs. Le détecteur statique ignore ces insets de descendants et padding-block."
+      }
+    ]
+  }
+}
