@@ -471,6 +471,8 @@ html[data-theme="dark"] .button-primary:hover:not(:disabled) {
   font-weight: 700;
 }
 
+.level-list-actions { display: flex; gap: 12px; }
+
 .text-button:hover {
   color: var(--ink);
   text-decoration: underline;

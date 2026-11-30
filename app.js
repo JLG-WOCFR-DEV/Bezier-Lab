@@ -2605,12 +2605,13 @@
         scoreSpan.textContent = "SVG";
       } else {
         scoreSpan.textContent = Number.isFinite(progress.bestScore) ? String(progress.bestScore) : "—";
+        if (progress.completed && progress.bestNodes <= level.idealNodes) scoreSpan.textContent = `★ ${scoreSpan.textContent}`;
       }
 
       button.append(indexSpan, nameSpan, scoreSpan);
       button.setAttribute(
         "aria-label",
-        `${level.title}${progress.mastered ? ", maîtrisé sans aide" : progress.completed ? ", validé" : ""}${Number.isFinite(progress.bestScore) ? `, meilleur score ${progress.bestScore}` : ""}`,
+        `${level.title}${progress.mastered ? ", maîtrisé sans aide" : progress.completed ? ", validé" : ""}${progress.completed && progress.bestNodes <= level.idealNodes ? ", par atteint" : ""}${Number.isFinite(progress.bestScore) ? `, meilleur score ${progress.bestScore}` : ""}`,
       );
       button.addEventListener("click", () => {
         if (isCompactViewport()) setPanelState("left", false);
@@ -6006,8 +6007,13 @@
   function recordAttempt(score) {
     const level = currentLevel();
     const previous = progressFor(level.id);
+    const record = score.passed && (!Number.isFinite(previous.bestNodes) || score.nodes < previous.bestNodes
+      || (score.nodes === previous.bestNodes && score.final >= (previous.bestPathScore || 0)));
+    const recordPath = record ? Core.buildCompoundPath(state.paths) : "";
     state.progress.levels[level.id] = {
       ...previous,
+      ...(record ? { bestNodes: score.nodes, bestPathScore: score.final } : {}),
+      ...(record && recordPath.length <= 12000 ? { bestPath: recordPath } : {}),
       bestScore: score.passed ? Math.max(previous.bestScore || 0, score.final) : previous.bestScore,
       lastScore: score.final,
       attempts: (previous.attempts || 0) + 1,
@@ -6271,6 +6277,8 @@
       : "";
     $.stageResultCorrect.textContent = passed && level.pedagogy ? "Réessayer sans aide" : passed ? "Réessayer" : firstCorrection ? "Corriger" : "Réessayer";
     const canAdvance = state.levelIndex < state.levels.length - 1;
+    const campaignButton = document.getElementById("stage-result-campaign");
+    if (campaignButton) campaignButton.hidden = canAdvance || Boolean(level.custom);
     $.stageResultNext.textContent = canAdvance
       ? (passed ? "Niveau suivant" : "Passer sans valider")
       : "Recommencer";

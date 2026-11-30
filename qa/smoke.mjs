@@ -25,6 +25,7 @@ const FAST_CHECKS = new Set([
   "Baleine : diagnostiquer le lobe et tracer avec ou sans Espace",
   "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
+  "Campagne : record de nœuds, badge Par et bilan exportable",
   "Planche Academy : 46 contours autonomes en HTTP et file",
   "Jeu : filigranes, cartes et mode avancé explicite",
   "Suite navigateur intégrée",
@@ -708,6 +709,70 @@ await check("Suite Bézier : tracer, comparer et retoucher", async () => withCon
     await page.evaluate(() => window.BezierLab.setAdvancedMode(false));
   }
   return scores;
+}));
+
+await check("Campagne : record de nœuds, badge Par et bilan exportable", async () => withContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+  const codec = await page.evaluate(() => {
+    const decoded = window.BezierStateCodecs.decodeProgress({ version: window.BezierStateCodecs.PROGRESS_VERSION, levels: {
+      "suite-baleine": { completed: true, bestNodes: 6, bestPath: "M 1 2 C 3 4 5 6 7 8 Z", bestPathScore: 91 },
+      "suite-feuille": { completed: true, bestNodes: "x", bestPath: "M 0 0\"/><script>alert(1)</script>" },
+    } });
+    return { kept: decoded.levels["suite-baleine"], dropped: decoded.levels["suite-feuille"] };
+  });
+  assert(codec.kept.bestNodes === 6 && codec.kept.bestPath.startsWith("M 1 2") && codec.kept.bestPathScore === 91, `Record valide perdu : ${JSON.stringify(codec)}`);
+  assert(!("bestPath" in codec.dropped) && !("bestNodes" in codec.dropped), `Record invalide conservé : ${JSON.stringify(codec)}`);
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("curriculum");
+    window.BezierLab.setLevelTrack("suite");
+  });
+  const id = "suite-croissant-lune";
+  await page.locator("#stage-levels-button").click();
+  await page.locator("#stage-track-select").selectOption("suite");
+  const thumb = page.locator(`button[data-level-id="${id}"].stage-level-thumb`);
+  assert(!await thumb.locator(".stage-level-badge").count(), "Un niveau à faire porte déjà un badge");
+  await thumb.click();
+  await page.waitForFunction((id) => window.BezierLab.getState().levelId === id, id);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const level = await page.evaluate(() => window.BezierLab.getCurrentLevel());
+  await traceAcademySolution(page, level);
+  await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+  const entry = await page.evaluate((id) => window.BezierLab.getState().progress.levels[id], id);
+  assert(entry.completed && entry.bestNodes === level.idealNodes && /^M [0-9.-]+ [0-9.-]+ C /.test(entry.bestPath || ""), `Record absent : ${JSON.stringify(entry)}`);
+  await page.locator("#stage-result-next").click();
+  await page.waitForFunction((id) => window.BezierLab.getState().levelId !== id, id);
+  await page.locator("#stage-levels-button").click();
+  await page.locator("#stage-track-select").selectOption("suite");
+  assert(await thumb.evaluate((el) => el.classList.contains("is-par")) && await thumb.locator(".stage-level-badge").textContent() === "★", "Badge Par absent du tiroir");
+  assert((await thumb.getAttribute("aria-label")).includes("par atteint"), "Badge Par non annoncé");
+  await page.locator("#stage-level-campaign").click();
+  const dialog = page.locator("#campaign-dialog");
+  await dialog.waitFor({ state: "visible" });
+  assert(await dialog.locator("#campaign-title").textContent() === "Suite Bézier", "Le bilan n’ouvre pas le parcours du tiroir");
+  const total = await page.evaluate(() => window.BEZIER_LEVEL_TRACKS.suite.levels.length);
+  const stats = await dialog.locator("#campaign-stats dd").allTextContents();
+  assert(stats[0] === `1 / ${total}` && stats[1] === `${level.idealNodes} · par ${level.idealNodes} (0)` && stats[2] === "1 ★", `Statistiques fausses : ${stats}`);
+  const plate = dialog.locator(`.campaign-plate[data-level-id="${id}"]`);
+  assert(await plate.evaluate((el) => el.classList.contains("is-par")) && await plate.locator(".campaign-user").count() === 1, "La planche n’affiche pas le tracé validé");
+  assert(await dialog.locator(".campaign-plate.is-todo").count() === total - 1, "Les formes restantes ne sont pas marquées à faire");
+  const [download] = await Promise.all([page.waitForEvent("download"), dialog.locator("#campaign-export").click()]);
+  assert(download.suggestedFilename() === "bezier-suite-bilan.svg", download.suggestedFilename());
+  const poster = await readFile(await download.path(), "utf8");
+  const parsed = await page.evaluate((markup) => {
+    const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+    return { error: Boolean(doc.querySelector("parsererror")), plates: doc.documentElement.querySelectorAll(":scope > svg").length, user: doc.querySelectorAll("path[stroke='#15171a']").length };
+  }, poster);
+  assert(!parsed.error && parsed.plates === total && parsed.user === 1, `Planche SVG invalide : ${JSON.stringify(parsed)}`);
+  await dialog.locator('.campaign-tab[aria-selected="true"]').press("ArrowRight");
+  assert(await dialog.locator("#campaign-title").textContent() !== "Suite Bézier", "Les onglets ne changent pas de parcours au clavier");
+  await dialog.locator('.campaign-tab[data-track-id="suite"]').click();
+  await plate.click();
+  assert(await dialog.isHidden(), "Ouvrir une forme doit fermer le bilan");
+  await page.waitForFunction((id) => window.BezierLab.getState().levelId === id, id);
+  assert(!errors.length, errors.join("\n"));
+  return { total, nodes: entry.bestNodes, posterBytes: poster.length };
 }));
 
 await check("Planche Academy : 46 contours autonomes en HTTP et file", async () => withContext({ viewport: { width: 1600, height: 1000 } }, async (context) => {

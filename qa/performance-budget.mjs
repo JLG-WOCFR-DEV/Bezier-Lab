@@ -145,6 +145,8 @@ const forbiddenInitialAssets = new Set([
   "modules/continuation.js",
   "css/continuation.css",
   "modules/pear.js",
+  "modules/campaign.js",
+  "css/campaign.css",
   "modules/retouche.js",
   "css/retouche.css",
   "modules/splash.js",
@@ -183,6 +185,7 @@ const payloadGroups = {
   resultPresentation: ["css/result.css"],
   tutorialDiagrams: ["modules/tutorial-diagrams.js"],
   pear: ["modules/pear.js"],
+  campaign: ["modules/campaign.js", "css/campaign.css"],
   retouche: ["modules/retouche.js", "css/retouche.css"],
   continuation: ["modules/continuation.js", "css/continuation.css"],
   standalone: ["bezier-lab-standalone.html"],
@@ -208,10 +211,11 @@ budgets.push(
   {
     title: "Transfert initial structuré",
     // ERG : environ 2 Kio d’actions accessibles et de reflow ajoutés au socle.
-    // Aucun module supplémentaire au démarrage.
-    detail: "Brotli < 140 Kio",
+    // CAMP : plafond relevé à 150 Kio sur décision produit (le poids n’est plus
+    // la contrainte prioritaire) ; les nouveautés restent des modules différés.
+    detail: "Brotli < 150 Kio",
     value: `${(payload.initial.brotli / 1024).toFixed(1)} Kio`,
-    passed: payload.initial.brotli < 140 * 1024,
+    passed: payload.initial.brotli < 150 * 1024,
   },
   {
     title: "Worker géométrique différé",

@@ -90,7 +90,7 @@ async function buildStandalone() {
 
   const featureStyles = [];
   const featureScripts = [];
-  for (const feature of ["academy", "course", "learning", "level-demo", "pen-demo-model", "academy-lesson", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "continuation", "retouche", "pear"]) {
+  for (const feature of ["academy", "course", "learning", "level-demo", "pen-demo-model", "academy-lesson", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "continuation", "retouche", "pear", "campaign"]) {
     if (!["curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "pear"].includes(feature)) {
       featureStyles.push(`<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`);
     }

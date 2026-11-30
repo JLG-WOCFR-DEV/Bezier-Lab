@@ -105,6 +105,19 @@
     if (source.bestUnassistedPassedScore != null) {
       result.bestUnassistedPassedScore = finite(source.bestUnassistedPassedScore, null, { min: 0, max: 100, integer: true });
     }
+    // CAMP-01 : record de nœuds d’une réussite et son tracé, pour les badges
+    // Par et la planche de fin de parcours. Absents des anciennes sauvegardes.
+    if (source.bestNodes != null) {
+      const bestNodes = finite(source.bestNodes, null, { min: 1, max: 100000, integer: true });
+      if (bestNodes != null) result.bestNodes = bestNodes;
+    }
+    if (typeof source.bestPath === "string" && source.bestPath.length <= 12000 && /^[MCLQZ0-9 .eE+-]+$/.test(source.bestPath)) {
+      result.bestPath = source.bestPath;
+    }
+    if (source.bestPathScore != null) {
+      const bestPathScore = finite(source.bestPathScore, null, { min: 0, max: 100, integer: true });
+      if (bestPathScore != null) result.bestPathScore = bestPathScore;
+    }
     if (source.demoSeen === true) result.demoSeen = true;
     if (typeof source.lastPlayedAt === "string" && Number.isFinite(Date.parse(source.lastPlayedAt))) {
       result.lastPlayedAt = source.lastPlayedAt;

@@ -102,6 +102,13 @@
       dependencies: ["curriculum"],
       openButtons: ["stage-result-retouche"],
     }),
+    campaign: Object.freeze({
+      css: "css/campaign.css",
+      script: "modules/campaign.js",
+      api: "BezierCampaign",
+      dependencies: ["curriculum"],
+      openButtons: ["campaign-button", "stage-result-campaign", "stage-level-campaign"],
+    }),
     continuation: Object.freeze({
       css: "css/continuation.css",
       script: "modules/continuation.js",

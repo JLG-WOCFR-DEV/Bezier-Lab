@@ -172,6 +172,14 @@
     track.value = document.getElementById("level-track-select").value;
     const render = () => renderPickerLevels(tracks[track.value].levels, levelId);
     track.onchange = render;
+    if (!document.getElementById("stage-level-campaign")) {
+      const campaign = document.createElement("button");
+      campaign.type = "button";
+      campaign.id = "stage-level-campaign";
+      campaign.className = "stage-level-campaign";
+      campaign.textContent = "Bilan du parcours";
+      document.getElementById("stage-level-thumbs").before(campaign);
+    }
     render();
     picker.showPopover();
     document.getElementById("stage-level-select").focus({ preventScroll: true });
@@ -223,13 +231,20 @@
     thumbs.after(...entries);
     if (thumbs) {
       thumbs.replaceChildren();
+      const progress = global.BezierLab.getState().progress?.levels || {};
       for (const level of list) {
+        // CAMP-02 : ★ au par ou sous le par, ✓ validé, rien tant que c’est à faire.
+        const entry = progress[level.id] || {};
+        const star = entry.completed && entry.bestNodes <= level.idealNodes;
+        const badge = star ? "★" : entry.completed ? "✓" : "";
+        const record = entry.completed && Number.isFinite(entry.bestNodes) ? `${entry.bestNodes} / par ${level.idealNodes}` : `Par ${level.idealNodes}`;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `stage-level-thumb${level.id === levelId ? " is-active" : ""}`;
+        btn.className = `stage-level-thumb${level.id === levelId ? " is-active" : ""}${star ? " is-par" : entry.completed ? " is-complete" : ""}`;
         btn.setAttribute("role", "listitem");
         btn.dataset.levelId = level.id;
-        btn.innerHTML = `<svg viewBox="${(level.viewBox || [0, 0, 1000, 700]).join(" ")}" aria-hidden="true">${level.targetMarkup || ""}</svg><span>${level.title}</span><small>${level.idealNodes} nœuds</small>`;
+        btn.setAttribute("aria-label", `${level.title}, ${star ? "par atteint" : entry.completed ? "validé" : "à faire"}, ${record.replace("/", "sur")}`);
+        btn.innerHTML = `<svg viewBox="${(level.viewBox || [0, 0, 1000, 700]).join(" ")}" aria-hidden="true">${level.targetMarkup || ""}</svg>${badge ? `<b class="stage-level-badge" aria-hidden="true">${badge}</b>` : ""}<span>${level.title}</span><small>${record}</small>`;
         btn.addEventListener("click", () => {
           openPickerLevel(level.id);
         });

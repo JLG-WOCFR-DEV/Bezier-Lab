@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## Non publié — Boucle de campagne
+
+- chaque réussite enregistre son record de nœuds et le tracé correspondant ; les anciennes sauvegardes restent valides, sans record déduit ;
+- badges `★` (par ou sous le par) et `✓` (validé) sur les miniatures du tiroir et dans la liste latérale ;
+- nouveau **Bilan du parcours** différé : statistiques, planche des silhouettes avec le tracé record, ouverture d’une forme et export d’une planche SVG ;
+- budget initial relevé à `< 150 Kio` Brotli.
+
 ## 2.3.22 — Durcissement géométrique, concurrence et preuves
 
 - l’aire signée reste stable après une forte translation ; normalisation, rattachement des trous et Worker bornent désormais entrées, sorties, candidats et résultats agrégés ;

@@ -1,0 +1,48 @@
+/* CAMP-03 — Bilan de parcours : planche des silhouettes et records de nœuds. */
+.campaign-modal { width: min(760px, calc(100vw - 28px)); }
+.campaign-card { display: grid; gap: 12px; }
+.campaign-card h2 { margin: 0; }
+.campaign-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.campaign-tab {
+  min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--panel); color: var(--ink-soft); font: 600 13px/1.2 var(--font-sans);
+}
+.campaign-tab[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--panel-strong); }
+.campaign-verdict { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.45; }
+.campaign-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.campaign-stats > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.campaign-stats dt { color: var(--muted); font: 600 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .04em; }
+.campaign-stats dd { margin: 4px 0 0; color: var(--ink); font: 700 16px/1.25 var(--font-sans); font-variant-numeric: tabular-nums; }
+.campaign-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;
+  margin: 0; padding: 0; list-style: none; max-height: min(420px, 50vh); overflow-y: auto;
+}
+.campaign-plate {
+  position: relative; display: grid; gap: 3px; width: 100%; padding: 8px 8px 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--ink); text-align: left;
+}
+.campaign-plate:hover, .campaign-plate:focus-visible { border-color: var(--accent); }
+.campaign-plate svg { width: 100%; height: 84px; }
+.campaign-plate .campaign-target, .campaign-plate .campaign-target * {
+  fill: none; stroke: var(--border-strong); stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round;
+}
+.campaign-plate .campaign-user {
+  fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round;
+}
+.campaign-plate.is-todo .campaign-target, .campaign-plate.is-todo .campaign-target * { stroke-dasharray: 4 4; }
+.campaign-plate-title { overflow: hidden; font: 650 13px/1.25 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
+.campaign-plate small { color: var(--muted); font: 11px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+.campaign-plate.is-todo .campaign-plate-title { color: var(--muted); }
+.campaign-badge { position: absolute; top: 6px; right: 8px; color: var(--muted); font: 700 14px/1 var(--font-sans); }
+.campaign-plate.is-par .campaign-badge, .campaign-plate.is-under .campaign-badge { color: var(--success); }
+.campaign-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.campaign-card .modal-actions { margin-top: 4px; }
+@media (max-width: 560px) {
+  .campaign-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campaign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#campaign-title:focus { outline: none; }
+@media (max-width: 560px) {
+  .campaign-grid { max-height: none; overflow: visible; }
+}

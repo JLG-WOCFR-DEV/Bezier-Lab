@@ -52,6 +52,12 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 - [x] `CONT-502` — Reconstruction `build:contours` (44 contours) + `build:standalone`, synchronisation des rapports (`QA-PERFORMANCE.json`, `qa/qa-inventory.json`) et baselines visuelles.
 - [x] `CONT-503` — Validation `npm run lint`, `npm run qa:fast` et budgets (`< 140 Kio` initial et `< 256 Kio` standalone) verts.
 
+### Phase 6 — Boucle de campagne (Vague 3, lot 1)
+- [x] `CAMP-01` — **Record de nœuds** : une réussite enregistre `bestNodes`, `bestPath` et `bestPathScore` (plus petit nombre de nœuds, puis meilleur score à égalité). Champs facultatifs validés par `state-codecs.js` ; un tracé hors alphabet SVG `MCLQZ` est rejeté. Pas de record déduit des anciennes sauvegardes.
+- [x] `CAMP-02` — **Badges Par** : `★` au par ou sous le par, `✓` validé au-dessus, sur les miniatures du tiroir (avec annonce accessible) et dans la liste latérale.
+- [x] `CAMP-03` — **Bilan de parcours** (`modules/campaign.js`, `css/campaign.css`, module différé) : onglets des trois parcours, validés, nœuds contre par, étoiles, précision moyenne, planche des silhouettes avec le tracé record, ouverture d’une forme au clic, export d’une planche SVG autonome. Accès par la liste latérale, le tiroir et la fiche du dernier niveau.
+- Budget initial relevé de 140 à 150 Kio Brotli sur décision produit ; le module campagne reste absent du démarrage.
+
 ---
 
 ## Tableau détaillé des lots
