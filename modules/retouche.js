@@ -11,7 +11,8 @@
     <header><h2 id="retouche-title"></h2><button type="button" data-close aria-label="Fermer l’exercice">×</button></header>
     <p id="retouche-step" hidden></p><p id="retouche-task"></p>
     <svg viewBox="85 88 830 510" aria-label="Courbe à retoucher et ancres fixes" role="group">
-      <path class="retouche-target"/><g class="retouche-reference"></g><path class="retouche-line"/>
+      <g class="sage-veins" aria-hidden="true"><path d="M164 466 Q205 446 238 416 Q474 283 798 185 M335 363 Q376 322 401 281 M453 304 Q488 268 510 236 M364 348 Q406 347 443 351"/></g>
+      <path class="retouche-target"/><g class="retouche-reference"></g><path class="sage-preview"/><path class="retouche-line"/>
       <g class="retouche-anchors"></g><g class="retouche-handles"></g>
       <g class="retouche-bend">
         <path class="bend-line"/>
@@ -27,6 +28,9 @@
     <details class="retouche-hint" hidden><summary>Indice</summary><p>Le sommet est-il au bon endroit ?</p></details>
     <p role="status"></p>
     <footer><button type="button" class="button button-quiet" data-compare aria-pressed="false">Comparer les poignées</button>
+      <button type="button" class="button button-quiet" data-undo-cut hidden>Annuler le retrait</button>
+      <button type="button" class="button button-primary" data-cut hidden>Retirer ce nœud</button>
+      <button type="button" class="button button-secondary" data-sage hidden>Un nœud de trop · Feuille de sauge</button>
       <button type="button" class="button button-secondary" data-bend hidden>Essayer le Bend Tool de Figma</button>
       <button type="button" class="button button-primary" data-check>Vérifier</button>
       <button type="button" class="button button-primary" data-next hidden></button></footer>`;
@@ -50,6 +54,15 @@
   let level, original, drawing, selected, initialError, targetSamples, drag, lobe;
 
   let illustratorAttempt;
+  let sixNodes = null, removedIndex = null;
+  const cut = find("[data-cut]"), undoCut = find("[data-undo-cut]"), trySage = find("[data-sage]");
+  const preview = find(".sage-preview");
+
+  function previewRemoval(index) {
+    if (sixNodes && removedIndex === null && index !== null) {
+      preview.setAttribute("d", buildSubpath(global.BezierCore.removeEditablePoint(drawing, index)));
+    } else preview.removeAttribute("d");
+  }
 
   function rightEdge(path) {
     return buildSubpath({ points: path.points.slice(rightTip, rightTip + 2) });
@@ -97,7 +110,7 @@
       if (lobe === "left" && side !== "in") continue;
       const handle = anchor[side];
       const source = original.points[index];
-      if (source[side].x === source.x && source[side].y === source.y) continue;
+      if (!sixNodes && source[side].x === source.x && source[side].y === source.y) continue;
       layer.append(element("line", { x1: anchor.x, y1: anchor.y, x2: handle.x, y2: handle.y }));
       const circle = element("circle", { cx: handle.x, cy: handle.y, r: reference ? 5 : 9 });
       if (!reference) {
@@ -117,7 +130,10 @@
     }
     const layer = find(".retouche-handles");
     layer.replaceChildren();
-    if (index !== null) guides(layer, drawing.points[index], index, false);
+    if (sixNodes && removedIndex === null) {
+      previewRemoval(index);
+      cut.disabled = index === null;
+    } else if (index !== null) guides(layer, drawing.points[index], index, false);
   }
 
   function samples(path) {
@@ -149,7 +165,23 @@
     }
   }
 
+  function renderAnchors() {
+    const anchors = drawing.points.flatMap((point, i) => {
+      if (lobe === "bend" || (lobe === "left" && i !== leftTip)) return [];
+      return [element("circle", { cx: point.x, cy: point.y, r: 8, "data-anchor": i, tabindex: 0, role: "button",
+        "aria-label": lobe === "left" ? "Pointe du lobe gauche" : `Ancre ${i + 1}` })];
+    });
+    find(".retouche-anchors").replaceChildren(...anchors);
+  }
+
   function begin(id, challengeLobe = null) {
+    sixNodes = null;
+    removedIndex = null;
+    previewRemoval(null);
+    svg.classList.remove("is-sage");
+    svg.setAttribute("viewBox", "85 88 830 510");
+    cut.hidden = undoCut.hidden = trySage.hidden = true;
+    compare.hidden = false;
     const wave = id === "vague-s";
     const levels = wave ? global.BEZIER_ACADEMY_LEVELS : global.BEZIER_SUITE_LEVELS;
     level = levels.find((item) => item.id === id);
@@ -185,12 +217,7 @@
     compare.textContent = lobe ? "Superposer les tracés" : "Comparer les poignées";
     find(".retouche-target").setAttribute("d", buildSubpath(original));
     find(".retouche-reference").replaceChildren();
-    const anchors = drawing.points.flatMap((point, i) => {
-      if (lobe === "bend" || (lobe === "left" && i !== leftTip)) return [];
-      return [element("circle", { cx: point.x, cy: point.y, r: 8, "data-anchor": i, tabindex: 0, role: "button",
-        "aria-label": lobe === "left" ? "Pointe du lobe gauche" : `Ancre ${i + 1}` })];
-    });
-    find(".retouche-anchors").replaceChildren(...anchors);
+    renderAnchors();
     selectAnchor(wave ? index : null);
     renderGeometry();
     compare.disabled = true;
@@ -202,6 +229,81 @@
     targetSamples = samples(find(".retouche-target"));
     initialError = deviation();
   }
+
+  function resetLeaf() {
+    cancelDrag();
+    const restoreFocus = removedIndex;
+    removedIndex = null;
+    drawing = structuredClone(sixNodes);
+    stepLabel.textContent = "Feuille de sauge · 6 nœuds";
+    help.textContent = "Survolez ou sélectionnez un nœud pour voir la feuille après son retrait.";
+    status.textContent = "";
+    cut.hidden = false;
+    undoCut.hidden = compare.hidden = check.hidden = next.hidden = true;
+    compare.setAttribute("aria-pressed", "false");
+    find(".retouche-reference").replaceChildren();
+    renderAnchors();
+    selectAnchor(null);
+    renderGeometry();
+    if (restoreFocus !== null) find(`[data-anchor="${restoreFocus}"]`).focus();
+  }
+
+  function openSage() {
+    if (!dialog.open) dialog.showModal();
+    level = global.BEZIER_SAGE_EXERCISE;
+    original = level.solution[0];
+    // Sur le bord supérieur, la courte tangente du sixième nœud crée le méplat.
+    sixNodes = structuredClone(original);
+    sixNodes.points[1].out = { x: 401, y: 223 };
+    sixNodes.points.splice(2, 0, {
+      x: 443, y: 237, in: { x: 423, y: 241 }, out: { x: 478, y: 230 }, linked: true,
+    });
+    removedIndex = lobe = drag = illustratorAttempt = null;
+    svg.classList.remove("is-pen", "is-bending");
+    svg.classList.add("is-sage");
+    svg.setAttribute("viewBox", "130 100 740 410");
+    svg.setAttribute("aria-label", "Feuille de sauge à simplifier et silhouette cible en pointillé");
+    find("h2").textContent = level.title;
+    find("#retouche-task").textContent = level.instruction;
+    find(".retouche-target").setAttribute("d", buildSubpath(original));
+    stepLabel.hidden = false;
+    hint.hidden = tryBend.hidden = trySage.hidden = true;
+    compare.textContent = "Superposer le tracé à six nœuds";
+    resetLeaf();
+    find("h2").tabIndex = -1;
+    find("h2").focus({ preventScroll: true });
+  }
+
+  function removeSelected() {
+    if (!sixNodes || removedIndex !== null || selected === null) return;
+    removedIndex = selected;
+    drawing = global.BezierCore.removeEditablePoint(drawing, selected);
+    stepLabel.textContent = "Feuille de sauge · 5 nœuds";
+    help.textContent = "Sélectionnez une ancre, puis ajustez ses poignées par glissement ou avec les flèches.";
+    cut.hidden = true;
+    undoCut.hidden = check.hidden = check.disabled = false;
+    previewRemoval(null);
+    renderAnchors();
+    const neighbour = (removedIndex + drawing.points.length - 1) % drawing.points.length;
+    selectAnchor(neighbour);
+    renderGeometry();
+    find(`[data-anchor="${neighbour}"]`).focus();
+  }
+
+  cut.addEventListener("click", removeSelected);
+  undoCut.addEventListener("click", resetLeaf);
+  trySage.addEventListener("click", openSage);
+  svg.addEventListener("pointerover", (event) => {
+    const index = event.target.dataset.anchor;
+    if (sixNodes && index !== undefined) previewRemoval(Number(index));
+  });
+  svg.addEventListener("pointerout", (event) => {
+    if (sixNodes && event.target.hasAttribute("data-anchor")) previewRemoval(selected);
+  });
+  svg.addEventListener("focusin", (event) => {
+    const index = event.target.dataset.anchor;
+    if (sixNodes && removedIndex === null && index !== undefined) selectAnchor(Number(index));
+  });
 
   tryBend.addEventListener("click", () => {
     illustratorAttempt = { drawing, lobe };
@@ -215,6 +317,12 @@
   });
 
   function edited() {
+    trySage.hidden = true;
+    if (sixNodes) {
+      compare.hidden = true;
+      compare.setAttribute("aria-pressed", "false");
+      find(".retouche-reference").replaceChildren();
+    }
     tryBend.hidden = true;
     renderGeometry();
     compare.disabled = check.disabled = false;
@@ -225,7 +333,9 @@
 
   function moveControl(point, side, x, y) {
     const control = side ? point[side] : point;
-    const dx = clamp(x, 90, 910) - control.x, dy = clamp(y, 94, 592) - control.y;
+    const box = svg.viewBox.baseVal;
+    const dx = clamp(x, box.x + 5, box.x + box.width - 5) - control.x;
+    const dy = clamp(y, box.y + 6, box.y + box.height - 6) - control.y;
     if (Math.hypot(dx, dy) < 0.01) return;
     if (side) { control.x += dx; control.y += dy; }
     else translate(point, dx, dy);
@@ -324,6 +434,13 @@
     }
     if (drag || !svg.contains(event.target)) return;
     const index = event.target.dataset.anchor;
+    if (sixNodes && removedIndex === null && index !== undefined && ["Delete", "Backspace", "Enter", " "].includes(event.key)) {
+      event.preventDefault();
+      selectAnchor(Number(index));
+      if (event.key === "Delete" || event.key === "Backspace") removeSelected();
+      else cut.focus();
+      return;
+    }
     if (index !== undefined && ["Enter", " "].includes(event.key)) {
       event.preventDefault();
       selectAnchor(Number(index));
@@ -358,11 +475,30 @@
     const reference = find(".retouche-reference");
     reference.replaceChildren();
     if (!visible) return;
-    if (lobe === "bend") reference.append(element("path", { d: rightEdge(illustratorAttempt.drawing), class: "retouche-overlay" }));
+    if (sixNodes) {
+      reference.append(element("path", { d: buildSubpath(sixNodes), class: "sage-before" }));
+      for (const p of sixNodes.points) reference.append(element("circle", { cx: p.x, cy: p.y, r: 8 }));
+    } else if (lobe === "bend") reference.append(element("path", { d: rightEdge(illustratorAttempt.drawing), class: "retouche-overlay" }));
     else if (lobe) reference.append(element("path", { d: buildSubpath(original), class: "retouche-overlay" }));
     else original.points.forEach((point, i) => guides(reference, point, i, true));
   });
   check.addEventListener("click", () => {
+    if (drag) return;
+    if (sixNodes) {
+      const passed = drawing.points.length === level.idealNodes && global.BezierGeometryCore.pathsCoincide(
+        buildSubpath(drawing), buildSubpath(original), { tolerance: 6 });
+      status.textContent = passed
+        ? "De six à cinq nœuds. Votre feuille conserve sa pointe et le galbe du bord."
+        : "Le budget est atteint. Suivez le pointillé pour repérer le bord à reprendre, ou annulez le retrait.";
+      if (passed) {
+        compare.hidden = compare.disabled = false;
+        check.hidden = true;
+        next.hidden = false;
+        next.textContent = "Revenir à mon tracé";
+        compare.focus();
+      }
+      return;
+    }
     const error = lobe === "bend" ? 0 : deviation();
     const ratio = error / initialError;
     const tip = lobe === "left" ? leftTip : rightTip;
@@ -389,6 +525,7 @@
     next.hidden = !passed;
     if (passed) {
       tryBend.hidden = lobe !== "right" && lobe !== "left";
+      trySage.hidden = level.id !== "suite-baleine" || lobe === "right" || (lobe === "bend" && illustratorAttempt.lobe === "right");
       const continueFrom = lobe === "bend" ? illustratorAttempt.lobe : lobe;
       next.textContent = continueFrom === "right" ? "Passer au lobe gauche"
         : level.id === "vague-s" ? "Essayer sur la Queue de baleine" : "Revenir à mon tracé";
@@ -413,6 +550,7 @@
   }
   global.BezierRetouche = Object.freeze({
     openWhaleChallenge,
+    openSage,
     open() {
       if (global.BezierLab.getCurrentLevel().id === "suite-baleine") return openWhaleChallenge();
       if (dialog.open) return;

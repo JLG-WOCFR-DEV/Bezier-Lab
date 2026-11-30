@@ -426,6 +426,19 @@
     };
   }
 
+  // Exercice de retouche autonome, accessible sans changer le niveau en cours.
+  global.BEZIER_SAGE_EXERCISE = suiteLevel("suite-sauge", "Un nœud de trop", "Feuille de sauge",
+    "Conserver les points qui donnent son caractère à la feuille.",
+    "Retrouvez le galbe de la feuille avec un nœud de moins.", [
+      path([
+        node(238, 416, 248, 425, 218, 384, false),
+        node(335, 292, 285, 350, 444, 166),
+        node(827, 176, 680, 136, 758, 226, false),
+        node(525, 409, 642, 367, 411, 450),
+        node(255, 445, 313, 473, 241, 438),
+      ]),
+    ]);
+
   const suiteLevels = [
     suiteLevel("suite-feuille", "Feuille", "Deux nœuds, deux cuspides",
       "Sculpter une feuille tendue en deux ancres seulement, comme le cœur d’origine.",
@@ -632,12 +645,43 @@
   const trackSelect = document.getElementById("level-track-select");
   trackSelect?.addEventListener("change", () => global.applyBezierLevelTrack(trackSelect.value));
 
+  function sageButton() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button button-secondary";
+    button.textContent = "Un nœud de trop · Feuille de sauge";
+    button.addEventListener("click", async () => {
+      try {
+        const api = await global.BezierFeatures.load("retouche");
+        const picker = button.closest("[popover]");
+        if (picker && !picker.matches(":popover-open")) return;
+        if (picker) {
+          picker.hidePopover();
+          document.getElementById("stage-levels-button").focus({ preventScroll: true });
+        }
+        api.openSage();
+      } catch { /* Le chargeur signale l’échec et permet de réessayer. */ }
+    });
+    return button;
+  }
+  global.createBezierSageButton = sageButton;
+
   global.syncBezierLevelTrack = (id, locked) => {
     const trackId = id || currentTrack;
     if (id) currentTrack = trackId;
     if (trackSelect) {
       trackSelect.value = trackId;
       trackSelect.disabled = Boolean(locked);
+    }
+    let sage = document.getElementById("suite-sage-entry");
+    if (!sage && trackId === "suite" && document.getElementById("level-list")) {
+      sage = sageButton();
+      sage.id = "suite-sage-entry";
+      document.getElementById("level-list").before(sage);
+    }
+    if (sage) {
+      sage.hidden = trackId !== "suite";
+      sage.disabled = Boolean(locked);
     }
     const meta = document.getElementById("level-panel-meta");
     const label = global.BEZIER_LEVEL_TRACKS[trackId]?.label;

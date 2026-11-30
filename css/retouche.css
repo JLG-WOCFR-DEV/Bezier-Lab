@@ -39,3 +39,8 @@
 .retouche-bend:has(.bend-hit:focus-visible) .bend-line { stroke-width: 4px; }
 .bend-grip { display: none; fill: var(--stage); stroke: var(--accent); stroke-width: 2px; pointer-events: none; }
 .retouche-bend:has(.bend-hit:focus-visible) .bend-grip { display: inline; }
+.sage-veins, .sage-preview { display: none; pointer-events: none; fill: none; }
+.is-sage .sage-veins { display: inline; stroke: var(--ink-soft); stroke-width: 1px; opacity: .36; }
+.is-sage .sage-preview[d] { display: inline; stroke: var(--help); stroke-width: 2px; stroke-dasharray: 7 4; }
+.is-sage:has(.sage-preview[d]) .retouche-line { opacity: .45; }
+.sage-before { fill: none; stroke-width: 2px; }

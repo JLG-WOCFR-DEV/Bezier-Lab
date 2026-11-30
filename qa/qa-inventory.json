@@ -233,6 +233,7 @@
   ],
   "functionalScenarios": [
     "Illustrator : replacer une ancre avec Espace en une seule pose",
+    "Sauge : prévisualiser un retrait et retrouver le contour en cinq nœuds",
     "Baleine : diagnostiquer le lobe et tracer avec ou sans Espace",
     "Figma : courber le lobe de la baleine à ancres fixes",
     "Retouche : corriger la vague puis retrouver le geste sur la baleine",

@@ -20,6 +20,7 @@ const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7);
 const FAST_CHECKS = new Set([
   "Illustrator : replacer une ancre avec Espace en une seule pose",
   "Figma : courber le lobe de la baleine à ancres fixes",
+  "Sauge : prévisualiser un retrait et retrouver le contour en cinq nœuds",
   "Baleine : diagnostiquer le lobe et tracer avec ou sans Espace",
   "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
@@ -295,6 +296,70 @@ await check("Illustrator : replacer une ancre avec Espace en une seule pose", as
   assert(!errors.length, errors.join("\n"));
 }));
 
+await check("Sauge : prévisualiser un retrait et retrouver le contour en cinq nœuds", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
+  const page = await context.newPage();
+  const errors = collectRuntimeErrors(page);
+  for (const offline of [false, true]) {
+    if (offline) {
+      await context.setOffline(true);
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+    const url = offline ? pathToFileURL(path.join(root, "bezier-lab-standalone.html")).href : origin + "/index.html";
+    await page.goto(url + "?testState=clean");
+    const state = () => page.evaluate(() => window.BezierLab.getState());
+    const before = await state();
+    await page.locator("#stage-levels-button").click();
+    await page.locator("#stage-track-select").selectOption("suite");
+    const entry = page.getByRole("button", { name: "Un nœud de trop · Feuille de sauge" });
+    await entry.click();
+    const dialog = page.getByRole("dialog", { name: "Un nœud de trop", exact: true });
+    const svg = dialog.locator("svg"), line = svg.locator(".retouche-line"), preview = svg.locator(".sage-preview");
+    const anchor = (index) => svg.locator(`[data-anchor="${index}"]`);
+    const verify = dialog.getByRole("button", { name: "Vérifier" }), undo = dialog.getByRole("button", { name: "Annuler le retrait" });
+    const compare = dialog.getByRole("button", { name: "Superposer le tracé à six nœuds" });
+    const initial = await line.getAttribute("d");
+    assert(await svg.locator("[data-anchor]").count() === 6 && await verify.isHidden(), "La sauge doit commencer à six nœuds");
+    await anchor(3).hover();
+    const tipPreview = await preview.getAttribute("d");
+    assert(tipPreview && tipPreview !== initial && await line.getAttribute("d") === initial, "Le survol doit simuler le retrait de la pointe");
+    await anchor(3).press("Delete");
+    assert(await line.getAttribute("d") === tipPreview, "Le retrait doit correspondre à l’aperçu");
+    await verify.click();
+    assert(await compare.isHidden(), "Une feuille privée de sa pointe ne doit pas réussir");
+    await undo.click();
+    assert(await line.getAttribute("d") === initial && await svg.locator("[data-anchor]").count() === 6, "Annuler doit rendre le tracé à six nœuds");
+    await anchor(2).focus();
+    const edgePreview = await preview.getAttribute("d");
+    assert(edgePreview && edgePreview !== tipPreview && await line.getAttribute("d") === initial, "L’aperçu clavier doit suivre le nœud ciblé");
+    await anchor(2).press("Enter");
+    await dialog.getByRole("button", { name: "Retirer ce nœud" }).press("Enter");
+    assert(await line.getAttribute("d") === edgePreview && await svg.locator("[data-anchor]").count() === 5, "La sélection doit retirer un seul nœud");
+    await verify.click();
+    assert(await compare.isHidden(), "Atteindre le budget avec un méplat ne suffit pas");
+    const handle = svg.locator('[data-side="out"]');
+    if (offline) {
+      await handle.press("Shift+ArrowRight"); await handle.press("Shift+ArrowRight");
+      for (let i = 0; i < 3; i++) await handle.press("ArrowRight");
+      for (let i = 0; i < 4; i++) await handle.press("Shift+ArrowUp");
+    } else {
+      const end = await svg.evaluate((el) => {
+        const p = new DOMPoint(441, 170).matrixTransform(el.getScreenCTM());
+        return [p.x, p.y];
+      });
+      await handle.hover(); await page.mouse.down();
+      await page.mouse.move(...end, { steps: 4 }); await page.mouse.up();
+    }
+    await verify.click();
+    await compare.click();
+    assert(await svg.locator(".sage-before").getAttribute("d") === initial && await svg.locator(".retouche-reference circle").count() === 6, "La comparaison doit montrer le tracé initial et ses six ancres");
+    assert(await line.getAttribute("d") !== await svg.locator(".retouche-target").getAttribute("d"), "Une géométrie proche doit réussir sans recopier la solution");
+    await dialog.getByRole("button", { name: "Revenir à mon tracé" }).click();
+    const after = await state();
+    assert(before.levelId === after.levelId && JSON.stringify(before.paths) === JSON.stringify(after.paths) && JSON.stringify(before.progress) === JSON.stringify(after.progress), "La retouche doit préserver la tentative en cours");
+  }
+  assert(!errors.length, errors.join("\n"));
+}));
+
 await check("Baleine : diagnostiquer le lobe et tracer avec ou sans Espace", async () => withContext({ viewport: { width: 1280, height: 900 } }, async (context) => {
   const page = await context.newPage();
   const errors = collectRuntimeErrors(page);
@@ -366,7 +431,13 @@ await check("Baleine : diagnostiquer le lobe et tracer avec ou sans Espace", asy
       await grip.press("Shift+ArrowRight"); await grip.press("ArrowRight"); await grip.press("ArrowRight");
     } else await pose(173, 184, 194, 335);
     await check.click();
-    await next.click();
+    if (input === "direct") {
+      await dialog.getByRole("button", { name: "Un nœud de trop · Feuille de sauge" }).click();
+      const sage = page.getByRole("dialog", { name: "Un nœud de trop", exact: true });
+      await sage.waitFor();
+      assert(await sage.locator("[data-anchor]").count() === 6, "Le lien de la baleine doit ouvrir la sauge à six nœuds");
+      await page.keyboard.press("Escape");
+    } else await next.click();
     assert(await dialog.isHidden(), "Le retour depuis la baleine doit fermer le défi");
   }
   assert(!errors.length, errors.join("\n"));

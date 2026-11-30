@@ -209,6 +209,13 @@
         select.append(option);
       }
     }
+    const pickerSage = document.getElementById("picker-sage-entry");
+    if (pickerSage) pickerSage.remove();
+    if (document.getElementById("stage-track-select").value === "suite") {
+      const entry = global.createBezierSageButton();
+      entry.id = "picker-sage-entry";
+      thumbs.after(entry);
+    }
     if (thumbs) {
       thumbs.replaceChildren();
       for (const level of list) {
