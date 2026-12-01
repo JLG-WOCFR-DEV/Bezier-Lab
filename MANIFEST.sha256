@@ -101,8 +101,8 @@ bfbd8c311fc18b607fc5edc3b523b973745483532b86e6e8f5e5e01a8bbbc890  ./output/playw
 66480db34af2e6d9bf3e8aa69a5fab923539e56012deb4ff9460ef0ec0320e0e  ./output/playwright/academy-iteration2.png
 49b424b7480ef5546352209594b2f8745928e2b89f84835fbee8db9335dda343  ./output/playwright/academy-review-full.png
 4f2c253a20cf05e038704adf62facb160879fb505666c8a562a78b85ff3832f0  ./output/playwright/originals.png
-d312a9d4bbbef0c3968dce6bcf87d27e8b86602cf26056b1a7f6966c63c30e6c  ./package-lock.json
-063f09291a002c1d0dc1262eb2de93dabe998fd6fd5d55cdf98f2cffdbfbb498  ./package.json
+c10d379e5eca1b5687c525ae7395111824d96e9eb9c1191f36446f2a807f8c0c  ./package-lock.json
+6e1a2a516d1c16894a00bdf5177a891623f81776b612723d4f5fd27e871b70b4  ./package.json
 cafc53f19a408a1265ff11bae948b20ed772f0dbc23ea7a30e09c02521848cbf  ./parcours_essentiel_bezier_debutants_v3.md
 b9fb5e8de827ed78a6272edf071f2029f77408565a7be3a72bc2d9dfb77169c0  ./PARCOURS-AUTONOME.md
 9dd1add451301d0a77cfa62ccbd3bbaaeff2536c22743f2a96c0e03aa6f95e9e  ./pen-catalog.js
@@ -241,7 +241,7 @@ f4d75f8a73a7a93c2e263b77e3072cfb016ac8c23462a728c61607a99f2bf778  ./qa/visual-ba
 d7dc3b4dd99f05b832e25fd47c8d3d346e4f2e3640d2fd6d115a9b2b0cf93202  ./qa/visual-baselines/mobile-tutorial-track.png
 8b7e1ef960529fa0c7bcc71a0ed29e87e597de96c9d0f68466f0ba37c538be1b  ./qa/visual-baselines/sidecar-focus-dark.png
 43c6e4e814f2a1e701a78213012df06e08b63f56d5604a562e0d00b1b33e9413  ./qa/visual-baselines/sidecar-tools-open.png
-224dd77e42c67a60c100e444d8444c6d7c6c5726d6f50c21bb34bb15c48aa99e  ./qa/visual-regression.mjs
+6fe7d3c1b3d322b79576f023fe1c688dccb5852088d5ac9d95cb9a7afe4d78f5  ./qa/visual-regression.mjs
 88f5b43dbaef31550066e6ea9aef152501734e95f7d1d41d01167b9ac1221760  ./README.md
 d83c3b72ab3c94c60c4a31693aee01999fdbb55e7edb2d758e6f7fb145eaece6  ./ROADMAP-CONTINUATION.md
 719ee7d2320eb4344f942875c8708df16a13005998bcf933f349646c8c97f621  ./ROADMAP-ERGONOMIE.md

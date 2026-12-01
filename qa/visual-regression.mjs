@@ -8,9 +8,8 @@ import { chromium } from "playwright";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
-const { getComparator } = require(
-  path.join(root, "node_modules", "playwright-core", "lib", "server", "utils", "comparators.js"),
-);
+// Playwright 1.65 bundles its internals; the PNG comparator is exposed through the exported coreBundle entry.
+const { getComparator } = require("playwright-core/lib/coreBundle").utils;
 const comparePng = getComparator("image/png");
 const qaInventory = JSON.parse(await readFile(path.join(root, "qa", "qa-inventory.json"), "utf8"));
 const baselineDirectory = path.join(root, "qa", "visual-baselines");
