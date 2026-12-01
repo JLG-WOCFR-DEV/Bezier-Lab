@@ -1,6 +1,8 @@
 23e959cb70a1ca6d92c6d6b3bbf8c0852aa7536b396bba4de1d965b33d7986a0  ./.gitignore
 602673b9a809e556732c2285db499e895f3c94c92c6cbd564cf02d0eb461f910  ./.impeccable/config.json
 d5a02294af75ecb316bae3ab8a391bd29328b5c13302523ca1ef999833b160a5  ./.impeccable/critique/2026-09-19T12-03-33Z__modules-level-demo-js.md
+0b065b2469f741b7141f0f384601491e0b22f0e8ef9e2827da44ff46cf454aa5  ./.oxfmtrc.json
+2b9542f03eab43700c942d6646020e46889aa0eef0ed625217f43b8967e730d5  ./.oxlintrc.json
 f4b650edba2c25245f62520627e8727b6319eb5e3494fd0cdfc9da915119e2d1  ./ACADEMIE.md
 805c8920a86df9b6c2f3d5b76d3b841b9b6c4c10dd34b0db3b60af98756f03f9  ./AGENTS.md
 d510436dd6b51e28b21e0a8fd7708d414dd7b5cf42b912aeac47881675f43375  ./app.js
@@ -61,7 +63,6 @@ e1231d42603b2e3e0080f392e9bbff2972cf642dd5754741ac8f2fb32e89162d  ./docs/offsets
 4357cb88a2a246dbc2ba490acb4926f07399e0bde7d077d10e84b8435f062c36  ./docs/vector-roadmap-delivery-report.md
 0bb374a246f3ca58a057625589ec7a59873a438ef1d373a6ab90f173933d6682  ./docs/vector-score-calibration.md
 988edef71e72dd25e7a48f39f9c798ad1cd56588374622eceb43a4997a45f0f0  ./editor-history.js
-abf1ac153003b6032f5ded562f35a4795e22e4e76b9168ecb31cf1a66ef8040f  ./eslint.config.js
 b67fd21b1a5ba8894f004d4822372d9ca608fe8c5d099cc3f01a4c006b724baa  ./examples/anneau-evenodd.svg
 d3e2b279cb84c1f8221d406e46fb72f03663897fa8e96185e0156495638de62a  ./examples/carre.svg
 daeaac5097a0b499be3288814d8d3ab9dcf0ebd1669aebcf02775720e2fb339f  ./examples/pack-carre.json
@@ -100,8 +101,8 @@ bfbd8c311fc18b607fc5edc3b523b973745483532b86e6e8f5e5e01a8bbbc890  ./output/playw
 66480db34af2e6d9bf3e8aa69a5fab923539e56012deb4ff9460ef0ec0320e0e  ./output/playwright/academy-iteration2.png
 49b424b7480ef5546352209594b2f8745928e2b89f84835fbee8db9335dda343  ./output/playwright/academy-review-full.png
 4f2c253a20cf05e038704adf62facb160879fb505666c8a562a78b85ff3832f0  ./output/playwright/originals.png
-9f390978d3ceec03eeb7982a762dc1bc9db94f0d0339d057f737f6578379a61d  ./package-lock.json
-66abb24c7216abc5d73b221be4ee8859fe1e582334b4a197f1cc08ad63bd1776  ./package.json
+d312a9d4bbbef0c3968dce6bcf87d27e8b86602cf26056b1a7f6966c63c30e6c  ./package-lock.json
+063f09291a002c1d0dc1262eb2de93dabe998fd6fd5d55cdf98f2cffdbfbb498  ./package.json
 cafc53f19a408a1265ff11bae948b20ed772f0dbc23ea7a30e09c02521848cbf  ./parcours_essentiel_bezier_debutants_v3.md
 b9fb5e8de827ed78a6272edf071f2029f77408565a7be3a72bc2d9dfb77169c0  ./PARCOURS-AUTONOME.md
 03ec31ff3d74e5a2cc0767994c3095a00c21cb3ca52379ab9861418c051ef4aa  ./pen-catalog.js

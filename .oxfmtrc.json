@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "vendor/",
+    "previews/",
+    "output/",
+    "beziers-originals/",
+    "examples/",
+    "docs/",
+    "skills/",
+    ".impeccable/",
+    "qa/visual-baselines/",
+    "qa/visual-failures/",
+    "qa/artifacts/",
+    "bezier-lab-standalone.html",
+    "**/*.md",
+    "**/*.json",
+    "**/*.css",
+    "**/*.html"
+  ]
+}

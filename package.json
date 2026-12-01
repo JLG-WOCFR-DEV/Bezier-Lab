@@ -9,7 +9,7 @@
     "check:geometry": "node scripts/build-cavalier.mjs --check",
     "build:standalone": "npm run build:contours && npm run build:geometry && node scripts/build-standalone.mjs",
     "check:standalone": "node scripts/build-academy-contours.mjs --check && npm run check:geometry && node scripts/build-standalone.mjs --check",
-    "lint": "eslint .",
+    "lint": "oxlint .",
     "test:tutorial-model": "node qa/tutorial-model.mjs",
     "test:tutorial-controller": "node --test qa/tutorial-controller.mjs",
     "test": "node qa/smoke.mjs && node qa/visual-regression.mjs",
@@ -23,13 +23,14 @@
     "check:reports": "node qa/report-consistency.mjs",
     "update:reports": "node qa/report-consistency.mjs --update && node scripts/build-standalone.mjs",
     "qa:fast": "npm run lint && npm run test:tutorial-model && npm run test:tutorial-controller && npm run check:standalone && node qa/performance-budget.mjs && node qa/smoke.mjs --fast && node qa/report-consistency.mjs --inventory-only",
-    "qa": "node qa/full-qa.mjs"
+    "qa": "node qa/full-qa.mjs",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "devDependencies": {
-    "@eslint/js": "9.32.0",
     "esbuild": "0.28.2",
-    "eslint": "9.32.0",
-    "globals": "16.3.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "playwright": "1.57.0"
   },
   "dependencies": {
