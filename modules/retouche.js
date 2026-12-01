@@ -51,12 +51,16 @@
   const stepLabel = find("#retouche-step");
   const status = find("[role=status]");
   // Indices des deux pointes dans le contour « suite-baleine ».
-  const leftTip = 5, rightTip = 2;
+  const leftTip = 5,
+    rightTip = 2;
   let level, original, drawing, selected, initialError, targetSamples, drag, lobe;
 
   let illustratorAttempt;
-  let sixNodes = null, removedIndex = null;
-  const cut = find("[data-cut]"), undoCut = find("[data-undo-cut]"), trySage = find("[data-sage]");
+  let sixNodes = null,
+    removedIndex = null;
+  const cut = find("[data-cut]"),
+    undoCut = find("[data-undo-cut]"),
+    trySage = find("[data-sage]");
   const tryPear = find("[data-pear]");
   const preview = find(".sage-preview");
 
@@ -78,7 +82,8 @@
     bendGuides.forEach((group, i) => {
       const anchor = i === 0 ? start : end;
       const handle = i === 0 ? start.out : end.in;
-      const dx = handle.x - anchor.x, dy = handle.y - anchor.y;
+      const dx = handle.x - anchor.x,
+        dy = handle.y - anchor.y;
       group.setAttribute("transform", `translate(${anchor.x} ${anchor.y})`);
       group.querySelector("line").setAttribute("x2", dx);
       group.querySelector("line").setAttribute("y2", dy);
@@ -119,7 +124,12 @@
         circle.dataset.side = side;
         circle.setAttribute("tabindex", "0");
         circle.setAttribute("role", "button");
-        circle.setAttribute("aria-label", lobe === "left" ? "Poignée du bord inférieur" : `Poignée ${side === "in" ? "entrante" : "sortante"} de l’ancre ${index + 1}`);
+        circle.setAttribute(
+          "aria-label",
+          lobe === "left"
+            ? "Poignée du bord inférieur"
+            : `Poignée ${side === "in" ? "entrante" : "sortante"} de l’ancre ${index + 1}`,
+        );
       }
       layer.append(circle);
     }
@@ -140,7 +150,7 @@
 
   function samples(path) {
     const length = path.getTotalLength();
-    return Array.from({ length: 401 }, (_, i) => path.getPointAtLength(length * i / 400));
+    return Array.from({ length: 401 }, (_, i) => path.getPointAtLength((length * i) / 400));
   }
 
   function deviation() {
@@ -156,7 +166,8 @@
       dot.setAttribute("cy", point.y);
     }
     for (const circle of svg.querySelectorAll("[data-side]")) {
-      const anchor = drawing.points[selected], point = anchor[circle.dataset.side];
+      const anchor = drawing.points[selected],
+        point = anchor[circle.dataset.side];
       circle.setAttribute("cx", point.x);
       circle.setAttribute("cy", point.y);
       const line = circle.previousElementSibling;
@@ -170,8 +181,17 @@
   function renderAnchors() {
     const anchors = drawing.points.flatMap((point, i) => {
       if (lobe === "bend" || (lobe === "left" && i !== leftTip)) return [];
-      return [element("circle", { cx: point.x, cy: point.y, r: 8, "data-anchor": i, tabindex: 0, role: "button",
-        "aria-label": lobe === "left" ? "Pointe du lobe gauche" : `Ancre ${i + 1}` })];
+      return [
+        element("circle", {
+          cx: point.x,
+          cy: point.y,
+          r: 8,
+          "data-anchor": i,
+          tabindex: 0,
+          role: "button",
+          "aria-label": lobe === "left" ? "Pointe du lobe gauche" : `Ancre ${i + 1}`,
+        }),
+      ];
     });
     find(".retouche-anchors").replaceChildren(...anchors);
   }
@@ -205,17 +225,27 @@
     find("h2").textContent = lobe ? "Un lobe à corriger" : level.title;
     stepLabel.hidden = !lobe;
     stepLabel.textContent = lobe === "left" ? "2 sur 2 · Lobe gauche" : "1 sur 2 · Lobe droit";
-    find("#retouche-task").textContent = lobe ? "Faites coïncider le lobe avec la silhouette."
-      : wave ? "Redonnez de l’amplitude au premier virage pour rejoindre le pointillé. Essayez d’allonger la poignée de départ dans sa direction actuelle."
+    find("#retouche-task").textContent = lobe
+      ? "Faites coïncider le lobe avec la silhouette."
+      : wave
+        ? "Redonnez de l’amplitude au premier virage pour rejoindre le pointillé. Essayez d’allonger la poignée de départ dans sa direction actuelle."
         : "Un lobe a perdu de l’amplitude. Retrouvez la silhouette pointillée en gardant les ancres en place.";
-    svg.setAttribute("aria-label", lobe ? "Queue de baleine et silhouette cible en pointillé" : "Courbe à retoucher et ancres fixes");
-    help.textContent = lobe === "left" ? "Posez la pointe gauche et tirez pour tracer le bord inférieur. Au clavier, déplacez l’ancre puis sa poignée avec les flèches."
-      : lobe ? "Sélectionnez une ancre pour voir ses poignées. Les ancres et les poignées se déplacent par glissement ou avec les flèches." : originalHelp;
+    svg.setAttribute(
+      "aria-label",
+      lobe ? "Queue de baleine et silhouette cible en pointillé" : "Courbe à retoucher et ancres fixes",
+    );
+    help.textContent =
+      lobe === "left"
+        ? "Posez la pointe gauche et tirez pour tracer le bord inférieur. Au clavier, déplacez l’ancre puis sa poignée avec les flèches."
+        : lobe
+          ? "Sélectionnez une ancre pour voir ses poignées. Les ancres et les poignées se déplacent par glissement ou avec les flèches."
+          : originalHelp;
     hint.hidden = !lobe;
     hint.open = false;
-    hint.querySelector("p").textContent = lobe === "left"
-      ? "Le sommet est-il au bon endroit ? Pendant la pose, maintenez Espace pour le recaler, puis relâchez la touche pour finir la poignée."
-      : "Le sommet est-il au bon endroit ?";
+    hint.querySelector("p").textContent =
+      lobe === "left"
+        ? "Le sommet est-il au bon endroit ? Pendant la pose, maintenez Espace pour le recaler, puis relâchez la touche pour finir la poignée."
+        : "Le sommet est-il au bon endroit ?";
     compare.textContent = lobe ? "Superposer les tracés" : "Comparer les poignées";
     find(".retouche-target").setAttribute("d", buildSubpath(original));
     find(".retouche-reference").replaceChildren();
@@ -258,7 +288,11 @@
     sixNodes = structuredClone(original);
     sixNodes.points[1].out = { x: 401, y: 223 };
     sixNodes.points.splice(2, 0, {
-      x: 443, y: 237, in: { x: 423, y: 241 }, out: { x: 478, y: 230 }, linked: true,
+      x: 443,
+      y: 237,
+      in: { x: 423, y: 241 },
+      out: { x: 478, y: 230 },
+      linked: true,
     });
     removedIndex = lobe = drag = illustratorAttempt = null;
     svg.classList.remove("is-pen", "is-bending");
@@ -301,7 +335,9 @@
         dialog.close();
         pear.open();
       }
-    } catch { /* Le chargeur permet de réessayer. */ }
+    } catch {
+      /* Le chargeur permet de réessayer. */
+    }
   });
   trySage.addEventListener("click", openSage);
   svg.addEventListener("pointerover", (event) => {
@@ -322,7 +358,8 @@
     stepLabel.textContent = "Figma · Bend Tool · Lobe droit";
     find("#retouche-task").textContent = "Tirez directement sur le bord droit pour lui rendre son galbe.";
     help.textContent = "Les deux ancres restent fixes. Au clavier, utilisez les flèches pour courber le segment.";
-    hint.querySelector("p").textContent = "Saisissez le bord là où il s’écarte le plus du pointillé. Observez les deux poignées pendant le glissement.";
+    hint.querySelector("p").textContent =
+      "Saisissez le bord là où il s’écarte le plus du pointillé. Observez les deux poignées pendant le glissement.";
     compare.textContent = "Voir mon tracé Illustrator";
     bendHit.focus();
   });
@@ -348,10 +385,14 @@
     const dx = clamp(x, box.x + 5, box.x + box.width - 5) - control.x;
     const dy = clamp(y, box.y + 6, box.y + box.height - 6) - control.y;
     if (Math.hypot(dx, dy) < 0.01) return;
-    if (side) { control.x += dx; control.y += dy; }
-    else translate(point, dx, dy);
-    if (drag) { drag.changed = true; renderGeometry(); }
-    else edited();
+    if (side) {
+      control.x += dx;
+      control.y += dy;
+    } else translate(point, dx, dy);
+    if (drag) {
+      drag.changed = true;
+      renderGeometry();
+    } else edited();
   }
 
   function svgPosition(event) {
@@ -360,7 +401,8 @@
 
   svg.addEventListener("click", (event) => {
     // Une activation produite par une aide technique peut arriver sans pointerdown.
-    if (event.detail === 0 && event.target.hasAttribute("data-anchor")) selectAnchor(Number(event.target.dataset.anchor));
+    if (event.detail === 0 && event.target.hasAttribute("data-anchor"))
+      selectAnchor(Number(event.target.dataset.anchor));
   });
   svg.addEventListener("pointerdown", (event) => {
     if (drag || event.button !== 0) return;
@@ -381,15 +423,26 @@
     if (!pose && index === undefined && !side) return;
     event.preventDefault();
     if (index !== undefined) selectAnchor(Number(index));
-    if (index !== undefined && !lobe) { event.target.focus(); return; }
+    if (index !== undefined && !lobe) {
+      event.target.focus();
+      return;
+    }
     const pos = svgPosition(event);
     // La seconde pose part de la pointe et dessine le segment vers le pied.
     // Dans le chemin fermé du catalogue, ce segment est parcouru en sens inverse.
     if (pose) selectAnchor(leftTip);
     const anchor = drawing.points[selected];
     const control = side ? anchor[side] : anchor;
-    drag = { id: event.pointerId, pose, side, before: structuredClone(anchor), last: pos,
-      dx: control.x - pos.x, dy: control.y - pos.y, space: false };
+    drag = {
+      id: event.pointerId,
+      pose,
+      side,
+      before: structuredClone(anchor),
+      last: pos,
+      dx: control.x - pos.x,
+      dy: control.y - pos.y,
+      space: false,
+    };
     if (pose) {
       translate(anchor, pos.x - anchor.x, pos.y - anchor.y);
       anchor.in = { x: pos.x, y: pos.y };
@@ -402,7 +455,8 @@
     if (drag?.id !== event.pointerId) return;
     const pos = svgPosition(event);
     if (lobe === "bend") {
-      const dx = pos.x - drag.last.x, dy = pos.y - drag.last.y;
+      const dx = pos.x - drag.last.x,
+        dy = pos.y - drag.last.y;
       if (!dx && !dy) return;
       bend(drag.t, dx, dy);
       drag.changed = true;
@@ -413,7 +467,10 @@
     const anchor = drawing.points[selected];
     if (drag.pose) {
       if (drag.space) translate(anchor, pos.x - drag.last.x, pos.y - drag.last.y);
-      else { anchor.in.x = pos.x; anchor.in.y = pos.y; }
+      else {
+        anchor.in.x = pos.x;
+        anchor.in.y = pos.y;
+      }
       renderGeometry();
     } else moveControl(anchor, drag.side, pos.x + drag.dx, pos.y + drag.dy);
     drag.last = pos;
@@ -433,7 +490,9 @@
     drag = null;
   });
   for (const type of ["pointercancel", "lostpointercapture"]) {
-    svg.addEventListener(type, (event) => { if (drag?.id === event.pointerId) cancelDrag(); });
+    svg.addEventListener(type, (event) => {
+      if (drag?.id === event.pointerId) cancelDrag();
+    });
   }
   global.addEventListener("blur", cancelDrag);
   dialog.addEventListener("close", cancelDrag);
@@ -445,7 +504,12 @@
     }
     if (drag || !svg.contains(event.target)) return;
     const index = event.target.dataset.anchor;
-    if (sixNodes && removedIndex === null && index !== undefined && ["Delete", "Backspace", "Enter", " "].includes(event.key)) {
+    if (
+      sixNodes &&
+      removedIndex === null &&
+      index !== undefined &&
+      ["Delete", "Backspace", "Enter", " "].includes(event.key)
+    ) {
       event.preventDefault();
       selectAnchor(Number(index));
       if (event.key === "Delete" || event.key === "Backspace") removeSelected();
@@ -489,15 +553,17 @@
     if (sixNodes) {
       reference.append(element("path", { d: buildSubpath(sixNodes), class: "sage-before" }));
       for (const p of sixNodes.points) reference.append(element("circle", { cx: p.x, cy: p.y, r: 8 }));
-    } else if (lobe === "bend") reference.append(element("path", { d: rightEdge(illustratorAttempt.drawing), class: "retouche-overlay" }));
+    } else if (lobe === "bend")
+      reference.append(element("path", { d: rightEdge(illustratorAttempt.drawing), class: "retouche-overlay" }));
     else if (lobe) reference.append(element("path", { d: buildSubpath(original), class: "retouche-overlay" }));
     else original.points.forEach((point, i) => guides(reference, point, i, true));
   });
   check.addEventListener("click", () => {
     if (drag) return;
     if (sixNodes) {
-      const passed = drawing.points.length === level.idealNodes && global.BezierGeometryCore.pathsCoincide(
-        buildSubpath(drawing), buildSubpath(original), { tolerance: 6 });
+      const passed =
+        drawing.points.length === level.idealNodes &&
+        global.BezierGeometryCore.pathsCoincide(buildSubpath(drawing), buildSubpath(original), { tolerance: 6 });
       status.textContent = passed
         ? "De six à cinq nœuds. Votre feuille conserve sa pointe et le galbe du bord."
         : "Le budget est atteint. Suivez le pointillé pour repérer le bord à reprendre, ou annulez le retrait.";
@@ -514,32 +580,44 @@
     const ratio = error / initialError;
     const tip = lobe === "left" ? leftTip : rightTip;
     const tipError = lobe ? global.BezierCore.distance(drawing.points[tip], original.points[tip]) : 0;
-    const passed = lobe === "bend"
-      ? global.BezierGeometryCore.pathsCoincide(rightEdge(drawing), rightEdge(original), { tolerance: 9 })
-      : lobe ? error <= 9 && tipError <= 12 : ratio <= 0.45;
+    const passed =
+      lobe === "bend"
+        ? global.BezierGeometryCore.pathsCoincide(rightEdge(drawing), rightEdge(original), { tolerance: 9 })
+        : lobe
+          ? error <= 9 && tipError <= 12
+          : ratio <= 0.45;
     if (lobe === "bend") {
       status.textContent = passed
         ? "Le bord suit la silhouette. En tirant sur le segment, vous avez ajusté ses deux poignées."
         : "Un écart subsiste. Reprenez le bord à l’endroit où il s’éloigne du pointillé.";
     } else if (lobe) {
       status.textContent = passed
-        ? lobe === "right" ? "Le sommet était en place. Allonger la poignée a rendu son galbe au bord droit."
+        ? lobe === "right"
+          ? "Le sommet était en place. Allonger la poignée a rendu son galbe au bord droit."
           : "Le sommet et le bord gauche suivent la silhouette. Les deux lobes sont corrigés."
-        : tipError > 12 ? "La pointe reste décalée par rapport au pointillé."
+        : tipError > 12
+          ? "La pointe reste décalée par rapport au pointillé."
           : "La pointe rejoint la silhouette. Regardez l’écart le long du bord.";
     } else {
-      status.textContent = passed ? "La courbe suit le contour. Vous avez retrouvé son amplitude en gardant les ancres en place."
-        : ratio < 1 ? "La courbe se rapproche. Affinez la longueur ou la direction de la poignée."
+      status.textContent = passed
+        ? "La courbe suit le contour. Vous avez retrouvé son amplitude en gardant les ancres en place."
+        : ratio < 1
+          ? "La courbe se rapproche. Affinez la longueur ou la direction de la poignée."
           : "L’écart reste visible. Comparez les poignées puis essayez un autre geste.";
     }
     check.hidden = passed;
     next.hidden = !passed;
     if (passed) {
       tryBend.hidden = lobe !== "right" && lobe !== "left";
-      trySage.hidden = level.id !== "suite-baleine" || lobe === "right" || (lobe === "bend" && illustratorAttempt.lobe === "right");
+      trySage.hidden =
+        level.id !== "suite-baleine" || lobe === "right" || (lobe === "bend" && illustratorAttempt.lobe === "right");
       const continueFrom = lobe === "bend" ? illustratorAttempt.lobe : lobe;
-      next.textContent = continueFrom === "right" ? "Passer au lobe gauche"
-        : level.id === "vague-s" ? "Essayer sur la Queue de baleine" : "Revenir à mon tracé";
+      next.textContent =
+        continueFrom === "right"
+          ? "Passer au lobe gauche"
+          : level.id === "vague-s"
+            ? "Essayer sur la Queue de baleine"
+            : "Revenir à mon tracé";
       next.focus();
     }
   });
@@ -550,7 +628,10 @@
     }
     if (lobe === "right") begin("suite-baleine", "left");
     else if (level.id === "vague-s") begin("suite-baleine");
-    else { dialog.close(); return; }
+    else {
+      dialog.close();
+      return;
+    }
     find("[data-anchor]").focus();
   });
   find("[data-close]").addEventListener("click", () => dialog.close());

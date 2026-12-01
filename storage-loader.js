@@ -39,20 +39,28 @@
       script.src = SOURCE;
       script.async = true;
       script.dataset.featureScript = "storage";
-      script.addEventListener("load", () => {
-        try {
-          const api = captureImplementation();
-          script.dataset.loaded = "true";
-          resolve(api);
-        } catch (error) {
+      script.addEventListener(
+        "load",
+        () => {
+          try {
+            const api = captureImplementation();
+            script.dataset.loaded = "true";
+            resolve(api);
+          } catch (error) {
+            script.remove();
+            reject(error);
+          }
+        },
+        { once: true },
+      );
+      script.addEventListener(
+        "error",
+        () => {
           script.remove();
-          reject(error);
-        }
-      }, { once: true });
-      script.addEventListener("error", () => {
-        script.remove();
-        reject(new Error(`Module ${SOURCE} inaccessible.`));
-      }, { once: true });
+          reject(new Error(`Module ${SOURCE} inaccessible.`));
+        },
+        { once: true },
+      );
       document.body.appendChild(script);
     });
   }
@@ -87,7 +95,7 @@
     deferred: true,
     load,
     isLoaded: () => Boolean(implementation),
-    status: () => implementation ? "loaded" : loadPromise ? "loading" : "idle",
+    status: () => (implementation ? "loaded" : loadPromise ? "loading" : "idle"),
     ready: (...args) => invoke("ready", args),
     loadCustomLevels: (...args) => invoke("loadCustomLevels", args),
     getAllCustomLevels: (...args) => invoke("getAllCustomLevels", args),

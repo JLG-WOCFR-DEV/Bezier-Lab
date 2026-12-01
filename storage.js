@@ -111,12 +111,14 @@
   }
 
   function createFallbackJournal(levels, options = {}) {
-    const writtenAt = typeof options.writtenAt === "string" && Number.isFinite(Date.parse(options.writtenAt))
-      ? options.writtenAt
-      : new Date().toISOString();
-    const id = typeof options.id === "string" && options.id
-      ? options.id
-      : (global.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    const writtenAt =
+      typeof options.writtenAt === "string" && Number.isFinite(Date.parse(options.writtenAt))
+        ? options.writtenAt
+        : new Date().toISOString();
+    const id =
+      typeof options.id === "string" && options.id
+        ? options.id
+        : global.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     return {
       version: FALLBACK_JOURNAL_VERSION,
       id,
@@ -126,12 +128,14 @@
   }
 
   function createLevelsCommit(options = {}) {
-    const writtenAt = typeof options.writtenAt === "string" && Number.isFinite(Date.parse(options.writtenAt))
-      ? options.writtenAt
-      : new Date().toISOString();
-    const id = typeof options.id === "string" && options.id
-      ? options.id
-      : (global.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    const writtenAt =
+      typeof options.writtenAt === "string" && Number.isFinite(Date.parse(options.writtenAt))
+        ? options.writtenAt
+        : new Date().toISOString();
+    const id =
+      typeof options.id === "string" && options.id
+        ? options.id
+        : global.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const source = new Set(["indexeddb", "fallback-journal", "legacy"]).has(options.source)
       ? options.source
       : "indexeddb";
@@ -199,7 +203,8 @@
         return null;
       }
     }
-    if (!parsed || parsed.version !== FALLBACK_JOURNAL_VERSION || typeof parsed.id !== "string" || !parsed.id) return null;
+    if (!parsed || parsed.version !== FALLBACK_JOURNAL_VERSION || typeof parsed.id !== "string" || !parsed.id)
+      return null;
     if (!Number.isFinite(Date.parse(parsed.writtenAt)) || !Array.isArray(parsed.levels)) return null;
     return {
       version: FALLBACK_JOURNAL_VERSION,
@@ -227,7 +232,9 @@
       const quotaExceeded = isQuotaError(error);
       fallbackReason = quotaExceeded
         ? "Le stockage local est plein"
-        : (error instanceof Error ? error.message : "Sauvegarde de secours impossible");
+        : error instanceof Error
+          ? error.message
+          : "Sauvegarde de secours impossible";
       console.warn("Sauvegarde de secours des niveaux impossible", error);
       return { ok: false, quotaExceeded, journal: null };
     }
@@ -278,8 +285,11 @@
     if (legacyPresent && (!ignoredLegacyToken || legacyToken !== ignoredLegacyToken)) return safeLegacy;
     const safeBackup = Array.isArray(backupLevels) ? backupLevels : [];
     const backupToken = storedLevelsToken(safeBackup);
-    if ((ignoredLegacyToken && backupToken === ignoredLegacyToken)
-      || (ignoredJournalToken && backupToken === ignoredJournalToken)) return [];
+    if (
+      (ignoredLegacyToken && backupToken === ignoredLegacyToken) ||
+      (ignoredJournalToken && backupToken === ignoredJournalToken)
+    )
+      return [];
     return safeBackup;
   }
 
@@ -441,9 +451,10 @@
         legacyPresent,
         snapshotRole: reconciledSnapshotRole,
         existingCount,
-        replaceLevels: (levels) => replaceLevels(levels, {
-          commit: createLevelsCommit({ source: "legacy" }),
-        }),
+        replaceLevels: (levels) =>
+          replaceLevels(levels, {
+            commit: createLevelsCommit({ source: "legacy" }),
+          }),
         writeMarker: () => writeMeta(MIGRATION_KEY, true),
         cleanupLegacy: (levels) => {
           try {
@@ -455,12 +466,13 @@
       });
       const journal = readFallbackJournal();
       const ignoredLegacyToken = legacyPresent && !legacyResult.migrated ? legacyToken : null;
-      if (!journal) return {
-        ...legacyResult,
-        ignoredLegacyToken,
-        ignoredJournalId: null,
-        ignoredJournalToken: null,
-      };
+      if (!journal)
+        return {
+          ...legacyResult,
+          ignoredLegacyToken,
+          ignoredJournalId: null,
+          ignoredJournalToken: null,
+        };
       const commit = await readLevelsCommit();
       const journalResult = await reconcileFallbackJournal({
         journal,
@@ -585,7 +597,6 @@
     };
   }
 
-
   async function migrateLocalStorage(key = LEGACY_KEY, validator = null) {
     if (key !== LEGACY_KEY) {
       try {
@@ -617,7 +628,10 @@
   });
 
   global.BezierStorage = Object.freeze({
-    ready: () => openDatabase().then(() => migrateLegacyLevels()).catch(() => null),
+    ready: () =>
+      openDatabase()
+        .then(() => migrateLegacyLevels())
+        .catch(() => null),
     loadCustomLevels,
     getAllCustomLevels: loadCustomLevels,
     saveCustomLevels,

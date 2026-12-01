@@ -13,7 +13,9 @@
   let mode = allowedModes.has(query.get("quality")) ? query.get("quality") : "auto";
   let automaticQuality = "precise";
   let hudVisible = query.get("perf") === "1";
-  try { hudVisible ||= localStorage.getItem("bezier-lab-perf-hud") === "1"; } catch (_error) {}
+  try {
+    hudVisible ||= localStorage.getItem("bezier-lab-perf-hud") === "1";
+  } catch (_error) {}
   let contextProvider = null;
   let longFrames = 0;
   let frameHandle = 0;
@@ -208,21 +210,27 @@
     const snapshot = getSnapshot();
     const drag = snapshot.measures["render.drag"] || { last: 0 };
     const full = snapshot.measures["render.full"] || { last: 0 };
-    const compare = snapshot.measures["geometry.score"]
-      || snapshot.measures["geometry.boolean"]
-      || snapshot.measures["geometry.offset"]
-      || snapshot.measures["geometry.compare"]
-      || snapshot.measures["score.final"]
-      || { last: 0 };
+    const compare = snapshot.measures["geometry.score"] ||
+      snapshot.measures["geometry.boolean"] ||
+      snapshot.measures["geometry.offset"] ||
+      snapshot.measures["geometry.compare"] ||
+      snapshot.measures["score.final"] || { last: 0 };
     document.getElementById("perf-frame-p95").textContent = formatMs(snapshot.frames.p95);
     document.getElementById("perf-render-last").textContent = formatMs(drag.last || full.last);
     document.getElementById("perf-compare-last").textContent = formatMs(compare.last);
-    document.getElementById("perf-svg-nodes").textContent = String(snapshot.context.svgNodes ?? document.querySelectorAll("svg *").length);
-    document.getElementById("perf-dom-nodes").textContent = String(snapshot.context.domNodes ?? document.getElementsByTagName("*").length);
+    document.getElementById("perf-svg-nodes").textContent = String(
+      snapshot.context.svgNodes ?? document.querySelectorAll("svg *").length,
+    );
+    document.getElementById("perf-dom-nodes").textContent = String(
+      snapshot.context.domNodes ?? document.getElementsByTagName("*").length,
+    );
     document.getElementById("perf-long-frames").textContent = String(longFrames);
-    document.getElementById("perf-mode-label").textContent = mode === "auto"
-      ? `Auto · ${quality() === "economy" ? "économie" : "précis"}`
-      : mode === "economy" ? "Économie" : "Précis";
+    document.getElementById("perf-mode-label").textContent =
+      mode === "auto"
+        ? `Auto · ${quality() === "economy" ? "économie" : "précis"}`
+        : mode === "economy"
+          ? "Économie"
+          : "Précis";
   }
 
   function emitSnapshot(now = performance.now()) {
@@ -230,7 +238,11 @@
     lastNotify = now;
     const snapshot = getSnapshot();
     for (const listener of listeners) {
-      try { listener(snapshot); } catch (error) { console.error(error); }
+      try {
+        listener(snapshot);
+      } catch (error) {
+        console.error(error);
+      }
     }
   }
 
@@ -287,7 +299,6 @@
     return mode;
   }
 
-
   function syncHudToggle() {
     const button = document.getElementById("perf-hud-toggle");
     if (!button) return;
@@ -296,7 +307,9 @@
   }
   function showHud() {
     hudVisible = true;
-    try { localStorage.setItem("bezier-lab-perf-hud", "1"); } catch (_error) {}
+    try {
+      localStorage.setItem("bezier-lab-perf-hud", "1");
+    } catch (_error) {}
     updateHud(0);
     syncHudToggle();
     syncFrameLoop();
@@ -304,7 +317,9 @@
 
   function hideHud() {
     hudVisible = false;
-    try { localStorage.removeItem("bezier-lab-perf-hud"); } catch (_error) {}
+    try {
+      localStorage.removeItem("bezier-lab-perf-hud");
+    } catch (_error) {}
     const hud = document.getElementById("perf-hud");
     if (hud) hud.hidden = true;
     syncHudToggle();
@@ -363,7 +378,9 @@
     const supported = PerformanceObserver.supportedEntryTypes || [];
     const type = supported.includes("long-animation-frame")
       ? "long-animation-frame"
-      : supported.includes("longtask") ? "longtask" : null;
+      : supported.includes("longtask")
+        ? "longtask"
+        : null;
     if (type) {
       const observer = new PerformanceObserver((list) => {
         longFrames += list.getEntries().length;
@@ -397,7 +414,9 @@
     recommendMode,
     samplingScale,
     setMode,
-    setContextProvider: (provider) => { contextProvider = typeof provider === "function" ? provider : null; },
+    setContextProvider: (provider) => {
+      contextProvider = typeof provider === "function" ? provider : null;
+    },
     subscribe,
     showHud,
     hideHud,

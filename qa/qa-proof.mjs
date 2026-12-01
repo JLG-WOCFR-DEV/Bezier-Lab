@@ -7,12 +7,42 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 
 export const QA_COMMAND_SPECS = Object.freeze([
   Object.freeze({ id: "lint", label: "Lint complet", executable: "npm", args: Object.freeze(["run", "lint"]) }),
-  Object.freeze({ id: "tutorial-model", label: "Modèle pédagogique et solutions", executable: "npm", args: Object.freeze(["run", "test:tutorial-model"]) }),
-  Object.freeze({ id: "tutorial-controller", label: "Transitions du guidage pédagogique", executable: "npm", args: Object.freeze(["run", "test:tutorial-controller"]) }),
-  Object.freeze({ id: "standalone", label: "Standalone et manifeste déterministes", executable: "npm", args: Object.freeze(["run", "check:standalone"]) }),
-  Object.freeze({ id: "performance", label: "Budgets de performance", executable: "node", args: Object.freeze(["qa/performance-budget.mjs"]) }),
-  Object.freeze({ id: "functional", label: "Tests navigateur et smokes fonctionnels", executable: "node", args: Object.freeze(["qa/smoke.mjs"]) }),
-  Object.freeze({ id: "visual", label: "Régressions visuelles", executable: "node", args: Object.freeze(["qa/visual-regression.mjs"]) }),
+  Object.freeze({
+    id: "tutorial-model",
+    label: "Modèle pédagogique et solutions",
+    executable: "npm",
+    args: Object.freeze(["run", "test:tutorial-model"]),
+  }),
+  Object.freeze({
+    id: "tutorial-controller",
+    label: "Transitions du guidage pédagogique",
+    executable: "npm",
+    args: Object.freeze(["run", "test:tutorial-controller"]),
+  }),
+  Object.freeze({
+    id: "standalone",
+    label: "Standalone et manifeste déterministes",
+    executable: "npm",
+    args: Object.freeze(["run", "check:standalone"]),
+  }),
+  Object.freeze({
+    id: "performance",
+    label: "Budgets de performance",
+    executable: "node",
+    args: Object.freeze(["qa/performance-budget.mjs"]),
+  }),
+  Object.freeze({
+    id: "functional",
+    label: "Tests navigateur et smokes fonctionnels",
+    executable: "node",
+    args: Object.freeze(["qa/smoke.mjs"]),
+  }),
+  Object.freeze({
+    id: "visual",
+    label: "Régressions visuelles",
+    executable: "node",
+    args: Object.freeze(["qa/visual-regression.mjs"]),
+  }),
 ]);
 
 const EXCLUDED_DIRECTORY_PATHS = new Set([
@@ -57,11 +87,15 @@ async function listSourceFiles(directory, base, files = []) {
 }
 
 export function digestJson(value) {
-  return createHash("sha256").update(`${JSON.stringify(value, null, 2)}\n`, "utf8").digest("hex");
+  return createHash("sha256")
+    .update(`${JSON.stringify(value, null, 2)}\n`, "utf8")
+    .digest("hex");
 }
 
 export async function computeQaSourceProof(base = root) {
-  const files = (await listSourceFiles(base, base)).sort((a, b) => relativePath(a, base).localeCompare(relativePath(b, base), "en"));
+  const files = (await listSourceFiles(base, base)).sort((a, b) =>
+    relativePath(a, base).localeCompare(relativePath(b, base), "en"),
+  );
   const hash = createHash("sha256");
   for (const absolute of files) {
     const relative = relativePath(absolute, base);

@@ -70,10 +70,18 @@
       clear,
       exportStacks,
       importStacks,
-      get canUndo() { return undoStack.length > 0; },
-      get canRedo() { return redoStack.length > 0; },
-      get undoCount() { return undoStack.length; },
-      get redoCount() { return redoStack.length; },
+      get canUndo() {
+        return undoStack.length > 0;
+      },
+      get canRedo() {
+        return redoStack.length > 0;
+      },
+      get undoCount() {
+        return undoStack.length;
+      },
+      get redoCount() {
+        return redoStack.length;
+      },
     });
   }
 

@@ -4,7 +4,17 @@
   const _SVG_NS = "http://www.w3.org/2000/svg";
   const STORAGE_KEY = "bezier-lab-course-v1";
   const VIEWBOX = Object.freeze({ width: 820, height: 520 });
-  const CHAPTER_ORDER = Object.freeze(["anatomy", "casteljau", "parameter", "zoom", "svg", "paint", "mirrors", "software", "beyond"]);
+  const CHAPTER_ORDER = Object.freeze([
+    "anatomy",
+    "casteljau",
+    "parameter",
+    "zoom",
+    "svg",
+    "paint",
+    "mirrors",
+    "software",
+    "beyond",
+  ]);
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, Number(value) || 0));
@@ -85,7 +95,7 @@
     const d2 = cubicSecondDerivative(points, t);
     const speed = d1.x * d1.x + d1.y * d1.y;
     if (speed < 1e-12) return 0;
-    return (d1.x * d2.y - d1.y * d2.x) / (speed ** 1.5);
+    return (d1.x * d2.y - d1.y * d2.x) / speed ** 1.5;
   }
 
   function unitNormal(points, t) {
@@ -121,13 +131,13 @@
     const outLen = Math.hypot(outgoing.x, outgoing.y);
     const inNorm = inLen > 1e-9 ? { x: incoming.x / inLen, y: incoming.y / inLen } : { x: 1, y: 0 };
     const outNorm = outLen > 1e-9 ? { x: outgoing.x / outLen, y: outgoing.y / outLen } : { x: 1, y: 0 };
-    const tangentError = Math.acos(clamp(inNorm.x * outNorm.x + inNorm.y * outNorm.y, -1, 1)) * 180 / Math.PI;
+    const tangentError = (Math.acos(clamp(inNorm.x * outNorm.x + inNorm.y * outNorm.y, -1, 1)) * 180) / Math.PI;
     const leftKappa = signedCurvature(left, 1);
     const rightKappa = signedCurvature(right, 0);
     const kappaGap = Math.abs(leftKappa - rightKappa);
     const start = left[3];
     const end = right[0];
-    const positionGap = (start && end) ? Math.hypot(start.x - end.x, start.y - end.y) : Number.POSITIVE_INFINITY;
+    const positionGap = start && end ? Math.hypot(start.x - end.x, start.y - end.y) : Number.POSITIVE_INFINITY;
     const g0 = positionGap <= (Number(options.positionTol) || 0.25);
     const g1 = g0 && tangentError <= (Number(options.angleTol) || 2);
     return {
@@ -188,9 +198,8 @@
     for (let index = 0; index <= samples; index += 1) {
       const u = index / samples;
       const original = cubicPoint(points, u);
-      const onSplit = u <= safeT
-        ? cubicPoint(split.left, u / safeT)
-        : cubicPoint(split.right, (u - safeT) / (1 - safeT));
+      const onSplit =
+        u <= safeT ? cubicPoint(split.left, u / safeT) : cubicPoint(split.right, (u - safeT) / (1 - safeT));
       maximum = Math.max(maximum, distance(original, onSplit));
     }
     return maximum;
@@ -387,7 +396,7 @@
     const cubicSamples = [];
     for (let index = 0; index <= safeSamples; index += 1) {
       const t = index / safeSamples;
-      const angle = t * Math.PI / 2;
+      const angle = (t * Math.PI) / 2;
       exact.push({
         x: geometry.center.x + geometry.radius * Math.cos(angle),
         y: geometry.center.y - geometry.radius * Math.sin(angle),
@@ -477,25 +486,58 @@
   function pointRolesForFamily(family, count) {
     const safeCount = Math.max(0, Math.round(Number(count) || 0));
     if (family === "catmull") {
-      return Array.from({ length: safeCount }, (_, index) => (
-        index === 0 || index === safeCount - 1 ? "phantom" : "interpolated"
-      ));
+      return Array.from({ length: safeCount }, (_, index) =>
+        index === 0 || index === safeCount - 1 ? "phantom" : "interpolated",
+      );
     }
     if (family === "bspline") {
       return Array.from({ length: safeCount }, () => "control");
     }
-    return Array.from({ length: safeCount }, (_, index) => (
-      index === 0 || index === safeCount - 1 ? "anchor" : "control"
-    ));
+    return Array.from({ length: safeCount }, (_, index) =>
+      index === 0 || index === safeCount - 1 ? "anchor" : "control",
+    );
   }
 
   function defaultFamilyPoints(family) {
-    if (family === "line") return [{ x: 105, y: 390 }, { x: 715, y: 120 }];
-    if (family === "quadratic") return [{ x: 95, y: 390 }, { x: 410, y: 55 }, { x: 725, y: 390 }];
-    if (family === "rational") return [{ x: 120, y: 390 }, { x: 410, y: 30 }, { x: 700, y: 390 }];
-    if (family === "arc") return [{ x: 120, y: 390 }, { x: 700, y: 390 }];
-    if (family === "catmull") return [{ x: 60, y: 390 }, { x: 190, y: 330 }, { x: 360, y: 90 }, { x: 560, y: 250 }, { x: 760, y: 105 }];
-    if (family === "bspline") return [{ x: 42, y: 390 }, { x: 120, y: 170 }, { x: 270, y: 72 }, { x: 430, y: 360 }, { x: 610, y: 210 }, { x: 770, y: 88 }];
+    if (family === "line")
+      return [
+        { x: 105, y: 390 },
+        { x: 715, y: 120 },
+      ];
+    if (family === "quadratic")
+      return [
+        { x: 95, y: 390 },
+        { x: 410, y: 55 },
+        { x: 725, y: 390 },
+      ];
+    if (family === "rational")
+      return [
+        { x: 120, y: 390 },
+        { x: 410, y: 30 },
+        { x: 700, y: 390 },
+      ];
+    if (family === "arc")
+      return [
+        { x: 120, y: 390 },
+        { x: 700, y: 390 },
+      ];
+    if (family === "catmull")
+      return [
+        { x: 60, y: 390 },
+        { x: 190, y: 330 },
+        { x: 360, y: 90 },
+        { x: 560, y: 250 },
+        { x: 760, y: 105 },
+      ];
+    if (family === "bspline")
+      return [
+        { x: 42, y: 390 },
+        { x: 120, y: 170 },
+        { x: 270, y: 72 },
+        { x: 430, y: 360 },
+        { x: 610, y: 210 },
+        { x: 770, y: 88 },
+      ];
     return defaultCubicPoints();
   }
 
@@ -536,8 +578,20 @@
 
   function mirrorProfiles() {
     return Object.freeze([
-      Object.freeze({ id: "figma", label: "Figma", sharp: "Aucun miroir", smooth: "Miroir d’angle", smart: "Pas un mode Figma" }),
-      Object.freeze({ id: "illustrator", label: "Illustrator", sharp: "Point d’angle", smooth: "Point lisse", smart: "Pas un mode Illustrator" }),
+      Object.freeze({
+        id: "figma",
+        label: "Figma",
+        sharp: "Aucun miroir",
+        smooth: "Miroir d’angle",
+        smart: "Pas un mode Figma",
+      }),
+      Object.freeze({
+        id: "illustrator",
+        label: "Illustrator",
+        sharp: "Point d’angle",
+        smooth: "Point lisse",
+        smart: "Pas un mode Illustrator",
+      }),
       Object.freeze({ id: "affinity", label: "Affinity", sharp: "Sharp", smooth: "Smooth", smart: "Smart" }),
     ]);
   }
@@ -630,18 +684,26 @@
       kicker: "Géométrie",
       title: "Qu’est-ce qu’une courbe de Bézier ?",
       theoryTitle: "Des points de contrôle, pas une suite de pixels",
-      summary: "Une courbe de Bézier est une courbe paramétrique définie par quelques points de contrôle. Les extrémités appartiennent à la courbe ; les points intermédiaires l’attirent sans être nécessairement traversés.",
+      summary:
+        "Une courbe de Bézier est une courbe paramétrique définie par quelques points de contrôle. Les extrémités appartiennent à la courbe ; les points intermédiaires l’attirent sans être nécessairement traversés.",
       keyPoints: Object.freeze([
         ["Degré", "Une droite est de degré 1, une quadratique de degré 2 et une cubique de degré 3."],
-        ["Contrôle", "Une cubique possède quatre points P₀, P₁, P₂ et P₃. P₁ et P₂ déterminent les tangentes aux extrémités."],
-        ["Élévation", "Toute quadratique se réécrit en cubique exacte : P₁′ = (P₀+2P₁)/3 et P₂′ = (2P₁+P₂)/3. La courbe ne change pas."],
+        [
+          "Contrôle",
+          "Une cubique possède quatre points P₀, P₁, P₂ et P₃. P₁ et P₂ déterminent les tangentes aux extrémités.",
+        ],
+        [
+          "Élévation",
+          "Toute quadratique se réécrit en cubique exacte : P₁′ = (P₀+2P₁)/3 et P₂′ = (2P₁+P₂)/3. La courbe ne change pas.",
+        ],
         ["Segment", "Les logiciels assemblent généralement plusieurs segments cubiques pour former un chemin complet."],
       ]),
       formulaLabel: "Bézier cubique",
       formula: "B(t) = (1−t)³P₀ + 3(1−t)²tP₁\n     + 3(1−t)t²P₂ + t³P₃\n\nt ∈ [0, 1]",
       formulaNote: "Les coefficients sont les polynômes de Bernstein. Leur somme vaut toujours 1.",
       technicalTitle: "Enveloppe convexe et invariance affine",
-      technicalCopy: "La courbe reste dans l’enveloppe convexe de ses points de contrôle et réagit correctement aux transformations affines : translation, rotation, mise à l’échelle et cisaillement peuvent être appliqués aux points avant ou après l’évaluation. Élever une quadratique en cubique est une réécriture polynomiale, pas une approximation : les deux évaluations coïncident pour tout t.",
+      technicalCopy:
+        "La courbe reste dans l’enveloppe convexe de ses points de contrôle et réagit correctement aux transformations affines : translation, rotation, mise à l’échelle et cisaillement peuvent être appliqués aux points avant ou après l’évaluation. Élever une quadratique en cubique est une réécriture polynomiale, pas une approximation : les deux évaluations coïncident pour tout t.",
       quiz: Object.freeze({
         question: "Combien de points de contrôle définissent un segment de Bézier cubique ?",
         options: Object.freeze(["Deux", "Trois", "Quatre", "Un nombre variable de pixels"]),
@@ -661,23 +723,38 @@
       kicker: "Algorithme",
       title: "Calculer la courbe avec De Casteljau",
       theoryTitle: "Interpoler, puis recommencer",
-      summary: "L’algorithme de De Casteljau construit un point de la courbe par interpolations linéaires successives. Il est géométrique, stable numériquement et permet aussi de subdiviser exactement un segment.",
+      summary:
+        "L’algorithme de De Casteljau construit un point de la courbe par interpolations linéaires successives. Il est géométrique, stable numériquement et permet aussi de subdiviser exactement un segment.",
       keyPoints: Object.freeze([
         ["Niveau 1", "On interpole entre chaque paire de points de contrôle voisins."],
         ["Niveaux suivants", "On répète l’opération jusqu’à ne conserver qu’un seul point : B(t)."],
-        ["Subdivision", "Les bords du triangle d’interpolation fournissent deux nouvelles courbes qui reproduisent exactement l’originale."],
-        ["Insertion", "Le point B(t) devient un nœud éditable. La silhouette ne change pas : seules les poignées sont redistribuées."],
+        [
+          "Subdivision",
+          "Les bords du triangle d’interpolation fournissent deux nouvelles courbes qui reproduisent exactement l’originale.",
+        ],
+        [
+          "Insertion",
+          "Le point B(t) devient un nœud éditable. La silhouette ne change pas : seules les poignées sont redistribuées.",
+        ],
       ]),
       formulaLabel: "Interpolation",
-      formula: "Lerp(A, B, t) = (1−t)A + tB\n\nA = Lerp(P₀,P₁,t)\nB = Lerp(P₁,P₂,t)\nC = Lerp(P₂,P₃,t)\nD = Lerp(A,B,t)\nE = Lerp(B,C,t)\nB(t) = Lerp(D,E,t)",
+      formula:
+        "Lerp(A, B, t) = (1−t)A + tB\n\nA = Lerp(P₀,P₁,t)\nB = Lerp(P₁,P₂,t)\nC = Lerp(P₂,P₃,t)\nD = Lerp(A,B,t)\nE = Lerp(B,C,t)\nB(t) = Lerp(D,E,t)",
       formulaNote: "Le même principe fonctionne pour n’importe quel degré.",
       technicalTitle: "Évaluation contre subdivision",
-      technicalCopy: "La forme polynomiale est rapide pour évaluer directement B(t). De Casteljau est particulièrement utile pour la subdivision adaptative, l’insertion de nœuds, les tests de proximité et les rendus qui doivent raffiner seulement les zones courbes. Insérer un nœud à t produit deux cubiques qui reproduisent la courbe d’origine : ce n’est pas une approximation. Dans l’éditeur, un clic sur le trait fait le même geste.",
+      technicalCopy:
+        "La forme polynomiale est rapide pour évaluer directement B(t). De Casteljau est particulièrement utile pour la subdivision adaptative, l’insertion de nœuds, les tests de proximité et les rendus qui doivent raffiner seulement les zones courbes. Insérer un nœud à t produit deux cubiques qui reproduisent la courbe d’origine : ce n’est pas une approximation. Dans l’éditeur, un clic sur le trait fait le même geste.",
       quiz: Object.freeze({
         question: "Que produit le dernier niveau de l’algorithme de De Casteljau ?",
-        options: Object.freeze(["Une poignée", "Le point B(t) sur la courbe", "La longueur exacte", "Un pixel déjà coloré"]),
+        options: Object.freeze([
+          "Une poignée",
+          "Le point B(t) sur la courbe",
+          "La longueur exacte",
+          "Un pixel déjà coloré",
+        ]),
         answer: 1,
-        explanation: "Chaque niveau réduit le nombre de points d’une unité ; le dernier niveau contient l’unique point B(t).",
+        explanation:
+          "Chaque niveau réduit le nombre de points d’une unité ; le dernier niveau contient l’unique point B(t).",
       }),
       sources: Object.freeze([
         ["Cours Berkeley — De Casteljau", "https://cs184.eecs.berkeley.edu/sp26/hw/hw2/section1/"],
@@ -692,26 +769,49 @@
       kicker: "Paramétrage",
       title: "Le paramètre t n’est pas une distance",
       theoryTitle: "Même temps, distances différentes",
-      summary: "Le paramètre t progresse de 0 à 1, mais une progression uniforme de t ne produit généralement pas une vitesse uniforme le long de la courbe. Les animations à vitesse constante utilisent une approximation de la longueur d’arc.",
+      summary:
+        "Le paramètre t progresse de 0 à 1, mais une progression uniforme de t ne produit généralement pas une vitesse uniforme le long de la courbe. Les animations à vitesse constante utilisent une approximation de la longueur d’arc.",
       keyPoints: Object.freeze([
-        ["Tangentes", "B′(0) = 3(P₁−P₀) et B′(1) = 3(P₃−P₂). Les poignées déterminent donc direction et intensité initiales."],
-        ["Vitesse", "La norme de B′(t) varie : le point peut accélérer puis ralentir alors que t avance régulièrement."],
-        ["Longueur d’arc", "On échantillonne ou intègre la courbe, puis on construit une table distance → t pour déplacer un objet à vitesse quasi constante."],
+        [
+          "Tangentes",
+          "B′(0) = 3(P₁−P₀) et B′(1) = 3(P₃−P₂). Les poignées déterminent donc direction et intensité initiales.",
+        ],
+        [
+          "Vitesse",
+          "La norme de B′(t) varie : le point peut accélérer puis ralentir alors que t avance régulièrement.",
+        ],
+        [
+          "Longueur d’arc",
+          "On échantillonne ou intègre la courbe, puis on construit une table distance → t pour déplacer un objet à vitesse quasi constante.",
+        ],
       ]),
       formulaLabel: "Dérivée cubique",
       formula: "B′(t) = 3(1−t)²(P₁−P₀)\n      + 6(1−t)t(P₂−P₁)\n      + 3t²(P₃−P₂)",
       formulaNote: "La direction de B′(t) donne la tangente ; sa norme donne la vitesse paramétrique.",
       technicalTitle: "Pourquoi la longueur n’a pas de formule simple",
-      technicalCopy: "La longueur est l’intégrale de ‖B′(t)‖ entre 0 et 1. Pour une cubique générale, cette intégrale n’a pas de primitive élémentaire pratique ; les moteurs utilisent donc quadrature numérique, subdivision ou tables d’échantillonnage.",
+      technicalCopy:
+        "La longueur est l’intégrale de ‖B′(t)‖ entre 0 et 1. Pour une cubique générale, cette intégrale n’a pas de primitive élémentaire pratique ; les moteurs utilisent donc quadrature numérique, subdivision ou tables d’échantillonnage.",
       quiz: Object.freeze({
         question: "À t = 0,5, le point est-il toujours à la moitié de la longueur du tracé ?",
-        options: Object.freeze(["Oui, par définition", "Non, sauf cas particuliers", "Seulement dans SVG", "Seulement avec quatre points"]),
+        options: Object.freeze([
+          "Oui, par définition",
+          "Non, sauf cas particuliers",
+          "Seulement dans SVG",
+          "Seulement avec quatre points",
+        ]),
         answer: 1,
-        explanation: "t mesure l’avancement paramétrique, pas la distance parcourue. La moitié de la longueur correspond souvent à une autre valeur de t.",
+        explanation:
+          "t mesure l’avancement paramétrique, pas la distance parcourue. La moitié de la longueur correspond souvent à une autre valeur de t.",
       }),
       sources: Object.freeze([
-        ["SVGGeometryElement.getTotalLength()", "https://developer.mozilla.org/en-US/docs/Web/API/SVGGeometryElement/getTotalLength"],
-        ["SVGGeometryElement.getPointAtLength()", "https://developer.mozilla.org/en-US/docs/Web/API/SVGGeometryElement/getPointAtLength"],
+        [
+          "SVGGeometryElement.getTotalLength()",
+          "https://developer.mozilla.org/en-US/docs/Web/API/SVGGeometryElement/getTotalLength",
+        ],
+        [
+          "SVGGeometryElement.getPointAtLength()",
+          "https://developer.mozilla.org/en-US/docs/Web/API/SVGGeometryElement/getPointAtLength",
+        ],
       ]),
     }),
     Object.freeze({
@@ -722,22 +822,40 @@
       kicker: "Rendu",
       title: "Pourquoi le vectoriel reste net au zoom",
       theoryTitle: "Résolution indépendante, mais pas réellement infinie",
-      summary: "Une courbe vectorielle conserve ses points et son équation au lieu de mémoriser une grille de pixels. À chaque zoom, le moteur recalcule une approximation adaptée à l’échelle puis rasterise cette géométrie sur l’écran.",
+      summary:
+        "Une courbe vectorielle conserve ses points et son équation au lieu de mémoriser une grille de pixels. À chaque zoom, le moteur recalcule une approximation adaptée à l’échelle puis rasterise cette géométrie sur l’écran.",
       keyPoints: Object.freeze([
-        ["Géométrie", "Les quatre points restent identiques quel que soit le zoom. Aucun nouveau détail inventé n’est nécessaire."],
-        ["Tessellation", "Le moteur subdivise la courbe jusqu’à ce que chaque petit segment droit soit suffisamment proche de la courbe à l’échelle de l’écran."],
-        ["Limites", "Précision flottante, profondeur de subdivision, GPU, taille du viewport et pixels physiques empêchent un zoom littéralement infini."],
+        [
+          "Géométrie",
+          "Les quatre points restent identiques quel que soit le zoom. Aucun nouveau détail inventé n’est nécessaire.",
+        ],
+        [
+          "Tessellation",
+          "Le moteur subdivise la courbe jusqu’à ce que chaque petit segment droit soit suffisamment proche de la courbe à l’échelle de l’écran.",
+        ],
+        [
+          "Limites",
+          "Précision flottante, profondeur de subdivision, GPU, taille du viewport et pixels physiques empêchent un zoom littéralement infini.",
+        ],
       ]),
       formulaLabel: "Tolérance écran",
-      formula: "tolérance_objet = tolérance_pixels / zoom\n\nzoom ↑  ⇒  tolérance objet ↓\n          ⇒  davantage de segments",
+      formula:
+        "tolérance_objet = tolérance_pixels / zoom\n\nzoom ↑  ⇒  tolérance objet ↓\n          ⇒  davantage de segments",
       formulaNote: "Le nombre de segments peut donc augmenter sans modifier les quatre points de contrôle d’origine.",
       technicalTitle: "Du chemin aux fragments",
-      technicalCopy: "Après aplatissement ou tessellation, le rasterizer détermine quels pixels sont couverts et avec quelle intensité d’anticrénelage. Des moteurs différents peuvent choisir des tolérances et des pipelines différents tout en respectant la même géométrie.",
+      technicalCopy:
+        "Après aplatissement ou tessellation, le rasterizer détermine quels pixels sont couverts et avec quelle intensité d’anticrénelage. Des moteurs différents peuvent choisir des tolérances et des pipelines différents tout en respectant la même géométrie.",
       quiz: Object.freeze({
         question: "Que signifie correctement « zoom infini » pour une courbe vectorielle ?",
-        options: Object.freeze(["Le fichier contient une infinité de pixels", "La géométrie peut être recalculée à toute échelle utile, avec des limites numériques et matérielles", "Le trait ne change jamais d’épaisseur", "Le moteur n’effectue aucun calcul"]),
+        options: Object.freeze([
+          "Le fichier contient une infinité de pixels",
+          "La géométrie peut être recalculée à toute échelle utile, avec des limites numériques et matérielles",
+          "Le trait ne change jamais d’épaisseur",
+          "Le moteur n’effectue aucun calcul",
+        ]),
         answer: 1,
-        explanation: "La représentation est indépendante de la résolution, mais l’évaluation et le rendu restent limités par les nombres, les algorithmes et l’écran.",
+        explanation:
+          "La représentation est indépendante de la résolution, mais l’évaluation et le rendu restent limités par les nombres, les algorithmes et l’écran.",
       }),
       sources: Object.freeze([
         ["SVG 2 — modèle de rendu", "https://www.w3.org/TR/SVG/render.html"],
@@ -752,17 +870,23 @@
       kicker: "Format",
       title: "Comment une courbe est stockée dans un SVG",
       theoryTitle: "Une suite de commandes géométriques",
-      summary: "Un chemin SVG est une chaîne de commandes : déplacer la plume, tracer une ligne, une quadratique, une cubique, un arc ou fermer un sous-chemin. Le même élément peut contenir plusieurs sous-chemins.",
+      summary:
+        "Un chemin SVG est une chaîne de commandes : déplacer la plume, tracer une ligne, une quadratique, une cubique, un arc ou fermer un sous-chemin. Le même élément peut contenir plusieurs sous-chemins.",
       keyPoints: Object.freeze([
-        ["M / m", "Commence un nouveau sous-chemin. La majuscule utilise des coordonnées absolues, la minuscule des déplacements relatifs."],
+        [
+          "M / m",
+          "Commence un nouveau sous-chemin. La majuscule utilise des coordonnées absolues, la minuscule des déplacements relatifs.",
+        ],
         ["L, Q, C, A", "Décrivent respectivement ligne, Bézier quadratique, Bézier cubique et arc elliptique."],
         ["Z / z", "Ferme le sous-chemin en reliant le point courant à son point de départ."],
       ]),
       formulaLabel: "Exemple de path",
       formula: '<path d="M 80 380 C 220 70 600 70 740 380 Z" />',
-      formulaNote: "Le chemin ne fixe pas seul son apparence : fill, stroke, linejoin et transformations sont des propriétés distinctes.",
+      formulaNote:
+        "Le chemin ne fixe pas seul son apparence : fill, stroke, linejoin et transformations sont des propriétés distinctes.",
       technicalTitle: "Normalisation et interopérabilité",
-      technicalCopy: "Les éditeurs peuvent écrire des commandes relatives, des raccourcis S/T, des arcs A ou des transformations de groupes. Un importeur robuste normalise ces variantes sans modifier la géométrie ni la règle de remplissage des sous-chemins composés.",
+      technicalCopy:
+        "Les éditeurs peuvent écrire des commandes relatives, des raccourcis S/T, des arcs A ou des transformations de groupes. Un importeur robuste normalise ces variantes sans modifier la géométrie ni la règle de remplissage des sous-chemins composés.",
       quiz: Object.freeze({
         question: "Quelle commande SVG ferme le sous-chemin courant ?",
         options: Object.freeze(["M", "C", "A", "Z"]),
@@ -782,17 +906,30 @@
       kicker: "Peinture",
       title: "Chemin, contour et remplissage",
       theoryTitle: "Trois couches, une seule silhouette",
-      summary: "Le chemin est la géométrie. Le contour peint une bande autour de ce chemin. Le remplissage décide quels points sont à l’intérieur. Un trou n’est pas une épaisseur de trait : c’est un jugement de fill.",
+      summary:
+        "Le chemin est la géométrie. Le contour peint une bande autour de ce chemin. Le remplissage décide quels points sont à l’intérieur. Un trou n’est pas une épaisseur de trait : c’est un jugement de fill.",
       keyPoints: Object.freeze([
-        ["Chemin", "Les commandes M, C, Z décrivent seulement où passe la plume. Sans fill ni stroke, rien n’est peint."],
-        ["Contour", "En SVG le trait est toujours centré sur le chemin. Son épaisseur, ses jointures et ses extrémités ne déplacent pas les nœuds."],
-        ["Remplissage", "nonzero additionne les windings ; evenodd compte les traversées. Le sens des sous-chemins peut ouvrir un trou."],
+        [
+          "Chemin",
+          "Les commandes M, C, Z décrivent seulement où passe la plume. Sans fill ni stroke, rien n’est peint.",
+        ],
+        [
+          "Contour",
+          "En SVG le trait est toujours centré sur le chemin. Son épaisseur, ses jointures et ses extrémités ne déplacent pas les nœuds.",
+        ],
+        [
+          "Remplissage",
+          "nonzero additionne les windings ; evenodd compte les traversées. Le sens des sous-chemins peut ouvrir un trou.",
+        ],
       ]),
       formulaLabel: "Trois lectures",
-      formula: "chemin  = géométrie\ncontour = peinture du trait\nfill    = intérieur selon une règle\n\nSVG : stroke toujours centré\nFigma : fill par région (autre UI)",
-      formulaNote: "Aligner un trait à l’intérieur ou à l’extérieur ne déplace pas le chemin : c’est un clip de peinture. Un offset, lui, crée une nouvelle géométrie.",
+      formula:
+        "chemin  = géométrie\ncontour = peinture du trait\nfill    = intérieur selon une règle\n\nSVG : stroke toujours centré\nFigma : fill par région (autre UI)",
+      formulaNote:
+        "Aligner un trait à l’intérieur ou à l’extérieur ne déplace pas le chemin : c’est un clip de peinture. Un offset, lui, crée une nouvelle géométrie.",
       technicalTitle: "SVG ferme implicitement, Figma peint des régions",
-      technicalCopy: "SVG ferme un sous-chemin ouvert au moment du fill, ce qui peut afficher un trou visuel sur un fichier mal construit. Figma n’expose pas fill-rule comme commande principale : on clique une région du réseau. Les deux modèles décrivent le même anneau, avec des interfaces différentes. Le laboratoire Académie « Régions Figma » et le profil Figma de l’éditeur permettent de peindre une cellule. Le Shape Builder assemble ensuite des cellules ; ce n’est pas Join (chemins) ni Unite (aires).",
+      technicalCopy:
+        "SVG ferme un sous-chemin ouvert au moment du fill, ce qui peut afficher un trou visuel sur un fichier mal construit. Figma n’expose pas fill-rule comme commande principale : on clique une région du réseau. Les deux modèles décrivent le même anneau, avec des interfaces différentes. Le laboratoire Académie « Régions Figma » et le profil Figma de l’éditeur permettent de peindre une cellule. Le Shape Builder assemble ensuite des cellules ; ce n’est pas Join (chemins) ni Unite (aires).",
       quiz: Object.freeze({
         question: "Dans cette silhouette, d’où vient le trou au centre ?",
         options: Object.freeze([
@@ -802,11 +939,15 @@
           "Du zoom, qui ignore l’intérieur des formes",
         ]),
         answer: 1,
-        explanation: "Le contour peint une bande autour du chemin. Le trou est un jugement de fill : nonzero annule le winding si les sous-chemins sont opposés ; evenodd compte les traversées.",
+        explanation:
+          "Le contour peint une bande autour du chemin. Le trou est un jugement de fill : nonzero annule le winding si les sous-chemins sont opposés ; evenodd compte les traversées.",
       }),
       sources: Object.freeze([
         ["W3C SVG 2 — Filling, Stroking and Markers", "https://www.w3.org/TR/SVG/painting.html"],
-        ["Figma — Apply and adjust stroke properties", "https://help.figma.com/hc/en-us/articles/360041064114-Apply-and-adjust-stroke-properties"],
+        [
+          "Figma — Apply and adjust stroke properties",
+          "https://help.figma.com/hc/en-us/articles/360041064114-Apply-and-adjust-stroke-properties",
+        ],
         ["Adobe Illustrator — Align a stroke", "https://helpx.adobe.com/illustrator/using/stroke-object.html"],
       ]),
     }),
@@ -818,18 +959,34 @@
       kicker: "Poignées",
       title: "Le même geste, trois profils de nœuds",
       theoryTitle: "Sharp, Smooth, Smart : un vocabulaire, trois contrats",
-      summary: "Déplacer une poignée n’a pas le même effet selon le type de nœud. Sharp laisse les poignées indépendantes. Smooth les aligne. Smart, chez Affinity, assiste le lissage : ce n’est pas une magie, et Figma comme Illustrator n’exposent pas ce mode.",
+      summary:
+        "Déplacer une poignée n’a pas le même effet selon le type de nœud. Sharp laisse les poignées indépendantes. Smooth les aligne. Smart, chez Affinity, assiste le lissage : ce n’est pas une magie, et Figma comme Illustrator n’exposent pas ce mode.",
       keyPoints: Object.freeze([
-        ["Sharp", "Figma : aucun miroir. Illustrator : point d’angle. Affinity : Sharp. Chaque poignée se déplace seule."],
-        ["Smooth", "Figma : miroir d’angle. Illustrator : point lisse. Affinity : Smooth. Les poignées restent colinéaires ; les longueurs peuvent différer. C’est G1, pas G2."],
-        ["Smart", "Assistance Affinity seulement. Elle propose un lissage (souvent angle et longueur). On peut ensuite convertir le nœud en Smooth ou Sharp."],
-        ["Peigne / G2", "Le peigne de courbure rend G1 et G2 visibles. Une symétrie locale C1 n’égalise pas les dents au nœud : C1 ne prétend pas G2."],
+        [
+          "Sharp",
+          "Figma : aucun miroir. Illustrator : point d’angle. Affinity : Sharp. Chaque poignée se déplace seule.",
+        ],
+        [
+          "Smooth",
+          "Figma : miroir d’angle. Illustrator : point lisse. Affinity : Smooth. Les poignées restent colinéaires ; les longueurs peuvent différer. C’est G1, pas G2.",
+        ],
+        [
+          "Smart",
+          "Assistance Affinity seulement. Elle propose un lissage (souvent angle et longueur). On peut ensuite convertir le nœud en Smooth ou Sharp.",
+        ],
+        [
+          "Peigne / G2",
+          "Le peigne de courbure rend G1 et G2 visibles. Une symétrie locale C1 n’égalise pas les dents au nœud : C1 ne prétend pas G2.",
+        ],
       ]),
       formulaLabel: "Trois lectures du même nœud",
-      formula: "Sharp  = poignées indépendantes\nSmooth = même axe, longueurs libres\nSmart  = assistance Affinity\n         (lissage proposé, pas une magie)",
-      formulaNote: "G1 exige seulement une tangente continue. Smart peut forcer aussi les longueurs : C1 local, sans G2. Une subdivision De Casteljau, elle, est G2.",
+      formula:
+        "Sharp  = poignées indépendantes\nSmooth = même axe, longueurs libres\nSmart  = assistance Affinity\n         (lissage proposé, pas une magie)",
+      formulaNote:
+        "G1 exige seulement une tangente continue. Smart peut forcer aussi les longueurs : C1 local, sans G2. Une subdivision De Casteljau, elle, est G2.",
       technicalTitle: "C1 local ne prétend pas G2",
-      technicalCopy: "Le segment reste une cubique SVG. Smart ajuste les poignées pendant le geste pour proposer une courbe plus régulière. Une paire de poignées égales et colinéaires équilibre les dérivées au nœud (C1 local) mais la courbure dépend aussi des contrôles plus loin : le peigne saute encore. Seule une subdivision exacte de la même cubique aligne les dents : G2, sans magie. Le laboratoire Académie « Miroirs » rejoue le geste et le peigne en vocabulaire Figma.",
+      technicalCopy:
+        "Le segment reste une cubique SVG. Smart ajuste les poignées pendant le geste pour proposer une courbe plus régulière. Une paire de poignées égales et colinéaires équilibre les dérivées au nœud (C1 local) mais la courbure dépend aussi des contrôles plus loin : le peigne saute encore. Seule une subdivision exacte de la même cubique aligne les dents : G2, sans magie. Le laboratoire Académie « Miroirs » rejoue le geste et le peigne en vocabulaire Figma.",
       quiz: Object.freeze({
         question: "Que fait le mode Smart d’Affinity ?",
         options: Object.freeze([
@@ -839,11 +996,18 @@
           "Il interdit de déplacer les poignées",
         ]),
         answer: 1,
-        explanation: "Smart propose un lissage. Figma et Illustrator n’ont pas ce mode. On peut ensuite passer en Smooth ou Sharp et reprendre le contrôle manuel.",
+        explanation:
+          "Smart propose un lissage. Figma et Illustrator n’ont pas ce mode. On peut ensuite passer en Smooth ou Sharp et reprendre le contrôle manuel.",
       }),
       sources: Object.freeze([
-        ["Affinity Designer — Pen tool and node types", "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html"],
-        ["Figma — Edit vector layers (mirroring)", "https://help.figma.com/hc/en-us/articles/360040450233-Edit-vector-layers"],
+        [
+          "Affinity Designer — Pen tool and node types",
+          "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html",
+        ],
+        [
+          "Figma — Edit vector layers (mirroring)",
+          "https://help.figma.com/hc/en-us/articles/360040450233-Edit-vector-layers",
+        ],
         ["Adobe Illustrator — Adjust path segments", "https://helpx.adobe.com/illustrator/using/editing-paths.html"],
       ]),
     }),
@@ -855,30 +1019,49 @@
       kicker: "Comparaison",
       title: "Pourquoi les outils Plume se comportent différemment",
       theoryTitle: "Même Bézier cubique, modèles d’édition différents",
-      summary: "La plupart des éditeurs utilisent des segments cubiques comparables. Les divergences viennent surtout de la topologie du document, des types de nœuds, des raccourcis, des règles de fermeture, du snapping et du rôle du chemin dans le logiciel.",
+      summary:
+        "La plupart des éditeurs utilisent des segments cubiques comparables. Les divergences viennent surtout de la topologie du document, des types de nœuds, des raccourcis, des règles de fermeture, du snapping et du rôle du chemin dans le logiciel.",
       keyPoints: Object.freeze([
-        ["Chemin orienté", "Illustrator, Sketch, Inkscape ou Affinity raisonnent principalement en suites ordonnées de segments avec début et fin."],
-        ["Réseau vectoriel", "Figma autorise plusieurs branches et régions dans une même couche, sans direction unique obligatoire."],
-        ["Join ≠ Unite ≠ Merge", "Join concatène des chemins ouverts. Unite fusionne des aires (Pathfinder). Merge fusionne des régions Figma déjà peintes."],
+        [
+          "Chemin orienté",
+          "Illustrator, Sketch, Inkscape ou Affinity raisonnent principalement en suites ordonnées de segments avec début et fin.",
+        ],
+        [
+          "Réseau vectoriel",
+          "Figma autorise plusieurs branches et régions dans une même couche, sans direction unique obligatoire.",
+        ],
+        [
+          "Join ≠ Unite ≠ Merge",
+          "Join concatène des chemins ouverts. Unite fusionne des aires (Pathfinder). Merge fusionne des régions Figma déjà peintes.",
+        ],
       ]),
       formulaLabel: "Trois verbes, trois couches",
-      formula: "Join  = concaténer des chemins ouverts\nUnite = fusionner des aires (Pathfinder)\nMerge = fusionner des régions Figma\n\nCe n’est pas une jointure de contour.",
+      formula:
+        "Join  = concaténer des chemins ouverts\nUnite = fusionner des aires (Pathfinder)\nMerge = fusionner des régions Figma\n\nCe n’est pas une jointure de contour.",
       formulaNote: "La silhouette peut se ressembler. Le document (chemin, aire ou région) change.",
       technicalTitle: "Une comparaison nécessairement datée",
-      technicalCopy: "Les logiciels évoluent. Le tableau décrit les comportements officiellement documentés en juillet 2026. Paper est notamment en phase d’extension de son édition vectorielle, tandis que Figma a récemment enrichi son mode d’édition avec Bend, Cut, Paint et Shape Builder.",
+      technicalCopy:
+        "Les logiciels évoluent. Le tableau décrit les comportements officiellement documentés en juillet 2026. Paper est notamment en phase d’extension de son édition vectorielle, tandis que Figma a récemment enrichi son mode d’édition avec Bend, Cut, Paint et Shape Builder.",
       quiz: Object.freeze({
         question: "Quel outil est explicitement fondé sur des réseaux vectoriels pouvant comporter des branches ?",
         options: Object.freeze(["Figma", "Illustrator", "Photoshop", "Penpot"]),
         answer: 0,
-        explanation: "Figma documente un modèle de vector networks sans direction unique et pouvant contenir plusieurs branches.",
+        explanation:
+          "Figma documente un modèle de vector networks sans direction unique et pouvant contenir plusieurs branches.",
       }),
       sources: Object.freeze([
         ["Figma — Vector networks", "https://help.figma.com/hc/en-us/articles/360040450213-Vector-networks"],
-        ["Adobe Illustrator — Pen tool", "https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/draw-shapes/draw-curves-with-the-pen-tool.html"],
+        [
+          "Adobe Illustrator — Pen tool",
+          "https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/draw-shapes/draw-curves-with-the-pen-tool.html",
+        ],
         ["Penpot — Paths", "https://help.penpot.app/user-guide/designing/layers/"],
         ["Paper — Vector editing", "https://paper.design/docs/svg"],
         ["Paper.js — Path API", "https://paperjs.org/reference/path/"],
-        ["Linearity Curve — Pen & node types", "https://www.linearity.io/academy/curve/mac/user-guide/vector-editing/drawing-tools/"],
+        [
+          "Linearity Curve — Pen & node types",
+          "https://www.linearity.io/academy/curve/mac/user-guide/vector-editing/drawing-tools/",
+        ],
       ]),
     }),
     Object.freeze({
@@ -889,29 +1072,60 @@
       kicker: "Familles",
       title: "Les courbes de Bézier ne sont pas seules",
       theoryTitle: "Choisir la bonne famille de courbes",
-      summary: "Une Bézier cubique est idéale pour les segments éditables et l’échange SVG, mais d’autres familles répondent à d’autres besoins : arcs exacts, interpolation fluide de nombreux points, contrôle local ou coniques rationnelles.",
+      summary:
+        "Une Bézier cubique est idéale pour les segments éditables et l’échange SVG, mais d’autres familles répondent à d’autres besoins : arcs exacts, interpolation fluide de nombreux points, contrôle local ou coniques rationnelles.",
       keyPoints: Object.freeze([
-        ["Bézier rationnelle / NURBS", "Des poids supplémentaires permettent de représenter exactement des coniques et d’obtenir un contrôle local via une suite de morceaux."],
-        ["Quart de cercle", "Une quadratique rationnelle de poids √2/2 trace le quart de cercle exact. Une cubique à poignées κ ≈ 0,552 n’est qu’une approximation."],
-        ["Élévation Q → C", "La cubique élevée superpose la quadratique. Ce n’est pas le même geste que l’approximation d’un cercle."],
-        ["B-spline", "Les points de contrôle influencent une portion locale de la courbe, ce qui convient aux longs tracés et aux surfaces CAD."],
-        ["Catmull–Rom", "La courbe passe par les points intérieurs. Le premier et le dernier point sont des fantômes : ils tendent les extrémités sans être traversés."],
-        ["Polices OpenType", "Les contours TrueType glyf emploient des Bézier quadratiques ; les tables CFF/CFF2 utilisent des cubiques. Une conversion peut donc ajouter ou redistribuer des points."],
+        [
+          "Bézier rationnelle / NURBS",
+          "Des poids supplémentaires permettent de représenter exactement des coniques et d’obtenir un contrôle local via une suite de morceaux.",
+        ],
+        [
+          "Quart de cercle",
+          "Une quadratique rationnelle de poids √2/2 trace le quart de cercle exact. Une cubique à poignées κ ≈ 0,552 n’est qu’une approximation.",
+        ],
+        [
+          "Élévation Q → C",
+          "La cubique élevée superpose la quadratique. Ce n’est pas le même geste que l’approximation d’un cercle.",
+        ],
+        [
+          "B-spline",
+          "Les points de contrôle influencent une portion locale de la courbe, ce qui convient aux longs tracés et aux surfaces CAD.",
+        ],
+        [
+          "Catmull–Rom",
+          "La courbe passe par les points intérieurs. Le premier et le dernier point sont des fantômes : ils tendent les extrémités sans être traversés.",
+        ],
+        [
+          "Polices OpenType",
+          "Les contours TrueType glyf emploient des Bézier quadratiques ; les tables CFF/CFF2 utilisent des cubiques. Une conversion peut donc ajouter ou redistribuer des points.",
+        ],
       ]),
       formulaLabel: "Bézier rationnelle",
-      formula: "R(t) = Σ wᵢ Bᵢ(t) Pᵢ / Σ wᵢ Bᵢ(t)\n\nLes poids wᵢ modifient l’attraction exercée\npar chaque point de contrôle.",
-      formulaNote: "SVG possède une commande d’arc elliptique A, mais pas de commande B-spline ou NURBS native dans path d.",
+      formula:
+        "R(t) = Σ wᵢ Bᵢ(t) Pᵢ / Σ wᵢ Bᵢ(t)\n\nLes poids wᵢ modifient l’attraction exercée\npar chaque point de contrôle.",
+      formulaNote:
+        "SVG possède une commande d’arc elliptique A, mais pas de commande B-spline ou NURBS native dans path d.",
       technicalTitle: "Conversion et perte d’intention",
-      technicalCopy: "Exporter une spline, une forme paramétrique, un arc ou un glyphe vers des cubiques préserve généralement l’apparence dans une tolérance donnée, mais peut perdre les paramètres de construction d’origine. L’élévation quadratique → cubique est l’exception exacte : la courbe ne change pas. Un quart de cercle cubique, même avec κ = 4/3 tan(π/8), reste une approximation ; seule la rationnelle de poids √2/2 est le cercle. Les fontes illustrent le compromis habituel : TrueType glyf décrit des quadratiques, CFF/CFF2 des cubiques.",
+      technicalCopy:
+        "Exporter une spline, une forme paramétrique, un arc ou un glyphe vers des cubiques préserve généralement l’apparence dans une tolérance donnée, mais peut perdre les paramètres de construction d’origine. L’élévation quadratique → cubique est l’exception exacte : la courbe ne change pas. Un quart de cercle cubique, même avec κ = 4/3 tan(π/8), reste une approximation ; seule la rationnelle de poids √2/2 est le cercle. Les fontes illustrent le compromis habituel : TrueType glyf décrit des quadratiques, CFF/CFF2 des cubiques.",
       quiz: Object.freeze({
         question: "Quelle famille ajoute des poids aux fonctions de base pour représenter des coniques exactes ?",
-        options: Object.freeze(["Polylignes", "Bézier rationnelles / NURBS", "Catmull–Rom uniquement", "Pixels bicubiques"]),
+        options: Object.freeze([
+          "Polylignes",
+          "Bézier rationnelles / NURBS",
+          "Catmull–Rom uniquement",
+          "Pixels bicubiques",
+        ]),
         answer: 1,
-        explanation: "Les courbes rationnelles utilisent des poids homogènes ; les NURBS étendent ce principe à des splines par morceaux.",
+        explanation:
+          "Les courbes rationnelles utilisent des poids homogènes ; les NURBS étendent ce principe à des splines par morceaux.",
       }),
       sources: Object.freeze([
         ["SVG 2 — arcs et courbes", "https://www.w3.org/TR/SVG/paths.html"],
-        ["Affinity Designer — modes de Plume", "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html"],
+        [
+          "Affinity Designer — modes de Plume",
+          "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html",
+        ],
         ["OpenType — contours glyf quadratiques", "https://learn.microsoft.com/en-us/typography/opentype/spec/glyf"],
         ["OpenType — contours CFF/CFF2 cubiques", "https://learn.microsoft.com/en-us/typography/opentype/spec/cff2"],
       ]),
@@ -920,29 +1134,238 @@
   const CHAPTER_BY_ID = new Map(CHAPTERS.map((chapter) => [chapter.id, chapter]));
 
   const IMPLEMENTATIONS = Object.freeze([
-    Object.freeze({ id: "illustrator", name: "Adobe Illustrator", mark: "Ai", group: "classic", family: "PAO vectorielle", topology: "Chemins orientés et tracés composés", nodes: "Points d’angle et points lisses ; Alt/Option casse les poignées", finish: "Fermer sur le premier point ; laisser ouvert par Ctrl/Cmd-clic, changement d’outil ou désélection", model: "Objet vectoriel natif, apparences et tracés composés", strength: "Référence historique pour le dessin précis, l’imprimerie et les opérations de chemin", caveat: "Le geste dépend de Rubber Band et de plusieurs modificateurs ; Bézier Lab termine ouvert par Échap lorsque l’aperçu élastique est visible.", url: "https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/draw-shapes/draw-curves-with-the-pen-tool.html" }),
-    Object.freeze({ id: "figma", name: "Figma", mark: "F", group: "network", family: "Réseau vectoriel", topology: "Réseau sans direction unique obligatoire, avec branches et régions", nodes: "Aucun miroir, miroir d’angle, miroir d’angle + longueur", finish: "Échap laisse ouvert ; fermeture sur n’importe quel point existant du réseau", model: "Couche vectorielle avec remplissage possible par région fermée", strength: "Topologie flexible pour icônes et formes UI complexes", caveat: "Les habitudes d’un chemin strictement linéaire ne s’y transposent pas toujours ; une couche peut contenir plusieurs branches.", url: "https://help.figma.com/hc/en-us/articles/360040450213-Vector-networks" }),
-    Object.freeze({ id: "penpot", name: "Penpot", mark: "Pp", group: "svg", family: "Design open source / SVG", topology: "Chemins conventionnels composés de nœuds et segments", nodes: "Nœuds d’angle ou courbes ; contrainte à 45° avec Maj", finish: "Clic sur le nœud initial pour fermer ; Échap ou Entrée pour laisser ouvert", model: "Plateforme open source orientée standards web et SVG", strength: "Interopérabilité web, inspection et auto-hébergement", caveat: "Le modèle documenté est plus classique que le réseau Figma ; les fonctions avancées peuvent évoluer rapidement.", url: "https://help.penpot.app/user-guide/designing/layers/" }),
-    Object.freeze({ id: "paper", name: "Paper Design", mark: "Pa", group: "svg", family: "Canvas web / SVG", topology: "Édition de paths à l’intérieur d’éléments SVG", nodes: "Pen P et Move M ; ajout, suppression, déplacement et incurvation", finish: "Entrée ouvre l’édition ; Échap la quitte ; création dans un SVG existant ou nouveau", model: "SVG conservé dans un canvas web mêlant design et contenu HTML", strength: "Préservation du SVG et continuité directe avec les workflows web", caveat: "L’édition vectorielle est récente et encore annoncée comme en développement ; réseaux et mirroring avancé figurent sur la roadmap.", url: "https://paper.design/docs/svg" }),
-    Object.freeze({ id: "paperjs", name: "Paper.js", mark: "P.js", group: "svg", family: "Bibliothèque JavaScript vectorielle", topology: "Path composé de Segment ; chaque segment contient un point, handleIn et handleOut", nodes: "Poignées stockées relativement à l’ancre ; APIs de lissage, simplification, longueur, tangentes et intersections", finish: "path.closed ou closePath() relie le dernier segment au premier", model: "Scene graph JavaScript rendu sur Canvas ; géométrie interne constituée de cubiques", strength: "Implémentation programmable complète pour construire des éditeurs et traitements géométriques dans le navigateur", caveat: "Paper.js est une bibliothèque de code distincte de Paper Design, le logiciel de design collaboratif.", url: "https://paperjs.org/reference/path/" }),
-    Object.freeze({ id: "sketch", name: "Sketch", mark: "Sk", group: "classic", family: "Design UI macOS", topology: "Chemins orientés de formes vectorielles", nodes: "Straight, Mirror angle + length, Independent, Mirror angle", finish: "Cliquer à nouveau sur le premier point pour fermer", model: "Shape paths avec réglages de points et snapping configurable", strength: "Types de points très explicites et raccourcis 1–4", caveat: "Disponible principalement dans l’écosystème macOS ; le modèle reste celui d’un chemin traditionnel.", url: "https://www.sketch.com/docs/designing/vector-editing/" }),
-    Object.freeze({ id: "affinity", name: "Affinity Designer", mark: "Af", group: "classic", family: "Illustration / PAO", topology: "Courbes orientées, plusieurs courbes possibles dans un même objet", nodes: "Sharp, Smooth et Smart ; modes Pen, Smart, Polygon et Line", finish: "Fermer sur le point initial ou via Close Curve ; Break, Join et Reverse explicites", model: "Objet Curve, Personas vectorielle et pixel, snapping de construction", strength: "Modes spécialisés et snapping géométrique très complet", caveat: "Smart Mode ajuste automatiquement la courbe : il faut distinguer cette assistance du contrôle manuel par poignées.", url: "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html" }),
-    Object.freeze({ id: "linearity", name: "Linearity Curve", mark: "Li", group: "classic", family: "Illustration vectorielle multi-appareil", topology: "Chemins orientés avec nœuds de début, intermédiaires et de fin identifiés", nodes: "Single, Mirrored, Asymmetric et Disconnected", finish: "Close Path pour fermer ; Finish Path, double-clic près du dernier nœud ou Échap pour terminer", model: "Objet vectoriel centré sur Mac et iPad, anciennement Vectornator", strength: "Types de nœuds explicites, gestes tactiles et continuité entre stylet et clavier", caveat: "Le vocabulaire des quatre types est propre à Curve ; Asymmetric y signifie même angle avec longueurs différentes.", url: "https://www.linearity.io/academy/curve/mac/user-guide/vector-editing/drawing-tools/" }),
-    Object.freeze({ id: "inkscape", name: "Inkscape", mark: "In", group: "svg", family: "Éditeur SVG open source", topology: "Chemins SVG avec sous-chemins combinables", nodes: "Cusp, smooth, symmetric et auto-smooth", finish: "Entrée termine ; Échap annule le tracé en cours ; reprise par les extrémités", model: "Document SVG exposé jusqu’à l’éditeur XML", strength: "Transparence du format, édition de nœuds, Spiro/B-spline et outils de chemin", caveat: "Les raccourcis et la terminologie diffèrent des conventions Adobe ; Ctrl contraint souvent par incréments de 15°.", url: "https://inkscape.org/fr/doc/advanced/tutorial-advanced.fr.html" }),
-    Object.freeze({ id: "photoshop", name: "Adobe Photoshop", mark: "Ps", group: "hybrid", family: "Raster avec chemins", topology: "Chemins ordonnés utilisés comme objets auxiliaires ou masques", nodes: "Comportement de Plume proche d’Illustrator ; modes Shape, Path et Pixels", finish: "Fermer sur le premier point ; Ctrl+Entrée / Cmd+Retour pour laisser ouvert", model: "Work path temporaire, path sauvegardé ou masque vectoriel lié à un calque", strength: "Détourage, masques précis et conversion vers sélections dans un workflow raster", caveat: "Le chemin n’est pas toujours l’objet final : son rôle dépend du mode de dessin choisi.", url: "https://helpx.adobe.com/photoshop/desktop/draw-shapes-paths/draw-lines-curves/overview-of-pen-tool-settings.html" }),
-    Object.freeze({ id: "coreldraw", name: "CorelDRAW", mark: "Co", group: "classic", family: "Illustration / impression", topology: "Objets courbes et segments orientés", nodes: "Cusp, smooth, symmetrical et line", finish: "Outils Bézier/Plume plus opérations de fermeture et de jonction", model: "Curve objects avec visualisation personnalisable des nœuds et du sens", strength: "Flux historique d’impression, types de nœuds clairs et options de façonnage", caveat: "La terminologie et les outils sont plus nombreux qu’un simple Pen tool ; certaines fonctions varient selon l’édition.", url: "https://product.corel.com/help/CorelDRAW/540240626/Main/EN/Doc/CorelDRAW-Using-node-types.html" }),
-    Object.freeze({ id: "bezier-game", name: "The Bézier Game", mark: "B", group: "guided", family: "Apprentissage guidé", topology: "Chemin imposé par un départ, un budget de nœuds et une arrivée", nodes: "Poignées liées avec modificateurs pédagogiques", finish: "Fermeture ou arrivée déclenchée quand la zone finale est atteinte", model: "Exercice plutôt qu’éditeur de document généraliste", strength: "Apprentissage progressif de la Plume et économie de nœuds", caveat: "Les automatismes de validation ne doivent pas être confondus avec le comportement exact d’un logiciel de production.", url: "https://bezier.method.ac/" }),
+    Object.freeze({
+      id: "illustrator",
+      name: "Adobe Illustrator",
+      mark: "Ai",
+      group: "classic",
+      family: "PAO vectorielle",
+      topology: "Chemins orientés et tracés composés",
+      nodes: "Points d’angle et points lisses ; Alt/Option casse les poignées",
+      finish: "Fermer sur le premier point ; laisser ouvert par Ctrl/Cmd-clic, changement d’outil ou désélection",
+      model: "Objet vectoriel natif, apparences et tracés composés",
+      strength: "Référence historique pour le dessin précis, l’imprimerie et les opérations de chemin",
+      caveat:
+        "Le geste dépend de Rubber Band et de plusieurs modificateurs ; Bézier Lab termine ouvert par Échap lorsque l’aperçu élastique est visible.",
+      url: "https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/draw-shapes/draw-curves-with-the-pen-tool.html",
+    }),
+    Object.freeze({
+      id: "figma",
+      name: "Figma",
+      mark: "F",
+      group: "network",
+      family: "Réseau vectoriel",
+      topology: "Réseau sans direction unique obligatoire, avec branches et régions",
+      nodes: "Aucun miroir, miroir d’angle, miroir d’angle + longueur",
+      finish: "Échap laisse ouvert ; fermeture sur n’importe quel point existant du réseau",
+      model: "Couche vectorielle avec remplissage possible par région fermée",
+      strength: "Topologie flexible pour icônes et formes UI complexes",
+      caveat:
+        "Les habitudes d’un chemin strictement linéaire ne s’y transposent pas toujours ; une couche peut contenir plusieurs branches.",
+      url: "https://help.figma.com/hc/en-us/articles/360040450213-Vector-networks",
+    }),
+    Object.freeze({
+      id: "penpot",
+      name: "Penpot",
+      mark: "Pp",
+      group: "svg",
+      family: "Design open source / SVG",
+      topology: "Chemins conventionnels composés de nœuds et segments",
+      nodes: "Nœuds d’angle ou courbes ; contrainte à 45° avec Maj",
+      finish: "Clic sur le nœud initial pour fermer ; Échap ou Entrée pour laisser ouvert",
+      model: "Plateforme open source orientée standards web et SVG",
+      strength: "Interopérabilité web, inspection et auto-hébergement",
+      caveat:
+        "Le modèle documenté est plus classique que le réseau Figma ; les fonctions avancées peuvent évoluer rapidement.",
+      url: "https://help.penpot.app/user-guide/designing/layers/",
+    }),
+    Object.freeze({
+      id: "paper",
+      name: "Paper Design",
+      mark: "Pa",
+      group: "svg",
+      family: "Canvas web / SVG",
+      topology: "Édition de paths à l’intérieur d’éléments SVG",
+      nodes: "Pen P et Move M ; ajout, suppression, déplacement et incurvation",
+      finish: "Entrée ouvre l’édition ; Échap la quitte ; création dans un SVG existant ou nouveau",
+      model: "SVG conservé dans un canvas web mêlant design et contenu HTML",
+      strength: "Préservation du SVG et continuité directe avec les workflows web",
+      caveat:
+        "L’édition vectorielle est récente et encore annoncée comme en développement ; réseaux et mirroring avancé figurent sur la roadmap.",
+      url: "https://paper.design/docs/svg",
+    }),
+    Object.freeze({
+      id: "paperjs",
+      name: "Paper.js",
+      mark: "P.js",
+      group: "svg",
+      family: "Bibliothèque JavaScript vectorielle",
+      topology: "Path composé de Segment ; chaque segment contient un point, handleIn et handleOut",
+      nodes:
+        "Poignées stockées relativement à l’ancre ; APIs de lissage, simplification, longueur, tangentes et intersections",
+      finish: "path.closed ou closePath() relie le dernier segment au premier",
+      model: "Scene graph JavaScript rendu sur Canvas ; géométrie interne constituée de cubiques",
+      strength:
+        "Implémentation programmable complète pour construire des éditeurs et traitements géométriques dans le navigateur",
+      caveat: "Paper.js est une bibliothèque de code distincte de Paper Design, le logiciel de design collaboratif.",
+      url: "https://paperjs.org/reference/path/",
+    }),
+    Object.freeze({
+      id: "sketch",
+      name: "Sketch",
+      mark: "Sk",
+      group: "classic",
+      family: "Design UI macOS",
+      topology: "Chemins orientés de formes vectorielles",
+      nodes: "Straight, Mirror angle + length, Independent, Mirror angle",
+      finish: "Cliquer à nouveau sur le premier point pour fermer",
+      model: "Shape paths avec réglages de points et snapping configurable",
+      strength: "Types de points très explicites et raccourcis 1–4",
+      caveat: "Disponible principalement dans l’écosystème macOS ; le modèle reste celui d’un chemin traditionnel.",
+      url: "https://www.sketch.com/docs/designing/vector-editing/",
+    }),
+    Object.freeze({
+      id: "affinity",
+      name: "Affinity Designer",
+      mark: "Af",
+      group: "classic",
+      family: "Illustration / PAO",
+      topology: "Courbes orientées, plusieurs courbes possibles dans un même objet",
+      nodes: "Sharp, Smooth et Smart ; modes Pen, Smart, Polygon et Line",
+      finish: "Fermer sur le point initial ou via Close Curve ; Break, Join et Reverse explicites",
+      model: "Objet Curve, Personas vectorielle et pixel, snapping de construction",
+      strength: "Modes spécialisés et snapping géométrique très complet",
+      caveat:
+        "Smart Mode ajuste automatiquement la courbe : il faut distinguer cette assistance du contrôle manuel par poignées.",
+      url: "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html",
+    }),
+    Object.freeze({
+      id: "linearity",
+      name: "Linearity Curve",
+      mark: "Li",
+      group: "classic",
+      family: "Illustration vectorielle multi-appareil",
+      topology: "Chemins orientés avec nœuds de début, intermédiaires et de fin identifiés",
+      nodes: "Single, Mirrored, Asymmetric et Disconnected",
+      finish: "Close Path pour fermer ; Finish Path, double-clic près du dernier nœud ou Échap pour terminer",
+      model: "Objet vectoriel centré sur Mac et iPad, anciennement Vectornator",
+      strength: "Types de nœuds explicites, gestes tactiles et continuité entre stylet et clavier",
+      caveat:
+        "Le vocabulaire des quatre types est propre à Curve ; Asymmetric y signifie même angle avec longueurs différentes.",
+      url: "https://www.linearity.io/academy/curve/mac/user-guide/vector-editing/drawing-tools/",
+    }),
+    Object.freeze({
+      id: "inkscape",
+      name: "Inkscape",
+      mark: "In",
+      group: "svg",
+      family: "Éditeur SVG open source",
+      topology: "Chemins SVG avec sous-chemins combinables",
+      nodes: "Cusp, smooth, symmetric et auto-smooth",
+      finish: "Entrée termine ; Échap annule le tracé en cours ; reprise par les extrémités",
+      model: "Document SVG exposé jusqu’à l’éditeur XML",
+      strength: "Transparence du format, édition de nœuds, Spiro/B-spline et outils de chemin",
+      caveat:
+        "Les raccourcis et la terminologie diffèrent des conventions Adobe ; Ctrl contraint souvent par incréments de 15°.",
+      url: "https://inkscape.org/fr/doc/advanced/tutorial-advanced.fr.html",
+    }),
+    Object.freeze({
+      id: "photoshop",
+      name: "Adobe Photoshop",
+      mark: "Ps",
+      group: "hybrid",
+      family: "Raster avec chemins",
+      topology: "Chemins ordonnés utilisés comme objets auxiliaires ou masques",
+      nodes: "Comportement de Plume proche d’Illustrator ; modes Shape, Path et Pixels",
+      finish: "Fermer sur le premier point ; Ctrl+Entrée / Cmd+Retour pour laisser ouvert",
+      model: "Work path temporaire, path sauvegardé ou masque vectoriel lié à un calque",
+      strength: "Détourage, masques précis et conversion vers sélections dans un workflow raster",
+      caveat: "Le chemin n’est pas toujours l’objet final : son rôle dépend du mode de dessin choisi.",
+      url: "https://helpx.adobe.com/photoshop/desktop/draw-shapes-paths/draw-lines-curves/overview-of-pen-tool-settings.html",
+    }),
+    Object.freeze({
+      id: "coreldraw",
+      name: "CorelDRAW",
+      mark: "Co",
+      group: "classic",
+      family: "Illustration / impression",
+      topology: "Objets courbes et segments orientés",
+      nodes: "Cusp, smooth, symmetrical et line",
+      finish: "Outils Bézier/Plume plus opérations de fermeture et de jonction",
+      model: "Curve objects avec visualisation personnalisable des nœuds et du sens",
+      strength: "Flux historique d’impression, types de nœuds clairs et options de façonnage",
+      caveat:
+        "La terminologie et les outils sont plus nombreux qu’un simple Pen tool ; certaines fonctions varient selon l’édition.",
+      url: "https://product.corel.com/help/CorelDRAW/540240626/Main/EN/Doc/CorelDRAW-Using-node-types.html",
+    }),
+    Object.freeze({
+      id: "bezier-game",
+      name: "The Bézier Game",
+      mark: "B",
+      group: "guided",
+      family: "Apprentissage guidé",
+      topology: "Chemin imposé par un départ, un budget de nœuds et une arrivée",
+      nodes: "Poignées liées avec modificateurs pédagogiques",
+      finish: "Fermeture ou arrivée déclenchée quand la zone finale est atteinte",
+      model: "Exercice plutôt qu’éditeur de document généraliste",
+      strength: "Apprentissage progressif de la Plume et économie de nœuds",
+      caveat:
+        "Les automatismes de validation ne doivent pas être confondus avec le comportement exact d’un logiciel de production.",
+      url: "https://bezier.method.ac/",
+    }),
   ]);
   const IMPLEMENTATION_BY_ID = new Map(IMPLEMENTATIONS.map((tool) => [tool.id, tool]));
 
   const FAMILY_META = Object.freeze({
-    line: Object.freeze({ label: "Ligne", badge: "degré 1", detail: "Deux extrémités, aucune courbure.", local: "Contrôle direct", svg: "L" }),
-    quadratic: Object.freeze({ label: "Bézier quadratique", badge: "degré 2", detail: "Un seul point de contrôle intermédiaire.", local: "Un segment", svg: "Q" }),
-    cubic: Object.freeze({ label: "Bézier cubique", badge: "degré 3", detail: "Deux contrôles de tangente, standard des éditeurs vectoriels.", local: "Un segment", svg: "C" }),
-    rational: Object.freeze({ label: "Bézier rationnelle", badge: "poids", detail: "Le poids du contrôle permet de représenter des coniques exactes.", local: "Un segment pondéré", svg: "Pas de commande dédiée" }),
-    arc: Object.freeze({ label: "Arc elliptique", badge: "conique", detail: "Rayons, rotation et drapeaux décrivent directement une portion d’ellipse.", local: "Paramètres géométriques", svg: "A" }),
-    catmull: Object.freeze({ label: "Catmull–Rom", badge: "interpolante", detail: "Passe par les points intérieurs ; P0 et le dernier point sont des fantômes.", local: "Voisinage de quatre points", svg: "Conversion en C" }),
-    bspline: Object.freeze({ label: "B-spline cubique", badge: "contrôle local", detail: "Chaque contrôle influence seulement une portion de la longue courbe.", local: "Support local", svg: "Conversion en C" }),
+    line: Object.freeze({
+      label: "Ligne",
+      badge: "degré 1",
+      detail: "Deux extrémités, aucune courbure.",
+      local: "Contrôle direct",
+      svg: "L",
+    }),
+    quadratic: Object.freeze({
+      label: "Bézier quadratique",
+      badge: "degré 2",
+      detail: "Un seul point de contrôle intermédiaire.",
+      local: "Un segment",
+      svg: "Q",
+    }),
+    cubic: Object.freeze({
+      label: "Bézier cubique",
+      badge: "degré 3",
+      detail: "Deux contrôles de tangente, standard des éditeurs vectoriels.",
+      local: "Un segment",
+      svg: "C",
+    }),
+    rational: Object.freeze({
+      label: "Bézier rationnelle",
+      badge: "poids",
+      detail: "Le poids du contrôle permet de représenter des coniques exactes.",
+      local: "Un segment pondéré",
+      svg: "Pas de commande dédiée",
+    }),
+    arc: Object.freeze({
+      label: "Arc elliptique",
+      badge: "conique",
+      detail: "Rayons, rotation et drapeaux décrivent directement une portion d’ellipse.",
+      local: "Paramètres géométriques",
+      svg: "A",
+    }),
+    catmull: Object.freeze({
+      label: "Catmull–Rom",
+      badge: "interpolante",
+      detail: "Passe par les points intérieurs ; P0 et le dernier point sont des fantômes.",
+      local: "Voisinage de quatre points",
+      svg: "Conversion en C",
+    }),
+    bspline: Object.freeze({
+      label: "B-spline cubique",
+      badge: "contrôle local",
+      detail: "Chaque contrôle influence seulement une portion de la longue courbe.",
+      local: "Support local",
+      svg: "Conversion en C",
+    }),
   });
 
   window.BezierCourseCatalog = Object.freeze({
@@ -1038,10 +1461,29 @@
   function createDefaultLab(chapterId) {
     if (chapterId === "anatomy") return { degree: 3, showHull: true, elevated: false, points: defaultCubicPoints() };
     if (chapterId === "casteljau") return { t: 0.34, playing: false, inserted: false, points: defaultCubicPoints() };
-    if (chapterId === "parameter") return { phase: 0.34, playing: false, showTangent: true, points: [{ x: 82, y: 328 }, { x: 142, y: 72 }, { x: 620, y: 455 }, { x: 736, y: 150 }] };
+    if (chapterId === "parameter")
+      return {
+        phase: 0.34,
+        playing: false,
+        showTangent: true,
+        points: [
+          { x: 82, y: 328 },
+          { x: 142, y: 72 },
+          { x: 620, y: 455 },
+          { x: 736, y: 150 },
+        ],
+      };
     if (chapterId === "zoom") return { zoomExponent: 3, tolerance: 0.7, showSegments: true };
     if (chapterId === "svg") return { command: "C", closed: false, relative: false, points: defaultCubicPoints() };
-    if (chapterId === "paint") return { showPath: true, showStroke: true, showFill: true, rule: "nonzero", direction: "opposite", strokeWidth: 28 };
+    if (chapterId === "paint")
+      return {
+        showPath: true,
+        showStroke: true,
+        showFill: true,
+        rule: "nonzero",
+        direction: "opposite",
+        strokeWidth: 28,
+      };
     if (chapterId === "mirrors") {
       return {
         profile: "affinity",
@@ -1056,7 +1498,15 @@
       };
     }
     if (chapterId === "software") return { selected: "figma", filter: "all" };
-    return { family: "cubic", weight: Math.SQRT1_2, tension: 0.5, overlay: true, compare: "overlay", familyPoints: {}, overlayPoints: defaultCubicPoints() };
+    return {
+      family: "cubic",
+      weight: Math.SQRT1_2,
+      tension: 0.5,
+      overlay: true,
+      compare: "overlay",
+      familyPoints: {},
+      overlayPoints: defaultCubicPoints(),
+    };
   }
 
   const state = {
@@ -1170,8 +1620,8 @@
   function demoPointAtClient(svg, clientX, clientY, view = currentDemoView()) {
     const rect = svg.getBoundingClientRect();
     return {
-      x: view.x + (clientX - rect.left) / Math.max(1, rect.width) * view.width,
-      y: view.y + (clientY - rect.top) / Math.max(1, rect.height) * view.height,
+      x: view.x + ((clientX - rect.left) / Math.max(1, rect.width)) * view.width,
+      y: view.y + ((clientY - rect.top) / Math.max(1, rect.height)) * view.height,
     };
   }
 
@@ -1179,7 +1629,9 @@
     if (!target || !Number.isInteger(pointerId)) return;
     try {
       if (!target.hasPointerCapture || target.hasPointerCapture(pointerId)) target.releasePointerCapture?.(pointerId);
-    } catch (_error) { /* capture déjà relâchée ou cible démontée */ }
+    } catch (_error) {
+      /* capture déjà relâchée ou cible démontée */
+    }
   }
 
   function clearCameraPointers() {
@@ -1202,7 +1654,11 @@
       unitsPerPixelX: view.width / Math.max(1, rect.width),
       unitsPerPixelY: view.height / Math.max(1, rect.height),
     };
-    try { svg.setPointerCapture?.(event.pointerId); } catch (_error) { /* capture optionnelle */ }
+    try {
+      svg.setPointerCapture?.(event.pointerId);
+    } catch (_error) {
+      /* capture optionnelle */
+    }
     elements.stage.classList.add("is-panning");
   }
 
@@ -1235,7 +1691,7 @@
     const second = state.cameraPointers.get(drag.pointerIds[1]);
     if (!first || !second) return false;
     const distance = Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY));
-    const zoom = clamp(drag.startZoom * distance / drag.startDistance, COURSE_CAMERA.min, COURSE_CAMERA.max);
+    const zoom = clamp((drag.startZoom * distance) / drag.startDistance, COURSE_CAMERA.min, COURSE_CAMERA.max);
     const midpoint = {
       x: (first.clientX + second.clientX) / 2,
       y: (first.clientY + second.clientY) / 2,
@@ -1268,11 +1724,14 @@
       beginDemoPan(svg, event);
       return;
     }
-    if (state.cameraPointers.has(event.pointerId)
-      || state.cameraPointers.size >= 2
-      || (state.drag?.kind === "pan" && state.drag.pointerType !== "touch")
-      || (state.drag && !["pan", "pinch"].includes(state.drag.kind))
-      || Array.from(state.cameraPointers.values()).some((pointer) => pointer.target !== svg)) return;
+    if (
+      state.cameraPointers.has(event.pointerId) ||
+      state.cameraPointers.size >= 2 ||
+      (state.drag?.kind === "pan" && state.drag.pointerType !== "touch") ||
+      (state.drag && !["pan", "pinch"].includes(state.drag.kind)) ||
+      Array.from(state.cameraPointers.values()).some((pointer) => pointer.target !== svg)
+    )
+      return;
     event.preventDefault();
     stopAnimation();
     const pointer = {
@@ -1282,7 +1741,11 @@
       target: svg,
     };
     state.cameraPointers.set(event.pointerId, pointer);
-    try { svg.setPointerCapture?.(event.pointerId); } catch (_error) { /* capture optionnelle */ }
+    try {
+      svg.setPointerCapture?.(event.pointerId);
+    } catch (_error) {
+      /* capture optionnelle */
+    }
     if (state.cameraPointers.size === 1) beginDemoPan(svg, event);
     else beginDemoPinch(svg);
   }
@@ -1306,9 +1769,10 @@
     if (!button) return;
     button.setAttribute("aria-pressed", String(active));
     button.textContent = active ? "Théorie" : "Manipuler";
-    button.setAttribute("aria-label", active
-      ? "Réafficher la théorie et le quiz"
-      : "Masquer la théorie et le quiz pour manipuler la démonstration");
+    button.setAttribute(
+      "aria-label",
+      active ? "Réafficher la théorie et le quiz" : "Masquer la théorie et le quiz pour manipuler la démonstration",
+    );
   }
 
   function setManipulateOnly(enabled) {
@@ -1344,7 +1808,8 @@
 
   function pathForDegree(points, degree) {
     if (degree === 1) return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y}`;
-    if (degree === 2) return `M ${points[0].x} ${points[0].y} Q ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y}`;
+    if (degree === 2)
+      return `M ${points[0].x} ${points[0].y} Q ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y}`;
     return `M ${points[0].x} ${points[0].y} C ${points[1].x} ${points[1].y} ${points[2].x} ${points[2].y} ${points[3].x} ${points[3].y}`;
   }
 
@@ -1352,8 +1817,15 @@
     const count = item.degree + 1;
     if (item.points.length === count) return item.points;
     const presets = {
-      1: [{ x: 120, y: 390 }, { x: 700, y: 125 }],
-      2: [{ x: 100, y: 390 }, { x: 410, y: 55 }, { x: 720, y: 390 }],
+      1: [
+        { x: 120, y: 390 },
+        { x: 700, y: 125 },
+      ],
+      2: [
+        { x: 100, y: 390 },
+        { x: 410, y: 55 },
+        { x: 720, y: 390 },
+      ],
       3: defaultCubicPoints(),
     };
     item.points = presets[item.degree].map((point) => ({ ...point }));
@@ -1365,8 +1837,12 @@
       ? `<div class="course-camera-tools" role="group" aria-label="Vue de la démonstration"><button type="button" data-course-zoom="out" aria-label="Réduire la vue">−</button><span data-course-zoom-readout>100 %</span><button type="button" data-course-zoom="in" aria-label="Agrandir la vue">+</button><button type="button" data-course-zoom-fit aria-label="Recadrer la démonstration">Recadrer</button></div>`
       : "";
     elements.stageToolbar.innerHTML = `${items.join("")}${camera}`;
-    elements.stageToolbar.querySelector("[data-course-zoom='out']")?.addEventListener("click", () => setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step));
-    elements.stageToolbar.querySelector("[data-course-zoom='in']")?.addEventListener("click", () => setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step));
+    elements.stageToolbar
+      .querySelector("[data-course-zoom='out']")
+      ?.addEventListener("click", () => setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step));
+    elements.stageToolbar
+      .querySelector("[data-course-zoom='in']")
+      ?.addEventListener("click", () => setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step));
     elements.stageToolbar.querySelector("[data-course-zoom-fit]")?.addEventListener("click", () => resetDemoView());
     const svg = demoSvg();
     bindDemoCameraGestures(svg);
@@ -1432,7 +1908,11 @@
         stopAnimation();
         selectPoint();
         group.focus?.({ preventScroll: true });
-        try { group.setPointerCapture(event.pointerId); } catch (_error) { /* capture optionnelle */ }
+        try {
+          group.setPointerCapture(event.pointerId);
+        } catch (_error) {
+          /* capture optionnelle */
+        }
         const rect = svg.getBoundingClientRect();
         const viewBox = svg.viewBox?.baseVal;
         const home = demoHome();
@@ -1470,8 +1950,16 @@
         const home = demoHome();
         const step = event.shiftKey ? 10 : 1;
         const next = {
-          x: clamp(current.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0), 18, home.width - 18),
-          y: clamp(current.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0), 18, home.height - 18),
+          x: clamp(
+            current.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0),
+            18,
+            home.width - 18,
+          ),
+          y: clamp(
+            current.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0),
+            18,
+            home.height - 18,
+          ),
         };
         group.setAttribute("aria-valuenow", String(Math.round(next.x)));
         group.setAttribute("aria-valuetext", `${Math.round(next.x)}, ${Math.round(next.y)}`);
@@ -1488,8 +1976,16 @@
     const width = view.width || home.width || VIEWBOX.width;
     const height = view.height || home.height || VIEWBOX.height;
     return {
-      x: clamp(originX + (event.clientX - rect.left) / Math.max(1, rect.width) * width + offset.x, 18, (home.width || VIEWBOX.width) - 18),
-      y: clamp(originY + (event.clientY - rect.top) / Math.max(1, rect.height) * height + offset.y, 18, (home.height || VIEWBOX.height) - 18),
+      x: clamp(
+        originX + ((event.clientX - rect.left) / Math.max(1, rect.width)) * width + offset.x,
+        18,
+        (home.width || VIEWBOX.width) - 18,
+      ),
+      y: clamp(
+        originY + ((event.clientY - rect.top) / Math.max(1, rect.height)) * height + offset.y,
+        18,
+        (home.height || VIEWBOX.height) - 18,
+      ),
     };
   }
 
@@ -1500,9 +1996,23 @@
     const cubic = elevated ? elevateQuadraticToCubic(points) : null;
     const path = pathForDegree(points, item.degree);
     const hull = pointsToPath(points);
-    const sampledPoint = item.degree === 1 ? lerpPoint(points[0], points[1], 0.5) : item.degree === 2 ? quadraticPoint(points, 0.5) : cubicPoint(points, 0.5);
+    const sampledPoint =
+      item.degree === 1
+        ? lerpPoint(points[0], points[1], 0.5)
+        : item.degree === 2
+          ? quadraticPoint(points, 0.5)
+          : cubicPoint(points, 0.5);
     const elevatedMarkup = elevated
-      ? `<path d="${pathForDegree(cubic, 3)}" class="course-main-curve is-overlay is-cubic is-primary" data-course-elevate="cubic"></path><path d="${pointsToPath(cubic)}" class="course-control-polygon is-elevated"></path>${cubic.slice(1, 3).map((point, index) => pointMarkup(point, 10 + index, { className: "course-handle-point", label: `P${index + 1}′`, draggable: false })).join("")}`
+      ? `<path d="${pathForDegree(cubic, 3)}" class="course-main-curve is-overlay is-cubic is-primary" data-course-elevate="cubic"></path><path d="${pointsToPath(cubic)}" class="course-control-polygon is-elevated"></path>${cubic
+          .slice(1, 3)
+          .map((point, index) =>
+            pointMarkup(point, 10 + index, {
+              className: "course-handle-point",
+              label: `P${index + 1}′`,
+              draggable: false,
+            }),
+          )
+          .join("")}`
       : "";
     const curveMarkup = elevated
       ? `<path d="${path}" class="course-main-curve is-overlay is-quadratic" data-course-elevate="quadratic"></path>${elevatedMarkup}`
@@ -1515,24 +2025,34 @@
       badge(elevated ? "Courbe inchangée" : "t = 0,5", "success"),
     );
     const svg = elements.stage.querySelector("svg");
-    bindPointDrag(svg, (index, point) => {
-      item.points[index] = point;
-      scheduleDemoRender(() => renderAnatomy({ controls: false }));
-    }, (index) => item.points[index]);
+    bindPointDrag(
+      svg,
+      (index, point) => {
+        item.points[index] = point;
+        scheduleDemoRender(() => renderAnatomy({ controls: false }));
+      },
+      (index) => item.points[index],
+    );
     if (!controls) return;
-    const elevateControl = item.degree === 2
-      ? `<button class="button ${elevated ? "button-quiet" : "button-secondary"}" data-course-elevate-quadratic type="button">${elevated ? "Retirer l’élévation" : "Élever en cubique"}</button>`
-      : "";
-    const elevateNote = item.degree === 2
-      ? `<p class="course-control-note" data-course-elevate-note="${elevated ? "true" : "false"}">${elevated ? `La cubique élevée superpose la quadratique. Écart max ${deviation.toExponential(1)} — la courbe est inchangée.` : "Élever en cubique réécrit Q en C sans changer la silhouette. Ce n’est pas une approximation."}</p>`
-      : "";
-    setControls(`<div class="course-control-stack"><div class="course-control-row"><div class="course-control-block"><span>Degré de la courbe</span><div class="course-segmented" role="radiogroup" aria-label="Degré"><button data-course-degree="1" aria-checked="${item.degree === 1}" class="${item.degree === 1 ? "is-active" : ""}" role="radio" type="button">1 · ligne</button><button data-course-degree="2" aria-checked="${item.degree === 2}" class="${item.degree === 2 ? "is-active" : ""}" role="radio" type="button">2 · quadratique</button><button data-course-degree="3" aria-checked="${item.degree === 3}" class="${item.degree === 3 ? "is-active" : ""}" role="radio" type="button">3 · cubique</button></div></div><label class="course-check"><input type="checkbox" id="course-anatomy-hull" ${item.showHull ? "checked" : ""}/><span>Afficher le polygone de contrôle</span></label>${elevateControl}</div>${elevateNote}</div>`);
-    elements.controls.querySelectorAll("[data-course-degree]").forEach((button) => button.addEventListener("click", () => {
-      item.degree = Number(button.dataset.courseDegree);
-      item.points = [];
-      item.elevated = false;
-      renderDemo();
-    }));
+    const elevateControl =
+      item.degree === 2
+        ? `<button class="button ${elevated ? "button-quiet" : "button-secondary"}" data-course-elevate-quadratic type="button">${elevated ? "Retirer l’élévation" : "Élever en cubique"}</button>`
+        : "";
+    const elevateNote =
+      item.degree === 2
+        ? `<p class="course-control-note" data-course-elevate-note="${elevated ? "true" : "false"}">${elevated ? `La cubique élevée superpose la quadratique. Écart max ${deviation.toExponential(1)} — la courbe est inchangée.` : "Élever en cubique réécrit Q en C sans changer la silhouette. Ce n’est pas une approximation."}</p>`
+        : "";
+    setControls(
+      `<div class="course-control-stack"><div class="course-control-row"><div class="course-control-block"><span>Degré de la courbe</span><div class="course-segmented" role="radiogroup" aria-label="Degré"><button data-course-degree="1" aria-checked="${item.degree === 1}" class="${item.degree === 1 ? "is-active" : ""}" role="radio" type="button">1 · ligne</button><button data-course-degree="2" aria-checked="${item.degree === 2}" class="${item.degree === 2 ? "is-active" : ""}" role="radio" type="button">2 · quadratique</button><button data-course-degree="3" aria-checked="${item.degree === 3}" class="${item.degree === 3 ? "is-active" : ""}" role="radio" type="button">3 · cubique</button></div></div><label class="course-check"><input type="checkbox" id="course-anatomy-hull" ${item.showHull ? "checked" : ""}/><span>Afficher le polygone de contrôle</span></label>${elevateControl}</div>${elevateNote}</div>`,
+    );
+    elements.controls.querySelectorAll("[data-course-degree]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.degree = Number(button.dataset.courseDegree);
+        item.points = [];
+        item.elevated = false;
+        renderDemo();
+      }),
+    );
     elements.controls.querySelector("#course-anatomy-hull")?.addEventListener("change", (event) => {
       item.showHull = event.currentTarget.checked;
       scheduleDemoRender(() => renderAnatomy({ controls: false }));
@@ -1559,7 +2079,7 @@
     item.playing = true;
     state.animationChapter = chapterId;
     state.animationRenderedAt = 0;
-    state.animationStartedAt = performance.now() - ((chapterId === "casteljau" ? item.t : item.phase) * 4800);
+    state.animationStartedAt = performance.now() - (chapterId === "casteljau" ? item.t : item.phase) * 4800;
     function frame(now) {
       if (!dialog.open || state.chapterId !== chapterId || !item.playing) {
         stopAnimation();
@@ -1599,7 +2119,14 @@
       `<path d="${pointsToPath(levels[1])}" class="course-casteljau-line is-level-1"></path>`,
       `<path d="${pointsToPath(levels[2])}" class="course-casteljau-line is-level-2"></path>`,
     ].join("");
-    const helperPoints = levels.slice(1, 3).flat().map((candidate, index) => `<circle cx="${candidate.x}" cy="${candidate.y}" r="4" class="course-casteljau-point is-helper-${index < 3 ? 1 : 2}"></circle>`).join("");
+    const helperPoints = levels
+      .slice(1, 3)
+      .flat()
+      .map(
+        (candidate, index) =>
+          `<circle cx="${candidate.x}" cy="${candidate.y}" r="4" class="course-casteljau-point is-helper-${index < 3 ? 1 : 2}"></circle>`,
+      )
+      .join("");
     const insertedHandles = item.inserted
       ? `${pointMarkup(leftSplit[1], 4, { className: "course-handle-point", label: "L1", draggable: false })}${pointMarkup(leftSplit[2], 5, { className: "course-handle-point", label: "L2", draggable: false })}${pointMarkup(rightSplit[1], 6, { className: "course-handle-point", label: "R1", draggable: false })}${pointMarkup(rightSplit[2], 7, { className: "course-handle-point", label: "R2", draggable: false })}`
       : "";
@@ -1612,12 +2139,18 @@
       badge(item.inserted ? "Courbe inchangée" : "Subdivision exacte", "success"),
     );
     const svg = elements.stage.querySelector("svg");
-    bindPointDrag(svg, (index, nextPoint) => {
-      item.points[index] = nextPoint;
-      scheduleDemoRender(() => renderCasteljau({ controls: false }));
-    }, (index) => item.points[index]);
+    bindPointDrag(
+      svg,
+      (index, nextPoint) => {
+        item.points[index] = nextPoint;
+        scheduleDemoRender(() => renderCasteljau({ controls: false }));
+      },
+      (index) => item.points[index],
+    );
     if (!controls) return;
-    setControls(`<div class="course-control-stack"><div class="course-control-row"><label class="course-range-control"><span>Paramètre t <output>${Math.round(item.t * 100)} %</output></span><input type="range" min="0" max="1" step="0.001" value="${item.t}"/></label><button class="button button-secondary course-play-button" type="button">${item.playing ? "Pause" : "Animer"}</button><button class="button ${item.inserted ? "button-quiet" : "button-secondary"}" data-course-insert-node type="button">${item.inserted ? "Retirer le nœud" : "Insérer le nœud"}</button><button class="button button-quiet course-reset-demo" type="button">Réinitialiser</button></div><p class="course-control-note" data-course-insert-note="${item.inserted ? "true" : "false"}">${item.inserted ? `B(t) est devenu un nœud. Écart max ${deviation.toExponential(1)} — la courbe est inchangée.` : "Insérer le nœud place B(t) sur le chemin sans modifier la silhouette. C’est le même geste que le clic sur le trait dans l’éditeur."}</p></div>`);
+    setControls(
+      `<div class="course-control-stack"><div class="course-control-row"><label class="course-range-control"><span>Paramètre t <output>${Math.round(item.t * 100)} %</output></span><input type="range" min="0" max="1" step="0.001" value="${item.t}"/></label><button class="button button-secondary course-play-button" type="button">${item.playing ? "Pause" : "Animer"}</button><button class="button ${item.inserted ? "button-quiet" : "button-secondary"}" data-course-insert-node type="button">${item.inserted ? "Retirer le nœud" : "Insérer le nœud"}</button><button class="button button-quiet course-reset-demo" type="button">Réinitialiser</button></div><p class="course-control-note" data-course-insert-note="${item.inserted ? "true" : "false"}">${item.inserted ? `B(t) est devenu un nœud. Écart max ${deviation.toExponential(1)} — la courbe est inchangée.` : "Insérer le nœud place B(t) sur le chemin sans modifier la silhouette. C’est le même geste que le clic sur le trait dans l’éditeur."}</p></div>`,
+    );
     const range = elements.controls.querySelector("input[type=range]");
     range?.addEventListener("input", (event) => {
       stopAnimation();
@@ -1652,21 +2185,40 @@
     const distanceAtT = arcFractionAtT(item.points, item.phase, lookup);
     const derivative = cubicDerivative(item.points, item.phase);
     const derivativeLength = Math.max(1e-9, Math.hypot(derivative.x, derivative.y));
-    const tangentEnd = { x: tPoint.x + derivative.x / derivativeLength * 72, y: tPoint.y + derivative.y / derivativeLength * 72 };
+    const tangentEnd = {
+      x: tPoint.x + (derivative.x / derivativeLength) * 72,
+      y: tPoint.y + (derivative.y / derivativeLength) * 72,
+    };
     const curve = pathForDegree(item.points, 3);
     const speedSamples = motion.speedSamples;
     const maxSpeed = motion.maxSpeed;
-    const speedPoints = speedSamples.map((speed, index) => ({ x: 70 + index / 80 * 680, y: 485 - speed / maxSpeed * 62 }));
-    const speedCursor = { x: 70 + item.phase * 680, y: 485 - speedSamples[Math.round(item.phase * 80)] / maxSpeed * 62 };
+    const speedPoints = speedSamples.map((speed, index) => ({
+      x: 70 + (index / 80) * 680,
+      y: 485 - (speed / maxSpeed) * 62,
+    }));
+    const speedCursor = {
+      x: 70 + item.phase * 680,
+      y: 485 - (speedSamples[Math.round(item.phase * 80)] / maxSpeed) * 62,
+    };
     elements.stage.innerHTML = `<svg class="course-demo-svg" role="application" aria-label="Comparaison paramètre et longueur d’arc" viewBox="0 0 ${VIEWBOX.width} ${VIEWBOX.height}">${gridDefs("course-parameter-grid")}<path d="${pointsToPath(item.points)}" class="course-control-polygon"></path><path d="${curve}" class="course-main-curve"></path>${item.showTangent ? `<path d="M ${tPoint.x} ${tPoint.y} L ${tangentEnd.x} ${tangentEnd.y}" class="course-tangent-vector" marker-end="url(#course-parameter-grid-arrow)"></path>` : ""}<circle cx="${tPoint.x}" cy="${tPoint.y}" r="8" class="course-time-point"></circle><circle cx="${distancePoint.point.x}" cy="${distancePoint.point.y}" r="7" class="course-distance-point"></circle>${item.points.map((candidate, index) => pointMarkup(candidate, index, { className: index === 0 || index === 3 ? "course-anchor-point" : "course-handle-point" })).join("")}<g class="course-speed-chart"><path d="M70 485H750M70 423V485" class="course-chart-axis"></path><path d="${pointsToPath(speedPoints)}" class="course-speed-line"></path><circle cx="${speedCursor.x}" cy="${speedCursor.y}" r="4" class="course-speed-cursor"></circle><text x="70" y="414" class="course-chart-label">‖B′(t)‖</text><text x="744" y="503" class="course-chart-label">t</text></g></svg>`;
-    setStageToolbar(badge(`Horloge ${Math.round(item.phase * 100)} %`, "accent"), badge(`t uniforme : ${Math.round(distanceAtT * 100)} % de distance`), badge(`distance uniforme : t ≈ ${distancePoint.t.toFixed(2)}`, "success"));
+    setStageToolbar(
+      badge(`Horloge ${Math.round(item.phase * 100)} %`, "accent"),
+      badge(`t uniforme : ${Math.round(distanceAtT * 100)} % de distance`),
+      badge(`distance uniforme : t ≈ ${distancePoint.t.toFixed(2)}`, "success"),
+    );
     const svg = elements.stage.querySelector("svg");
-    bindPointDrag(svg, (index, nextPoint) => {
-      item.points[index] = nextPoint;
-      scheduleDemoRender(() => renderParameter({ controls: false }));
-    }, (index) => item.points[index]);
+    bindPointDrag(
+      svg,
+      (index, nextPoint) => {
+        item.points[index] = nextPoint;
+        scheduleDemoRender(() => renderParameter({ controls: false }));
+      },
+      (index) => item.points[index],
+    );
     if (!controls) return;
-    setControls(`<div class="course-control-row"><label class="course-range-control"><span>Temps de l’animation <output>${Math.round(item.phase * 100)} %</output></span><input type="range" min="0" max="1" step="0.001" value="${item.phase}"/></label><button class="button button-secondary course-play-button" type="button">${item.playing ? "Pause" : "Animer"}</button><label class="course-check"><input type="checkbox" id="course-tangent-toggle" ${item.showTangent ? "checked" : ""}/><span>Afficher la tangente</span></label></div>`);
+    setControls(
+      `<div class="course-control-row"><label class="course-range-control"><span>Temps de l’animation <output>${Math.round(item.phase * 100)} %</output></span><input type="range" min="0" max="1" step="0.001" value="${item.phase}"/></label><button class="button button-secondary course-play-button" type="button">${item.playing ? "Pause" : "Animer"}</button><label class="course-check"><input type="checkbox" id="course-tangent-toggle" ${item.showTangent ? "checked" : ""}/><span>Afficher la tangente</span></label></div>`,
+    );
     const range = elements.controls.querySelector("input[type=range]");
     range?.addEventListener("input", (event) => {
       stopAnimation();
@@ -1699,10 +2251,16 @@
     context.strokeStyle = grid;
     context.lineWidth = 0.5;
     for (let x = 0; x <= 160; x += 16) {
-      context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 120); context.stroke();
+      context.beginPath();
+      context.moveTo(x, 0);
+      context.lineTo(x, 120);
+      context.stroke();
     }
     for (let y = 0; y <= 120; y += 16) {
-      context.beginPath(); context.moveTo(0, y); context.lineTo(160, y); context.stroke();
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(160, y);
+      context.stroke();
     }
     context.strokeStyle = pathColor;
     context.lineWidth = 3;
@@ -1716,7 +2274,12 @@
   function renderZoom({ controls = true } = {}) {
     const item = lab();
     const zoom = 2 ** item.zoomExponent;
-    const sourcePoints = [{ x: 15, y: 94 }, { x: 42, y: 10 }, { x: 116, y: 16 }, { x: 145, y: 92 }];
+    const sourcePoints = [
+      { x: 15, y: 94 },
+      { x: 42, y: 10 },
+      { x: 116, y: 16 },
+      { x: 145, y: 92 },
+    ];
     const objectTolerance = item.tolerance / zoom;
     const flattened = flattenCubic(sourcePoints, objectTolerance, 20);
     const center = cubicPoint(sourcePoints, 0.5);
@@ -1725,17 +2288,25 @@
     const vectorViewBox = `${center.x - viewWidth / 2} ${center.y - viewHeight / 2} ${viewWidth} ${viewHeight}`;
     const polyline = pointsToPath(flattened);
     elements.stage.innerHTML = `<div class="course-zoom-demo"><article class="course-zoom-pane"><header><div><span>Vectoriel recalculé</span><strong>4 contrôles</strong></div><span class="course-pane-status is-good">net</span></header><div class="course-zoom-viewport"><svg aria-label="Courbe vectorielle zoomée" viewBox="${vectorViewBox}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="160" height="120" class="course-zoom-svg-bg"></rect><path d="M 15 94 C 42 10 116 16 145 92" class="course-zoom-vector-path"></path>${item.showSegments ? `<path d="${polyline}" class="course-zoom-polyline"></path>${flattened.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="${Math.max(0.08, 1.5 / zoom)}" class="course-zoom-segment-point"></circle>`).join("")}` : ""}</svg></div><footer>${flattened.length - 1} segments à cette tolérance</footer></article><article class="course-zoom-pane"><header><div><span>Bitmap agrandi</span><strong>160 × 120 px fixes</strong></div><span class="course-pane-status is-warning">pixels</span></header><div class="course-zoom-viewport is-raster"><canvas id="course-raster-canvas" width="160" height="120" style="width:${160 * zoom}px;height:${120 * zoom}px;left:calc(50% - ${center.x * zoom}px);top:calc(50% - ${center.y * zoom}px)"></canvas></div><footer>Les pixels sources sont seulement agrandis</footer></article></div><div class="course-zoom-truth"><strong>« Zoom infini » est un raccourci.</strong><span>La géométrie est indépendante de la résolution ; l’évaluation et le rendu ont toujours des limites numériques et matérielles.</span></div>`;
-    setStageToolbar(badge(`Zoom ×${zoom >= 16 ? Math.round(zoom) : zoom.toFixed(1)}`, "accent"), badge(`Tolérance ${item.tolerance.toFixed(2)} px`), badge(`${flattened.length - 1} segments adaptatifs`, "success"));
+    setStageToolbar(
+      badge(`Zoom ×${zoom >= 16 ? Math.round(zoom) : zoom.toFixed(1)}`, "accent"),
+      badge(`Tolérance ${item.tolerance.toFixed(2)} px`),
+      badge(`${flattened.length - 1} segments adaptatifs`, "success"),
+    );
     requestAnimationFrame(() => {
       const canvas = elements.stage.querySelector("#course-raster-canvas");
       if (canvas) drawRasterCurve(canvas);
     });
     if (!controls) return;
-    setControls(`<div class="course-control-row"><label class="course-range-control"><span>Zoom <output>×${zoom >= 16 ? Math.round(zoom) : zoom.toFixed(1)}</output></span><input id="course-zoom-range" type="range" min="0" max="9" step="0.25" value="${item.zoomExponent}"/></label><label class="course-range-control is-short"><span>Tolérance écran <output>${item.tolerance.toFixed(2)} px</output></span><input id="course-tolerance-range" type="range" min="0.15" max="4" step="0.05" value="${item.tolerance}"/></label><label class="course-check"><input type="checkbox" id="course-segments-toggle" ${item.showSegments ? "checked" : ""}/><span>Voir la tessellation</span></label></div>`);
+    setControls(
+      `<div class="course-control-row"><label class="course-range-control"><span>Zoom <output>×${zoom >= 16 ? Math.round(zoom) : zoom.toFixed(1)}</output></span><input id="course-zoom-range" type="range" min="0" max="9" step="0.25" value="${item.zoomExponent}"/></label><label class="course-range-control is-short"><span>Tolérance écran <output>${item.tolerance.toFixed(2)} px</output></span><input id="course-tolerance-range" type="range" min="0.15" max="4" step="0.05" value="${item.tolerance}"/></label><label class="course-check"><input type="checkbox" id="course-segments-toggle" ${item.showSegments ? "checked" : ""}/><span>Voir la tessellation</span></label></div>`,
+    );
     elements.controls.querySelector("#course-zoom-range")?.addEventListener("input", (event) => {
       item.zoomExponent = Number(event.currentTarget.value);
       const nextZoom = 2 ** item.zoomExponent;
-      event.currentTarget.closest("label").querySelector("output").textContent = `×${nextZoom >= 16 ? Math.round(nextZoom) : nextZoom.toFixed(1)}`;
+      event.currentTarget
+        .closest("label")
+        .querySelector("output").textContent = `×${nextZoom >= 16 ? Math.round(nextZoom) : nextZoom.toFixed(1)}`;
       scheduleDemoRender(() => renderZoom({ controls: false }));
     });
     elements.controls.querySelector("#course-tolerance-range")?.addEventListener("input", (event) => {
@@ -1758,13 +2329,16 @@
     let data = `M ${Math.round(p0.x)} ${Math.round(p0.y)}`;
     if (item.relative) {
       if (command === "L") data += ` l ${Math.round(p3.x - p0.x)} ${Math.round(p3.y - p0.y)}`;
-      if (command === "Q") data += ` q ${Math.round(p1.x - p0.x)} ${Math.round(p1.y - p0.y)} ${Math.round(p3.x - p0.x)} ${Math.round(p3.y - p0.y)}`;
-      if (command === "C") data += ` c ${Math.round(p1.x - p0.x)} ${Math.round(p1.y - p0.y)} ${Math.round(p2.x - p0.x)} ${Math.round(p2.y - p0.y)} ${Math.round(p3.x - p0.x)} ${Math.round(p3.y - p0.y)}`;
+      if (command === "Q")
+        data += ` q ${Math.round(p1.x - p0.x)} ${Math.round(p1.y - p0.y)} ${Math.round(p3.x - p0.x)} ${Math.round(p3.y - p0.y)}`;
+      if (command === "C")
+        data += ` c ${Math.round(p1.x - p0.x)} ${Math.round(p1.y - p0.y)} ${Math.round(p2.x - p0.x)} ${Math.round(p2.y - p0.y)} ${Math.round(p3.x - p0.x)} ${Math.round(p3.y - p0.y)}`;
       if (command === "A") data += ` a 310 210 0 0 1 ${Math.round(p3.x - p0.x)} ${Math.round(p3.y - p0.y)}`;
     } else {
       if (command === "L") data += ` L ${Math.round(p3.x)} ${Math.round(p3.y)}`;
       if (command === "Q") data += ` Q ${Math.round(p1.x)} ${Math.round(p1.y)} ${Math.round(p3.x)} ${Math.round(p3.y)}`;
-      if (command === "C") data += ` C ${Math.round(p1.x)} ${Math.round(p1.y)} ${Math.round(p2.x)} ${Math.round(p2.y)} ${Math.round(p3.x)} ${Math.round(p3.y)}`;
+      if (command === "C")
+        data += ` C ${Math.round(p1.x)} ${Math.round(p1.y)} ${Math.round(p2.x)} ${Math.round(p2.y)} ${Math.round(p3.x)} ${Math.round(p3.y)}`;
       if (command === "A") data += ` A 310 210 0 0 1 ${Math.round(p3.x)} ${Math.round(p3.y)}`;
     }
     if (item.closed) data += " Z";
@@ -1774,25 +2348,48 @@
   function renderSvg({ controls = true } = {}) {
     const item = lab();
     const data = svgPathData(item);
-    const visiblePointIndices = item.command === "L" || item.command === "A" ? [0, 3] : item.command === "Q" ? [0, 1, 3] : item.command === "C" ? [0, 1, 2, 3] : [];
-    const controlPath = visiblePointIndices.length > 1 ? pointsToPath(visiblePointIndices.map((index) => item.points[index])) : "";
+    const visiblePointIndices =
+      item.command === "L" || item.command === "A"
+        ? [0, 3]
+        : item.command === "Q"
+          ? [0, 1, 3]
+          : item.command === "C"
+            ? [0, 1, 2, 3]
+            : [];
+    const controlPath =
+      visiblePointIndices.length > 1 ? pointsToPath(visiblePointIndices.map((index) => item.points[index])) : "";
     const fillRule = item.command === "compound" ? "evenodd" : "nonzero";
     elements.stage.innerHTML = `<div class="course-svg-demo"><svg class="course-svg-command-canvas" role="application" aria-label="Commande SVG manipulable" viewBox="0 0 ${VIEWBOX.width} 440">${gridDefs("course-svg-grid")} ${controlPath ? `<path d="${controlPath}" class="course-control-polygon"></path>` : ""}<path d="${data}" class="course-main-curve course-svg-path" fill-rule="${fillRule}"></path>${visiblePointIndices.map((pointIndex) => pointMarkup(item.points[pointIndex], pointIndex, { className: pointIndex === 0 || pointIndex === 3 ? "course-anchor-point" : "course-handle-point" })).join("")}</svg><div class="course-svg-code"><span>Attribut <code>d</code></span><code>${escapeHtml(data)}</code></div></div>`;
-    setStageToolbar(badge(item.command === "compound" ? "2 sous-chemins" : `M + ${item.command}`, "accent"), badge(item.relative ? "Coordonnées relatives" : "Coordonnées absolues"), badge(item.command === "compound" ? "evenodd" : item.closed ? "Fermé par Z" : "Ouvert", item.closed || item.command === "compound" ? "success" : "neutral"));
+    setStageToolbar(
+      badge(item.command === "compound" ? "2 sous-chemins" : `M + ${item.command}`, "accent"),
+      badge(item.relative ? "Coordonnées relatives" : "Coordonnées absolues"),
+      badge(
+        item.command === "compound" ? "evenodd" : item.closed ? "Fermé par Z" : "Ouvert",
+        item.closed || item.command === "compound" ? "success" : "neutral",
+      ),
+    );
     const svg = elements.stage.querySelector("svg");
     if (svg && visiblePointIndices.length) {
-      bindPointDrag(svg, (pointIndex, nextPoint) => {
-        item.points[pointIndex] = { x: nextPoint.x, y: clamp(nextPoint.y, 18, 420) };
-        scheduleDemoRender(() => renderSvg({ controls: false }));
-      }, (pointIndex) => item.points[pointIndex]);
+      bindPointDrag(
+        svg,
+        (pointIndex, nextPoint) => {
+          item.points[pointIndex] = { x: nextPoint.x, y: clamp(nextPoint.y, 18, 420) };
+          scheduleDemoRender(() => renderSvg({ controls: false }));
+        },
+        (pointIndex) => item.points[pointIndex],
+      );
     }
     if (!controls) return;
-    setControls(`<div class="course-control-row"><div class="course-control-block"><span>Commande principale</span><div class="course-segmented is-scrollable" role="radiogroup">${["L", "Q", "C", "A", "compound"].map((command) => `<button data-svg-command="${command}" class="${item.command === command ? "is-active" : ""}" aria-checked="${item.command === command}" role="radio" type="button">${command === "compound" ? "Composé" : command}</button>`).join("")}</div></div><label class="course-check"><input id="course-svg-relative" type="checkbox" ${item.relative ? "checked" : ""} ${item.command === "compound" ? "disabled" : ""}/><span>Relatif</span></label><label class="course-check"><input id="course-svg-close" type="checkbox" ${item.closed || item.command === "compound" ? "checked" : ""} ${item.command === "compound" ? "disabled" : ""}/><span>Fermer avec Z</span></label></div>`);
-    elements.controls.querySelectorAll("[data-svg-command]").forEach((button) => button.addEventListener("click", () => {
-      item.command = button.dataset.svgCommand;
-      if (item.command === "compound") item.closed = true;
-      renderDemo();
-    }));
+    setControls(
+      `<div class="course-control-row"><div class="course-control-block"><span>Commande principale</span><div class="course-segmented is-scrollable" role="radiogroup">${["L", "Q", "C", "A", "compound"].map((command) => `<button data-svg-command="${command}" class="${item.command === command ? "is-active" : ""}" aria-checked="${item.command === command}" role="radio" type="button">${command === "compound" ? "Composé" : command}</button>`).join("")}</div></div><label class="course-check"><input id="course-svg-relative" type="checkbox" ${item.relative ? "checked" : ""} ${item.command === "compound" ? "disabled" : ""}/><span>Relatif</span></label><label class="course-check"><input id="course-svg-close" type="checkbox" ${item.closed || item.command === "compound" ? "checked" : ""} ${item.command === "compound" ? "disabled" : ""}/><span>Fermer avec Z</span></label></div>`,
+    );
+    elements.controls.querySelectorAll("[data-svg-command]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.command = button.dataset.svgCommand;
+        if (item.command === "compound") item.closed = true;
+        renderDemo();
+      }),
+    );
     elements.controls.querySelector("#course-svg-relative")?.addEventListener("change", (event) => {
       item.relative = event.currentTarget.checked;
       scheduleDemoRender(() => renderSvg({ controls: false }));
@@ -1805,9 +2402,7 @@
 
   function paintPaths(item) {
     const outer = "M 150 95 H 670 V 425 H 150 Z";
-    const inner = item.direction === "same"
-      ? "M 285 185 H 535 V 335 H 285 Z"
-      : "M 285 185 V 335 H 535 V 185 Z";
+    const inner = item.direction === "same" ? "M 285 185 H 535 V 335 H 285 Z" : "M 285 185 V 335 H 535 V 185 Z";
     return { outer, inner, combined: `${outer} ${inner}` };
   }
 
@@ -1836,7 +2431,29 @@
       badge(item.direction === "opposite" ? "Sens opposés" : "Même sens", hole ? "success" : "neutral"),
     );
     if (!controls) return;
-    setControls(`<div class="course-control-row"><label class="course-check"><input id="course-paint-path" type="checkbox" ${item.showPath ? "checked" : ""}/><span>Chemin</span></label><label class="course-check"><input id="course-paint-stroke" type="checkbox" ${item.showStroke ? "checked" : ""}/><span>Contour</span></label><label class="course-check"><input id="course-paint-fill" type="checkbox" ${item.showFill ? "checked" : ""}/><span>Remplissage</span></label><div class="course-control-block"><span>Règle</span><div class="course-segmented" role="radiogroup">${[["nonzero", "nonzero"], ["evenodd", "evenodd"]].map(([id, label]) => `<button data-paint-rule="${id}" class="${item.rule === id ? "is-active" : ""}" aria-checked="${item.rule === id}" role="radio" type="button">${label}</button>`).join("")}</div></div><div class="course-control-block"><span>Sens intérieur</span><div class="course-segmented" role="radiogroup">${[["opposite", "Opposé"], ["same", "Même"]].map(([id, label]) => `<button data-paint-direction="${id}" class="${item.direction === id ? "is-active" : ""}" aria-checked="${item.direction === id}" role="radio" type="button">${label}</button>`).join("")}</div></div><label class="course-range-control is-short"><span>Épaisseur <output>${item.strokeWidth} px</output></span><input id="course-paint-width" type="range" min="8" max="56" step="2" value="${item.strokeWidth}"/></label></div>`);
+    setControls(
+      `<div class="course-control-row"><label class="course-check"><input id="course-paint-path" type="checkbox" ${item.showPath ? "checked" : ""}/><span>Chemin</span></label><label class="course-check"><input id="course-paint-stroke" type="checkbox" ${item.showStroke ? "checked" : ""}/><span>Contour</span></label><label class="course-check"><input id="course-paint-fill" type="checkbox" ${item.showFill ? "checked" : ""}/><span>Remplissage</span></label><div class="course-control-block"><span>Règle</span><div class="course-segmented" role="radiogroup">${[
+        ["nonzero", "nonzero"],
+        ["evenodd", "evenodd"],
+      ]
+        .map(
+          ([id, label]) =>
+            `<button data-paint-rule="${id}" class="${item.rule === id ? "is-active" : ""}" aria-checked="${item.rule === id}" role="radio" type="button">${label}</button>`,
+        )
+        .join(
+          "",
+        )}</div></div><div class="course-control-block"><span>Sens intérieur</span><div class="course-segmented" role="radiogroup">${[
+        ["opposite", "Opposé"],
+        ["same", "Même"],
+      ]
+        .map(
+          ([id, label]) =>
+            `<button data-paint-direction="${id}" class="${item.direction === id ? "is-active" : ""}" aria-checked="${item.direction === id}" role="radio" type="button">${label}</button>`,
+        )
+        .join(
+          "",
+        )}</div></div><label class="course-range-control is-short"><span>Épaisseur <output>${item.strokeWidth} px</output></span><input id="course-paint-width" type="range" min="8" max="56" step="2" value="${item.strokeWidth}"/></label></div>`,
+    );
     elements.controls.querySelector("#course-paint-path")?.addEventListener("change", (event) => {
       item.showPath = event.currentTarget.checked;
       scheduleDemoRender(() => renderPaint({ controls: false }));
@@ -1849,14 +2466,18 @@
       item.showFill = event.currentTarget.checked;
       scheduleDemoRender(() => renderPaint({ controls: false }));
     });
-    elements.controls.querySelectorAll("[data-paint-rule]").forEach((button) => button.addEventListener("click", () => {
-      item.rule = button.dataset.paintRule;
-      renderDemo();
-    }));
-    elements.controls.querySelectorAll("[data-paint-direction]").forEach((button) => button.addEventListener("click", () => {
-      item.direction = button.dataset.paintDirection;
-      renderDemo();
-    }));
+    elements.controls.querySelectorAll("[data-paint-rule]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.rule = button.dataset.paintRule;
+        renderDemo();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-paint-direction]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.direction = button.dataset.paintDirection;
+        renderDemo();
+      }),
+    );
     elements.controls.querySelector("#course-paint-width")?.addEventListener("input", (event) => {
       item.strokeWidth = Number(event.currentTarget.value);
       const output = event.currentTarget.closest("label")?.querySelector("output");
@@ -1867,7 +2488,12 @@
 
   function combMarkup(teeth, className) {
     const envelope = pointsToPath(teeth.map((tooth) => tooth.tip));
-    const lines = teeth.map((tooth) => `<line x1="${tooth.base.x}" y1="${tooth.base.y}" x2="${tooth.tip.x}" y2="${tooth.tip.y}" class="${className}"></line>`).join("");
+    const lines = teeth
+      .map(
+        (tooth) =>
+          `<line x1="${tooth.base.x}" y1="${tooth.base.y}" x2="${tooth.tip.x}" y2="${tooth.tip.y}" class="${className}"></line>`,
+      )
+      .join("");
     return `${lines}<path d="${envelope}" class="${className}-envelope"></path>`;
   }
 
@@ -1894,9 +2520,7 @@
     const profile = mirrorProfile(item.profile);
     const native = mirrorKindNative(item.profile, item.kind);
     const split = item.compareSplit ? g2SplitExample() : null;
-    const cubics = split
-      ? { left: split.left, right: split.right }
-      : mirrorSegmentCubics(item);
+    const cubics = split ? { left: split.left, right: split.right } : mirrorSegmentCubics(item);
     const junction = junctionContinuity(cubics.left, cubics.right);
     const d = split
       ? `${pathForDegree(split.left, 3)} ${pathForDegree(split.right, 3).replace(/^M[^C]+/, "")}`
@@ -1925,43 +2549,69 @@
     const svg = elements.stage.querySelector("svg");
     if (!split) {
       const pointKeys = ["start", "left", "anchor", "right", "end"];
-      bindPointDrag(svg, (index, point) => {
-        const key = pointKeys[index];
-        if (key === "anchor") {
-          const dx = point.x - item.anchor.x;
-          const dy = point.y - item.anchor.y;
-          item.anchor = point;
-          item.left = { x: item.left.x + dx, y: item.left.y + dy };
-          item.right = { x: item.right.x + dx, y: item.right.y + dy };
-        } else {
-          item[key] = point;
-          applyMirrorLab(item, index);
-        }
-        scheduleDemoRender(() => renderMirrors({ controls: false }));
-      }, (index) => item[pointKeys[index]]);
+      bindPointDrag(
+        svg,
+        (index, point) => {
+          const key = pointKeys[index];
+          if (key === "anchor") {
+            const dx = point.x - item.anchor.x;
+            const dy = point.y - item.anchor.y;
+            item.anchor = point;
+            item.left = { x: item.left.x + dx, y: item.left.y + dy };
+            item.right = { x: item.right.x + dx, y: item.right.y + dy };
+          } else {
+            item[key] = point;
+            applyMirrorLab(item, index);
+          }
+          scheduleDemoRender(() => renderMirrors({ controls: false }));
+        },
+        (index) => item[pointKeys[index]],
+      );
     }
     if (!controls) return;
-    const profileButtons = mirrorProfiles().map((entry) => `<button data-mirror-profile="${entry.id}" class="${item.profile === entry.id ? "is-active" : ""}" aria-checked="${item.profile === entry.id}" role="radio" type="button">${entry.label}</button>`).join("");
-    const kindButtons = [["sharp", "Sharp"], ["smooth", "Smooth"], ["smart", "Smart"]].map(([id, label]) => `<button data-mirror-kind="${id}" class="${item.kind === id ? "is-active" : ""}" aria-checked="${item.kind === id}" role="radio" type="button">${label}</button>`).join("");
+    const profileButtons = mirrorProfiles()
+      .map(
+        (entry) =>
+          `<button data-mirror-profile="${entry.id}" class="${item.profile === entry.id ? "is-active" : ""}" aria-checked="${item.profile === entry.id}" role="radio" type="button">${entry.label}</button>`,
+      )
+      .join("");
+    const kindButtons = [
+      ["sharp", "Sharp"],
+      ["smooth", "Smooth"],
+      ["smart", "Smart"],
+    ]
+      .map(
+        ([id, label]) =>
+          `<button data-mirror-kind="${id}" class="${item.kind === id ? "is-active" : ""}" aria-checked="${item.kind === id}" role="radio" type="button">${label}</button>`,
+      )
+      .join("");
     const combNote = item.showComb
-      ? (junction.g2
+      ? junction.g2
         ? `Le peigne est continu au nœud : G2. ${split ? "La subdivision De Casteljau ne change pas la courbe." : ""}`
         : junction.c1
           ? `C1 local : les dérivées s’équilibrent, mais le peigne saute encore (écart κ ${junction.kappaGap.toExponential(1)}). C1 ne prétend pas G2.`
           : junction.g1
             ? `G1 : la tangente est continue, les dents n’ont pas la même hauteur. Ce n’est pas G2.`
-            : `G0 : la tangente casse, le peigne change de direction.`)
-      : (item.kind === "smart" ? smartAssistCopy() : `Chez ${profile.label}, ce geste s’appelle « ${localName} ».`);
-    setControls(`<div class="course-control-stack"><div class="course-control-row"><div class="course-control-block"><span>Profil</span><div class="course-segmented" role="radiogroup" aria-label="Profil logiciel">${profileButtons}</div></div><div class="course-control-block"><span>Type de nœud</span><div class="course-segmented" role="radiogroup" aria-label="Sharp Smooth Smart">${kindButtons}</div></div></div><div class="course-control-row"><label class="course-check"><input id="course-comb-toggle" type="checkbox" ${item.showComb ? "checked" : ""}/><span>Peigne de courbure</span></label><label class="course-check"><input id="course-g2-split-toggle" type="checkbox" ${item.compareSplit ? "checked" : ""}/><span>Subdivision exacte (G2)</span></label></div><p class="course-control-note" data-mirror-assist="${item.kind === "smart" && !item.showComb && !item.compareSplit ? "true" : "false"}" data-course-comb-note="${item.showComb ? "true" : "false"}" data-course-g2="${junction.g2 ? "true" : "false"}"><strong>${native || split ? (split ? "G2 visible" : localName) : `${kindLabel} n’est pas natif ici`}</strong> ${escapeHtml(combNote)}</p></div>`);
-    elements.controls.querySelectorAll("[data-mirror-profile]").forEach((button) => button.addEventListener("click", () => {
-      item.profile = button.dataset.mirrorProfile;
-      renderDemo();
-    }));
-    elements.controls.querySelectorAll("[data-mirror-kind]").forEach((button) => button.addEventListener("click", () => {
-      item.kind = button.dataset.mirrorKind;
-      applyMirrorLab(item, 3);
-      renderDemo();
-    }));
+            : `G0 : la tangente casse, le peigne change de direction.`
+      : item.kind === "smart"
+        ? smartAssistCopy()
+        : `Chez ${profile.label}, ce geste s’appelle « ${localName} ».`;
+    setControls(
+      `<div class="course-control-stack"><div class="course-control-row"><div class="course-control-block"><span>Profil</span><div class="course-segmented" role="radiogroup" aria-label="Profil logiciel">${profileButtons}</div></div><div class="course-control-block"><span>Type de nœud</span><div class="course-segmented" role="radiogroup" aria-label="Sharp Smooth Smart">${kindButtons}</div></div></div><div class="course-control-row"><label class="course-check"><input id="course-comb-toggle" type="checkbox" ${item.showComb ? "checked" : ""}/><span>Peigne de courbure</span></label><label class="course-check"><input id="course-g2-split-toggle" type="checkbox" ${item.compareSplit ? "checked" : ""}/><span>Subdivision exacte (G2)</span></label></div><p class="course-control-note" data-mirror-assist="${item.kind === "smart" && !item.showComb && !item.compareSplit ? "true" : "false"}" data-course-comb-note="${item.showComb ? "true" : "false"}" data-course-g2="${junction.g2 ? "true" : "false"}"><strong>${native || split ? (split ? "G2 visible" : localName) : `${kindLabel} n’est pas natif ici`}</strong> ${escapeHtml(combNote)}</p></div>`,
+    );
+    elements.controls.querySelectorAll("[data-mirror-profile]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.profile = button.dataset.mirrorProfile;
+        renderDemo();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-mirror-kind]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.kind = button.dataset.mirrorKind;
+        applyMirrorLab(item, 3);
+        renderDemo();
+      }),
+    );
     elements.controls.querySelector("#course-comb-toggle")?.addEventListener("change", (event) => {
       item.showComb = event.currentTarget.checked;
       renderMirrors();
@@ -1975,24 +2625,40 @@
 
   function renderSoftware({ controls = true } = {}) {
     const item = lab();
-    const filtered = item.filter === "all" ? IMPLEMENTATIONS : IMPLEMENTATIONS.filter((tool) => tool.group === item.filter);
+    const filtered =
+      item.filter === "all" ? IMPLEMENTATIONS : IMPLEMENTATIONS.filter((tool) => tool.group === item.filter);
     if (!filtered.some((tool) => tool.id === item.selected)) item.selected = filtered[0]?.id || "figma";
     const selected = IMPLEMENTATION_BY_ID.get(item.selected);
     elements.stage.innerHTML = `<div class="course-software-demo"><div class="course-software-list" role="listbox" aria-label="Logiciels comparés">${filtered.map((tool) => `<button type="button" role="option" aria-selected="${tool.id === selected.id}" class="course-software-item ${tool.id === selected.id ? "is-active" : ""}" data-course-tool="${tool.id}"><span>${escapeHtml(tool.mark)}</span><div><strong>${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.family)}</small></div></button>`).join("")}</div><div class="course-software-detail"><header><span class="course-software-mark">${escapeHtml(selected.mark)}</span><div><span>${escapeHtml(selected.family)}</span><h4>${escapeHtml(selected.name)}</h4></div><a href="${selected.url}" target="_blank" rel="noopener noreferrer">Documentation officielle ↗</a></header><div class="course-software-facts"><div><span>Topologie</span><strong>${escapeHtml(selected.topology)}</strong></div><div><span>Nœuds / poignées</span><strong>${escapeHtml(selected.nodes)}</strong></div><div><span>Fin du tracé</span><strong>${escapeHtml(selected.finish)}</strong></div><div><span>Modèle de document</span><strong>${escapeHtml(selected.model)}</strong></div></div><section class="course-software-strength"><div><span>Point fort</span><p>${escapeHtml(selected.strength)}</p></div><div><span>À ne pas confondre</span><p>${escapeHtml(selected.caveat)}</p></div></section><div class="course-software-matrix-wrap"><table><thead><tr><th>Outil</th><th>Topologie</th><th>Type distinctif</th></tr></thead><tbody>${filtered.map((tool) => `<tr class="${tool.id === selected.id ? "is-selected" : ""}"><td>${escapeHtml(tool.name)}</td><td>${escapeHtml(tool.topology)}</td><td>${escapeHtml(tool.nodes)}</td></tr>`).join("")}</tbody></table></div></div></div>`;
-    setStageToolbar(badge(`${IMPLEMENTATIONS.length} implémentations`, "accent"), badge(selected.family), badge("Même courbe · conventions différentes", "success"));
-    elements.stage.querySelectorAll("[data-course-tool]").forEach((button) => button.addEventListener("click", () => {
-      item.selected = button.dataset.courseTool;
-      scheduleDemoRender(() => renderSoftware({ controls: false }));
-    }));
+    setStageToolbar(
+      badge(`${IMPLEMENTATIONS.length} implémentations`, "accent"),
+      badge(selected.family),
+      badge("Même courbe · conventions différentes", "success"),
+    );
+    elements.stage.querySelectorAll("[data-course-tool]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.selected = button.dataset.courseTool;
+        scheduleDemoRender(() => renderSoftware({ controls: false }));
+      }),
+    );
     if (!controls) return;
     const filters = [
-      ["all", "Toutes"], ["classic", "Chemins"], ["network", "Réseau"], ["svg", "SVG / web"], ["hybrid", "Raster hybride"], ["guided", "Pédagogique"],
+      ["all", "Toutes"],
+      ["classic", "Chemins"],
+      ["network", "Réseau"],
+      ["svg", "SVG / web"],
+      ["hybrid", "Raster hybride"],
+      ["guided", "Pédagogique"],
     ];
-    setControls(`<div class="course-control-row"><div class="course-control-block"><span>Filtrer par modèle</span><div class="course-segmented is-scrollable" role="radiogroup">${filters.map(([id, label]) => `<button data-software-filter="${id}" class="${item.filter === id ? "is-active" : ""}" aria-checked="${item.filter === id}" role="radio" type="button">${label}</button>`).join("")}</div></div></div>`);
-    elements.controls.querySelectorAll("[data-software-filter]").forEach((button) => button.addEventListener("click", () => {
-      item.filter = button.dataset.softwareFilter;
-      renderDemo();
-    }));
+    setControls(
+      `<div class="course-control-row"><div class="course-control-block"><span>Filtrer par modèle</span><div class="course-segmented is-scrollable" role="radiogroup">${filters.map(([id, label]) => `<button data-software-filter="${id}" class="${item.filter === id ? "is-active" : ""}" aria-checked="${item.filter === id}" role="radio" type="button">${label}</button>`).join("")}</div></div></div>`,
+    );
+    elements.controls.querySelectorAll("[data-software-filter]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.filter = button.dataset.softwareFilter;
+        renderDemo();
+      }),
+    );
   }
 
   function ensureFamilyPoints(item, family = item.family) {
@@ -2065,7 +2731,14 @@
     const deviation = elevationDeviation(points);
     const quadraticPath = pathForDegree(points, 2);
     const cubicPath = pathForDegree(cubic, 3);
-    const markup = `<path d="${pointsToPath(points)}" class="course-control-polygon"></path><path d="${pointsToPath(cubic)}" class="course-control-polygon is-elevated"></path><path d="${quadraticPath}" class="course-main-curve is-overlay is-quadratic" data-course-elevate="quadratic"></path><path d="${cubicPath}" class="course-main-curve is-overlay is-cubic is-primary" data-course-elevate="cubic"></path>${points.map((point, index) => pointMarkup(point, index, { className: index === 0 || index === 2 ? "course-anchor-point" : "course-handle-point", label: `P${index}` })).join("")}${cubic.slice(1, 3).map((point, index) => pointMarkup(point, 10 + index, { className: "course-handle-point", label: `P${index + 1}′`, draggable: false })).join("")}<g class="course-overlay-legend" aria-hidden="true"><text x="54" y="28" class="is-quadratic">Q · P0 P1 P2</text><text x="220" y="28" class="is-cubic">C élevée · P0 P1′ P2′ P2</text></g><g class="course-family-caption"><text x="54" y="474">La cubique élevée superpose la quadratique.</text><text x="54" y="496">Réécriture exacte, pas une approximation.</text></g>`;
+    const markup = `<path d="${pointsToPath(points)}" class="course-control-polygon"></path><path d="${pointsToPath(cubic)}" class="course-control-polygon is-elevated"></path><path d="${quadraticPath}" class="course-main-curve is-overlay is-quadratic" data-course-elevate="quadratic"></path><path d="${cubicPath}" class="course-main-curve is-overlay is-cubic is-primary" data-course-elevate="cubic"></path>${points.map((point, index) => pointMarkup(point, index, { className: index === 0 || index === 2 ? "course-anchor-point" : "course-handle-point", label: `P${index}` })).join("")}${cubic
+      .slice(1, 3)
+      .map((point, index) =>
+        pointMarkup(point, 10 + index, { className: "course-handle-point", label: `P${index + 1}′`, draggable: false }),
+      )
+      .join(
+        "",
+      )}<g class="course-overlay-legend" aria-hidden="true"><text x="54" y="28" class="is-quadratic">Q · P0 P1 P2</text><text x="220" y="28" class="is-cubic">C élevée · P0 P1′ P2′ P2</text></g><g class="course-family-caption"><text x="54" y="474">La cubique élevée superpose la quadratique.</text><text x="54" y="496">Réécriture exacte, pas une approximation.</text></g>`;
     return {
       markup,
       ariaLabel: "Superposition d’une quadratique et de sa cubique élevée",
@@ -2078,20 +2751,28 @@
   function renderBeyondCircle() {
     const compare = quarterCircleCompare({ x: 268, y: 368 }, 196, 120);
     const exactPath = pointsToPath(compare.exact);
-    const rationalPath = pointsToPath(compare.exact.map((_, index) => rationalQuadraticPoint(compare.rational, compare.weight, index / (compare.exact.length - 1))));
+    const rationalPath = pointsToPath(
+      compare.exact.map((_, index) =>
+        rationalQuadraticPoint(compare.rational, compare.weight, index / (compare.exact.length - 1)),
+      ),
+    );
     const cubicPath = pathForDegree(compare.cubic, 3);
     const mid = compare.exact[Math.floor(compare.exact.length / 2)];
     const midCubic = cubicPoint(compare.cubic, 0.5);
     const inset = { x: 528, y: 36, width: 256, height: 256 };
     const magnification = 90;
     const insetExact = compare.exact.map((point) => projectToInset(point, mid, inset, magnification));
-    const insetRational = compare.exact.map((_, index) => projectToInset(
-      rationalQuadraticPoint(compare.rational, compare.weight, index / (compare.exact.length - 1)),
-      mid,
-      inset,
-      magnification,
-    ));
-    const insetCubic = compare.exact.map((_, index) => projectToInset(cubicPoint(compare.cubic, index / (compare.exact.length - 1)), mid, inset, magnification));
+    const insetRational = compare.exact.map((_, index) =>
+      projectToInset(
+        rationalQuadraticPoint(compare.rational, compare.weight, index / (compare.exact.length - 1)),
+        mid,
+        inset,
+        magnification,
+      ),
+    );
+    const insetCubic = compare.exact.map((_, index) =>
+      projectToInset(cubicPoint(compare.cubic, index / (compare.exact.length - 1)), mid, inset, magnification),
+    );
     const insetMidCubic = projectToInset(midCubic, mid, inset, magnification);
     const insetMid = { x: inset.x + inset.width / 2, y: inset.y + inset.height / 2 };
     const markup = `<path d="${pointsToPath(compare.rational)}" class="course-control-polygon"></path><path d="${exactPath}" class="course-main-curve is-overlay is-exact" data-course-circle="exact"></path><path d="${rationalPath}" class="course-main-curve is-overlay is-rational is-primary" data-course-circle="rational"></path><path d="${cubicPath}" class="course-main-curve is-overlay is-circle-cubic" data-course-circle="cubic"></path>${compare.rational.map((point, index) => pointMarkup(point, index, { className: index === 1 ? "course-handle-point" : "course-anchor-point", label: `P${index}`, draggable: false })).join("")}<circle cx="${mid.x}" cy="${mid.y}" r="16" class="course-circle-loupe"></circle><g class="course-overlay-legend" aria-hidden="true"><text x="54" y="28" class="is-rational">Rationnelle · w = √2/2</text><text x="280" y="28" class="is-circle-cubic">Cubique κ ≈ 0,552</text></g><g class="course-circle-inset" aria-hidden="true"><rect x="${inset.x}" y="${inset.y}" width="${inset.width}" height="${inset.height}" class="course-circle-inset-frame"></rect><clipPath id="course-circle-inset-clip"><rect x="${inset.x}" y="${inset.y}" width="${inset.width}" height="${inset.height}"></rect></clipPath><g clip-path="url(#course-circle-inset-clip)"><path d="${pointsToPath(insetExact)}" class="course-main-curve is-overlay is-exact"></path><path d="${pointsToPath(insetRational)}" class="course-main-curve is-overlay is-rational is-primary"></path><path d="${pointsToPath(insetCubic)}" class="course-main-curve is-overlay is-circle-cubic"></path><circle cx="${insetMid.x}" cy="${insetMid.y}" r="4" class="course-evaluated-point"></circle><circle cx="${insetMidCubic.x}" cy="${insetMidCubic.y}" r="4" class="course-time-point"></circle></g><text x="${inset.x + 12}" y="${inset.y + 22}" class="course-chart-label">Loupe ×90 au milieu de l’arc</text></g><g class="course-family-caption"><text x="54" y="474">Rationnelle : écart ${formatCourseDeviation(compare.rationalError)} · cubique : ${formatCourseDeviation(compare.cubicError)}</text><text x="54" y="496">Seul le poids √2/2 est le cercle ; κ approxime.</text></g>`;
@@ -2099,7 +2780,11 @@
       markup,
       ariaLabel: "Quart de cercle rationnel exact superposé à l’approximation cubique",
       points: null,
-      badges: [badge("Quart de cercle", "accent"), badge("Rationnelle exacte", "success"), badge("Cubique approchée", "warning")],
+      badges: [
+        badge("Quart de cercle", "accent"),
+        badge("Rationnelle exacte", "success"),
+        badge("Cubique approchée", "warning"),
+      ],
       note: `Rationnelle : écart radial ${formatCourseDeviation(compare.rationalError)}. Cubique κ : ${formatCourseDeviation(compare.cubicError)} — ce n’est pas le même cercle.`,
     };
   }
@@ -2133,16 +2818,23 @@
       const roles = overlay
         ? pointRolesForFamily("catmull", data.points.length)
         : pointRolesForFamily(item.family, data.points.length);
-      const overlayMarkup = overlay && data.overlay
-        ? ["quadratic", "cubic", "catmull"].map((family) => (
-          `<path d="${data.overlay[family]}" class="course-main-curve is-overlay is-${family}${family === item.family ? " is-primary" : ""}" data-course-overlay="${family}"></path>`
-        )).join("")
-        : `<path d="${data.path}" class="course-main-curve is-family"></path>`;
+      const overlayMarkup =
+        overlay && data.overlay
+          ? ["quadratic", "cubic", "catmull"]
+              .map(
+                (family) =>
+                  `<path d="${data.overlay[family]}" class="course-main-curve is-overlay is-${family}${family === item.family ? " is-primary" : ""}" data-course-overlay="${family}"></path>`,
+              )
+              .join("")
+          : `<path d="${data.path}" class="course-main-curve is-family"></path>`;
       const legend = overlay
         ? `<g class="course-overlay-legend" aria-hidden="true"><text x="54" y="28" class="is-quadratic">Q · P0 P1 P3</text><text x="220" y="28" class="is-cubic">C · P0 à P3</text><text x="400" y="28" class="is-catmull">CR · P1 P2 · P0/P3 fantômes</text></g>`
         : "";
       const caption = overlay
-        ? ["Mêmes quatre points, trois lectures.", "Cubique : extrémités. Quadratique : un contrôle. Catmull–Rom : intérieurs ; extrémités fantômes."]
+        ? [
+            "Mêmes quatre points, trois lectures.",
+            "Cubique : extrémités. Quadratique : un contrôle. Catmull–Rom : intérieurs ; extrémités fantômes.",
+          ]
         : [meta.label, meta.detail];
       ariaLabel = overlay
         ? "Superposition quadratique, cubique et Catmull–Rom sur les mêmes quatre points"
@@ -2151,39 +2843,61 @@
       toolbarBadges = [
         badge(overlay ? "Superposition Q / C / CR" : meta.label, "accent"),
         badge(overlay ? "4 points partagés" : meta.badge),
-        badge(overlay ? "Glisser un point" : (meta.svg === "C" || meta.svg === "Q" || meta.svg === "A" ? `SVG ${meta.svg}` : meta.svg), overlay || meta.svg.startsWith("Conversion") ? "warning" : "success"),
+        badge(
+          overlay
+            ? "Glisser un point"
+            : meta.svg === "C" || meta.svg === "Q" || meta.svg === "A"
+              ? `SVG ${meta.svg}`
+              : meta.svg,
+          overlay || meta.svg.startsWith("Conversion") ? "warning" : "success",
+        ),
       ];
     }
     elements.stage.innerHTML = `<svg class="course-demo-svg" role="application" aria-label="${escapeHtml(ariaLabel)}" viewBox="0 0 ${VIEWBOX.width} ${VIEWBOX.height}" data-course-compare="${compare}">${gridDefs("course-beyond-grid")}${stageMarkup}</svg>`;
     setStageToolbar(...toolbarBadges);
     const svg = elements.stage.querySelector("svg");
     if (dragPoints) {
-      bindPointDrag(svg, (index, nextPoint) => {
-        dragPoints[index] = nextPoint;
-        scheduleDemoRender(() => renderBeyond({ controls: false }));
-      }, (index) => dragPoints[index]);
+      bindPointDrag(
+        svg,
+        (index, nextPoint) => {
+          dragPoints[index] = nextPoint;
+          scheduleDemoRender(() => renderBeyond({ controls: false }));
+        },
+        (index) => dragPoints[index],
+      );
     }
     if (!controls) return;
-    const familyButtons = Object.entries(FAMILY_META).map(([id, definition]) => `<button data-course-family="${id}" class="${item.family === id ? "is-active" : ""}" aria-checked="${item.family === id}" role="radio" type="button">${escapeHtml(definition.label)}</button>`).join("");
+    const familyButtons = Object.entries(FAMILY_META)
+      .map(
+        ([id, definition]) =>
+          `<button data-course-family="${id}" class="${item.family === id ? "is-active" : ""}" aria-checked="${item.family === id}" role="radio" type="button">${escapeHtml(definition.label)}</button>`,
+      )
+      .join("");
     const tensionLabel = `τ ${item.tension.toFixed(2)}${Math.abs(item.tension - 0.5) < 0.001 ? " · CR" : ""}`;
-    const conditional = compare !== "none" && compare !== "overlay"
-      ? `<div class="course-family-readout"><span>Lecture</span><strong>${compare === "elevate" ? "Réécriture exacte" : "Cercle vs approximation"}</strong></div>`
-      : item.family === "rational" && !overlay
-        ? `<label class="course-range-control is-short"><span>Poids central <output>${item.weight.toFixed(2)}</output></span><input id="course-weight-range" type="range" min="0.15" max="2.5" step="0.01" value="${item.weight}"/></label>`
-        : (item.family === "catmull" || overlay)
-          ? `<label class="course-range-control is-short"><span>τ Catmull–Rom <output>${tensionLabel}</output></span><input id="course-tension-range" type="range" min="0" max="1" step="0.01" value="${item.tension}"/></label>`
-          : `<div class="course-family-readout"><span>Influence</span><strong>${escapeHtml(meta.local)}</strong></div>`;
-    const note = compare === "elevate"
-      ? `<p class="course-control-note" data-course-elevate-note="true">${escapeHtml(compareNote)}</p>`
-      : compare === "circle"
-        ? `<p class="course-control-note" data-course-circle-note="true">${escapeHtml(compareNote)}</p>`
-        : "";
-    setControls(`<div class="course-control-stack"><div class="course-segmented is-scrollable" role="radiogroup" aria-label="Famille de courbes">${familyButtons}</div><div class="course-control-row">${conditional}<label class="course-check"><input id="course-overlay-toggle" type="checkbox" ${overlay ? "checked" : ""}/><span>Superposer Q, C et Catmull–Rom</span></label><label class="course-check"><input id="course-elevate-toggle" type="checkbox" ${compare === "elevate" ? "checked" : ""}/><span>Superposer Q et cubique élevée</span></label><label class="course-check"><input id="course-circle-toggle" type="checkbox" ${compare === "circle" ? "checked" : ""}/><span>Quart de cercle : rationnelle vs cubique</span></label></div>${note}</div>`);
-    elements.controls.querySelectorAll("[data-course-family]").forEach((button) => button.addEventListener("click", () => {
-      item.family = button.dataset.courseFamily;
-      if (compare === "elevate" || compare === "circle") setBeyondCompare(item, "none");
-      renderDemo();
-    }));
+    const conditional =
+      compare !== "none" && compare !== "overlay"
+        ? `<div class="course-family-readout"><span>Lecture</span><strong>${compare === "elevate" ? "Réécriture exacte" : "Cercle vs approximation"}</strong></div>`
+        : item.family === "rational" && !overlay
+          ? `<label class="course-range-control is-short"><span>Poids central <output>${item.weight.toFixed(2)}</output></span><input id="course-weight-range" type="range" min="0.15" max="2.5" step="0.01" value="${item.weight}"/></label>`
+          : item.family === "catmull" || overlay
+            ? `<label class="course-range-control is-short"><span>τ Catmull–Rom <output>${tensionLabel}</output></span><input id="course-tension-range" type="range" min="0" max="1" step="0.01" value="${item.tension}"/></label>`
+            : `<div class="course-family-readout"><span>Influence</span><strong>${escapeHtml(meta.local)}</strong></div>`;
+    const note =
+      compare === "elevate"
+        ? `<p class="course-control-note" data-course-elevate-note="true">${escapeHtml(compareNote)}</p>`
+        : compare === "circle"
+          ? `<p class="course-control-note" data-course-circle-note="true">${escapeHtml(compareNote)}</p>`
+          : "";
+    setControls(
+      `<div class="course-control-stack"><div class="course-segmented is-scrollable" role="radiogroup" aria-label="Famille de courbes">${familyButtons}</div><div class="course-control-row">${conditional}<label class="course-check"><input id="course-overlay-toggle" type="checkbox" ${overlay ? "checked" : ""}/><span>Superposer Q, C et Catmull–Rom</span></label><label class="course-check"><input id="course-elevate-toggle" type="checkbox" ${compare === "elevate" ? "checked" : ""}/><span>Superposer Q et cubique élevée</span></label><label class="course-check"><input id="course-circle-toggle" type="checkbox" ${compare === "circle" ? "checked" : ""}/><span>Quart de cercle : rationnelle vs cubique</span></label></div>${note}</div>`,
+    );
+    elements.controls.querySelectorAll("[data-course-family]").forEach((button) =>
+      button.addEventListener("click", () => {
+        item.family = button.dataset.courseFamily;
+        if (compare === "elevate" || compare === "circle") setBeyondCompare(item, "none");
+        renderDemo();
+      }),
+    );
     elements.controls.querySelector("#course-overlay-toggle")?.addEventListener("change", (event) => {
       setBeyondCompare(item, event.currentTarget.checked ? "overlay" : "none");
       renderDemo();
@@ -2204,7 +2918,8 @@
     elements.controls.querySelector("#course-tension-range")?.addEventListener("input", (event) => {
       item.tension = Number(event.currentTarget.value);
       const output = event.currentTarget.closest("label").querySelector("output");
-      if (output) output.textContent = `τ ${item.tension.toFixed(2)}${Math.abs(item.tension - 0.5) < 0.001 ? " · CR" : ""}`;
+      if (output)
+        output.textContent = `τ ${item.tension.toFixed(2)}${Math.abs(item.tension - 0.5) < 0.001 ? " · CR" : ""}`;
       scheduleDemoRender(() => renderBeyond({ controls: false }));
     });
   }
@@ -2223,7 +2938,7 @@
 
   function updateProgressUi() {
     const count = completedCount();
-    const percent = count / CHAPTER_ORDER.length * 100;
+    const percent = (count / CHAPTER_ORDER.length) * 100;
     elements.headerCount.textContent = `${count} / ${CHAPTER_ORDER.length} chapitres`;
     elements.headerProgressBar.style.width = `${percent}%`;
     // Le compteur de la fiche d’entrée est facultatif : l’espace Apprendre
@@ -2258,15 +2973,22 @@
     const selection = state.quizSelections[item.id];
     const complete = Boolean(state.progress.completed[item.id]);
     elements.quizQuestion.textContent = item.quiz.question;
-    elements.quizOptions.innerHTML = item.quiz.options.map((option, index) => `<button type="button" data-course-answer="${index}" class="course-quiz-option${selection === index ? " is-selected" : ""}" aria-pressed="${selection === index}"><span>${String.fromCharCode(65 + index)}</span><strong>${escapeHtml(option)}</strong></button>`).join("");
+    elements.quizOptions.innerHTML = item.quiz.options
+      .map(
+        (option, index) =>
+          `<button type="button" data-course-answer="${index}" class="course-quiz-option${selection === index ? " is-selected" : ""}" aria-pressed="${selection === index}"><span>${String.fromCharCode(65 + index)}</span><strong>${escapeHtml(option)}</strong></button>`,
+      )
+      .join("");
     elements.quizFeedback.hidden = !complete;
     elements.quizFeedback.className = "course-quiz-feedback is-success";
     elements.quizFeedback.textContent = complete ? `Chapitre validé. ${item.quiz.explanation}` : "";
     elements.quizSubmit.textContent = complete ? "Revalider la réponse" : "Valider la réponse";
-    elements.quizOptions.querySelectorAll("[data-course-answer]").forEach((button) => button.addEventListener("click", () => {
-      state.quizSelections[item.id] = Number(button.dataset.courseAnswer);
-      renderQuiz();
-    }));
+    elements.quizOptions.querySelectorAll("[data-course-answer]").forEach((button) =>
+      button.addEventListener("click", () => {
+        state.quizSelections[item.id] = Number(button.dataset.courseAnswer);
+        renderQuiz();
+      }),
+    );
   }
 
   function renderChapter() {
@@ -2290,13 +3012,23 @@
     elements.chapterIndex.textContent = item.number;
     elements.theoryKicker.textContent = item.kicker;
     elements.theoryTitle.textContent = item.theoryTitle;
-    elements.keyPoints.innerHTML = item.keyPoints.map(([title, copy]) => `<article><span aria-hidden="true"></span><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(copy)}</p></div></article>`).join("");
+    elements.keyPoints.innerHTML = item.keyPoints
+      .map(
+        ([title, copy]) =>
+          `<article><span aria-hidden="true"></span><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(copy)}</p></div></article>`,
+      )
+      .join("");
     elements.formulaLabel.textContent = item.formulaLabel;
     elements.formula.textContent = item.formula;
     elements.formulaNote.textContent = item.formulaNote;
     elements.technicalTitle.textContent = item.technicalTitle;
     elements.technicalCopy.textContent = item.technicalCopy;
-    elements.sources.innerHTML = item.sources.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}<span aria-hidden="true">↗</span></a>`).join("");
+    elements.sources.innerHTML = item.sources
+      .map(
+        ([label, url]) =>
+          `<a href="${url}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}<span aria-hidden="true">↗</span></a>`,
+      )
+      .join("");
     elements.previousButton.disabled = index === 0;
     elements.nextButton.disabled = index === CHAPTER_ORDER.length - 1;
     elements.footerStatus.textContent = `${item.number} / ${String(CHAPTER_ORDER.length).padStart(2, "0")}`;
@@ -2331,7 +3063,8 @@
     if (selected !== item.quiz.answer) {
       elements.quizFeedback.hidden = false;
       elements.quizFeedback.className = "course-quiz-feedback is-error";
-      elements.quizFeedback.textContent = "Ce n’est pas la bonne réponse. Relisez les trois idées clés et manipulez la démonstration.";
+      elements.quizFeedback.textContent =
+        "Ce n’est pas la bonne réponse. Relisez les trois idées clés et manipulez la démonstration.";
       return false;
     }
     state.progress.completed[item.id] = { completedAt: new Date().toISOString() };
@@ -2352,11 +3085,19 @@
   function canOpenCourse() {
     const appState = window.BezierLab?.getState?.();
     if (appState?.authoring?.active) {
-      window.BezierLab?.notify?.("Solution experte active", "Terminez ou annulez l’enregistrement avant d’ouvrir le cours.", "info");
+      window.BezierLab?.notify?.(
+        "Solution experte active",
+        "Terminez ou annulez l’enregistrement avant d’ouvrir le cours.",
+        "info",
+      );
       return false;
     }
     if (appState?.practice?.active) {
-      window.BezierLab?.notify?.("Pratique guidée active", "Quittez la pratique avant d’ouvrir le cours généraliste.", "info");
+      window.BezierLab?.notify?.(
+        "Pratique guidée active",
+        "Quittez la pratique avant d’ouvrir le cours généraliste.",
+        "info",
+      );
       return false;
     }
     const workshop = document.getElementById("workshop-dialog");
@@ -2412,7 +3153,9 @@
   elements.closeButton?.addEventListener("click", closeCourse);
   elements.resetProgressButton?.addEventListener("click", resetProgress);
   elements.manipulateButton?.addEventListener("click", () => setManipulateOnly(!state.progress.manipulateOnly));
-  elements.depthButtons.forEach((button) => button.addEventListener("click", () => setDepth(button.dataset.courseDepth)));
+  elements.depthButtons.forEach((button) =>
+    button.addEventListener("click", () => setDepth(button.dataset.courseDepth)),
+  );
   elements.quizSubmit?.addEventListener("click", () => validateAnswer());
   elements.previousButton?.addEventListener("click", () => {
     const index = CHAPTER_ORDER.indexOf(state.chapterId);
@@ -2422,50 +3165,55 @@
     const index = CHAPTER_ORDER.indexOf(state.chapterId);
     if (index < CHAPTER_ORDER.length - 1) setChapter(CHAPTER_ORDER[index + 1]);
   });
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) closeCourse(); });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeCourse();
+  });
   dialog.addEventListener("close", () => {
     stopAnimation();
     cancelCourseInteraction();
     delete document.documentElement.dataset.courseOpen;
   });
 
-  document.addEventListener("pointermove", (event) => {
-    const cameraPointer = state.cameraPointers.get(event.pointerId);
-    if (cameraPointer) {
-      cameraPointer.clientX = event.clientX;
-      cameraPointer.clientY = event.clientY;
-    }
-    if (updateDemoPinch(event)) {
-      event.preventDefault();
-      return;
-    }
-    if (!state.drag || state.drag.pointerId !== event.pointerId) return;
-    if (state.drag.kind === "pan") {
-      event.preventDefault();
-      const camera = demoCamera();
-      camera.center = {
-        x: state.drag.startCenter.x - (event.clientX - state.drag.startClient.x) * state.drag.unitsPerPixelX,
-        y: state.drag.startCenter.y - (event.clientY - state.drag.startClient.y) * state.drag.unitsPerPixelY,
-      };
-      camera.panned = true;
-      applyDemoCamera();
-      return;
-    }
-    if (typeof state.drag.update === "function") {
-      if (event.pointerType === "touch") event.preventDefault();
-      state.drag.update(
-        state.drag.index,
-        pointerToView(event, state.drag.rect, state.drag.view, state.drag.home, state.drag.grabOffset),
-        event,
-      );
-    }
-  }, { passive: false });
+  document.addEventListener(
+    "pointermove",
+    (event) => {
+      const cameraPointer = state.cameraPointers.get(event.pointerId);
+      if (cameraPointer) {
+        cameraPointer.clientX = event.clientX;
+        cameraPointer.clientY = event.clientY;
+      }
+      if (updateDemoPinch(event)) {
+        event.preventDefault();
+        return;
+      }
+      if (!state.drag || state.drag.pointerId !== event.pointerId) return;
+      if (state.drag.kind === "pan") {
+        event.preventDefault();
+        const camera = demoCamera();
+        camera.center = {
+          x: state.drag.startCenter.x - (event.clientX - state.drag.startClient.x) * state.drag.unitsPerPixelX,
+          y: state.drag.startCenter.y - (event.clientY - state.drag.startClient.y) * state.drag.unitsPerPixelY,
+        };
+        camera.panned = true;
+        applyDemoCamera();
+        return;
+      }
+      if (typeof state.drag.update === "function") {
+        if (event.pointerType === "touch") event.preventDefault();
+        state.drag.update(
+          state.drag.index,
+          pointerToView(event, state.drag.rect, state.drag.view, state.drag.home, state.drag.grabOffset),
+          event,
+        );
+      }
+    },
+    { passive: false },
+  );
 
   function finishCoursePointer(event) {
     const drag = state.drag;
-    const ownsDrag = drag?.kind === "pinch"
-      ? drag.pointerIds.includes(event.pointerId)
-      : drag?.pointerId === event.pointerId;
+    const ownsDrag =
+      drag?.kind === "pinch" ? drag.pointerIds.includes(event.pointerId) : drag?.pointerId === event.pointerId;
     if (!ownsDrag) {
       const cameraPointer = state.cameraPointers.get(event.pointerId);
       if (cameraPointer) {
@@ -2482,40 +3230,71 @@
     if (Number.isInteger(restorePointFocus)) {
       requestAnimationFrame(() => {
         if (!dialog.open || state.selectedPointIndex !== restorePointFocus) return;
-        elements.stage.querySelector(`[data-course-point-index="${restorePointFocus}"]`)?.focus?.({ preventScroll: true });
+        elements.stage
+          .querySelector(`[data-course-point-index="${restorePointFocus}"]`)
+          ?.focus?.({ preventScroll: true });
       });
     }
   }
 
   document.addEventListener("pointerup", finishCoursePointer);
   document.addEventListener("pointercancel", finishCoursePointer);
-  elements.stage.addEventListener("wheel", (event) => {
-    if (!dialog.open || !chapterSupportsCamera()) return;
-    event.preventDefault();
-    if (state.drag) return;
-    const svg = demoSvg();
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    const view = currentDemoView();
-    const anchor = {
-      x: view.x + (event.clientX - rect.left) / Math.max(1, rect.width) * view.width,
-      y: view.y + (event.clientY - rect.top) / Math.max(1, rect.height) * view.height,
-    };
-    setDemoZoom(demoCamera().zoom * Math.exp(-event.deltaY * 0.00135), { anchor });
-  }, { passive: false });
+  elements.stage.addEventListener(
+    "wheel",
+    (event) => {
+      if (!dialog.open || !chapterSupportsCamera()) return;
+      event.preventDefault();
+      if (state.drag) return;
+      const svg = demoSvg();
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const view = currentDemoView();
+      const anchor = {
+        x: view.x + ((event.clientX - rect.left) / Math.max(1, rect.width)) * view.width,
+        y: view.y + ((event.clientY - rect.top) / Math.max(1, rect.height)) * view.height,
+      };
+      setDemoZoom(demoCamera().zoom * Math.exp(-event.deltaY * 0.00135), { anchor });
+    },
+    { passive: false },
+  );
 
   const COURSE_KEYBOARD_WIDGET_ROLES = new Set([
-    "application", "button", "checkbox", "combobox", "grid", "gridcell", "link", "listbox",
-    "menu", "menubar", "menuitem", "menuitemcheckbox", "menuitemradio", "option", "radio",
-    "scrollbar", "searchbox", "slider", "spinbutton", "switch", "tab", "tablist", "textbox",
-    "tree", "treegrid", "treeitem",
+    "application",
+    "button",
+    "checkbox",
+    "combobox",
+    "grid",
+    "gridcell",
+    "link",
+    "listbox",
+    "menu",
+    "menubar",
+    "menuitem",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "option",
+    "radio",
+    "scrollbar",
+    "searchbox",
+    "slider",
+    "spinbutton",
+    "switch",
+    "tab",
+    "tablist",
+    "textbox",
+    "tree",
+    "treegrid",
+    "treeitem",
   ]);
 
   function courseElementOwnsKeyboard(candidate) {
     if (!(candidate instanceof Element)) return false;
-    if (candidate.closest(
-      "button, a[href], input, textarea, select, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable='false'])",
-    )) return true;
+    if (
+      candidate.closest(
+        "button, a[href], input, textarea, select, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable='false'])",
+      )
+    )
+      return true;
     const roleOwner = candidate.closest("[role]");
     if (!roleOwner) return false;
     return String(roleOwner.getAttribute("role") || "")
@@ -2530,59 +3309,69 @@
     return [...path, event.target, document.activeElement].some(courseElementOwnsKeyboard);
   }
 
-  document.addEventListener("keydown", (event) => {
-    if (!dialog.open || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      closeCourse();
-      return;
-    }
-    if (courseHasProtectedKeyboardOwner(event)) return;
-    const commandModifier = event.ctrlKey || event.metaKey;
-    if (!commandModifier && !event.altKey && /^[1-9]$/.test(event.key)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setChapter(CHAPTER_ORDER[Number(event.key) - 1]);
-      return;
-    }
-    if (!commandModifier && event.altKey && event.key === "ArrowLeft") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      elements.previousButton.click();
-      return;
-    }
-    if (!commandModifier && event.altKey && event.key === "ArrowRight") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      elements.nextButton.click();
-      return;
-    }
-    if (!commandModifier && !event.altKey && (event.key === "+" || event.key === "=") && chapterSupportsCamera()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step);
-      return;
-    }
-    if (!commandModifier && !event.altKey && event.key === "-" && chapterSupportsCamera()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step);
-      return;
-    }
-    if (!commandModifier && !event.altKey && event.key === "0" && chapterSupportsCamera()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      resetDemoView();
-      return;
-    }
-    if (!commandModifier && !event.altKey && !event.shiftKey && event.code === "Space" && ["casteljau", "parameter"].includes(state.chapterId)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      elements.controls.querySelector(".course-play-button")?.click();
-      return;
-    }
-  }, true);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!dialog.open || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeCourse();
+        return;
+      }
+      if (courseHasProtectedKeyboardOwner(event)) return;
+      const commandModifier = event.ctrlKey || event.metaKey;
+      if (!commandModifier && !event.altKey && /^[1-9]$/.test(event.key)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setChapter(CHAPTER_ORDER[Number(event.key) - 1]);
+        return;
+      }
+      if (!commandModifier && event.altKey && event.key === "ArrowLeft") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        elements.previousButton.click();
+        return;
+      }
+      if (!commandModifier && event.altKey && event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        elements.nextButton.click();
+        return;
+      }
+      if (!commandModifier && !event.altKey && (event.key === "+" || event.key === "=") && chapterSupportsCamera()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setDemoZoom(demoCamera().zoom * COURSE_CAMERA.step);
+        return;
+      }
+      if (!commandModifier && !event.altKey && event.key === "-" && chapterSupportsCamera()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setDemoZoom(demoCamera().zoom / COURSE_CAMERA.step);
+        return;
+      }
+      if (!commandModifier && !event.altKey && event.key === "0" && chapterSupportsCamera()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        resetDemoView();
+        return;
+      }
+      if (
+        !commandModifier &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.code === "Space" &&
+        ["casteljau", "parameter"].includes(state.chapterId)
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        elements.controls.querySelector(".course-play-button")?.click();
+        return;
+      }
+    },
+    true,
+  );
 
   const themeObserver = new MutationObserver(() => {
     if (dialog.open && state.chapterId === "zoom") scheduleDemoRender(() => renderZoom({ controls: false }));
@@ -2607,16 +3396,19 @@
       updateProgressUi();
       renderChapter();
     },
-    getState: () => JSON.parse(JSON.stringify({
-      chapterId: state.chapterId,
-      depth: state.progress.depth,
-      completed: state.progress.completed,
-      lab: lab(),
-      quizSelection: state.quizSelections[state.chapterId] ?? null,
-      selectedPointIndex: state.selectedPointIndex,
-      manipulateOnly: Boolean(state.progress.manipulateOnly),
-      camera: chapterSupportsCamera() ? { ...demoCamera(), view: currentDemoView() } : null,
-    })),
+    getState: () =>
+      JSON.parse(
+        JSON.stringify({
+          chapterId: state.chapterId,
+          depth: state.progress.depth,
+          completed: state.progress.completed,
+          lab: lab(),
+          quizSelection: state.quizSelections[state.chapterId] ?? null,
+          selectedPointIndex: state.selectedPointIndex,
+          manipulateOnly: Boolean(state.progress.manipulateOnly),
+          camera: chapterSupportsCamera() ? { ...demoCamera(), view: currentDemoView() } : null,
+        }),
+      ),
     core: CourseCore,
   });
 })();

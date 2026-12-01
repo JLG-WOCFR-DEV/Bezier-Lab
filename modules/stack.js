@@ -13,26 +13,38 @@
   const GLOSSARY = Object.freeze({
     "application-web-locale": "Un logiciel qui s’ouvre comme un site, mais fonctionne directement sur cet appareil.",
     navigateur: "Le logiciel qui affiche la page, par exemple Chrome, Firefox ou Safari.",
-    "serveur-applicatif": "Un ordinateur distant qui exécuterait une partie de l’application. Bézier Lab n’en a pas besoin pour fonctionner.",
-    modele: "La représentation interne du dessin : ses points, ses courbes et leurs réglages, avant leur affichage à l’écran.",
+    "serveur-applicatif":
+      "Un ordinateur distant qui exécuterait une partie de l’application. Bézier Lab n’en a pas besoin pour fonctionner.",
+    modele:
+      "La représentation interne du dessin : ses points, ses courbes et leurs réglages, avant leur affichage à l’écran.",
     svg: "Un format d’image vectorielle. Il décrit des formes avec des points et des courbes, donc elles restent nettes quand on zoome.",
-    "web-worker": "Une zone de calcul séparée dans le navigateur. Elle effectue les opérations lourdes sans figer l’interface.",
+    "web-worker":
+      "Une zone de calcul séparée dans le navigateur. Elle effectue les opérations lourdes sans figer l’interface.",
     stockage: "Les données conservées sur cet appareil pour les retrouver après avoir fermé ou rechargé la page.",
     html: "Le langage qui décrit les éléments de la page et leur sens : titres, boutons, listes ou dialogues.",
     css: "Les règles qui définissent l’apparence et la disposition de la page : couleurs, tailles, espacements et adaptation à l’écran.",
-    javascript: "Le langage qui rend la page interactive : il réagit aux gestes, modifie le dessin et lance les calculs.",
-    framework: "Une grande boîte à outils qui impose une structure au code. Ici, le projet utilise directement les fonctions du navigateur.",
+    javascript:
+      "Le langage qui rend la page interactive : il réagit aux gestes, modifie le dessin et lance les calculs.",
+    framework:
+      "Une grande boîte à outils qui impose une structure au code. Ici, le projet utilise directement les fonctions du navigateur.",
     noeud: "Un point placé sur un tracé. La courbe passe par ce point.",
     poignee: "Un repère que l’on déplace pour régler la direction et la courbure autour d’un nœud.",
-    aplatissement: "Une conversion temporaire des courbes en très petits segments droits afin de faciliter certains calculs.",
-    cavalier: "Cavalier est une bibliothèque, c’est-à-dire du code réutilisable écrit par d’autres développeurs. Bézier Lab lui confie les calculs qui réunissent, croisent, soustraient ou décalent des formes, sans remplacer silencieusement le dessin original.",
-    github: "Un site où les développeurs publient leur programme, sa documentation et l’historique de ses modifications.",
+    aplatissement:
+      "Une conversion temporaire des courbes en très petits segments droits afin de faciliter certains calculs.",
+    cavalier:
+      "Cavalier est une bibliothèque, c’est-à-dire du code réutilisable écrit par d’autres développeurs. Bézier Lab lui confie les calculs qui réunissent, croisent, soustraient ou décalent des formes, sans remplacer silencieusement le dessin original.",
+    github:
+      "Un site où les développeurs publient leur programme, sa documentation et l’historique de ses modifications.",
     indexeddb: "Une petite base de données intégrée au navigateur. Elle conserve localement les niveaux personnalisés.",
-    journal: "Une copie de secours temporaire. Elle permet de reprendre une sauvegarde si la base de données était momentanément indisponible.",
-    "module-differe": "Une partie de l’application chargée seulement quand elle devient utile, afin d’alléger le démarrage.",
+    journal:
+      "Une copie de secours temporaire. Elle permet de reprendre une sauvegarde si la base de données était momentanément indisponible.",
+    "module-differe":
+      "Une partie de l’application chargée seulement quand elle devient utile, afin d’alléger le démarrage.",
     standalone: "Une version autonome regroupée dans un seul fichier HTML, utilisable hors ligne sans installation.",
-    "geometrie-derivee": "Une nouvelle forme calculée à partir du dessin d’origine, par exemple après une fusion ou un décalage.",
-    mutation: "Une modification des données du dessin. Elle devient définitive dans l’état courant seulement après confirmation.",
+    "geometrie-derivee":
+      "Une nouvelle forme calculée à partir du dessin d’origine, par exemple après une fusion ou un décalage.",
+    mutation:
+      "Une modification des données du dessin. Elle devient définitive dans l’état courant seulement après confirmation.",
     historique: "La liste des modifications confirmées, utilisée par les commandes Annuler et Rétablir.",
   });
 
@@ -83,7 +95,9 @@
       activeTerm = null;
       if (!tooltip) return;
       tooltip.classList.remove("is-visible");
-      tooltipHideTimer = window.setTimeout(() => { tooltip.hidden = true; }, 110);
+      tooltipHideTimer = window.setTimeout(() => {
+        tooltip.hidden = true;
+      }, 110);
     };
     const showTooltip = (trigger, { immediate = false } = {}) => {
       const definition = GLOSSARY[trigger.dataset.stackTerm];
@@ -99,7 +113,10 @@
         const triggerRect = trigger.getBoundingClientRect();
         const tooltipRect = tooltip.getBoundingClientRect();
         const margin = 8;
-        const left = Math.min(window.innerWidth - tooltipRect.width - margin, Math.max(margin, triggerRect.left + (triggerRect.width - tooltipRect.width) / 2));
+        const left = Math.min(
+          window.innerWidth - tooltipRect.width - margin,
+          Math.max(margin, triggerRect.left + (triggerRect.width - tooltipRect.width) / 2),
+        );
         const above = triggerRect.top - tooltipRect.height - margin;
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${above >= margin ? above : triggerRect.bottom + margin}px`;

@@ -35,10 +35,14 @@
     const maxArcSegments = Math.trunc(Number(options.maxArcSegments ?? DEFAULT_OPTIONS.maxArcSegments));
     const maxInputSegments = Math.trunc(Number(options.maxInputSegments ?? DEFAULT_OPTIONS.maxInputSegments));
     const maxPoints = Math.trunc(Number(options.maxPoints ?? DEFAULT_OPTIONS.maxPoints));
-    if (!Number.isFinite(tolerance) || tolerance <= 0) throw new Error("La tolérance d’aplatissement doit être strictement positive.");
-    if (!Number.isFinite(maxDepth) || maxDepth < 1 || maxDepth > 30) throw new Error("La profondeur maximale doit être comprise entre 1 et 30.");
-    if (!Number.isFinite(maxArcSegments) || maxArcSegments < 1 || maxArcSegments > 65536) throw new Error("Le nombre maximal de segments d’arc est invalide.");
-    if (!Number.isFinite(maxInputSegments) || maxInputSegments < 1) throw new Error("La limite de segments d’entrée est invalide.");
+    if (!Number.isFinite(tolerance) || tolerance <= 0)
+      throw new Error("La tolérance d’aplatissement doit être strictement positive.");
+    if (!Number.isFinite(maxDepth) || maxDepth < 1 || maxDepth > 30)
+      throw new Error("La profondeur maximale doit être comprise entre 1 et 30.");
+    if (!Number.isFinite(maxArcSegments) || maxArcSegments < 1 || maxArcSegments > 65536)
+      throw new Error("Le nombre maximal de segments d’arc est invalide.");
+    if (!Number.isFinite(maxInputSegments) || maxInputSegments < 1)
+      throw new Error("La limite de segments d’entrée est invalide.");
     if (!Number.isFinite(maxPoints) || maxPoints < 2) throw new Error("La limite de points est invalide.");
     return { tolerance, maxDepth, maxArcSegments, maxInputSegments, maxPoints };
   }
@@ -61,7 +65,8 @@
   }
 
   function appendPoint(points, candidate, maxPoints) {
-    if (!Number.isFinite(candidate.x) || !Number.isFinite(candidate.y)) throw new Error("L’aplatissement a produit un point non fini.");
+    if (!Number.isFinite(candidate.x) || !Number.isFinite(candidate.y))
+      throw new Error("L’aplatissement a produit un point non fini.");
     const previous = points[points.length - 1];
     if (previous && previous.x === candidate.x && previous.y === candidate.y) return;
     if (points.length >= maxPoints) throw new Error(`L’aplatissement dépasse la limite de ${maxPoints} points.`);
@@ -88,7 +93,9 @@
         return;
       }
       if (depth >= settings.maxDepth) {
-        throw new Error(`La tolérance de ${settings.tolerance} px exige une profondeur supérieure à ${settings.maxDepth}.`);
+        throw new Error(
+          `La tolérance de ${settings.tolerance} px exige une profondeur supérieure à ${settings.maxDepth}.`,
+        );
       }
       const ab = midpoint(a, b);
       const bc = midpoint(b, c);
@@ -115,7 +122,9 @@
         return;
       }
       if (depth >= settings.maxDepth) {
-        throw new Error(`La tolérance de ${settings.tolerance} px exige une profondeur supérieure à ${settings.maxDepth}.`);
+        throw new Error(
+          `La tolérance de ${settings.tolerance} px exige une profondeur supérieure à ${settings.maxDepth}.`,
+        );
       }
       const ab = midpoint(a, b);
       const bc = midpoint(b, c);
@@ -157,7 +166,7 @@
     const halfDy = (start.y - end.y) * 0.5;
     const x1Prime = cosPhi * halfDx + sinPhi * halfDy;
     const y1Prime = -sinPhi * halfDx + cosPhi * halfDy;
-    const radiusScale = (x1Prime ** 2) / (rx ** 2) + (y1Prime ** 2) / (ry ** 2);
+    const radiusScale = x1Prime ** 2 / rx ** 2 + y1Prime ** 2 / ry ** 2;
     if (radiusScale > 1) {
       const scale = Math.sqrt(radiusScale);
       rx *= scale;
@@ -190,10 +199,13 @@
     const angleStep = Math.max(1e-6, Math.min(Math.PI / 2, 2 * Math.acos(cosine)));
     const requiredSegments = Math.max(1, Math.ceil(Math.abs(deltaAngle) / angleStep));
     if (requiredSegments > settings.maxArcSegments) {
-      throw new Error(`La tolérance de ${settings.tolerance} px exige ${requiredSegments} segments d’arc, au-delà de la limite de ${settings.maxArcSegments}.`);
+      throw new Error(
+        `La tolérance de ${settings.tolerance} px exige ${requiredSegments} segments d’arc, au-delà de la limite de ${settings.maxArcSegments}.`,
+      );
     }
     const segmentCount = requiredSegments;
-    if (output.length + segmentCount > settings.maxPoints) throw new Error(`L’aplatissement dépasse la limite de ${settings.maxPoints} points.`);
+    if (output.length + segmentCount > settings.maxPoints)
+      throw new Error(`L’aplatissement dépasse la limite de ${settings.maxPoints} points.`);
     for (let index = 1; index <= segmentCount; index += 1) {
       if (index === segmentCount) {
         appendSample(output, end, 1, settings.maxPoints);
@@ -202,23 +214,30 @@
       const angle = startAngle + deltaAngle * (index / segmentCount);
       const cosAngle = Math.cos(angle);
       const sinAngle = Math.sin(angle);
-      appendSample(output, point(
-        centerX + cosPhi * rx * cosAngle - sinPhi * ry * sinAngle,
-        centerY + sinPhi * rx * cosAngle + cosPhi * ry * sinAngle,
-      ), index / segmentCount, settings.maxPoints);
+      appendSample(
+        output,
+        point(
+          centerX + cosPhi * rx * cosAngle - sinPhi * ry * sinAngle,
+          centerY + sinPhi * rx * cosAngle + cosPhi * ry * sinAngle,
+        ),
+        index / segmentCount,
+        settings.maxPoints,
+      );
     }
     return output;
   }
 
   function flattenArc(start, rxValue, ryValue, rotationDegrees, largeArcFlag, sweepFlag, end, options = {}) {
-    return flattenArcSamples(start, rxValue, ryValue, rotationDegrees, largeArcFlag, sweepFlag, end, options)
-      .map((sample) => point(sample.x, sample.y));
+    return flattenArcSamples(start, rxValue, ryValue, rotationDegrees, largeArcFlag, sweepFlag, end, options).map(
+      (sample) => point(sample.x, sample.y),
+    );
   }
 
   function flattenPathData(pathData, options = {}) {
     const settings = normalizeOptions(options);
     const tokenizePathData = global.BezierCore?.tokenizePathData;
-    if (typeof tokenizePathData !== "function") throw new Error("BezierCore doit être chargé avant l’aplatissement d’un chemin SVG.");
+    if (typeof tokenizePathData !== "function")
+      throw new Error("BezierCore doit être chargé avant l’aplatissement d’un chemin SVG.");
     const tokens = tokenizePathData(pathData);
     const subpaths = [];
     let tokenIndex = 0;
@@ -241,10 +260,14 @@
       return value;
     };
     const absolutePoint = (x, y, relative) => point(relative ? current.x + x : x, relative ? current.y + y : y);
-    const resetControls = () => { lastCubicControl = null; lastQuadraticControl = null; };
+    const resetControls = () => {
+      lastCubicControl = null;
+      lastQuadraticControl = null;
+    };
     const countSegment = () => {
       inputSegments += 1;
-      if (inputSegments > settings.maxInputSegments) throw new Error(`Le chemin dépasse la limite de ${settings.maxInputSegments} segments.`);
+      if (inputSegments > settings.maxInputSegments)
+        throw new Error(`Le chemin dépasse la limite de ${settings.maxInputSegments} segments.`);
       const counted = segmentIndex;
       segmentIndex += 1;
       return counted;
@@ -254,7 +277,8 @@
       appendPoint(active.points, candidate, settings.maxPoints);
       if (active.points.length === previousLength) return;
       outputPoints += 1;
-      if (outputPoints > settings.maxPoints) throw new Error(`L’aplatissement dépasse la limite totale de ${settings.maxPoints} points.`);
+      if (outputPoints > settings.maxPoints)
+        throw new Error(`L’aplatissement dépasse la limite totale de ${settings.maxPoints} points.`);
     };
     const appendSegment = (samples, sourceSegment) => {
       let edgeStartT = samples[0]?.t ?? 0;
@@ -298,10 +322,13 @@
       activePathIndex = subpaths.length;
       segmentIndex = 0;
       outputPoints += 1;
-      if (outputPoints > settings.maxPoints) throw new Error(`L’aplatissement dépasse la limite totale de ${settings.maxPoints} points.`);
+      if (outputPoints > settings.maxPoints)
+        throw new Error(`L’aplatissement dépasse la limite totale de ${settings.maxPoints} points.`);
       resetControls();
     };
-    const ensureActive = () => { if (!active) throw new Error("Le chemin SVG doit commencer par M ou m."); };
+    const ensureActive = () => {
+      if (!active) throw new Error("Le chemin SVG doit commencer par M ou m.");
+    };
     const recordSegment = (index, primitive) => {
       active.segments[index] = Object.freeze(primitive);
     };
@@ -341,44 +368,143 @@
           if (groupIndex === 0) {
             begin(destination);
             previousUpper = "M";
-          }
-          else {
+          } else {
             ensureActive();
             const sourceSegment = countSegment();
-            recordSegment(sourceSegment, { type: "L", start: point(current.x, current.y), end: point(destination.x, destination.y) });
-            appendSegment(lineSamples(current, destination), sourceSegment); current = destination; resetControls(); previousUpper = "L";
+            recordSegment(sourceSegment, {
+              type: "L",
+              start: point(current.x, current.y),
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(lineSamples(current, destination), sourceSegment);
+            current = destination;
+            resetControls();
+            previousUpper = "L";
           }
         } else {
           ensureActive();
           const sourceSegment = countSegment();
           if (upper === "L") {
-            const destination = absolutePoint(values[0], values[1], relative); recordSegment(sourceSegment, { type: "L", start: point(current.x, current.y), end: point(destination.x, destination.y) }); appendSegment(lineSamples(current, destination), sourceSegment); current = destination; resetControls();
+            const destination = absolutePoint(values[0], values[1], relative);
+            recordSegment(sourceSegment, {
+              type: "L",
+              start: point(current.x, current.y),
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(lineSamples(current, destination), sourceSegment);
+            current = destination;
+            resetControls();
           } else if (upper === "H") {
-            const destination = point(relative ? current.x + values[0] : values[0], current.y); recordSegment(sourceSegment, { type: "L", start: point(current.x, current.y), end: point(destination.x, destination.y) }); appendSegment(lineSamples(current, destination), sourceSegment); current = destination; resetControls();
+            const destination = point(relative ? current.x + values[0] : values[0], current.y);
+            recordSegment(sourceSegment, {
+              type: "L",
+              start: point(current.x, current.y),
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(lineSamples(current, destination), sourceSegment);
+            current = destination;
+            resetControls();
           } else if (upper === "V") {
-            const destination = point(current.x, relative ? current.y + values[0] : values[0]); recordSegment(sourceSegment, { type: "L", start: point(current.x, current.y), end: point(destination.x, destination.y) }); appendSegment(lineSamples(current, destination), sourceSegment); current = destination; resetControls();
+            const destination = point(current.x, relative ? current.y + values[0] : values[0]);
+            recordSegment(sourceSegment, {
+              type: "L",
+              start: point(current.x, current.y),
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(lineSamples(current, destination), sourceSegment);
+            current = destination;
+            resetControls();
           } else if (upper === "C") {
             const control1 = absolutePoint(values[0], values[1], relative);
             const control2 = absolutePoint(values[2], values[3], relative);
             const destination = absolutePoint(values[4], values[5], relative);
-            recordSegment(sourceSegment, { type: "C", start: point(current.x, current.y), control1, control2, end: point(destination.x, destination.y) }); appendSegment(flattenCubicSamples(current, control1, control2, destination, settings), sourceSegment); current = destination; lastCubicControl = control2; lastQuadraticControl = null;
+            recordSegment(sourceSegment, {
+              type: "C",
+              start: point(current.x, current.y),
+              control1,
+              control2,
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(flattenCubicSamples(current, control1, control2, destination, settings), sourceSegment);
+            current = destination;
+            lastCubicControl = control2;
+            lastQuadraticControl = null;
           } else if (upper === "S") {
-            const control1 = previousUpper === "C" || previousUpper === "S" ? point(current.x * 2 - lastCubicControl.x, current.y * 2 - lastCubicControl.y) : point(current.x, current.y);
+            const control1 =
+              previousUpper === "C" || previousUpper === "S"
+                ? point(current.x * 2 - lastCubicControl.x, current.y * 2 - lastCubicControl.y)
+                : point(current.x, current.y);
             const control2 = absolutePoint(values[0], values[1], relative);
             const destination = absolutePoint(values[2], values[3], relative);
-            recordSegment(sourceSegment, { type: "C", start: point(current.x, current.y), control1, control2, end: point(destination.x, destination.y) }); appendSegment(flattenCubicSamples(current, control1, control2, destination, settings), sourceSegment); current = destination; lastCubicControl = control2; lastQuadraticControl = null;
+            recordSegment(sourceSegment, {
+              type: "C",
+              start: point(current.x, current.y),
+              control1,
+              control2,
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(flattenCubicSamples(current, control1, control2, destination, settings), sourceSegment);
+            current = destination;
+            lastCubicControl = control2;
+            lastQuadraticControl = null;
           } else if (upper === "Q") {
             const control = absolutePoint(values[0], values[1], relative);
             const destination = absolutePoint(values[2], values[3], relative);
-            recordSegment(sourceSegment, { type: "Q", start: point(current.x, current.y), control, end: point(destination.x, destination.y) }); appendSegment(flattenQuadraticSamples(current, control, destination, settings), sourceSegment); current = destination; lastQuadraticControl = control; lastCubicControl = null;
+            recordSegment(sourceSegment, {
+              type: "Q",
+              start: point(current.x, current.y),
+              control,
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(flattenQuadraticSamples(current, control, destination, settings), sourceSegment);
+            current = destination;
+            lastQuadraticControl = control;
+            lastCubicControl = null;
           } else if (upper === "T") {
-            const control = previousUpper === "Q" || previousUpper === "T" ? point(current.x * 2 - lastQuadraticControl.x, current.y * 2 - lastQuadraticControl.y) : point(current.x, current.y);
+            const control =
+              previousUpper === "Q" || previousUpper === "T"
+                ? point(current.x * 2 - lastQuadraticControl.x, current.y * 2 - lastQuadraticControl.y)
+                : point(current.x, current.y);
             const destination = absolutePoint(values[0], values[1], relative);
-            recordSegment(sourceSegment, { type: "Q", start: point(current.x, current.y), control, end: point(destination.x, destination.y) }); appendSegment(flattenQuadraticSamples(current, control, destination, settings), sourceSegment); current = destination; lastQuadraticControl = control; lastCubicControl = null;
+            recordSegment(sourceSegment, {
+              type: "Q",
+              start: point(current.x, current.y),
+              control,
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(flattenQuadraticSamples(current, control, destination, settings), sourceSegment);
+            current = destination;
+            lastQuadraticControl = control;
+            lastCubicControl = null;
           } else if (upper === "A") {
-            if (![0, 1].includes(values[3]) || ![0, 1].includes(values[4])) throw new Error("Les drapeaux d’arc SVG doivent valoir 0 ou 1.");
+            if (![0, 1].includes(values[3]) || ![0, 1].includes(values[4]))
+              throw new Error("Les drapeaux d’arc SVG doivent valoir 0 ou 1.");
             const destination = absolutePoint(values[5], values[6], relative);
-            recordSegment(sourceSegment, { type: "A", start: point(current.x, current.y), rx: values[0], ry: values[1], rotation: values[2], largeArc: values[3] !== 0, sweep: values[4] !== 0, end: point(destination.x, destination.y) }); appendSegment(flattenArcSamples(current, values[0], values[1], values[2], values[3] !== 0, values[4] !== 0, destination, settings), sourceSegment); current = destination; resetControls();
+            recordSegment(sourceSegment, {
+              type: "A",
+              start: point(current.x, current.y),
+              rx: values[0],
+              ry: values[1],
+              rotation: values[2],
+              largeArc: values[3] !== 0,
+              sweep: values[4] !== 0,
+              end: point(destination.x, destination.y),
+            });
+            appendSegment(
+              flattenArcSamples(
+                current,
+                values[0],
+                values[1],
+                values[2],
+                values[3] !== 0,
+                values[4] !== 0,
+                destination,
+                settings,
+              ),
+              sourceSegment,
+            );
+            current = destination;
+            resetControls();
           }
           previousUpper = upper;
         }
@@ -392,7 +518,8 @@
 
   function closestPointOnFlattenedPath(subpaths, sample) {
     if (!Array.isArray(subpaths)) throw new Error("Les sous-chemins aplatis doivent former un tableau.");
-    if (!Number.isFinite(sample?.x) || !Number.isFinite(sample?.y)) throw new Error("Le point de proximité doit être fini.");
+    if (!Number.isFinite(sample?.x) || !Number.isFinite(sample?.y))
+      throw new Error("Le point de proximité doit être fini.");
     let best = null;
     let bestDistanceSquared = Infinity;
 
@@ -407,9 +534,13 @@
         const dx = endPoint.x - startPoint.x;
         const dy = endPoint.y - startPoint.y;
         const lengthSquared = dx * dx + dy * dy;
-        const u = lengthSquared <= Number.EPSILON
-          ? 0
-          : Math.max(0, Math.min(1, ((sample.x - startPoint.x) * dx + (sample.y - startPoint.y) * dy) / lengthSquared));
+        const u =
+          lengthSquared <= Number.EPSILON
+            ? 0
+            : Math.max(
+                0,
+                Math.min(1, ((sample.x - startPoint.x) * dx + (sample.y - startPoint.y) * dy) / lengthSquared),
+              );
         const x = startPoint.x + u * dx;
         const y = startPoint.y + u * dy;
         const distanceSquared = (sample.x - x) ** 2 + (sample.y - y) ** 2;
@@ -435,11 +566,11 @@
     let rx = Math.abs(Number(primitive.rx));
     let ry = Math.abs(Number(primitive.ry));
     if (!rx || !ry || (startPoint.x === endPoint.x && startPoint.y === endPoint.y)) return null;
-    const phi = Number(primitive.rotation) * Math.PI / 180;
+    const phi = (Number(primitive.rotation) * Math.PI) / 180;
     const cosPhi = Math.cos(phi);
     const sinPhi = Math.sin(phi);
-    const halfDx = (startPoint.x - endPoint.x) * .5;
-    const halfDy = (startPoint.y - endPoint.y) * .5;
+    const halfDx = (startPoint.x - endPoint.x) * 0.5;
+    const halfDy = (startPoint.y - endPoint.y) * 0.5;
     const x1Prime = cosPhi * halfDx + sinPhi * halfDy;
     const y1Prime = -sinPhi * halfDx + cosPhi * halfDy;
     const radiusScale = x1Prime ** 2 / rx ** 2 + y1Prime ** 2 / ry ** 2;
@@ -452,10 +583,10 @@
     const numerator = Math.max(0, rx ** 2 * ry ** 2 - denominator);
     const sign = Boolean(primitive.largeArc) === Boolean(primitive.sweep) ? -1 : 1;
     const coefficient = denominator <= Number.EPSILON ? 0 : sign * Math.sqrt(numerator / denominator);
-    const cxPrime = coefficient * rx * y1Prime / ry;
-    const cyPrime = coefficient * -ry * x1Prime / rx;
-    const centerX = cosPhi * cxPrime - sinPhi * cyPrime + (startPoint.x + endPoint.x) * .5;
-    const centerY = sinPhi * cxPrime + cosPhi * cyPrime + (startPoint.y + endPoint.y) * .5;
+    const cxPrime = (coefficient * rx * y1Prime) / ry;
+    const cyPrime = (coefficient * -ry * x1Prime) / rx;
+    const centerX = cosPhi * cxPrime - sinPhi * cyPrime + (startPoint.x + endPoint.x) * 0.5;
+    const centerY = sinPhi * cxPrime + cosPhi * cyPrime + (startPoint.y + endPoint.y) * 0.5;
     const ux = (x1Prime - cxPrime) / rx;
     const uy = (y1Prime - cyPrime) / ry;
     const vx = (-x1Prime - cxPrime) / rx;
@@ -473,35 +604,57 @@
     if (primitive.type === "L") {
       const dx = primitive.end.x - primitive.start.x;
       const dy = primitive.end.y - primitive.start.y;
-      return { point: { x: primitive.start.x + dx * u, y: primitive.start.y + dy * u }, derivative: { x: dx, y: dy }, secondDerivative: { x: 0, y: 0 } };
+      return {
+        point: { x: primitive.start.x + dx * u, y: primitive.start.y + dy * u },
+        derivative: { x: dx, y: dy },
+        secondDerivative: { x: 0, y: 0 },
+      };
     }
     if (primitive.type === "Q") {
       const x = mt * mt * primitive.start.x + 2 * mt * u * primitive.control.x + u * u * primitive.end.x;
       const y = mt * mt * primitive.start.y + 2 * mt * u * primitive.control.y + u * u * primitive.end.y;
       const dx = 2 * (mt * (primitive.control.x - primitive.start.x) + u * (primitive.end.x - primitive.control.x));
       const dy = 2 * (mt * (primitive.control.y - primitive.start.y) + u * (primitive.end.y - primitive.control.y));
-      return { point: { x, y }, derivative: { x: dx, y: dy }, secondDerivative: {
-        x: 2 * (primitive.end.x - 2 * primitive.control.x + primitive.start.x),
-        y: 2 * (primitive.end.y - 2 * primitive.control.y + primitive.start.y),
-      } };
+      return {
+        point: { x, y },
+        derivative: { x: dx, y: dy },
+        secondDerivative: {
+          x: 2 * (primitive.end.x - 2 * primitive.control.x + primitive.start.x),
+          y: 2 * (primitive.end.y - 2 * primitive.control.y + primitive.start.y),
+        },
+      };
     }
     if (primitive.type === "C") {
-      const x = mt ** 3 * primitive.start.x + 3 * mt * mt * u * primitive.control1.x
-        + 3 * mt * u * u * primitive.control2.x + u ** 3 * primitive.end.x;
-      const y = mt ** 3 * primitive.start.y + 3 * mt * mt * u * primitive.control1.y
-        + 3 * mt * u * u * primitive.control2.y + u ** 3 * primitive.end.y;
-      const dx = 3 * mt * mt * (primitive.control1.x - primitive.start.x)
-        + 6 * mt * u * (primitive.control2.x - primitive.control1.x)
-        + 3 * u * u * (primitive.end.x - primitive.control2.x);
-      const dy = 3 * mt * mt * (primitive.control1.y - primitive.start.y)
-        + 6 * mt * u * (primitive.control2.y - primitive.control1.y)
-        + 3 * u * u * (primitive.end.y - primitive.control2.y);
-      return { point: { x, y }, derivative: { x: dx, y: dy }, secondDerivative: {
-        x: 6 * mt * (primitive.control2.x - 2 * primitive.control1.x + primitive.start.x)
-          + 6 * u * (primitive.end.x - 2 * primitive.control2.x + primitive.control1.x),
-        y: 6 * mt * (primitive.control2.y - 2 * primitive.control1.y + primitive.start.y)
-          + 6 * u * (primitive.end.y - 2 * primitive.control2.y + primitive.control1.y),
-      } };
+      const x =
+        mt ** 3 * primitive.start.x +
+        3 * mt * mt * u * primitive.control1.x +
+        3 * mt * u * u * primitive.control2.x +
+        u ** 3 * primitive.end.x;
+      const y =
+        mt ** 3 * primitive.start.y +
+        3 * mt * mt * u * primitive.control1.y +
+        3 * mt * u * u * primitive.control2.y +
+        u ** 3 * primitive.end.y;
+      const dx =
+        3 * mt * mt * (primitive.control1.x - primitive.start.x) +
+        6 * mt * u * (primitive.control2.x - primitive.control1.x) +
+        3 * u * u * (primitive.end.x - primitive.control2.x);
+      const dy =
+        3 * mt * mt * (primitive.control1.y - primitive.start.y) +
+        6 * mt * u * (primitive.control2.y - primitive.control1.y) +
+        3 * u * u * (primitive.end.y - primitive.control2.y);
+      return {
+        point: { x, y },
+        derivative: { x: dx, y: dy },
+        secondDerivative: {
+          x:
+            6 * mt * (primitive.control2.x - 2 * primitive.control1.x + primitive.start.x) +
+            6 * u * (primitive.end.x - 2 * primitive.control2.x + primitive.control1.x),
+          y:
+            6 * mt * (primitive.control2.y - 2 * primitive.control1.y + primitive.start.y) +
+            6 * u * (primitive.end.y - 2 * primitive.control2.y + primitive.control1.y),
+        },
+      };
     }
     if (primitive.type === "A") {
       const parameters = arcEvaluationParameters(primitive);
@@ -516,8 +669,14 @@
       const localDdy = -parameters.ry * sinAngle;
       return {
         point: {
-          x: parameters.centerX + parameters.cosPhi * parameters.rx * cosAngle - parameters.sinPhi * parameters.ry * sinAngle,
-          y: parameters.centerY + parameters.sinPhi * parameters.rx * cosAngle + parameters.cosPhi * parameters.ry * sinAngle,
+          x:
+            parameters.centerX +
+            parameters.cosPhi * parameters.rx * cosAngle -
+            parameters.sinPhi * parameters.ry * sinAngle,
+          y:
+            parameters.centerY +
+            parameters.sinPhi * parameters.rx * cosAngle +
+            parameters.cosPhi * parameters.ry * sinAngle,
         },
         derivative: {
           x: (parameters.cosPhi * localDx - parameters.sinPhi * localDy) * angleRate,
@@ -533,9 +692,11 @@
   }
 
   function closestPointOnPathData(pathData, sample, options = {}) {
-    if (!Number.isFinite(sample?.x) || !Number.isFinite(sample?.y)) throw new Error("Le point de proximité continue doit être fini.");
+    if (!Number.isFinite(sample?.x) || !Number.isFinite(sample?.y))
+      throw new Error("Le point de proximité continue doit être fini.");
     const maxIterations = Math.trunc(Number(options.maxClosestIterations ?? 32));
-    if (!Number.isFinite(maxIterations) || maxIterations < 8 || maxIterations > 64) throw new Error("Le budget de raffinement continu doit être compris entre 8 et 64.");
+    if (!Number.isFinite(maxIterations) || maxIterations < 8 || maxIterations > 64)
+      throw new Error("Le budget de raffinement continu doit être compris entre 8 et 64.");
     const subpaths = flattenPathData(pathData, options);
     const coarse = closestPointOnFlattenedPath(subpaths, sample);
     if (!coarse) return null;
@@ -545,7 +706,13 @@
       const evaluated = evaluatePrimitive(primitive, coarse.t);
       const correction = { x: evaluated.point.x - sample.x, y: evaluated.point.y - sample.y };
       const distance = Math.hypot(correction.x, correction.y);
-      return { ...coarse, point: evaluated.point, distance, correction, direction: distance ? { x: correction.x / distance, y: correction.y / distance } : { x: 0, y: 0 } };
+      return {
+        ...coarse,
+        point: evaluated.point,
+        distance,
+        correction,
+        direction: distance ? { x: correction.x / distance, y: correction.y / distance } : { x: 0, y: 0 },
+      };
     }
 
     const span = Math.max(1e-6, Math.abs(coarse.t1 - coarse.t0));
@@ -561,11 +728,17 @@
       const px = evaluated.point.x - sample.x;
       const py = evaluated.point.y - sample.y;
       const numerator = px * evaluated.derivative.x + py * evaluated.derivative.y;
-      const denominator = evaluated.derivative.x ** 2 + evaluated.derivative.y ** 2
-        + px * evaluated.secondDerivative.x + py * evaluated.secondDerivative.y;
+      const denominator =
+        evaluated.derivative.x ** 2 +
+        evaluated.derivative.y ** 2 +
+        px * evaluated.secondDerivative.x +
+        py * evaluated.secondDerivative.y;
       if (Math.abs(denominator) <= 1e-14) break;
       const next = Math.max(low, Math.min(high, t - numerator / denominator));
-      if (Math.abs(next - t) <= 1e-12) { t = next; break; }
+      if (Math.abs(next - t) <= 1e-12) {
+        t = next;
+        break;
+      }
       t = next;
     }
     const golden = (Math.sqrt(5) - 1) / 2;
@@ -575,15 +748,24 @@
     let rightDistance = distanceSquaredAt(right);
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
       if (leftDistance <= rightDistance) {
-        high = right; right = left; rightDistance = leftDistance;
-        left = high - (high - low) * golden; leftDistance = distanceSquaredAt(left);
+        high = right;
+        right = left;
+        rightDistance = leftDistance;
+        left = high - (high - low) * golden;
+        leftDistance = distanceSquaredAt(left);
       } else {
-        low = left; left = right; leftDistance = rightDistance;
-        right = low + (high - low) * golden; rightDistance = distanceSquaredAt(right);
+        low = left;
+        left = right;
+        leftDistance = rightDistance;
+        right = low + (high - low) * golden;
+        rightDistance = distanceSquaredAt(right);
       }
     }
     const candidates = [t, low, high, (low + high) / 2, 0, 1];
-    t = candidates.reduce((best, candidate) => distanceSquaredAt(candidate) < distanceSquaredAt(best) ? candidate : best, t);
+    t = candidates.reduce(
+      (best, candidate) => (distanceSquaredAt(candidate) < distanceSquaredAt(best) ? candidate : best),
+      t,
+    );
     const evaluated = evaluatePrimitive(primitive, t);
     const correction = { x: evaluated.point.x - sample.x, y: evaluated.point.y - sample.y };
     const distance = Math.hypot(correction.x, correction.y);
@@ -630,9 +812,7 @@
       const term = currentX * nextY - nextX * currentY;
       if (!Number.isFinite(term)) throw new Error("Le calcul d’aire a produit une valeur non finie.");
       const nextArea = twiceArea + term;
-      compensation += Math.abs(twiceArea) >= Math.abs(term)
-        ? (twiceArea - nextArea) + term
-        : (term - nextArea) + twiceArea;
+      compensation += Math.abs(twiceArea) >= Math.abs(term) ? twiceArea - nextArea + term : term - nextArea + twiceArea;
       if (!Number.isFinite(nextArea) || !Number.isFinite(compensation)) {
         throw new Error("Le calcul d’aire a produit une valeur non finie.");
       }
@@ -656,7 +836,8 @@
   function removeRepeatedVertices(points, closed, epsilon) {
     const cleaned = [];
     for (const candidate of points) {
-      if (!Number.isFinite(candidate?.x) || !Number.isFinite(candidate?.y)) throw new Error("Un contour contient une coordonnée non finie.");
+      if (!Number.isFinite(candidate?.x) || !Number.isFinite(candidate?.y))
+        throw new Error("Un contour contient une coordonnée non finie.");
       const previous = cleaned[cleaned.length - 1];
       if (previous && positionsEqual(previous, candidate, epsilon)) {
         if (candidate.source) previous.source = Object.freeze({ ...candidate.source });
@@ -669,14 +850,16 @@
   }
 
   function pointOnSegment(sample, startPoint, endPoint, epsilon) {
-    const cross = (endPoint.x - startPoint.x) * (sample.y - startPoint.y)
-      - (endPoint.y - startPoint.y) * (sample.x - startPoint.x);
+    const cross =
+      (endPoint.x - startPoint.x) * (sample.y - startPoint.y) - (endPoint.y - startPoint.y) * (sample.x - startPoint.x);
     const scale = Math.max(1, Math.abs(endPoint.x - startPoint.x), Math.abs(endPoint.y - startPoint.y));
     if (Math.abs(cross) > epsilon * scale) return false;
-    return sample.x >= Math.min(startPoint.x, endPoint.x) - epsilon
-      && sample.x <= Math.max(startPoint.x, endPoint.x) + epsilon
-      && sample.y >= Math.min(startPoint.y, endPoint.y) - epsilon
-      && sample.y <= Math.max(startPoint.y, endPoint.y) + epsilon;
+    return (
+      sample.x >= Math.min(startPoint.x, endPoint.x) - epsilon &&
+      sample.x <= Math.max(startPoint.x, endPoint.x) + epsilon &&
+      sample.y >= Math.min(startPoint.y, endPoint.y) - epsilon &&
+      sample.y <= Math.max(startPoint.y, endPoint.y) + epsilon
+    );
   }
 
   function pointInRing(sample, points, epsilon) {
@@ -685,8 +868,11 @@
       const currentPoint = points[index];
       const previousPoint = points[previousIndex];
       if (pointOnSegment(sample, previousPoint, currentPoint, epsilon)) return "boundary";
-      const crosses = (currentPoint.y > sample.y) !== (previousPoint.y > sample.y)
-        && sample.x < ((previousPoint.x - currentPoint.x) * (sample.y - currentPoint.y)) / (previousPoint.y - currentPoint.y) + currentPoint.x;
+      const crosses =
+        currentPoint.y > sample.y !== previousPoint.y > sample.y &&
+        sample.x <
+          ((previousPoint.x - currentPoint.x) * (sample.y - currentPoint.y)) / (previousPoint.y - currentPoint.y) +
+            currentPoint.x;
       if (crosses) inside = !inside;
     }
     return inside ? "inside" : "outside";
@@ -700,12 +886,17 @@
     const cdB = cross(c, d, b);
     const scale = Math.max(1, Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(d.x - c.x), Math.abs(d.y - c.y));
     const threshold = epsilon * scale;
-    if (((abC > threshold && abD < -threshold) || (abC < -threshold && abD > threshold))
-      && ((cdA > threshold && cdB < -threshold) || (cdA < -threshold && cdB > threshold))) return true;
-    return (Math.abs(abC) <= threshold && pointOnSegment(c, a, b, epsilon))
-      || (Math.abs(abD) <= threshold && pointOnSegment(d, a, b, epsilon))
-      || (Math.abs(cdA) <= threshold && pointOnSegment(a, c, d, epsilon))
-      || (Math.abs(cdB) <= threshold && pointOnSegment(b, c, d, epsilon));
+    if (
+      ((abC > threshold && abD < -threshold) || (abC < -threshold && abD > threshold)) &&
+      ((cdA > threshold && cdB < -threshold) || (cdA < -threshold && cdB > threshold))
+    )
+      return true;
+    return (
+      (Math.abs(abC) <= threshold && pointOnSegment(c, a, b, epsilon)) ||
+      (Math.abs(abD) <= threshold && pointOnSegment(d, a, b, epsilon)) ||
+      (Math.abs(cdA) <= threshold && pointOnSegment(a, c, d, epsilon)) ||
+      (Math.abs(cdB) <= threshold && pointOnSegment(b, c, d, epsilon))
+    );
   }
 
   function segmentIntersectionDetails(a, b, c, d, epsilon) {
@@ -723,14 +914,20 @@
       const firstT = cross(qx, qy, sx, sy) / denominator;
       const secondT = cross(qx, qy, rx, ry) / denominator;
       const parameterEpsilon = epsilon / scale;
-      if (firstT < -parameterEpsilon || firstT > 1 + parameterEpsilon
-        || secondT < -parameterEpsilon || secondT > 1 + parameterEpsilon) return null;
+      if (
+        firstT < -parameterEpsilon ||
+        firstT > 1 + parameterEpsilon ||
+        secondT < -parameterEpsilon ||
+        secondT > 1 + parameterEpsilon
+      )
+        return null;
       const u = Math.max(0, Math.min(1, firstT));
       const v = Math.max(0, Math.min(1, secondT));
       return {
-        kind: u <= parameterEpsilon || u >= 1 - parameterEpsilon || v <= parameterEpsilon || v >= 1 - parameterEpsilon
-          ? "touch"
-          : "crossing",
+        kind:
+          u <= parameterEpsilon || u >= 1 - parameterEpsilon || v <= parameterEpsilon || v >= 1 - parameterEpsilon
+            ? "touch"
+            : "crossing",
         point: { x: a.x + rx * u, y: a.y + ry * u },
         firstT: u,
         secondT: v,
@@ -741,8 +938,8 @@
     const useX = Math.abs(rx) >= Math.abs(ry);
     const divisor = useX ? rx : ry;
     if (Math.abs(divisor) <= epsilon) return null;
-    const start = ((useX ? c.x - a.x : c.y - a.y) / divisor);
-    const end = ((useX ? d.x - a.x : d.y - a.y) / divisor);
+    const start = (useX ? c.x - a.x : c.y - a.y) / divisor;
+    const end = (useX ? d.x - a.x : d.y - a.y) / divisor;
     const overlapStart = Math.max(0, Math.min(start, end));
     const overlapEnd = Math.min(1, Math.max(start, end));
     const parameterEpsilon = epsilon / scale;
@@ -751,9 +948,10 @@
     const x = a.x + rx * firstT;
     const y = a.y + ry * firstT;
     const secondLengthSquared = sx * sx + sy * sy;
-    const secondT = secondLengthSquared <= Number.EPSILON
-      ? 0
-      : Math.max(0, Math.min(1, ((x - c.x) * sx + (y - c.y) * sy) / secondLengthSquared));
+    const secondT =
+      secondLengthSquared <= Number.EPSILON
+        ? 0
+        : Math.max(0, Math.min(1, ((x - c.x) * sx + (y - c.y) * sy) / secondLengthSquared));
     return {
       kind: overlapEnd - overlapStart <= parameterEpsilon ? "touch" : "overlap",
       point: { x, y },
@@ -767,9 +965,12 @@
     const epsilon = Number(options.positionEpsilon ?? 1e-8);
     const maxIntersections = Math.trunc(Number(options.maxIntersections ?? 1000));
     const maxCandidatePairs = Math.trunc(Number(options.maxCandidatePairs ?? 2000000));
-    if (!Number.isFinite(epsilon) || epsilon <= 0) throw new Error("La tolérance d’intersection doit être strictement positive.");
-    if (!Number.isFinite(maxIntersections) || maxIntersections < 1) throw new Error("Le budget d’intersections est invalide.");
-    if (!Number.isFinite(maxCandidatePairs) || maxCandidatePairs < 1) throw new Error("Le budget de paires candidates est invalide.");
+    if (!Number.isFinite(epsilon) || epsilon <= 0)
+      throw new Error("La tolérance d’intersection doit être strictement positive.");
+    if (!Number.isFinite(maxIntersections) || maxIntersections < 1)
+      throw new Error("Le budget d’intersections est invalide.");
+    if (!Number.isFinite(maxCandidatePairs) || maxCandidatePairs < 1)
+      throw new Error("Le budget de paires candidates est invalide.");
     const intersections = [];
     let candidatePairs = 0;
 
@@ -802,7 +1003,8 @@
           const adjacent = distance === 1 || (Boolean(subpath?.closed) && distance === edgeCount - 1);
           if (adjacent) continue;
           candidatePairs += 1;
-          if (candidatePairs > maxCandidatePairs) throw new Error("Budget de paires candidates d’intersection dépassé.");
+          if (candidatePairs > maxCandidatePairs)
+            throw new Error("Budget de paires candidates d’intersection dépassé.");
           const detail = segmentIntersectionDetails(first.start, first.end, second.start, second.end, epsilon);
           if (!detail) continue;
           const branch = (edge, u) => {
@@ -816,16 +1018,22 @@
               t: source.t0 + (source.t1 - source.t0) * u,
             };
           };
-          const branches = [branch(first, detail.firstT), branch(second, detail.secondT)]
-            .sort((a, b) => a.path - b.path || a.segment - b.segment || a.t - b.t || a.edge - b.edge);
-          const duplicate = intersections.some((item) => Math.hypot(
-            item.point.x - detail.point.x,
-            item.point.y - detail.point.y,
-          ) <= epsilon && item.branches.every((existing, index) => {
-            const candidate = branches[index];
-            return candidate && existing.path === candidate.path && existing.segment === candidate.segment
-              && Math.abs(existing.t - candidate.t) <= epsilon;
-          }));
+          const branches = [branch(first, detail.firstT), branch(second, detail.secondT)].sort(
+            (a, b) => a.path - b.path || a.segment - b.segment || a.t - b.t || a.edge - b.edge,
+          );
+          const duplicate = intersections.some(
+            (item) =>
+              Math.hypot(item.point.x - detail.point.x, item.point.y - detail.point.y) <= epsilon &&
+              item.branches.every((existing, index) => {
+                const candidate = branches[index];
+                return (
+                  candidate &&
+                  existing.path === candidate.path &&
+                  existing.segment === candidate.segment &&
+                  Math.abs(existing.t - candidate.t) <= epsilon
+                );
+              }),
+          );
           if (duplicate) continue;
           intersections.push({
             id: `intersection:${pathIndex}:${first.edgeIndex}:${second.edgeIndex}`,
@@ -838,11 +1046,14 @@
         }
       }
     });
-    return intersections.sort((a, b) => a.path - b.path
-      || a.branches[0].segment - b.branches[0].segment
-      || a.branches[0].t - b.branches[0].t
-      || a.branches[1].segment - b.branches[1].segment
-      || a.branches[1].t - b.branches[1].t);
+    return intersections.sort(
+      (a, b) =>
+        a.path - b.path ||
+        a.branches[0].segment - b.branches[0].segment ||
+        a.branches[0].t - b.branches[0].t ||
+        a.branches[1].segment - b.branches[1].segment ||
+        a.branches[1].t - b.branches[1].t,
+    );
   }
 
   function inspectRingBoundaries(candidates, epsilon, maxCandidatePairs) {
@@ -870,10 +1081,7 @@
       }
     });
 
-    edges.sort((a, b) => a.minX - b.minX
-      || a.minY - b.minY
-      || a.ringIndex - b.ringIndex
-      || a.edgeIndex - b.edgeIndex);
+    edges.sort((a, b) => a.minX - b.minX || a.minY - b.minY || a.ringIndex - b.ringIndex || a.edgeIndex - b.edgeIndex);
     const selfIntersections = new Set();
     const boundaryIntersections = new Map();
     let candidatePairs = 0;
@@ -913,11 +1121,12 @@
       const originalIndex = count - 1 - index;
       const vertex = point(points[originalIndex].x, points[originalIndex].y);
       const originalSource = points[(originalIndex - 1 + count) % count].source;
-      if (originalSource) vertex.source = Object.freeze({
-        ...originalSource,
-        t0: originalSource.t1,
-        t1: originalSource.t0,
-      });
+      if (originalSource)
+        vertex.source = Object.freeze({
+          ...originalSource,
+          t0: originalSource.t1,
+          t1: originalSource.t0,
+        });
       return vertex;
     });
   }
@@ -928,17 +1137,28 @@
     const areaEpsilon = Number(options.areaEpsilon ?? 1e-8);
     const maxContours = Math.trunc(Number(options.maxContours ?? DEFAULT_TOPOLOGY_LIMITS.maxContours));
     const maxVertices = Math.trunc(Number(options.maxVertices ?? DEFAULT_TOPOLOGY_LIMITS.maxVertices));
-    const maxCandidatePairs = Math.trunc(Number(options.maxCandidatePairs ?? DEFAULT_TOPOLOGY_LIMITS.maxCandidatePairs));
-    const maxContainmentTests = Math.trunc(Number(options.maxContainmentTests ?? DEFAULT_TOPOLOGY_LIMITS.maxContainmentTests));
-    const maxContainmentEdges = Math.trunc(Number(options.maxContainmentEdges ?? DEFAULT_TOPOLOGY_LIMITS.maxContainmentEdges));
-    if (!Number.isFinite(positionEpsilon) || positionEpsilon <= 0) throw new Error("La tolérance de position doit être strictement positive.");
+    const maxCandidatePairs = Math.trunc(
+      Number(options.maxCandidatePairs ?? DEFAULT_TOPOLOGY_LIMITS.maxCandidatePairs),
+    );
+    const maxContainmentTests = Math.trunc(
+      Number(options.maxContainmentTests ?? DEFAULT_TOPOLOGY_LIMITS.maxContainmentTests),
+    );
+    const maxContainmentEdges = Math.trunc(
+      Number(options.maxContainmentEdges ?? DEFAULT_TOPOLOGY_LIMITS.maxContainmentEdges),
+    );
+    if (!Number.isFinite(positionEpsilon) || positionEpsilon <= 0)
+      throw new Error("La tolérance de position doit être strictement positive.");
     if (!Number.isFinite(areaEpsilon) || areaEpsilon < 0) throw new Error("La tolérance d’aire est invalide.");
     if (!Number.isFinite(maxContours) || maxContours < 1) throw new Error("La limite de contours est invalide.");
     if (!Number.isFinite(maxVertices) || maxVertices < 2) throw new Error("La limite agrégée de sommets est invalide.");
-    if (!Number.isFinite(maxCandidatePairs) || maxCandidatePairs < 1) throw new Error("Le budget de paires candidates est invalide.");
-    if (!Number.isFinite(maxContainmentTests) || maxContainmentTests < 1) throw new Error("Le budget de tests d’imbrication est invalide.");
-    if (!Number.isFinite(maxContainmentEdges) || maxContainmentEdges < 1) throw new Error("Le budget d’arêtes d’imbrication est invalide.");
-    if (subpaths.length > maxContours) throw new Error(`La normalisation dépasse la limite de ${maxContours} contours.`);
+    if (!Number.isFinite(maxCandidatePairs) || maxCandidatePairs < 1)
+      throw new Error("Le budget de paires candidates est invalide.");
+    if (!Number.isFinite(maxContainmentTests) || maxContainmentTests < 1)
+      throw new Error("Le budget de tests d’imbrication est invalide.");
+    if (!Number.isFinite(maxContainmentEdges) || maxContainmentEdges < 1)
+      throw new Error("Le budget d’arêtes d’imbrication est invalide.");
+    if (subpaths.length > maxContours)
+      throw new Error(`La normalisation dépasse la limite de ${maxContours} contours.`);
 
     const openContours = [];
     const rejected = [];
@@ -948,7 +1168,8 @@
       const closed = Boolean(subpath?.closed);
       const inputPoints = Array.isArray(subpath?.points) ? subpath.points : [];
       inputVertices += inputPoints.length;
-      if (inputVertices > maxVertices) throw new Error(`La normalisation dépasse la limite agrégée de ${maxVertices} sommets.`);
+      if (inputVertices > maxVertices)
+        throw new Error(`La normalisation dépasse la limite agrégée de ${maxVertices} sommets.`);
       const points = removeRepeatedVertices(inputPoints, closed, positionEpsilon);
       if (!closed) {
         if (points.length >= 2) openContours.push({ path: pathIndex, points, closed: false });
@@ -996,10 +1217,13 @@
         }
         if (other.absoluteArea <= candidate.absoluteArea + areaEpsilon) continue;
         const sample = candidate.points[0];
-        if (sample.x < other.bounds.minX - positionEpsilon
-          || sample.x > other.bounds.maxX + positionEpsilon
-          || sample.y < other.bounds.minY - positionEpsilon
-          || sample.y > other.bounds.maxY + positionEpsilon) continue;
+        if (
+          sample.x < other.bounds.minX - positionEpsilon ||
+          sample.x > other.bounds.maxX + positionEpsilon ||
+          sample.y < other.bounds.minY - positionEpsilon ||
+          sample.y > other.bounds.maxY + positionEpsilon
+        )
+          continue;
         containmentEdges += other.points.length;
         if (containmentEdges > maxContainmentEdges) {
           throw new Error("Budget d’arêtes d’imbrication de normalisation dépassé.");
@@ -1011,9 +1235,8 @@
       const depth = parent ? parent.depth + 1 : 0;
       const shouldBeCounterClockwise = depth % 2 === 0;
       const isCounterClockwise = candidate.originalArea > 0;
-      const points = shouldBeCounterClockwise === isCounterClockwise
-        ? candidate.points
-        : reverseClosedVertices(candidate.points);
+      const points =
+        shouldBeCounterClockwise === isCounterClockwise ? candidate.points : reverseClosedVertices(candidate.points);
       const area = signedArea(points);
       accepted.push({
         ringIndex: candidate.ringIndex,
@@ -1044,13 +1267,15 @@
     const epsilon = Number(options.positionEpsilon ?? 1e-8);
     const redundancyEpsilon = Number(options.redundancyEpsilon ?? 1e-8);
     const expectedClosed = options.expectedClosed !== false;
-    if (!Number.isFinite(redundancyEpsilon) || redundancyEpsilon < 0) throw new Error("La tolérance de redondance est invalide.");
+    if (!Number.isFinite(redundancyEpsilon) || redundancyEpsilon < 0)
+      throw new Error("La tolérance de redondance est invalide.");
     const issues = [];
-    const addIssue = (issue) => issues.push({
-      id: `${issue.code}:${issue.path}:${issues.length}`,
-      segments: [],
-      ...issue,
-    });
+    const addIssue = (issue) =>
+      issues.push({
+        id: `${issue.code}:${issue.path}:${issues.length}`,
+        segments: [],
+        ...issue,
+      });
 
     subpaths.forEach((subpath, pathIndex) => {
       const points = Array.isArray(subpath?.points) ? subpath.points : [];
@@ -1099,7 +1324,14 @@
         const previous = points[previousIndex];
         const current = points[index];
         const next = points[nextIndex];
-        if (!previous || !current || !next || positionsEqual(previous, current, epsilon) || positionsEqual(current, next, epsilon)) continue;
+        if (
+          !previous ||
+          !current ||
+          !next ||
+          positionsEqual(previous, current, epsilon) ||
+          positionsEqual(current, next, epsilon)
+        )
+          continue;
         if (previous.source && current.source && previous.source.segment === current.source.segment) continue;
         if (!pointOnSegment(current, previous, next, redundancyEpsilon)) continue;
         addIssue({
@@ -1126,17 +1358,22 @@
     });
 
     const intersections = findSelfIntersections(subpaths, options);
-    intersections.forEach((intersection, index) => addIssue({
-      code: "self-intersection",
-      severity: "error",
-      path: intersection.path,
-      segments: intersection.branches.map((branch) => branch.segment),
-      intersection: index,
-      point: intersection.point,
-      message: intersection.kind === "overlap" ? "Deux portions du contour se chevauchent." : "Le contour se croise lui-même.",
-      recommendation: "Déplacez les segments concernés pour obtenir une frontière non ambiguë.",
-      action: { id: "focus-intersection", label: "Voir l’intersection" },
-    }));
+    intersections.forEach((intersection, index) =>
+      addIssue({
+        code: "self-intersection",
+        severity: "error",
+        path: intersection.path,
+        segments: intersection.branches.map((branch) => branch.segment),
+        intersection: index,
+        point: intersection.point,
+        message:
+          intersection.kind === "overlap"
+            ? "Deux portions du contour se chevauchent."
+            : "Le contour se croise lui-même.",
+        recommendation: "Déplacez les segments concernés pour obtenir une frontière non ambiguë.",
+        action: { id: "focus-intersection", label: "Voir l’intersection" },
+      }),
+    );
 
     const normalized = normalizeContours(subpaths, options);
     const acceptedByPath = new Map(normalized.contours.map((contour) => [contour.path, contour]));
@@ -1150,7 +1387,10 @@
           code: "orientation",
           severity: "warning",
           path: pathIndex,
-          message: accepted.role === "hole" ? "Ce trou tourne dans le sens d’un contour extérieur." : "Ce contour extérieur tourne dans le sens d’un trou.",
+          message:
+            accepted.role === "hole"
+              ? "Ce trou tourne dans le sens d’un contour extérieur."
+              : "Ce contour extérieur tourne dans le sens d’un trou.",
           recommendation: `Inversez le sens pour obtenir une orientation ${accepted.orientation === "clockwise" ? "horaire" : "anti-horaire"}.`,
           action: { id: "reverse-contour", label: "Inverser le sens" },
         });
@@ -1168,13 +1408,29 @@
     });
     const rejectionMessages = {
       "open-too-short": ["error", "Ce chemin ouvert est trop court.", "Ajoutez un second sommet distinct."],
-      "closed-too-short": ["error", "Cet anneau ne contient pas assez de sommets.", "Ajoutez au moins trois sommets distincts."],
-      "degenerate-area": ["error", "Cet anneau ne délimite aucune aire mesurable.", "Écartez les sommets alignés ou redessinez la région."],
-      "ambiguous-boundary": ["error", "Deux frontières se touchent ou se chevauchent de façon ambiguë.", "Séparez légèrement les contours avant l’opération."],
+      "closed-too-short": [
+        "error",
+        "Cet anneau ne contient pas assez de sommets.",
+        "Ajoutez au moins trois sommets distincts.",
+      ],
+      "degenerate-area": [
+        "error",
+        "Cet anneau ne délimite aucune aire mesurable.",
+        "Écartez les sommets alignés ou redessinez la région.",
+      ],
+      "ambiguous-boundary": [
+        "error",
+        "Deux frontières se touchent ou se chevauchent de façon ambiguë.",
+        "Séparez légèrement les contours avant l’opération.",
+      ],
     };
     normalized.rejected.forEach((rejected) => {
       if (rejected.reason === "self-intersection") return;
-      const [severity, message, recommendation] = rejectionMessages[rejected.reason] || ["error", "Ce contour n’est pas exploitable.", "Redessinez le contour."];
+      const [severity, message, recommendation] = rejectionMessages[rejected.reason] || [
+        "error",
+        "Ce contour n’est pas exploitable.",
+        "Redessinez le contour.",
+      ];
       addIssue({
         code: rejected.reason,
         severity,
@@ -1186,16 +1442,28 @@
     });
 
     const severityOrder = { error: 0, warning: 1, info: 2 };
-    issues.sort((a, b) => a.path - b.path || severityOrder[a.severity] - severityOrder[b.severity]
-      || a.code.localeCompare(b.code) || a.id.localeCompare(b.id));
-    issues.forEach((issue, index) => { issue.id = `${issue.code}:${issue.path}:${index}`; });
+    issues.sort(
+      (a, b) =>
+        a.path - b.path ||
+        severityOrder[a.severity] - severityOrder[b.severity] ||
+        a.code.localeCompare(b.code) ||
+        a.id.localeCompare(b.id),
+    );
+    issues.forEach((issue, index) => {
+      issue.id = `${issue.code}:${issue.path}:${index}`;
+    });
     const perimeter = subpaths.reduce((total, subpath) => {
-      const points = removeRepeatedVertices(Array.isArray(subpath?.points) ? subpath.points : [], Boolean(subpath?.closed), epsilon);
-      const edgeCount = subpath?.closed ? points.length : Math.max(0, points.length - 1);
-      for (let index = 0; index < edgeCount; index += 1) total += Math.hypot(
-        points[(index + 1) % points.length].x - points[index].x,
-        points[(index + 1) % points.length].y - points[index].y,
+      const points = removeRepeatedVertices(
+        Array.isArray(subpath?.points) ? subpath.points : [],
+        Boolean(subpath?.closed),
+        epsilon,
       );
+      const edgeCount = subpath?.closed ? points.length : Math.max(0, points.length - 1);
+      for (let index = 0; index < edgeCount; index += 1)
+        total += Math.hypot(
+          points[(index + 1) % points.length].x - points[index].x,
+          points[(index + 1) % points.length].y - points[index].y,
+        );
       return total;
     }, 0);
     const filledArea = normalized.contours.reduce((total, contour) => total + contour.signedArea, 0);
@@ -1212,7 +1480,12 @@
         signedArea: filledArea,
         area: Math.abs(filledArea),
         perimeter,
-        orientation: normalized.contours.length === 1 ? normalized.contours[0].orientation : normalized.contours.length ? "compound" : "none",
+        orientation:
+          normalized.contours.length === 1
+            ? normalized.contours[0].orientation
+            : normalized.contours.length
+              ? "compound"
+              : "none",
       },
     };
   }
@@ -1220,7 +1493,8 @@
   function normalizeSvgSerializationOptions(options = {}) {
     const precision = Math.trunc(Number(options.precision ?? 12));
     const bulgeEpsilon = Number(options.bulgeEpsilon ?? 1e-10);
-    if (!Number.isFinite(precision) || precision < 0 || precision > 15) throw new Error("La précision SVG doit être comprise entre 0 et 15.");
+    if (!Number.isFinite(precision) || precision < 0 || precision > 15)
+      throw new Error("La précision SVG doit être comprise entre 0 et 15.");
     if (!Number.isFinite(bulgeEpsilon) || bulgeEpsilon < 0) throw new Error("La tolérance de bulge est invalide.");
     return { precision, bulgeEpsilon };
   }
@@ -1236,8 +1510,9 @@
     if (!Number.isFinite(bulge)) throw new Error("Le bulge Cavalier doit être fini.");
     if (Math.abs(bulge) <= settings.bulgeEpsilon) return null;
     const chord = Math.hypot(endPoint.x - startPoint.x, endPoint.y - startPoint.y);
-    if (!Number.isFinite(chord) || chord <= settings.bulgeEpsilon) throw new Error("Un arc Cavalier ne peut pas relier deux positions identiques.");
-    const radius = chord * (1 + bulge * bulge) / (4 * Math.abs(bulge));
+    if (!Number.isFinite(chord) || chord <= settings.bulgeEpsilon)
+      throw new Error("Un arc Cavalier ne peut pas relier deux positions identiques.");
+    const radius = (chord * (1 + bulge * bulge)) / (4 * Math.abs(bulge));
     const sweepAngle = 4 * Math.atan(bulge);
     return {
       radius,
@@ -1267,14 +1542,17 @@
         if (!isClosingSegment) commands.push(`L ${format(endPoint.x)} ${format(endPoint.y)}`);
         continue;
       }
-      commands.push(`A ${format(arc.radius)} ${format(arc.radius)} 0 ${arc.largeArc} ${arc.sweep} ${format(endPoint.x)} ${format(endPoint.y)}`);
+      commands.push(
+        `A ${format(arc.radius)} ${format(arc.radius)} 0 ${arc.largeArc} ${arc.sweep} ${format(endPoint.x)} ${format(endPoint.y)}`,
+      );
     }
     if (polyline.isClosed) commands.push("Z");
     return commands.join(" ");
   }
 
   function cavalierShapeToPathData(shape, options = {}) {
-    if (!shape || !Array.isArray(shape.ccwPlines) || !Array.isArray(shape.cwPlines)) throw new Error("Shape Cavalier invalide.");
+    if (!shape || !Array.isArray(shape.ccwPlines) || !Array.isArray(shape.cwPlines))
+      throw new Error("Shape Cavalier invalide.");
     const extract = (indexed, label) => {
       const polyline = indexed?.polyline;
       if (!polyline) throw new Error(`Contour ${label} Cavalier invalide.`);
@@ -1288,7 +1566,8 @@
 
   function createGeometryRevisionCache(options = {}) {
     const maxEntries = Math.trunc(Number(options.maxEntries ?? 256));
-    if (!Number.isFinite(maxEntries) || maxEntries < 1) throw new Error("La capacité du cache géométrique doit être positive.");
+    if (!Number.isFinite(maxEntries) || maxEntries < 1)
+      throw new Error("La capacité du cache géométrique doit être positive.");
     const revisions = new Map();
     const entries = new Map();
     let hits = 0;
@@ -1338,15 +1617,16 @@
       entries.clear();
       revisions.clear();
     };
-    const snapshot = () => Object.freeze({
-      entries: entries.size,
-      revisions: revisions.size,
-      hits,
-      misses,
-      invalidations,
-      evictions,
-      maxEntries,
-    });
+    const snapshot = () =>
+      Object.freeze({
+        entries: entries.size,
+        revisions: revisions.size,
+        hits,
+        misses,
+        invalidations,
+        evictions,
+        maxEntries,
+      });
     return Object.freeze({ get, invalidate, remove, clear, revision, snapshot });
   }
 
@@ -1448,7 +1728,8 @@
   function quarterCircleControls(center, radius, family = "cubic") {
     const origin = requireFinitePoint(center, "Le centre");
     const safeRadius = Number(radius);
-    if (!Number.isFinite(safeRadius) || safeRadius <= 0) throw new Error("Le rayon du quart de cercle doit être positif.");
+    if (!Number.isFinite(safeRadius) || safeRadius <= 0)
+      throw new Error("Le rayon du quart de cercle doit être positif.");
     const east = point(origin.x + safeRadius, origin.y);
     const north = point(origin.x, origin.y - safeRadius);
     if (family === "rational") {
@@ -1466,7 +1747,8 @@
   function maxRadialDeviation(samples, center, radius) {
     const origin = requireFinitePoint(center, "Le centre");
     const safeRadius = Number(radius);
-    if (!Number.isFinite(safeRadius) || safeRadius <= 0) throw new Error("Le rayon du quart de cercle doit être positif.");
+    if (!Number.isFinite(safeRadius) || safeRadius <= 0)
+      throw new Error("Le rayon du quart de cercle doit être positif.");
     if (!Array.isArray(samples) || samples.length === 0) return Number.POSITIVE_INFINITY;
     let maximum = 0;
     for (const sample of samples) {
@@ -1513,7 +1795,7 @@
     const d2 = cubicSecondDerivative(points, t);
     const speed = d1.x * d1.x + d1.y * d1.y;
     if (speed < 1e-12) return 0;
-    return (d1.x * d2.y - d1.y * d2.x) / (speed ** 1.5);
+    return (d1.x * d2.y - d1.y * d2.x) / speed ** 1.5;
   }
 
   function junctionContinuity(left, right, options = {}) {
@@ -1526,7 +1808,8 @@
     const outLen = Math.hypot(outgoing.x, outgoing.y);
     const inNorm = inLen > 1e-9 ? { x: incoming.x / inLen, y: incoming.y / inLen } : { x: 1, y: 0 };
     const outNorm = outLen > 1e-9 ? { x: outgoing.x / outLen, y: outgoing.y / outLen } : { x: 1, y: 0 };
-    const tangentError = Math.acos(Math.max(-1, Math.min(1, inNorm.x * outNorm.x + inNorm.y * outNorm.y))) * 180 / Math.PI;
+    const tangentError =
+      (Math.acos(Math.max(-1, Math.min(1, inNorm.x * outNorm.x + inNorm.y * outNorm.y))) * 180) / Math.PI;
     const lengthDifference = Math.abs(inLen - outLen);
     const relativeDifference = lengthDifference / Math.max(1, inLen, outLen);
     const leftKappa = signedCurvature(left, 1);

@@ -44,10 +44,10 @@ async function verify(relativePath, expected) {
 
 if (checkOnly) {
   const failures = [];
-  if (!await verify(path.basename(bundlePath), bundle)) failures.push("bundle Cavalier à régénérer");
+  if (!(await verify(path.basename(bundlePath), bundle))) failures.push("bundle Cavalier à régénérer");
   for (const license of licenses) {
     const expected = await readFile(path.join(packageRoot, license), "utf8");
-    if (!await verify(license, expected)) failures.push(`${license} à régénérer`);
+    if (!(await verify(license, expected))) failures.push(`${license} à régénérer`);
   }
   if (failures.length) {
     failures.forEach((failure) => console.error(`✗ ${failure}`));

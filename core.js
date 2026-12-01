@@ -62,10 +62,7 @@
     const step = (angleStepDegrees * Math.PI) / 180;
     const angle = Math.atan2(dy, dx);
     const constrainedAngle = Math.round(angle / step) * step;
-    return point(
-      anchor.x + Math.cos(constrainedAngle) * length,
-      anchor.y + Math.sin(constrainedAngle) * length,
-    );
+    return point(anchor.x + Math.cos(constrainedAngle) * length, anchor.y + Math.sin(constrainedAngle) * length);
   }
 
   // Déplace B(t) du delta demandé en répartissant l’effort entre les deux
@@ -118,7 +115,12 @@
     }
     const safeStartIndex = Math.trunc(Number(startIndex));
     const endIndex = segmentEndIndex(path, safeStartIndex);
-    if (!Number.isInteger(safeStartIndex) || safeStartIndex < 0 || safeStartIndex >= path.points.length || !path.points[endIndex]) {
+    if (
+      !Number.isInteger(safeStartIndex) ||
+      safeStartIndex < 0 ||
+      safeStartIndex >= path.points.length ||
+      !path.points[endIndex]
+    ) {
       throw new Error("L’index de segment est hors limites.");
     }
     const start = path.points[safeStartIndex];
@@ -127,7 +129,9 @@
     const currentIn = end.in || end;
     const explicitKind = explicitSegmentKind(path, safeStartIndex);
     if (explicitKind === "quadratic") {
-      if (![start.x, start.y, end.x, end.y, previousOut.x, previousOut.y, currentIn.x, currentIn.y].every(Number.isFinite)) {
+      if (
+        ![start.x, start.y, end.x, end.y, previousOut.x, previousOut.y, currentIn.x, currentIn.y].every(Number.isFinite)
+      ) {
         throw new Error(`Le segment quadratique ${safeStartIndex} contient une coordonnée non finie.`);
       }
       if (distance(previousOut, currentIn) > QUADRATIC_CONTROL_EPSILON) {
@@ -141,9 +145,7 @@
         control: point(previousOut.x, previousOut.y),
       };
     }
-    const straight = explicitKind !== "cubic"
-      && isCollapsed(previousOut, start)
-      && isCollapsed(currentIn, end);
+    const straight = explicitKind !== "cubic" && isCollapsed(previousOut, start) && isCollapsed(currentIn, end);
     return {
       kind: straight ? "line" : "cubic",
       explicit: explicitKind === "cubic",
@@ -201,7 +203,9 @@
       for (let index = closeIndex + 1; index < points.length; index += 1) {
         loop.push(buildSegment(points[index - 1], points[index], classifyEditableSegment(path, index - 1)));
       }
-      loop.push(buildSegment(points[points.length - 1], points[closeIndex], classifyEditableSegment(path, points.length - 1)));
+      loop.push(
+        buildSegment(points[points.length - 1], points[closeIndex], classifyEditableSegment(path, points.length - 1)),
+      );
       loop.push("Z");
       return `${branch.join(" ")} ${loop.join(" ")}`;
     }
@@ -212,7 +216,9 @@
     }
 
     if (path.closed && points.length > 1) {
-      commands.push(buildSegment(points[points.length - 1], points[0], classifyEditableSegment(path, points.length - 1)));
+      commands.push(
+        buildSegment(points[points.length - 1], points[0], classifyEditableSegment(path, points.length - 1)),
+      );
       commands.push("Z");
     }
 
@@ -270,9 +276,7 @@
       const endIndex = segmentEndIndex(nextPath, startIndex);
       const originalStart = originalIndices[startIndex];
       const originalEnd = originalIndices[endIndex];
-      const edgeKey = reversed
-        ? `${originalEnd}:${originalStart}`
-        : `${originalStart}:${originalEnd}`;
+      const edgeKey = reversed ? `${originalEnd}:${originalStart}` : `${originalStart}:${originalEnd}`;
       if (sourceEdges.has(edgeKey)) nextKinds[startIndex] = sourceEdges.get(edgeKey);
     }
     return nextKinds;
@@ -308,7 +312,8 @@
     if (!Number.isInteger(index) || index < 0 || index >= path.points.length) {
       throw new Error("L’index du nœud à supprimer est hors limites.");
     }
-    const originalIndices = path.points.map((_item, candidateIndex) => candidateIndex)
+    const originalIndices = path.points
+      .map((_item, candidateIndex) => candidateIndex)
       .filter((candidateIndex) => candidateIndex !== index);
     const points = originalIndices.map((candidateIndex) => copyEditablePointWithMetadata(path.points[candidateIndex]));
     const closed = Boolean(path.closed) && points.length >= 2;
@@ -362,12 +367,7 @@
       end.in = point(elevated[2].x, elevated[2].y);
     }
     const straight = descriptor.kind === "line";
-    const split = Geometry.splitCubic([
-      point(start.x, start.y),
-      start.out,
-      end.in,
-      point(end.x, end.y),
-    ], parameter);
+    const split = Geometry.splitCubic([point(start.x, start.y), start.out, end.in, point(end.x, end.y)], parameter);
     const junction = split.left[3];
     const inserted = {
       x: junction.x,
@@ -532,15 +532,7 @@
       return { nearest: null, index: -1, distance: Number.POSITIVE_INFINITY };
     }
 
-    const {
-      bounds,
-      columns,
-      rows,
-      cellWidth,
-      cellHeight,
-      cells,
-      samples,
-    } = index;
+    const { bounds, columns, rows, cellWidth, cellHeight, cells, samples } = index;
     const queryColumn = clamp(Math.floor((sample.x - bounds.minX) / cellWidth), 0, columns - 1);
     const queryRow = clamp(Math.floor((sample.y - bounds.minY) / cellHeight), 0, rows - 1);
     let bestSquared = Number.POSITIVE_INFINITY;
@@ -592,24 +584,28 @@
       let unsearchedLowerBound = Number.POSITIVE_INFINITY;
 
       if (minColumn > 0) {
-        unsearchedLowerBound = Math.min(unsearchedLowerBound, distanceToRectangleSquared(
-          sample, bounds.minX, bounds.minY, searchLeft, bounds.maxY,
-        ));
+        unsearchedLowerBound = Math.min(
+          unsearchedLowerBound,
+          distanceToRectangleSquared(sample, bounds.minX, bounds.minY, searchLeft, bounds.maxY),
+        );
       }
       if (maxColumn < columns - 1) {
-        unsearchedLowerBound = Math.min(unsearchedLowerBound, distanceToRectangleSquared(
-          sample, searchRight, bounds.minY, bounds.maxX, bounds.maxY,
-        ));
+        unsearchedLowerBound = Math.min(
+          unsearchedLowerBound,
+          distanceToRectangleSquared(sample, searchRight, bounds.minY, bounds.maxX, bounds.maxY),
+        );
       }
       if (minRow > 0) {
-        unsearchedLowerBound = Math.min(unsearchedLowerBound, distanceToRectangleSquared(
-          sample, bounds.minX, bounds.minY, bounds.maxX, searchTop,
-        ));
+        unsearchedLowerBound = Math.min(
+          unsearchedLowerBound,
+          distanceToRectangleSquared(sample, bounds.minX, bounds.minY, bounds.maxX, searchTop),
+        );
       }
       if (maxRow < rows - 1) {
-        unsearchedLowerBound = Math.min(unsearchedLowerBound, distanceToRectangleSquared(
-          sample, bounds.minX, searchBottom, bounds.maxX, bounds.maxY,
-        ));
+        unsearchedLowerBound = Math.min(
+          unsearchedLowerBound,
+          distanceToRectangleSquared(sample, bounds.minX, searchBottom, bounds.maxX, bounds.maxY),
+        );
       }
 
       if (unsearchedLowerBound === Number.POSITIVE_INFINITY || unsearchedLowerBound >= bestSquared) break;
@@ -621,9 +617,10 @@
 
   function nearestDistances(samplesA, samplesBOrIndex) {
     if (!samplesA?.length) return [];
-    const index = samplesBOrIndex?.type === "uniform-grid" && samplesBOrIndex?.cells
-      ? samplesBOrIndex
-      : createSpatialIndex(samplesBOrIndex || []);
+    const index =
+      samplesBOrIndex?.type === "uniform-grid" && samplesBOrIndex?.cells
+        ? samplesBOrIndex
+        : createSpatialIndex(samplesBOrIndex || []);
     if (!index.samples.length) return [];
     return Array.from(samplesA, (sample) => nearestInSpatialIndex(sample, index).distance);
   }
@@ -645,12 +642,14 @@
       };
     }
 
-    const targetIndex = options.targetIndex?.samples?.length === targetSamples.length
-      ? options.targetIndex
-      : createSpatialIndex(targetSamples, options.targetIndexOptions);
-    const userIndex = options.userIndex?.samples?.length === userSamples.length
-      ? options.userIndex
-      : createSpatialIndex(userSamples, options.userIndexOptions);
+    const targetIndex =
+      options.targetIndex?.samples?.length === targetSamples.length
+        ? options.targetIndex
+        : createSpatialIndex(targetSamples, options.targetIndexOptions);
+    const userIndex =
+      options.userIndex?.samples?.length === userSamples.length
+        ? options.userIndex
+        : createSpatialIndex(userSamples, options.userIndexOptions);
     const forwardDistances = new Float64Array(userSamples.length);
     const reverseDistances = new Float64Array(targetSamples.length);
     const forwardNearest = new Int32Array(userSamples.length);
@@ -719,7 +718,7 @@
     const tolerance = Number(toleranceValue);
     if (!Number.isFinite(localDistance) || localDistance < 0 || !Number.isFinite(tolerance) || tolerance <= 0) return 4;
     const ratio = localDistance / tolerance;
-    return ratio <= .35 ? 0 : ratio <= .7 ? 1 : ratio <= 1 ? 2 : ratio <= 1.4 ? 3 : 4;
+    return ratio <= 0.35 ? 0 : ratio <= 0.7 ? 1 : ratio <= 1 ? 2 : ratio <= 1.4 ? 3 : 4;
   }
 
   function average(values) {
@@ -751,10 +750,12 @@
       };
     }
 
-    const comparison = options.comparison || compareSampleSets(userSamples, targetSamples, {
-      targetIndex: options.targetIndex,
-      userIndex: options.userIndex,
-    });
+    const comparison =
+      options.comparison ||
+      compareSampleSets(userSamples, targetSamples, {
+        targetIndex: options.targetIndex,
+        userIndex: options.userIndex,
+      });
     const userToTarget = Array.from(comparison.forwardDistances);
     const meanError = comparison.meanError;
     const p95Error = comparison.p95Error;
@@ -768,17 +769,13 @@
       contour *= 0.72;
     }
 
-    const silhouette = closed
-      ? clamp((Number.isFinite(silhouetteIou) ? silhouetteIou : 0) * 100, 0, 100)
-      : 100;
+    const silhouette = closed ? clamp((Number.isFinite(silhouetteIou) ? silhouetteIou : 0) * 100, 0, 100) : 100;
 
     const overBudget = Math.max(0, nodes - Math.max(1, idealNodes));
     const underBudgetBonus = nodes > 0 && nodes <= idealNodes ? 100 : 0;
     const efficiency = nodes === 0 ? 0 : overBudget === 0 ? underBudgetBonus : clamp(100 - overBudget * 14, 0, 100);
 
-    const final = closed
-      ? contour * 0.64 + silhouette * 0.26 + efficiency * 0.1
-      : contour * 0.88 + efficiency * 0.12;
+    const final = closed ? contour * 0.64 + silhouette * 0.26 + efficiency * 0.1 : contour * 0.88 + efficiency * 0.12;
 
     return {
       final: Math.round(clamp(final, 0, 100)),
@@ -793,23 +790,46 @@
 
   function scoreDescriptor(score) {
     if (score >= 92) {
-      return { stars: 3, title: "Tracé remarquable", verdict: "La forme et l’économie de nœuds sont très proches d’une solution experte." };
+      return {
+        stars: 3,
+        title: "Tracé remarquable",
+        verdict: "La forme et l’économie de nœuds sont très proches d’une solution experte.",
+      };
     }
     if (score >= 80) {
-      return { stars: 2, title: "Très bon tracé", verdict: "Le contour est solide. Quelques poignées peuvent encore être affinées." };
+      return {
+        stars: 2,
+        title: "Très bon tracé",
+        verdict: "Le contour est solide. Quelques poignées peuvent encore être affinées.",
+      };
     }
     if (score >= 68) {
-      return { stars: 1, title: "Niveau validé", verdict: "La structure est correcte. Corrigez les zones signalées pour gagner en précision." };
+      return {
+        stars: 1,
+        title: "Niveau validé",
+        verdict: "La structure est correcte. Corrigez les zones signalées pour gagner en précision.",
+      };
     }
     if (score >= 45) {
-      return { stars: 0, title: "Encore un ajustement", verdict: "Le tracé est reconnaissable, mais certaines courbes s’éloignent nettement de la cible." };
+      return {
+        stars: 0,
+        title: "Encore un ajustement",
+        verdict: "Le tracé est reconnaissable, mais certaines courbes s’éloignent nettement de la cible.",
+      };
     }
-    return { stars: 0, title: "Reprenez les points clés", verdict: "Commencez par placer moins de nœuds aux changements de direction du contour." };
+    return {
+      stars: 0,
+      title: "Reprenez les points clés",
+      verdict: "Commencez par placer moins de nœuds aux changements de direction du contour.",
+    };
   }
 
   function parseViewBox(svgRoot) {
     const raw = svgRoot?.getAttribute?.("viewBox") || "";
-    const values = raw.trim().split(/[\s,]+/).map(Number);
+    const values = raw
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
     if (values.length === 4 && values.every(Number.isFinite) && values[2] > 0 && values[3] > 0) {
       return values;
     }
@@ -851,7 +871,11 @@
   }
 
   function countPointPairs(value) {
-    const numbers = value.trim().split(/[\s,]+/).map(Number).filter(Number.isFinite);
+    const numbers = value
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number)
+      .filter(Number.isFinite);
     return Math.floor(numbers.length / 2);
   }
 
@@ -990,20 +1014,35 @@
           } else if (upper === "C") {
             const c1 = absolutePair(values[0], values[1], relative);
             const c2 = point(relative ? currentX + values[2] : values[2], relative ? currentY + values[3] : values[3]);
-            const destination = point(relative ? currentX + values[4] : values[4], relative ? currentY + values[5] : values[5]);
-            active.commands.push(`C ${formatNumber(c1.x)} ${formatNumber(c1.y)} ${formatNumber(c2.x)} ${formatNumber(c2.y)} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`);
+            const destination = point(
+              relative ? currentX + values[4] : values[4],
+              relative ? currentY + values[5] : values[5],
+            );
+            active.commands.push(
+              `C ${formatNumber(c1.x)} ${formatNumber(c1.y)} ${formatNumber(c2.x)} ${formatNumber(c2.y)} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`,
+            );
             currentX = destination.x;
             currentY = destination.y;
           } else if (upper === "S") {
             const c2 = absolutePair(values[0], values[1], relative);
-            const destination = point(relative ? currentX + values[2] : values[2], relative ? currentY + values[3] : values[3]);
-            active.commands.push(`S ${formatNumber(c2.x)} ${formatNumber(c2.y)} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`);
+            const destination = point(
+              relative ? currentX + values[2] : values[2],
+              relative ? currentY + values[3] : values[3],
+            );
+            active.commands.push(
+              `S ${formatNumber(c2.x)} ${formatNumber(c2.y)} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`,
+            );
             currentX = destination.x;
             currentY = destination.y;
           } else if (upper === "Q") {
             const control = absolutePair(values[0], values[1], relative);
-            const destination = point(relative ? currentX + values[2] : values[2], relative ? currentY + values[3] : values[3]);
-            active.commands.push(`Q ${formatNumber(control.x)} ${formatNumber(control.y)} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`);
+            const destination = point(
+              relative ? currentX + values[2] : values[2],
+              relative ? currentY + values[3] : values[3],
+            );
+            active.commands.push(
+              `Q ${formatNumber(control.x)} ${formatNumber(control.y)} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`,
+            );
             currentX = destination.x;
             currentY = destination.y;
           } else if (upper === "T") {
@@ -1012,8 +1051,13 @@
             currentX = destination.x;
             currentY = destination.y;
           } else if (upper === "A") {
-            const destination = point(relative ? currentX + values[5] : values[5], relative ? currentY + values[6] : values[6]);
-            active.commands.push(`A ${formatNumber(Math.abs(values[0]))} ${formatNumber(Math.abs(values[1]))} ${formatNumber(values[2])} ${values[3] ? 1 : 0} ${values[4] ? 1 : 0} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`);
+            const destination = point(
+              relative ? currentX + values[5] : values[5],
+              relative ? currentY + values[6] : values[6],
+            );
+            active.commands.push(
+              `A ${formatNumber(Math.abs(values[0]))} ${formatNumber(Math.abs(values[1]))} ${formatNumber(values[2])} ${values[3] ? 1 : 0} ${values[4] ? 1 : 0} ${formatNumber(destination.x)} ${formatNumber(destination.y)}`,
+            );
             currentX = destination.x;
             currentY = destination.y;
           }
@@ -1077,7 +1121,9 @@
       const number = (name, fallback = 0) => Number.parseFloat(source.getAttribute(name) || String(fallback));
       if (tag === "path") {
         const data = source.getAttribute("d") || "";
-        const match = data.match(/[Mm]\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*[, ]\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)/i);
+        const match = data.match(
+          /[Mm]\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*[, ]\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)/i,
+        );
         if (match) return point(Number(match[1]), Number(match[2]));
       } else if (tag === "circle") {
         return point(number("cx") + number("r"), number("cy"));
@@ -1088,7 +1134,10 @@
       } else if (tag === "line") {
         return point(number("x1"), number("y1"));
       } else if (tag === "polygon" || tag === "polyline") {
-        const values = (source.getAttribute("points") || "").trim().split(/[\s,]+/).map(Number);
+        const values = (source.getAttribute("points") || "")
+          .trim()
+          .split(/[\s,]+/)
+          .map(Number);
         if (values.length >= 2 && Number.isFinite(values[0]) && Number.isFinite(values[1])) {
           return point(values[0], values[1]);
         }
@@ -1130,7 +1179,9 @@
       const tag = source.localName.toLowerCase();
 
       if (containerTags.has(tag)) {
-        const compoundFillSource = Array.from(source.children).find((child) => child.getAttribute?.("data-target-fill-source") === "true");
+        const compoundFillSource = Array.from(source.children).find(
+          (child) => child.getAttribute?.("data-target-fill-source") === "true",
+        );
         if (compoundFillSource) {
           cloneSupported(compoundFillSource, parent);
           return;
@@ -1152,7 +1203,11 @@
       }
 
       if (!geometryTags.has(tag)) {
-        if (!new Set(["defs", "title", "desc", "metadata", "style", "script", "foreignObject", "clippath", "mask"]).has(tag)) {
+        if (
+          !new Set(["defs", "title", "desc", "metadata", "style", "script", "foreignObject", "clippath", "mask"]).has(
+            tag,
+          )
+        ) {
           unsupportedCount += 1;
         }
         return;
@@ -1225,12 +1280,16 @@
         copySafeAttribute(source, target, "cy", isSafeNumber);
         nodeEstimate = 4;
       } else if (tag === "ellipse") {
-        valid = copySafeAttribute(source, target, "rx", isSafeNumber) && copySafeAttribute(source, target, "ry", isSafeNumber);
+        valid =
+          copySafeAttribute(source, target, "rx", isSafeNumber) &&
+          copySafeAttribute(source, target, "ry", isSafeNumber);
         copySafeAttribute(source, target, "cx", isSafeNumber);
         copySafeAttribute(source, target, "cy", isSafeNumber);
         nodeEstimate = 4;
       } else if (tag === "rect") {
-        valid = copySafeAttribute(source, target, "width", isSafeNumber) && copySafeAttribute(source, target, "height", isSafeNumber);
+        valid =
+          copySafeAttribute(source, target, "width", isSafeNumber) &&
+          copySafeAttribute(source, target, "height", isSafeNumber);
         ["x", "y", "rx", "ry"].forEach((name) => copySafeAttribute(source, target, name, isSafeNumber));
         nodeEstimate = 4;
       } else if (tag === "line") {
@@ -1268,23 +1327,40 @@
     }
 
     const serializer = new XMLSerializer();
-    const markup = Array.from(safeRoot.childNodes).map((node) => serializer.serializeToString(node)).join("");
+    const markup = Array.from(safeRoot.childNodes)
+      .map((node) => serializer.serializeToString(node))
+      .join("");
     const diagnostics = [
-      { type: "success", text: `${geometryCount} géométrie${geometryCount > 1 ? "s" : ""} compatible${geometryCount > 1 ? "s" : ""} détectée${geometryCount > 1 ? "s" : ""}.` },
+      {
+        type: "success",
+        text: `${geometryCount} géométrie${geometryCount > 1 ? "s" : ""} compatible${geometryCount > 1 ? "s" : ""} détectée${geometryCount > 1 ? "s" : ""}.`,
+      },
       { type: "success", text: `ViewBox normalisé : ${round(minX)} ${round(minY)} ${round(width)} ${round(height)}.` },
     ];
 
     if (transformedCount > 0) {
-      diagnostics.push({ type: "success", text: `${transformedCount} transformation${transformedCount > 1 ? "s" : ""} conservée${transformedCount > 1 ? "s" : ""}.` });
+      diagnostics.push({
+        type: "success",
+        text: `${transformedCount} transformation${transformedCount > 1 ? "s" : ""} conservée${transformedCount > 1 ? "s" : ""}.`,
+      });
     }
     if (unsupportedCount > 0) {
-      diagnostics.push({ type: "warning", text: `${unsupportedCount} élément${unsupportedCount > 1 ? "s" : ""} non géométrique${unsupportedCount > 1 ? "s" : ""} ignoré${unsupportedCount > 1 ? "s" : ""} (texte, image, filtre ou balise non prise en charge).` });
+      diagnostics.push({
+        type: "warning",
+        text: `${unsupportedCount} élément${unsupportedCount > 1 ? "s" : ""} non géométrique${unsupportedCount > 1 ? "s" : ""} ignoré${unsupportedCount > 1 ? "s" : ""} (texte, image, filtre ou balise non prise en charge).`,
+      });
     }
     if (hasOpenGeometry) {
-      diagnostics.push({ type: "warning", text: "Au moins un contour paraît ouvert. Vérifiez le mode de fermeture dans l’atelier." });
+      diagnostics.push({
+        type: "warning",
+        text: "Au moins un contour paraît ouvert. Vérifiez le mode de fermeture dans l’atelier.",
+      });
     }
     if (hasOpenGeometry && !allClosed && geometries.some((item) => item.closed)) {
-      diagnostics.push({ type: "warning", text: "Le fichier mélange contours ouverts et fermés. Cette version applique une règle de fermeture commune au niveau." });
+      diagnostics.push({
+        type: "warning",
+        text: "Le fichier mélange contours ouverts et fermés. Cette version applique une règle de fermeture commune au niveau.",
+      });
     }
     if (compoundPathCount > 0) {
       diagnostics.push({
@@ -1333,7 +1409,9 @@
         const outgoing = finitePoint(rawPoint.out) || clone(anchor);
         const mirror = new Set(["none", "angle", "angle-length"]).has(rawPoint.mirror)
           ? rawPoint.mirror
-          : (rawPoint.linked === false ? "none" : "angle");
+          : rawPoint.linked === false
+            ? "none"
+            : "angle";
         points.push({
           x: anchor.x,
           y: anchor.y,
@@ -1345,7 +1423,11 @@
       }
       if (points.length < 2) continue;
       if (candidate.segmentKinds != null && points.length !== rawPoints.length) continue;
-      const closeIndex = clamp(Number.isInteger(candidate.closeIndex) ? candidate.closeIndex : 0, 0, Math.max(0, points.length - 2));
+      const closeIndex = clamp(
+        Number.isInteger(candidate.closeIndex) ? candidate.closeIndex : 0,
+        0,
+        Math.max(0, points.length - 2),
+      );
       const sanitizedPath = {
         points,
         closed: Boolean(candidate.closed),
@@ -1393,9 +1475,10 @@
   function sanitizeLevelDefinition(rawLevel, { regenerateId = false } = {}) {
     if (!rawLevel || typeof rawLevel !== "object") throw new Error("Définition de niveau absente.");
     const rawViewBox = Array.isArray(rawLevel.viewBox) ? rawLevel.viewBox.map(Number) : [0, 0, 1000, 700];
-    const viewBox = rawViewBox.length === 4 && rawViewBox.every(Number.isFinite) && rawViewBox[2] > 0 && rawViewBox[3] > 0
-      ? rawViewBox
-      : [0, 0, 1000, 700];
+    const viewBox =
+      rawViewBox.length === 4 && rawViewBox.every(Number.isFinite) && rawViewBox[2] > 0 && rawViewBox[3] > 0
+        ? rawViewBox
+        : [0, 0, 1000, 700];
     const targetMarkup = typeof rawLevel.targetMarkup === "string" ? rawLevel.targetMarkup : "";
     if (!targetMarkup) throw new Error("Le niveau ne contient aucune géométrie cible.");
     if (targetMarkup.length > MAX_LEVEL_MARKUP_CHARS) {
@@ -1405,13 +1488,19 @@
     const wrapped = `<svg xmlns="${SVG_NS}" viewBox="${viewBox.map(formatNumber).join(" ")}">${targetMarkup}</svg>`;
     const analysis = sanitizeSvg(wrapped);
     const idealNodes = clamp(Math.round(Number(rawLevel.idealNodes) || analysis.estimatedNodes || 2), 2, 160);
-    const maxNodes = clamp(Math.round(Number(rawLevel.maxNodes) || idealNodes + Math.max(2, Math.ceil(idealNodes * 0.25))), idealNodes, 200);
+    const maxNodes = clamp(
+      Math.round(Number(rawLevel.maxNodes) || idealNodes + Math.max(2, Math.ceil(idealNodes * 0.25))),
+      idealNodes,
+      200,
+    );
     const closed = rawLevel.closed == null ? analysis.closed : Boolean(rawLevel.closed);
     const starts = sanitizePointList(rawLevel.starts, Math.max(1, analysis.geometryCount));
     const ends = sanitizePointList(rawLevel.ends, Math.max(1, analysis.geometryCount));
     const solution = sanitizeSolution(rawLevel.solution);
     const allowedProfiles = new Set(["figma", "illustrator", "bezier-game"]);
-    const recommendedProfile = allowedProfiles.has(rawLevel.recommendedProfile) ? rawLevel.recommendedProfile : "bezier-game";
+    const recommendedProfile = allowedProfiles.has(rawLevel.recommendedProfile)
+      ? rawLevel.recommendedProfile
+      : "bezier-game";
 
     return {
       id: regenerateId || !isSafeLevelId(rawLevel.id) ? makeId("svg") : rawLevel.id.trim(),
@@ -1425,7 +1514,7 @@
       idealNodes,
       maxNodes,
       closed,
-      starts: starts.length ? starts : (analysis.start ? [analysis.start] : []),
+      starts: starts.length ? starts : analysis.start ? [analysis.start] : [],
       ends: closed ? [] : ends,
       targetContours: clamp(Math.round(Number(rawLevel.targetContours) || analysis.geometryCount || 1), 1, 64),
       passScore: clamp(Math.round(Number(rawLevel.passScore) || 68), 40, 100),

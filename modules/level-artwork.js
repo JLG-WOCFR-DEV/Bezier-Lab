@@ -3,10 +3,33 @@
 
   const SVG_NS = "http://www.w3.org/2000/svg";
   const tags = new Set(["path", "circle", "ellipse", "rect", "g", "line", "polyline", "polygon"]);
-  const geometry = new Set(["d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "points", "transform", "stroke-width", "stroke-dasharray", "stroke-dashoffset", "stroke-miterlimit"]);
+  const geometry = new Set([
+    "d",
+    "cx",
+    "cy",
+    "r",
+    "rx",
+    "ry",
+    "x",
+    "y",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "width",
+    "height",
+    "points",
+    "transform",
+    "stroke-width",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-miterlimit",
+  ]);
   const enums = {
-    "fill-rule": ["evenodd", "nonzero"], "clip-rule": ["evenodd", "nonzero"],
-    "stroke-linecap": ["butt", "round", "square"], "stroke-linejoin": ["miter", "round", "bevel"],
+    "fill-rule": ["evenodd", "nonzero"],
+    "clip-rule": ["evenodd", "nonzero"],
+    "stroke-linecap": ["butt", "round", "square"],
+    "stroke-linejoin": ["miter", "round", "bevel"],
   };
 
   // Rebuild an inert SVG tree. No HTML, links, styles, IDs, event handlers,
@@ -24,14 +47,27 @@
       if (depth > 24 || ++count > 1000 || source.namespaceURI !== SVG_NS || !tags.has(source.localName)) return;
       const element = document.createElementNS(SVG_NS, source.localName);
       for (const { name, value } of source.attributes) {
-        if (geometry.has(name) && /^[\d\s.,+eEa-zA-Z()-]*$/.test(value) && !/url|javascript/i.test(value)) element.setAttribute(name, value);
+        if (geometry.has(name) && /^[\d\s.,+eEa-zA-Z()-]*$/.test(value) && !/url|javascript/i.test(value))
+          element.setAttribute(name, value);
         else if (enums[name]?.includes(value)) element.setAttribute(name, value);
-        else if (["opacity", "fill-opacity", "stroke-opacity"].includes(name) && value.trim() && Number.isFinite(Number(value))) element.setAttribute(name, String(Math.max(0, Math.min(1, Number(value)))));
+        else if (
+          ["opacity", "fill-opacity", "stroke-opacity"].includes(name) &&
+          value.trim() &&
+          Number.isFinite(Number(value))
+        )
+          element.setAttribute(name, String(Math.max(0, Math.min(1, Number(value)))));
         else if (name === "fill" || name === "stroke") {
-          element.setAttribute(name, value === "none" ? "none" : /^#(?:fff|ffffff)$/i.test(value) ? "var(--artwork-paper)" : "currentColor");
+          element.setAttribute(
+            name,
+            value === "none" ? "none" : /^#(?:fff|ffffff)$/i.test(value) ? "var(--artwork-paper)" : "currentColor",
+          );
         }
       }
-      if (!source.hasAttribute("stroke") && (source.getAttribute("fill") === "none" || ["line", "polyline"].includes(source.localName))) element.setAttribute("stroke", "currentColor");
+      if (
+        !source.hasAttribute("stroke") &&
+        (source.getAttribute("fill") === "none" || ["line", "polyline"].includes(source.localName))
+      )
+        element.setAttribute("stroke", "currentColor");
       parent.append(element);
       for (const child of source.children) copy(child, element, depth + 1);
     }

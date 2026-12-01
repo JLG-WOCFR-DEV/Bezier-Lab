@@ -60,18 +60,27 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   const runtimeErrors = [];
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
-  page.on("requestfailed", (request) => runtimeErrors.push(`${request.url()}: ${request.failure()?.errorText || "requête échouée"}`));
+  page.on("requestfailed", (request) =>
+    runtimeErrors.push(`${request.url()}: ${request.failure()?.errorText || "requête échouée"}`),
+  );
   await page.goto(`http://127.0.0.1:${server.address().port}/performance.html`, { waitUntil: "networkidle" });
-  await page.waitForFunction(() => ["complete", "failed"].includes(document.documentElement.dataset.performanceStatus), null, { timeout: 120000 });
+  await page.waitForFunction(
+    () => ["complete", "failed"].includes(document.documentElement.dataset.performanceStatus),
+    null,
+    { timeout: 120000 },
+  );
   const status = await page.locator("html").getAttribute("data-performance-status");
-  if (status !== "complete") throw new Error(await page.evaluate(() => window.BezierPerformanceError || "Benchmark incomplet"));
+  if (status !== "complete")
+    throw new Error(await page.evaluate(() => window.BezierPerformanceError || "Benchmark incomplet"));
   benchmark = await page.evaluate(() => window.BezierPerformanceReport);
-  budgets = await page.locator("#budgets .budget").evaluateAll((items) => items.map((item) => ({
-    title: item.querySelector("strong")?.textContent || "",
-    detail: item.querySelector("small")?.textContent || "",
-    value: item.querySelector("code")?.textContent || "",
-    passed: item.classList.contains("is-pass"),
-  })));
+  budgets = await page.locator("#budgets .budget").evaluateAll((items) =>
+    items.map((item) => ({
+      title: item.querySelector("strong")?.textContent || "",
+      detail: item.querySelector("small")?.textContent || "",
+      value: item.querySelector("code")?.textContent || "",
+      passed: item.classList.contains("is-pass"),
+    })),
+  );
   await page.setViewportSize({ width: 1024, height: 800 });
   const actionAlignment = await page.locator(".actions").evaluate((actions) => {
     const controls = Array.from(actions.children, (element) => element.getBoundingClientRect());
@@ -82,7 +91,9 @@ try {
     return {
       wrapped,
       error: wrapped
-        ? Math.abs(centerX(editor) - (Math.min(run.left, exportButton.left) + Math.max(run.right, exportButton.right)) / 2)
+        ? Math.abs(
+            centerX(editor) - (Math.min(run.left, exportButton.left) + Math.max(run.right, exportButton.right)) / 2,
+          )
         : Math.max(...controls.map(centerY)) - Math.min(...controls.map(centerY)),
     };
   });
@@ -198,7 +209,12 @@ async function measureFiles(files) {
   const entries = [];
   for (const file of files) {
     const content = await readFile(path.join(root, file));
-    entries.push({ file, raw: content.byteLength, gzip: gzipSync(content).byteLength, brotli: brotliCompressSync(content).byteLength });
+    entries.push({
+      file,
+      raw: content.byteLength,
+      gzip: gzipSync(content).byteLength,
+      brotli: brotliCompressSync(content).byteLength,
+    });
   }
   return {
     files: entries,
@@ -274,7 +290,11 @@ const qaPerformance = {
 };
 
 if (update) {
-  await writeFile(path.join(root, "PERFORMANCE-RESULTS.json"), `${JSON.stringify(performanceResults, null, 2)}\n`, "utf8");
+  await writeFile(
+    path.join(root, "PERFORMANCE-RESULTS.json"),
+    `${JSON.stringify(performanceResults, null, 2)}\n`,
+    "utf8",
+  );
   await writeFile(path.join(root, "QA-PERFORMANCE.json"), `${JSON.stringify(qaPerformance, null, 2)}\n`, "utf8");
   console.log("✓ Rapports de performance 2.3 mis à jour");
 } else {
@@ -293,24 +313,27 @@ if (update) {
     estimatedInputBytes: fixture.estimatedInputBytes,
     outputBuffers: fixture.outputBuffers,
   }));
-  const synchronized = JSON.stringify(stored.payload) === JSON.stringify(payload)
-    && stored.dom?.initial === benchmark.lazyLoading.initialDom
-    && stored.lazyLoading?.workshopInitiallyLoaded === benchmark.lazyLoading.workshopInitiallyLoaded
-    && stored.lazyLoading?.workshopDeferred === benchmark.lazyLoading.workshopDeferred
-    && stored.lazyLoading?.workshopStatus === benchmark.lazyLoading.workshopStatus
-    && stored.lazyLoading?.storageInitiallyLoaded === benchmark.lazyLoading.storageInitiallyLoaded
-    && stored.lazyLoading?.storageDeferred === benchmark.lazyLoading.storageDeferred
-    && stored.lazyLoading?.storageStatus === benchmark.lazyLoading.storageStatus
-    && JSON.stringify(stored.lazyLoading?.featureStatuses) === JSON.stringify(benchmark.lazyLoading.featureStatuses)
-    && stored.geometry?.initialStatus === benchmark.geometry.initialStatus
-    && stored.geometry?.engine === benchmark.geometry.engine
-    && stored.geometry?.version === benchmark.geometry.version
-    && JSON.stringify(storedCorpus) === JSON.stringify(currentCorpus)
-    && JSON.stringify(stored.geometry?.fallbacks) === JSON.stringify(benchmark.geometry.fallbacks)
-    && stored.geometry?.allocationsApprox?.estimatedInputBytes === benchmark.geometry.allocationsApprox?.estimatedInputBytes
-    && stored.geometry?.allocationsApprox?.estimatedOutputBytes === benchmark.geometry.allocationsApprox?.estimatedOutputBytes
-    && JSON.stringify((stored.budgets || []).map(({ title, detail }) => ({ title, detail })))
-      === JSON.stringify(budgets.map(({ title, detail }) => ({ title, detail })));
+  const synchronized =
+    JSON.stringify(stored.payload) === JSON.stringify(payload) &&
+    stored.dom?.initial === benchmark.lazyLoading.initialDom &&
+    stored.lazyLoading?.workshopInitiallyLoaded === benchmark.lazyLoading.workshopInitiallyLoaded &&
+    stored.lazyLoading?.workshopDeferred === benchmark.lazyLoading.workshopDeferred &&
+    stored.lazyLoading?.workshopStatus === benchmark.lazyLoading.workshopStatus &&
+    stored.lazyLoading?.storageInitiallyLoaded === benchmark.lazyLoading.storageInitiallyLoaded &&
+    stored.lazyLoading?.storageDeferred === benchmark.lazyLoading.storageDeferred &&
+    stored.lazyLoading?.storageStatus === benchmark.lazyLoading.storageStatus &&
+    JSON.stringify(stored.lazyLoading?.featureStatuses) === JSON.stringify(benchmark.lazyLoading.featureStatuses) &&
+    stored.geometry?.initialStatus === benchmark.geometry.initialStatus &&
+    stored.geometry?.engine === benchmark.geometry.engine &&
+    stored.geometry?.version === benchmark.geometry.version &&
+    JSON.stringify(storedCorpus) === JSON.stringify(currentCorpus) &&
+    JSON.stringify(stored.geometry?.fallbacks) === JSON.stringify(benchmark.geometry.fallbacks) &&
+    stored.geometry?.allocationsApprox?.estimatedInputBytes ===
+      benchmark.geometry.allocationsApprox?.estimatedInputBytes &&
+    stored.geometry?.allocationsApprox?.estimatedOutputBytes ===
+      benchmark.geometry.allocationsApprox?.estimatedOutputBytes &&
+    JSON.stringify((stored.budgets || []).map(({ title, detail }) => ({ title, detail }))) ===
+      JSON.stringify(budgets.map(({ title, detail }) => ({ title, detail })));
   budgets.push({
     title: "Rapport performance synchronisé",
     detail: "métriques structurelles identiques à QA-PERFORMANCE.json",
@@ -319,6 +342,7 @@ if (update) {
   });
 }
 
-for (const budget of budgets) console.log(`${budget.passed ? "✓" : "✗"} ${budget.title}: ${budget.value} (${budget.detail})`);
+for (const budget of budgets)
+  console.log(`${budget.passed ? "✓" : "✗"} ${budget.title}: ${budget.value} (${budget.detail})`);
 const failures = budgets.filter((budget) => !budget.passed);
 if (failures.length) process.exitCode = 1;

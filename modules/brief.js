@@ -164,7 +164,8 @@
       // Le navigateur restitue généralement le focus avant cet événement.
       // Ne pas le reprendre si l’utilisateur a déjà choisi un autre contrôle.
       const focused = document.activeElement;
-      if (returnFocus?.isConnected && (focused === document.body || dialog.contains(focused))) returnFocus.focus({ preventScroll: true });
+      if (returnFocus?.isConnected && (focused === document.body || dialog.contains(focused)))
+        returnFocus.focus({ preventScroll: true });
     });
     document.body.appendChild(dialog);
     return dialog;

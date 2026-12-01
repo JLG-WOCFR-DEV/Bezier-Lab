@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { traceLessonGestures } from "./tutorial-lessons.mjs";
 
-const settle = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const settle = (page) =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const directory = new URL("artifacts/academy-introduction/", import.meta.url);
 
 async function framing(page) {
   return page.evaluate(() => {
     const level = window.BEZIER_ACADEMY_LEVELS.find((item) => item.id === window.BezierLab.getState().levelId);
     const timeline = window.BezierPenDemoModel.build(level);
-    const stage = document.getElementById("game-stage"), matrix = stage.getScreenCTM();
+    const stage = document.getElementById("game-stage"),
+      matrix = stage.getScreenCTM();
     const top = document.querySelector(".stage-toolbar").getBoundingClientRect().bottom;
     const bottom = document.querySelector(".bottom-command-dock").getBoundingClientRect().top;
     const positions = timeline.phases.flatMap((phase) => [phase.from, phase.to]);
@@ -19,14 +21,22 @@ async function framing(page) {
 }
 
 function assertFraming(result, label) {
-  assert.ok(result.points.every((p) => p.x >= 12 && p.x <= result.width - 12 && p.y >= result.top + 8 && p.y <= result.bottom - 8),
-    `${label} : une position de la plume est masquée ou hors écran : ${JSON.stringify(result)}`);
+  assert.ok(
+    result.points.every(
+      (p) => p.x >= 12 && p.x <= result.width - 12 && p.y >= result.top + 8 && p.y <= result.bottom - 8,
+    ),
+    `${label} : une position de la plume est masquée ou hors écran : ${JSON.stringify(result)}`,
+  );
 }
 
 export async function runAcademyIntroductionChecks(context, url) {
   await mkdir(directory, { recursive: true });
   const cases = [];
-  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 280, height: 844 }]) {
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 390, height: 844 },
+    { width: 280, height: 844 },
+  ]) {
     const page = await context.newPage();
     try {
       await page.setViewportSize(viewport);
@@ -51,8 +61,16 @@ export async function runAcademyIntroductionChecks(context, url) {
       assertFraming(await framing(page), `${viewport.width}px Segment`);
       await traceLessonGestures(page, "segment-ouvert", { steps: [0] });
       await settle(page);
-      assert.deepEqual(await page.locator(".header-view-controls").boundingBox(), header, "Le premier clic déplace les commandes");
-      assert.equal(await page.locator("#game-stage").getAttribute("viewBox"), camera, "Le premier clic déplace la cible");
+      assert.deepEqual(
+        await page.locator(".header-view-controls").boundingBox(),
+        header,
+        "Le premier clic déplace les commandes",
+      );
+      assert.equal(
+        await page.locator("#game-stage").getAttribute("viewBox"),
+        camera,
+        "Le premier clic déplace la cible",
+      );
       assert.ok(await page.locator(".layout-switcher").isHidden(), "Les profils réapparaissent pendant le dessin");
       await traceLessonGestures(page, "segment-ouvert", { steps: [1] });
       await page.locator("#stage-result-sheet.is-academy-intro").waitFor({ state: "visible" });
@@ -84,15 +102,26 @@ export async function runAcademyIntroductionChecks(context, url) {
       await traceLessonGestures(page, "angle-droit");
       await page.locator("#stage-result-next").click();
       await page.waitForFunction(() => window.BezierLab.getState().levelId === "chevron-45");
-      assert.equal(await page.evaluate(() => window.BezierAcademyLesson.isActive()), false, "Une leçon guidée est imposée au troisième niveau");
+      assert.equal(
+        await page.evaluate(() => window.BezierAcademyLesson.isActive()),
+        false,
+        "Une leçon guidée est imposée au troisième niveau",
+      );
       await page.locator("#stage-levels-button").click();
       await page.locator("#stage-level-picker:popover-open").waitFor();
       await settle(page); // The native popover dispatches its toggle event asynchronously.
       assert.equal(await page.locator("#stage-levels-button").getAttribute("aria-expanded"), "true");
       assert.equal(await page.locator("#stage-level-select option").count(), 22);
-      assert.ok(await page.locator("#level-panel").isHidden() && await page.locator("#inspector-panel").isHidden(), "Niveaux ouvre l’atelier complet");
+      assert.ok(
+        (await page.locator("#level-panel").isHidden()) && (await page.locator("#inspector-panel").isHidden()),
+        "Niveaux ouvre l’atelier complet",
+      );
       await page.locator("#stage-level-select").selectOption("pont-courbe");
-      assert.equal(await page.evaluate(() => window.BezierLab.getState().levelId), "chevron-45", "La sélection change de niveau avant confirmation");
+      assert.equal(
+        await page.evaluate(() => window.BezierLab.getState().levelId),
+        "chevron-45",
+        "La sélection change de niveau avant confirmation",
+      );
       await page.locator("#stage-level-open").click();
       await page.locator('#stage-frame[data-level-demo="pont-courbe"]').waitFor();
       await settle(page);
@@ -108,9 +137,22 @@ export async function runAcademyIntroductionChecks(context, url) {
       await settle(page);
       assert.equal(await page.locator("html").getAttribute("data-academy-focus"), "false");
       assert.ok(await page.locator(".layout-switcher").isVisible(), "Outils ne révèle plus les profils");
-      assert.equal(await page.evaluate(() => window.BezierLab.getState().paths[0].points.length), 1, "Outils perd le dessin");
-      cases.push({ ...viewport, segmentAutomatic: true, stableHeader: true, framedHandles: true, picker: true, undo: true });
-    } finally { await page.close(); }
+      assert.equal(
+        await page.evaluate(() => window.BezierLab.getState().paths[0].points.length),
+        1,
+        "Outils perd le dessin",
+      );
+      cases.push({
+        ...viewport,
+        segmentAutomatic: true,
+        stableHeader: true,
+        framedHandles: true,
+        picker: true,
+        undo: true,
+      });
+    } finally {
+      await page.close();
+    }
   }
   const page = await context.newPage();
   try {
@@ -133,8 +175,14 @@ export async function runAcademyIntroductionChecks(context, url) {
     await page.screenshot({ path: new URL("pont-animation-pause.png", directory).pathname });
     await page.getByRole("button", { name: "Reprendre", exact: true }).click();
     await page.locator('#academy-demo-controls[data-lesson-mode="practice"]').waitFor();
-    assert.equal(await page.locator("#academy-demo-controls").getAttribute("data-lesson-step"), "0", "Le temps valide un geste");
+    assert.equal(
+      await page.locator("#academy-demo-controls").getAttribute("data-lesson-step"),
+      "0",
+      "Le temps valide un geste",
+    );
     cases.push({ motion: "normal", pause: true, timeDoesNotAdvancePractice: true });
-  } finally { await page.close(); }
+  } finally {
+    await page.close();
+  }
   return { cases, artifacts: directory.pathname };
 }

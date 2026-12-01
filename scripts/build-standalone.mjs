@@ -50,7 +50,10 @@ async function inlineLayoutAppIcons(markup) {
     const className = tag.match(/\sclass="([^"]+)"/)?.[1];
     if (!src) throw new Error(`Icône de mode sans src : ${tag}`);
     let svg = await source(src);
-    svg = svg.replace(/<\?xml[^>]*>/i, "").replace(/<!DOCTYPE[^>]*>/i, "").trim();
+    svg = svg
+      .replace(/<\?xml[^>]*>/i, "")
+      .replace(/<!DOCTYPE[^>]*>/i, "")
+      .trim();
     svg = svg.replace(/^<svg\b([^>]*)>/i, (_, attrs) => {
       const cleaned = attrs.replace(/\s+xmlns(?::[\w-]+)?="[^"]*"/g, "");
       return `<svg aria-hidden="true" class="${className}"${cleaned}>`;
@@ -90,13 +93,34 @@ async function buildStandalone() {
 
   const featureStyles = [];
   const featureScripts = [];
-  for (const feature of ["academy", "course", "learning", "level-demo", "pen-demo-model", "academy-lesson", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "continuation", "retouche", "pear", "campaign", "trace-review"]) {
+  for (const feature of [
+    "academy",
+    "course",
+    "learning",
+    "level-demo",
+    "pen-demo-model",
+    "academy-lesson",
+    "feedback-position",
+    "stack",
+    "brief",
+    "scene-reset",
+    "curriculum",
+    "tutorial-diagrams",
+    "continuation",
+    "retouche",
+    "pear",
+    "campaign",
+    "trace-review",
+  ]) {
     if (!["curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "pear"].includes(feature)) {
-      featureStyles.push(`<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`);
+      featureStyles.push(
+        `<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`,
+      );
     }
     const featurePath = feature === "curriculum" ? "levels.js" : `modules/${feature}.js`;
     const scriptText = await compactSource(featurePath);
-    if (/<\/script/i.test(scriptText)) throw new Error(`${featurePath} contient une fermeture </script> non intégrable.`);
+    if (/<\/script/i.test(scriptText))
+      throw new Error(`${featurePath} contient une fermeture </script> non intégrable.`);
     featureScripts.push(`<script id="${feature}-script-source" type="text/plain">${scriptText}</script>`);
   }
   featureStyles.push(
@@ -105,16 +129,21 @@ async function buildStandalone() {
   featureStyles.push(
     `<template id="result-style-template"><style>${await compactSource("css/result.css", "css")}</style></template>`,
   );
-  featureStyles.push(`<template id="advanced-style-template"><style>${await compactSource("css/advanced.css", "css")}</style></template>`);
+  featureStyles.push(
+    `<template id="advanced-style-template"><style>${await compactSource("css/advanced.css", "css")}</style></template>`,
+  );
   const workshopSource = await compactSource("workshop.js");
-  if (/<\/script/i.test(workshopSource)) throw new Error("workshop.js contient une fermeture </script> non intégrable.");
+  if (/<\/script/i.test(workshopSource))
+    throw new Error("workshop.js contient une fermeture </script> non intégrable.");
   featureScripts.push(`<script id="workshop-script-source" type="text/plain">${workshopSource}</script>`);
   const storageSource = await compactSource("storage.js");
   if (/<\/script/i.test(storageSource)) throw new Error("storage.js contient une fermeture </script> non intégrable.");
   featureScripts.push(`<script id="storage-script-source" type="text/plain">${storageSource}</script>`);
 
-  if (/<\/script/i.test(cavalierSource)) throw new Error("Le bundle Cavalier contient une fermeture </script> non intégrable.");
-  if (/<\/script/i.test(geometryWorkerSource)) throw new Error("geometry-worker.js contient une fermeture </script> non intégrable.");
+  if (/<\/script/i.test(cavalierSource))
+    throw new Error("Le bundle Cavalier contient une fermeture </script> non intégrable.");
+  if (/<\/script/i.test(geometryWorkerSource))
+    throw new Error("geometry-worker.js contient une fermeture </script> non intégrable.");
   // Intégrer core au même moment que les sources différées évite qu'une
   // chaîne pédagogique ressemblant à une balise <script> soit prise pour
   // le véritable point d'entrée lors d'un second remplacement par RegExp.
@@ -125,7 +154,13 @@ async function buildStandalone() {
     `<script id="cavalier-contours-script-source" type="text/plain">${cavalierSource}</script>`,
     `<script id="geometry-worker-script-source" type="text/plain">${geometryWorkerSource}</script>`,
   ].join("");
-  const embeddedSources = [...featureStyles, ...featureScripts, geometrySource, bundledCore, `<style>${baseCss}</style>`];
+  const embeddedSources = [
+    ...featureStyles,
+    ...featureScripts,
+    geometrySource,
+    bundledCore,
+    `<style>${baseCss}</style>`,
+  ];
   document = replaceOnce(
     document,
     /<script defer="" src="core\.js"><\/script>/,
@@ -133,7 +168,20 @@ async function buildStandalone() {
     "Le point d’injection des fonctions différées",
   );
 
-  for (const bundle of ["geometry-core", "state-codecs", "editor-history", "levels-base", "storage-loader", "perf", "pen-catalog", "workshop-loader", "modules/level-artwork", "app", "geometry-loader", "feature-loader"]) {
+  for (const bundle of [
+    "geometry-core",
+    "state-codecs",
+    "editor-history",
+    "levels-base",
+    "storage-loader",
+    "perf",
+    "pen-catalog",
+    "workshop-loader",
+    "modules/level-artwork",
+    "app",
+    "geometry-loader",
+    "feature-loader",
+  ]) {
     const scriptText = await compactSource(`${bundle}.js`);
     if (/<\/script/i.test(scriptText)) throw new Error(`${bundle}.js contient une fermeture </script> non intégrable.`);
     const embeddedScript = `<script>${scriptText}</script>`;
@@ -147,7 +195,8 @@ async function buildStandalone() {
   }
 
   for (const embeddedSource of embeddedSources) {
-    if (!document.includes(embeddedSource)) throw new Error("Une source intégrée au standalone a été altérée pendant l’assemblage.");
+    if (!document.includes(embeddedSource))
+      throw new Error("Une source intégrée au standalone a été altérée pendant l’assemblage.");
   }
 
   return `${document}\n`;
@@ -159,11 +208,20 @@ async function listFiles(directory = root) {
   for (const entry of entries) {
     // Finder peut recréer ce fichier entre la génération et la vérification.
     // Ce cache du système n'est ni une source produit ni une preuve de livraison.
-    if (entry.name === ".DS_Store" || entry.name === ".git" || entry.name === "node_modules" || entry.name === "artifacts" || entry.name === "visual-failures" || entry.name === "playwright-report" || entry.name === "test-results") continue;
+    if (
+      entry.name === ".DS_Store" ||
+      entry.name === ".git" ||
+      entry.name === "node_modules" ||
+      entry.name === "artifacts" ||
+      entry.name === "visual-failures" ||
+      entry.name === "playwright-report" ||
+      entry.name === "test-results"
+    )
+      continue;
     const absolute = path.join(directory, entry.name);
     // Le cache de sessions du détecteur change sans modification du produit.
     if (path.relative(root, absolute) === ".impeccable/hook.cache.json") continue;
-    if (entry.isDirectory()) files.push(...await listFiles(absolute));
+    if (entry.isDirectory()) files.push(...(await listFiles(absolute)));
     else if (absolute !== manifestPath) files.push(absolute);
   }
   return files.sort((a, b) => a.localeCompare(b, "en"));
@@ -181,14 +239,22 @@ async function buildManifest(standaloneContent) {
 }
 
 function changedManifestFiles(current, expected) {
-  const entries = (value) => new Map(value.trim().split("\n").filter(Boolean).map((line) => {
-    const separator = line.indexOf("  ");
-    return [line.slice(separator + 2), line.slice(0, separator)];
-  }));
+  const entries = (value) =>
+    new Map(
+      value
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => {
+          const separator = line.indexOf("  ");
+          return [line.slice(separator + 2), line.slice(0, separator)];
+        }),
+    );
   const before = entries(current);
   const after = entries(expected);
-  return Array.from(new Set([...before.keys(), ...after.keys()]))
-    .filter((file) => before.get(file) !== after.get(file));
+  return Array.from(new Set([...before.keys(), ...after.keys()])).filter(
+    (file) => before.get(file) !== after.get(file),
+  );
 }
 
 const standalone = await buildStandalone();

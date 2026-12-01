@@ -7,7 +7,10 @@ vm.runInNewContext(await readFile(new URL("../levels.js", import.meta.url), "utf
 const escape = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 const blocks = Object.fromEntries(scope.window.BEZIER_ACADEMY_BLOCKS.map((block) => [block.id, block.title]));
 function svg(level, size) {
-  const markers = [...level.starts.map((p) => ({ ...p, kind: "start" })), ...level.ends.map((p) => ({ ...p, kind: "end" }))];
+  const markers = [
+    ...level.starts.map((p) => ({ ...p, kind: "start" })),
+    ...level.ends.map((p) => ({ ...p, kind: "end" })),
+  ];
   return `<svg class="contour ${size}" viewBox="${level.viewBox.join(" ")}" role="img" aria-label="Contour ${escape(level.title)}"><g class="ink">${level.targetMarkup}</g>${markers.map((p) => `<circle class="${p.kind}" cx="${p.x}" cy="${p.y}" r="8"/>`).join("")}</svg>`;
 }
 function catalog(levels, title, label) {
@@ -27,7 +30,8 @@ for (const svg of document.querySelectorAll('.contour')) {
 </script></body></html>\n`;
 const destination = new URL("../docs/academy-contours.html", import.meta.url);
 if (process.argv.includes("--check")) {
-  if (await readFile(destination, "utf8") !== html) throw new Error("Régénérez docs/academy-contours.html avec npm run build:contours.");
+  if ((await readFile(destination, "utf8")) !== html)
+    throw new Error("Régénérez docs/academy-contours.html avec npm run build:contours.");
   console.log("Planche autonome conforme aux 46 contours du catalogue.");
 } else {
   await writeFile(destination, html);

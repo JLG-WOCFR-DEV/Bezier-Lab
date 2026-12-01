@@ -10,8 +10,16 @@
   const { HINT_LEVELS, PEN_PROFILE_IDS } = Catalog;
   const BEZIER_GAME_REFERENCES = Object.freeze({
     house: Object.freeze({ label: "Maison", viewBox: [0, 0, 300, 400], path: "M150 0L300 150V400H0V150Z" }),
-    circle: Object.freeze({ label: "Cercle", viewBox: [0, 0, 220, 220], path: "M0 110C0 50 50 0 110 0S220 50 220 110 170 220 110 220 0 170 0 110Z" }),
-    heart: Object.freeze({ label: "Cœur", viewBox: [-110, -70, 520, 490], path: "M150 60C0-60-100 200 150 300 400 200 300-60 150 60Z" }),
+    circle: Object.freeze({
+      label: "Cercle",
+      viewBox: [0, 0, 220, 220],
+      path: "M0 110C0 50 50 0 110 0S220 50 220 110 170 220 110 220 0 170 0 110Z",
+    }),
+    heart: Object.freeze({
+      label: "Cœur",
+      viewBox: [-110, -70, 520, 490],
+      path: "M150 60C0-60-100 200 150 300 400 200 300-60 150 60Z",
+    }),
   });
 
   function create(host) {
@@ -85,7 +93,13 @@
       const catalog = document.createElement("details");
       catalog.id = "workshop-reference-catalog";
       catalog.className = "workshop-reference-catalog";
-      catalog.innerHTML = `<summary>Formes test</summary><div><strong>The Bézier Game</strong><span>Références du tutoriel officiel, pour comparer le comportement.</span>${Object.entries(BEZIER_GAME_REFERENCES).map(([id, shape]) => `<button data-reference-shape="${id}" type="button">${shape.label}</button>`).join("")}<a href="https://bezier.method.ac/" rel="noopener noreferrer" target="_blank">Ouvrir l’original</a></div>`;
+      catalog.innerHTML = `<summary>Formes test</summary><div><strong>The Bézier Game</strong><span>Références du tutoriel officiel, pour comparer le comportement.</span>${Object.entries(
+        BEZIER_GAME_REFERENCES,
+      )
+        .map(([id, shape]) => `<button data-reference-shape="${id}" type="button">${shape.label}</button>`)
+        .join(
+          "",
+        )}<a href="https://bezier.method.ac/" rel="noopener noreferrer" target="_blank">Ouvrir l’original</a></div>`;
       catalog.addEventListener("click", (event) => {
         const button = event.target.closest?.("[data-reference-shape]");
         if (!button) return;
@@ -98,7 +112,8 @@
       if (!document.getElementById("workshop-reference-style")) {
         const style = document.createElement("style");
         style.id = "workshop-reference-style";
-        style.textContent = ".workshop-reference-catalog{position:relative}.workshop-reference-catalog summary{min-height:34px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700}.workshop-reference-catalog>div{position:absolute;top:calc(100% + 6px);right:0;z-index:8;display:grid;gap:6px;width:230px;padding:12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--panel-strong);box-shadow:var(--shadow-md)}.workshop-reference-catalog span{color:var(--muted);font-size:10px;line-height:1.4}.workshop-reference-catalog button,.workshop-reference-catalog a{min-height:30px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--ink);font:600 10px var(--font-sans);text-align:left;text-decoration:none}";
+        style.textContent =
+          ".workshop-reference-catalog{position:relative}.workshop-reference-catalog summary{min-height:34px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700}.workshop-reference-catalog>div{position:absolute;top:calc(100% + 6px);right:0;z-index:8;display:grid;gap:6px;width:230px;padding:12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--panel-strong);box-shadow:var(--shadow-md)}.workshop-reference-catalog span{color:var(--muted);font-size:10px;line-height:1.4}.workshop-reference-catalog button,.workshop-reference-catalog a{min-height:30px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--ink);font:600 10px var(--font-sans);text-align:left;text-decoration:none}";
         document.head.appendChild(style);
       }
     }
@@ -115,27 +130,31 @@
 
     function getWorkshopState() {
       const workshop = state.workshop;
-      return workshop ? clone({
-        fileName: workshop.fileName,
-        editLevelId: workshop.editLevelId,
-        closed: workshop.closed,
-        starts: workshop.starts,
-        ends: workshop.ends,
-        geometryCount: workshop.analysis?.geometryCount || 0,
-        hasSolution: Array.isArray(workshop.solution) && workshop.solution.length > 0,
-        constructive: workshop.constructive ? {
-          a: workshop.constructive.a,
-          b: workshop.constructive.b,
-          operation: workshop.constructive.operation,
-          selecting: workshop.constructive.selecting,
-          preview: workshop.constructive.preview,
-          offsetOperand: workshop.constructive.offsetOperand,
-          offsetDistance: clamp(Number($.workshopOffsetDistance?.value) || 0, -80, 80),
-          offsetPreview: workshop.constructive.offsetPreview,
-          history: workshop.constructive.history.length,
-          revision: workshop.constructive.revision,
-        } : null,
-      }) : null;
+      return workshop
+        ? clone({
+            fileName: workshop.fileName,
+            editLevelId: workshop.editLevelId,
+            closed: workshop.closed,
+            starts: workshop.starts,
+            ends: workshop.ends,
+            geometryCount: workshop.analysis?.geometryCount || 0,
+            hasSolution: Array.isArray(workshop.solution) && workshop.solution.length > 0,
+            constructive: workshop.constructive
+              ? {
+                  a: workshop.constructive.a,
+                  b: workshop.constructive.b,
+                  operation: workshop.constructive.operation,
+                  selecting: workshop.constructive.selecting,
+                  preview: workshop.constructive.preview,
+                  offsetOperand: workshop.constructive.offsetOperand,
+                  offsetDistance: clamp(Number($.workshopOffsetDistance?.value) || 0, -80, 80),
+                  offsetPreview: workshop.constructive.offsetPreview,
+                  history: workshop.constructive.history.length,
+                  revision: workshop.constructive.revision,
+                }
+              : null,
+          })
+        : null;
     }
 
     function customLevelIndexById(levelId) {
@@ -173,24 +192,31 @@
 
     function sampleWorkshopGeometry() {
       if (!state.workshop?.analysis || !$.workshopTargetLayer) return [];
-      const elements = Array.from($.workshopTargetLayer.querySelectorAll("path,circle,ellipse,rect,line,polyline,polygon"))
-        .filter((element) => element.dataset.targetFillSource !== "true");
-      const samples = elements.map((element, fallbackIndex) => {
-        const geometryIndex = Number.isFinite(Number(element.dataset.geometryIndex))
-          ? Number(element.dataset.geometryIndex)
-          : fallbackIndex;
-        let length = 0;
-        try { length = element.getTotalLength(); } catch (_error) { length = 0; }
-        const count = Math.max(40, Math.min(360, Math.round(length / 5) || 80));
-        const points = [];
-        if (Number.isFinite(length) && length > 0) {
-          for (let index = 0; index < count; index += 1) {
-            const local = element.getPointAtLength((index / Math.max(1, count - 1)) * length);
-            points.push(workshopRootPoint(element, local));
+      const elements = Array.from(
+        $.workshopTargetLayer.querySelectorAll("path,circle,ellipse,rect,line,polyline,polygon"),
+      ).filter((element) => element.dataset.targetFillSource !== "true");
+      const samples = elements
+        .map((element, fallbackIndex) => {
+          const geometryIndex = Number.isFinite(Number(element.dataset.geometryIndex))
+            ? Number(element.dataset.geometryIndex)
+            : fallbackIndex;
+          let length = 0;
+          try {
+            length = element.getTotalLength();
+          } catch (_error) {
+            length = 0;
           }
-        }
-        return { index: geometryIndex, element, length, points };
-      }).sort((a, b) => a.index - b.index);
+          const count = Math.max(40, Math.min(360, Math.round(length / 5) || 80));
+          const points = [];
+          if (Number.isFinite(length) && length > 0) {
+            for (let index = 0; index < count; index += 1) {
+              const local = element.getPointAtLength((index / Math.max(1, count - 1)) * length);
+              points.push(workshopRootPoint(element, local));
+            }
+          }
+          return { index: geometryIndex, element, length, points };
+        })
+        .sort((a, b) => a.index - b.index);
       state.workshop.geometrySamples = samples;
       return samples;
     }
@@ -225,7 +251,8 @@
       for (let index = 0; index < contourCount; index += 1) {
         const geometry = samples.find((item) => item.index === index) || samples[index];
         if (!workshop.starts[index] && geometry?.points?.length) workshop.starts[index] = clone(geometry.points[0]);
-        if (!workshop.closed && !workshop.ends[index] && geometry?.points?.length) workshop.ends[index] = clone(geometry.points[geometry.points.length - 1]);
+        if (!workshop.closed && !workshop.ends[index] && geometry?.points?.length)
+          workshop.ends[index] = clone(geometry.points[geometry.points.length - 1]);
       }
       if (workshop.closed) workshop.ends = [];
       workshop.activeContour = clamp(Number(workshop.activeContour) || 0, 0, contourCount - 1);
@@ -282,31 +309,47 @@
       for (let index = 0; index < contourCount; index += 1) {
         const start = workshop.starts[index];
         if (start) {
-          const halo = createSvg("circle", { cx: start.x, cy: start.y, r: radius * 1.9, class: "workshop-marker-halo" });
+          const halo = createSvg("circle", {
+            cx: start.x,
+            cy: start.y,
+            r: radius * 1.9,
+            class: "workshop-marker-halo",
+          });
           const dot = createSvg("circle", { cx: start.x, cy: start.y, r: radius * 0.65, class: "workshop-marker-dot" });
           const label = workshopMarkerLabel(start, `D${index + 1}`, radius);
           $.workshopMarkerLayer.append(halo, dot, label);
         }
         const end = !workshop.closed ? workshop.ends[index] : null;
         if (end) {
-          const halo = createSvg("circle", { cx: end.x, cy: end.y, r: radius * 1.9, class: "workshop-marker-halo is-end" });
-          const dot = createSvg("circle", { cx: end.x, cy: end.y, r: radius * 0.65, class: "workshop-marker-dot is-end" });
+          const halo = createSvg("circle", {
+            cx: end.x,
+            cy: end.y,
+            r: radius * 1.9,
+            class: "workshop-marker-halo is-end",
+          });
+          const dot = createSvg("circle", {
+            cx: end.x,
+            cy: end.y,
+            r: radius * 0.65,
+            class: "workshop-marker-dot is-end",
+          });
           const label = workshopMarkerLabel(end, `F${index + 1}`, radius);
           $.workshopMarkerLayer.append(halo, dot, label);
         }
       }
 
       $.workshopTargetLayer.querySelectorAll(".target-geometry").forEach((element, fallbackIndex) => {
-        const index = Number.isFinite(Number(element.dataset.geometryIndex)) ? Number(element.dataset.geometryIndex) : fallbackIndex;
+        const index = Number.isFinite(Number(element.dataset.geometryIndex))
+          ? Number(element.dataset.geometryIndex)
+          : fallbackIndex;
         element.classList.toggle("is-active-contour", index === workshop.activeContour);
       });
 
-      const selected = workshop.markerMode === "end" && !workshop.closed
-        ? workshop.ends[workshop.activeContour]
-        : workshop.starts[workshop.activeContour];
-      $.workshopMarkerCoordinates.textContent = selected
-        ? `${round(selected.x, 1)}, ${round(selected.y, 1)}`
-        : "—";
+      const selected =
+        workshop.markerMode === "end" && !workshop.closed
+          ? workshop.ends[workshop.activeContour]
+          : workshop.starts[workshop.activeContour];
+      $.workshopMarkerCoordinates.textContent = selected ? `${round(selected.x, 1)}, ${round(selected.y, 1)}` : "—";
       $.workshopMarkerInstruction.textContent = workshop.closed
         ? `Contour ${workshop.activeContour + 1} : placez le départ ; la fermeture reviendra sur ce même repère.`
         : `Contour ${workshop.activeContour + 1} : placez le repère ${workshop.markerMode === "end" ? "Fin" : "Départ"} directement sur la ligne.`;
@@ -332,14 +375,14 @@
         });
         $.workshopContourList.appendChild(button);
       }
-      $.workshopContourHelp.textContent = count > 1
-        ? `${count} contours seront dessinés dans cet ordre.`
-        : "Un seul contour détecté.";
+      $.workshopContourHelp.textContent =
+        count > 1 ? `${count} contours seront dessinés dans cet ordre.` : "Un seul contour détecté.";
     }
 
     function workshopGeometryElements(root = $.workshopTargetLayer) {
-      return Array.from(root?.querySelectorAll?.("path,circle,ellipse,rect,line,polyline,polygon") || [])
-        .filter((element) => element.dataset.targetFillSource !== "true");
+      return Array.from(root?.querySelectorAll?.("path,circle,ellipse,rect,line,polyline,polygon") || []).filter(
+        (element) => element.dataset.targetFillSource !== "true",
+      );
     }
 
     function setWorkshopConstructiveStatus(message, tone = "") {
@@ -351,10 +394,10 @@
 
     function workshopRequestIsCurrent(workshop, constructive, snapshot) {
       return Boolean(
-        state.workshop === workshop
-        && workshop.constructive === constructive
-        && constructive.pendingToken === snapshot.token
-        && constructive.revision === snapshot.revision,
+        state.workshop === workshop &&
+        workshop.constructive === constructive &&
+        constructive.pendingToken === snapshot.token &&
+        constructive.revision === snapshot.revision,
       );
     }
 
@@ -363,21 +406,26 @@
       $.workshopConstructiveLayer.replaceChildren();
       const constructive = state.workshop?.constructive;
       const preview = constructive?.preview;
-      if (preview?.regions?.length) preview.regions.forEach((region) => {
-        $.workshopConstructiveLayer.appendChild(createSvg("path", {
-          d: region.pathData,
-          class: "workshop-constructive-preview-path",
-          "fill-rule": "evenodd",
-        }));
-      });
+      if (preview?.regions?.length)
+        preview.regions.forEach((region) => {
+          $.workshopConstructiveLayer.appendChild(
+            createSvg("path", {
+              d: region.pathData,
+              class: "workshop-constructive-preview-path",
+              "fill-rule": "evenodd",
+            }),
+          );
+        });
       const offsetPreview = constructive?.offsetPreview;
       if (!offsetPreview?.regions?.length || !$.workshopOffsetSafety?.checked) return;
       offsetPreview.regions.forEach((region) => {
-        $.workshopConstructiveLayer.appendChild(createSvg("path", {
-          d: region.pathData,
-          class: `workshop-offset-preview-path${offsetPreview.open ? " is-open" : ""}`,
-          "fill-rule": "evenodd",
-        }));
+        $.workshopConstructiveLayer.appendChild(
+          createSvg("path", {
+            d: region.pathData,
+            class: `workshop-offset-preview-path${offsetPreview.open ? " is-open" : ""}`,
+            "fill-rule": "evenodd",
+          }),
+        );
       });
     }
 
@@ -409,7 +457,11 @@
           }
         }
         constructive.a = clamp(Number(constructive.a) || 0, 0, Math.max(0, count - 1));
-        constructive.b = clamp(Number.isFinite(Number(constructive.b)) ? Number(constructive.b) : 1, 0, Math.max(0, count - 1));
+        constructive.b = clamp(
+          Number.isFinite(Number(constructive.b)) ? Number(constructive.b) : 1,
+          0,
+          Math.max(0, count - 1),
+        );
       }
       $.workshopOperandA.value = String(constructive.a);
       $.workshopOperandB.value = String(constructive.b);
@@ -425,7 +477,9 @@
         : "Sélectionner sur l’aperçu";
       $.workshopOperandOrder.textContent = distinct
         ? `Ordre : A = forme ${constructive.a + 1}, B = forme ${constructive.b + 1}. La soustraction calcule A − B.`
-        : available ? "A et B doivent désigner deux formes distinctes." : "Importez au moins deux formes pour utiliser les booléens.";
+        : available
+          ? "A et B doivent désigner deux formes distinctes."
+          : "Importez au moins deux formes pour utiliser les booléens.";
       $.workshopOperationButtons.forEach((button) => {
         const active = button.dataset.workshopOperation === constructive.operation;
         button.classList.toggle("is-active", active);
@@ -433,7 +487,10 @@
         button.disabled = !available || constructive.busy;
       });
       $.workshopConstructivePreview.disabled = !distinct || constructive.busy;
-      $.workshopConstructiveApply.disabled = !constructive.preview?.regions?.length || constructive.preview.revision !== constructive.revision || constructive.busy;
+      $.workshopConstructiveApply.disabled =
+        !constructive.preview?.regions?.length ||
+        constructive.preview.revision !== constructive.revision ||
+        constructive.busy;
       $.workshopConstructiveCancel.disabled = !constructive.preview || constructive.busy;
       $.workshopConstructiveUndo.disabled = !constructive.history.length || constructive.busy;
       $.workshopConstructiveCard?.setAttribute("aria-busy", String(Boolean(constructive.busy)));
@@ -465,9 +522,10 @@
         for (let index = 0; index < count; index += 1) {
           const option = document.createElement("option");
           option.value = String(index);
-          option.textContent = operands[index].contourCount > 1
-            ? `Forme composée ${String(index + 1).padStart(2, "0")} · ${operands[index].contourCount} contours`
-            : `Forme ${String(index + 1).padStart(2, "0")}`;
+          option.textContent =
+            operands[index].contourCount > 1
+              ? `Forme composée ${String(index + 1).padStart(2, "0")} · ${operands[index].contourCount} contours`
+              : `Forme ${String(index + 1).padStart(2, "0")}`;
           $.workshopOffsetOperand.appendChild(option);
         }
         constructive.offsetOperand = clamp(Number(constructive.offsetOperand) || 0, 0, Math.max(0, count - 1));
@@ -479,8 +537,11 @@
       $.workshopOffsetDistance.disabled = count < 1 || constructive.busy;
       $.workshopOffsetSafety.disabled = count < 1 || constructive.busy;
       $.workshopOffsetPreview.disabled = count < 1 || Math.abs(distanceValue) < 1e-8 || constructive.busy;
-      $.workshopOffsetApply.disabled = !constructive.offsetPreview?.regions?.length || constructive.offsetPreview.open
-        || constructive.offsetPreview.revision !== constructive.revision || constructive.busy;
+      $.workshopOffsetApply.disabled =
+        !constructive.offsetPreview?.regions?.length ||
+        constructive.offsetPreview.open ||
+        constructive.offsetPreview.revision !== constructive.revision ||
+        constructive.busy;
       $.workshopOffsetCancel.disabled = !constructive.offsetPreview || constructive.busy;
       $.workshopOffsetUndo.disabled = !constructive.history.length || constructive.busy;
       $.workshopOffsetCard?.setAttribute("aria-busy", String(Boolean(constructive.busy)));
@@ -515,7 +576,9 @@
           if (seenGroups.has(compoundGroup)) return;
           seenGroups.add(compoundGroup);
           const source = compoundGroup.querySelector('[data-target-fill-source="true"]');
-          const contourCount = compoundGroup.querySelectorAll(':scope > path:not([data-target-fill-source="true"])').length;
+          const contourCount = compoundGroup.querySelectorAll(
+            ':scope > path:not([data-target-fill-source="true"])',
+          ).length;
           if (source) operands.push({ element: source, contourCount: Math.max(1, contourCount) });
           return;
         }
@@ -529,7 +592,7 @@
       if (!element || element.localName?.toLowerCase() !== "path") {
         throw new Error(`La forme ${index + 1} doit être un chemin SVG pour le décalage.`);
       }
-      const flattened = GeometryCore.flattenPathData(element.getAttribute("d") || "", { tolerance: .35 });
+      const flattened = GeometryCore.flattenPathData(element.getAttribute("d") || "", { tolerance: 0.35 });
       const transformed = flattened.map((subpath) => ({
         closed: subpath.closed,
         points: subpath.points.map((vertex) => workshopRootPoint(element, vertex)),
@@ -539,12 +602,17 @@
         throw new Error("Le chemin mélange des contours ouverts, fermés ou ambigus.");
       }
       if (normalized.openContours.length === 1 && !normalized.contours.length) {
-        return { open: true, contours: [window.BezierGeometry.packContour(normalized.openContours[0].points, { closed: false })] };
+        return {
+          open: true,
+          contours: [window.BezierGeometry.packContour(normalized.openContours[0].points, { closed: false })],
+        };
       }
       if (!normalized.openContours.length && normalized.contours.length) {
         return {
           open: false,
-          contours: normalized.contours.map((contour) => window.BezierGeometry.packContour(contour.points, { closed: true })),
+          contours: normalized.contours.map((contour) =>
+            window.BezierGeometry.packContour(contour.points, { closed: true }),
+          ),
         };
       }
       throw new Error("Le chemin ne contient aucun contour décalable.");
@@ -562,10 +630,11 @@
         operand: constructive.offsetOperand,
         distance: distanceValue,
       });
-      const restoreFocus = document.activeElement instanceof HTMLElement
-        && ($.workshopOffsetCard?.contains(document.activeElement) || false)
-        ? document.activeElement
-        : null;
+      const restoreFocus =
+        document.activeElement instanceof HTMLElement &&
+        ($.workshopOffsetCard?.contains(document.activeElement) || false)
+          ? document.activeElement
+          : null;
       constructive.pendingToken = snapshot.token;
       constructive.busy = true;
       constructive.preview = null;
@@ -579,11 +648,21 @@
         // L’interface expose la convention pédagogique inverse : positif = extérieur.
         const engineDistance = open ? snapshot.distance : -snapshot.distance;
         const result = open
-          ? await constructive.worker.runLatest("workshop-offset", "open-offset", { contour: packed.contours[0], distance: engineDistance })
-          : await constructive.worker.runLatest("workshop-offset", "offset", { contours: packed.contours, distance: engineDistance });
+          ? await constructive.worker.runLatest("workshop-offset", "open-offset", {
+              contour: packed.contours[0],
+              distance: engineDistance,
+            })
+          : await constructive.worker.runLatest("workshop-offset", "offset", {
+              contours: packed.contours,
+              distance: engineDistance,
+            });
         if (!workshopRequestIsCurrent(workshop, constructive, snapshot)) return null;
         const regions = open
-          ? (result.contours || []).map((contour, index) => ({ index, pathData: window.BezierGeometry.packedContourToPathData(contour), holes: 0 }))
+          ? (result.contours || []).map((contour, index) => ({
+              index,
+              pathData: window.BezierGeometry.packedContourToPathData(contour),
+              holes: 0,
+            }))
           : window.BezierGeometry.workerBooleanResultToRegions(result);
         constructive.offsetPreview = {
           operand: snapshot.operand,
@@ -592,9 +671,21 @@
           open,
           regions,
         };
-        if (!regions.length) setWorkshopOffsetStatus("La région disparaît à cette distance. Réduisez le retrait pour retrouver un résultat.", "error");
-        else if (open) setWorkshopOffsetStatus(`${regions.length} parallèle${regions.length > 1 ? "s" : ""} en aperçu uniquement ; aucune extrémité ou jointure de trait n’est synthétisée.`, "success");
-        else setWorkshopOffsetStatus(`${regions.length} région${regions.length > 1 ? "s" : ""} décalée${regions.length > 1 ? "s" : ""}. La source reste visible comme zone de sécurité.`, "success");
+        if (!regions.length)
+          setWorkshopOffsetStatus(
+            "La région disparaît à cette distance. Réduisez le retrait pour retrouver un résultat.",
+            "error",
+          );
+        else if (open)
+          setWorkshopOffsetStatus(
+            `${regions.length} parallèle${regions.length > 1 ? "s" : ""} en aperçu uniquement ; aucune extrémité ou jointure de trait n’est synthétisée.`,
+            "success",
+          );
+        else
+          setWorkshopOffsetStatus(
+            `${regions.length} région${regions.length > 1 ? "s" : ""} décalée${regions.length > 1 ? "s" : ""}. La source reste visible comme zone de sécurité.`,
+            "success",
+          );
         return clone(constructive.offsetPreview);
       } catch (error) {
         if (error?.name !== "AbortError" && workshopRequestIsCurrent(workshop, constructive, snapshot)) {
@@ -624,7 +715,8 @@
       const workshop = state.workshop;
       const constructive = workshop?.constructive;
       const preview = constructive?.offsetPreview;
-      if (!preview?.regions?.length || preview.open || preview.revision !== constructive.revision || constructive.busy) return false;
+      if (!preview?.regions?.length || preview.open || preview.revision !== constructive.revision || constructive.busy)
+        return false;
       try {
         const container = document.createElementNS(SVG_NS, "svg");
         container.innerHTML = workshop.analysis.markup;
@@ -632,14 +724,23 @@
           const path = document.createElementNS(SVG_NS, "path");
           path.setAttribute("d", region.pathData);
           path.setAttribute("fill-rule", "evenodd");
-          path.setAttribute("aria-label", `Décalage ${preview.distance > 0 ? "+" : ""}${preview.distance} · région ${index + 1}`);
+          path.setAttribute(
+            "aria-label",
+            `Décalage ${preview.distance > 0 ? "+" : ""}${preview.distance} · région ${index + 1}`,
+          );
           container.appendChild(path);
         });
         const nextAnalysis = sanitizeSvg(workshopSvgText(container.innerHTML, workshop.analysis.viewBox));
-        const expectedCount = workshop.analysis.geometryCount
-          + preview.regions.reduce((sum, region) => sum + 1 + (Number(region.holes) || 0), 0);
-        if (nextAnalysis.geometryCount !== expectedCount) throw new Error("La nouvelle géométrie ne conserve pas toutes les régions d’offset.");
-        constructive.history.push({ analysis: clone(workshop.analysis), starts: clone(workshop.starts), ends: clone(workshop.ends) });
+        const expectedCount =
+          workshop.analysis.geometryCount +
+          preview.regions.reduce((sum, region) => sum + 1 + (Number(region.holes) || 0), 0);
+        if (nextAnalysis.geometryCount !== expectedCount)
+          throw new Error("La nouvelle géométrie ne conserve pas toutes les régions d’offset.");
+        constructive.history.push({
+          analysis: clone(workshop.analysis),
+          starts: clone(workshop.starts),
+          ends: clone(workshop.ends),
+        });
         if (constructive.history.length > 50) constructive.history.shift();
         workshop.analysis = nextAnalysis;
         workshop.starts = [];
@@ -650,7 +751,10 @@
         constructive.optionsSignature = "";
         constructive.offsetOptionsSignature = "";
         renderWorkshopPreview();
-        setWorkshopOffsetStatus(`Décalage ${preview.distance > 0 ? "+" : ""}${preview.distance} créé comme géométrie distincte et annulable.`, "success");
+        setWorkshopOffsetStatus(
+          `Décalage ${preview.distance > 0 ? "+" : ""}${preview.distance} créé comme géométrie distincte et annulable.`,
+          "success",
+        );
         renderWorkshopConstructiveControls();
         return true;
       } catch (error) {
@@ -667,9 +771,11 @@
       constructive.b = clamp(Math.trunc(Number(b) || 0), 0, count - 1);
       constructive.preview = null;
       constructive.offsetPreview = null;
-      setWorkshopConstructiveStatus(constructive.a === constructive.b
-        ? "A et B doivent être distinctes."
-        : `Formes ${constructive.a + 1} et ${constructive.b + 1} sélectionnées.`);
+      setWorkshopConstructiveStatus(
+        constructive.a === constructive.b
+          ? "A et B doivent être distinctes."
+          : `Formes ${constructive.a + 1} et ${constructive.b + 1} sélectionnées.`,
+      );
       renderWorkshopConstructiveControls();
       return constructive.a !== constructive.b;
     }
@@ -680,7 +786,9 @@
       constructive.operation = operation;
       constructive.preview = null;
       constructive.offsetPreview = null;
-      setWorkshopConstructiveStatus(`Opération ${ { or: "Union", and: "Intersection", not: "A − B", xor: "Exclusion" }[operation] } sélectionnée.`);
+      setWorkshopConstructiveStatus(
+        `Opération ${{ or: "Union", and: "Intersection", not: "A − B", xor: "Exclusion" }[operation]} sélectionnée.`,
+      );
       renderWorkshopConstructiveControls();
       return true;
     }
@@ -691,13 +799,18 @@
         throw new Error(`La forme ${index + 1} doit être un chemin SVG pour cette opération.`);
       }
       const pathData = element.getAttribute("d") || "";
-      const flattened = GeometryCore.flattenPathData(pathData, { tolerance: .35 });
+      const flattened = GeometryCore.flattenPathData(pathData, { tolerance: 0.35 });
       const transformed = flattened.map((subpath) => ({
         closed: subpath.closed,
         points: subpath.points.map((vertex) => workshopRootPoint(element, vertex)),
       }));
       const normalized = GeometryCore.normalizeContours(transformed);
-      if (normalized.openContours.length || normalized.rejected.length || normalized.contours.length !== 1 || normalized.contours[0].role !== "exterior") {
+      if (
+        normalized.openContours.length ||
+        normalized.rejected.length ||
+        normalized.contours.length !== 1 ||
+        normalized.contours[0].role !== "exterior"
+      ) {
         throw new Error(`La forme ${index + 1} doit contenir un seul contour fermé, sans trou ni ambiguïté.`);
       }
       return window.BezierGeometry.packContour(normalized.contours[0].points, { closed: true });
@@ -714,10 +827,11 @@
         b: constructive.b,
         operation: constructive.operation,
       });
-      const restoreFocus = document.activeElement instanceof HTMLElement
-        && ($.workshopConstructiveCard?.contains(document.activeElement) || false)
-        ? document.activeElement
-        : null;
+      const restoreFocus =
+        document.activeElement instanceof HTMLElement &&
+        ($.workshopConstructiveCard?.contains(document.activeElement) || false)
+          ? document.activeElement
+          : null;
       constructive.pendingToken = snapshot.token;
       constructive.busy = true;
       constructive.preview = null;
@@ -743,7 +857,11 @@
           regions,
         };
         if (!regions.length) setWorkshopConstructiveStatus("Résultat vide : aucune région ne sera appliquée.", "error");
-        else setWorkshopConstructiveStatus(`${regions.length} région${regions.length > 1 ? "s" : ""} produite${regions.length > 1 ? "s" : ""}. Vérifiez l’aperçu avant d’appliquer.`, "success");
+        else
+          setWorkshopConstructiveStatus(
+            `${regions.length} région${regions.length > 1 ? "s" : ""} produite${regions.length > 1 ? "s" : ""}. Vérifiez l’aperçu avant d’appliquer.`,
+            "success",
+          );
         return clone(constructive.preview);
       } catch (error) {
         if (error?.name !== "AbortError" && workshopRequestIsCurrent(workshop, constructive, snapshot)) {
@@ -778,13 +896,17 @@
           const path = document.createElementNS(SVG_NS, "path");
           path.setAttribute("d", region.pathData);
           path.setAttribute("fill-rule", "evenodd");
-          path.setAttribute("aria-label", `Résultat ${ { or: "union", and: "intersection", not: "soustraction", xor: "exclusion" }[preview.operation] } · région ${index + 1}`);
+          path.setAttribute(
+            "aria-label",
+            `Résultat ${{ or: "union", and: "intersection", not: "soustraction", xor: "exclusion" }[preview.operation]} · région ${index + 1}`,
+          );
           container.appendChild(path);
         });
         const nextAnalysis = sanitizeSvg(workshopSvgText(container.innerHTML, workshop.analysis.viewBox));
-        const expectedCount = geometries.length - 2
-          + preview.regions.reduce((sum, region) => sum + 1 + (Number(region.holes) || 0), 0);
-        if (nextAnalysis.geometryCount !== expectedCount) throw new Error("Le résultat importable ne conserve pas toutes les régions attendues.");
+        const expectedCount =
+          geometries.length - 2 + preview.regions.reduce((sum, region) => sum + 1 + (Number(region.holes) || 0), 0);
+        if (nextAnalysis.geometryCount !== expectedCount)
+          throw new Error("Le résultat importable ne conserve pas toutes les régions attendues.");
         constructive.history.push({
           analysis: clone(workshop.analysis),
           starts: clone(workshop.starts),
@@ -803,7 +925,10 @@
         constructive.optionsSignature = "";
         constructive.offsetOptionsSignature = "";
         renderWorkshopPreview();
-        setWorkshopConstructiveStatus(`${preview.regions.length} région${preview.regions.length > 1 ? "s" : ""} appliquée${preview.regions.length > 1 ? "s" : ""}. L’application peut être annulée.`, "success");
+        setWorkshopConstructiveStatus(
+          `${preview.regions.length} région${preview.regions.length > 1 ? "s" : ""} appliquée${preview.regions.length > 1 ? "s" : ""}. L’application peut être annulée.`,
+          "success",
+        );
         renderWorkshopConstructiveControls();
         return true;
       } catch (error) {
@@ -857,7 +982,11 @@
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
       });
-      const ideal = clamp(Math.round(Number($.workshopIdeal.value) || state.workshop.analysis?.estimatedNodes || 2), 2, 160);
+      const ideal = clamp(
+        Math.round(Number($.workshopIdeal.value) || state.workshop.analysis?.estimatedNodes || 2),
+        2,
+        160,
+      );
       const maximum = clamp(Math.round(Number($.workshopMax.value) || ideal), ideal, 200);
       $.workshopIdeal.value = String(ideal);
       $.workshopMax.value = String(maximum);
@@ -870,9 +999,23 @@
       const workshop = state.workshop;
       const analysis = workshop?.analysis;
       const contourCount = analysis ? Math.max(1, analysis.geometryCount || 1) : 0;
-      const startsReady = Boolean(analysis) && Array.from({ length: contourCount }, (_, index) => workshop.starts[index]).every((value) => value && Number.isFinite(value.x) && Number.isFinite(value.y));
-      const endsReady = !analysis || workshop.closed || Array.from({ length: contourCount }, (_, index) => workshop.ends[index]).every((value) => value && Number.isFinite(value.x) && Number.isFinite(value.y));
-      const rulesReady = Boolean(analysis && $.workshopTitle.value.trim() && Number($.workshopIdeal.value) >= 2 && Number($.workshopMax.value) >= Number($.workshopIdeal.value));
+      const startsReady =
+        Boolean(analysis) &&
+        Array.from({ length: contourCount }, (_, index) => workshop.starts[index]).every(
+          (value) => value && Number.isFinite(value.x) && Number.isFinite(value.y),
+        );
+      const endsReady =
+        !analysis ||
+        workshop.closed ||
+        Array.from({ length: contourCount }, (_, index) => workshop.ends[index]).every(
+          (value) => value && Number.isFinite(value.x) && Number.isFinite(value.y),
+        );
+      const rulesReady = Boolean(
+        analysis &&
+        $.workshopTitle.value.trim() &&
+        Number($.workshopIdeal.value) >= 2 &&
+        Number($.workshopMax.value) >= Number($.workshopIdeal.value),
+      );
       const solutionReady = Array.isArray(workshop?.solution) && workshop.solution.length > 0;
 
       let activeStep = "source";
@@ -899,8 +1042,17 @@
       const workshop = state.workshop;
       const hasSource = Boolean(workshop?.analysis);
       const contourCount = hasSource ? Math.max(1, workshop.analysis.geometryCount || 1) : 0;
-      const startsReady = hasSource && Array.from({ length: contourCount }, (_, index) => workshop.starts[index]).every((value) => value && Number.isFinite(value.x) && Number.isFinite(value.y));
-      const endsReady = !hasSource || workshop.closed || Array.from({ length: contourCount }, (_, index) => workshop.ends[index]).every((value) => value && Number.isFinite(value.x) && Number.isFinite(value.y));
+      const startsReady =
+        hasSource &&
+        Array.from({ length: contourCount }, (_, index) => workshop.starts[index]).every(
+          (value) => value && Number.isFinite(value.x) && Number.isFinite(value.y),
+        );
+      const endsReady =
+        !hasSource ||
+        workshop.closed ||
+        Array.from({ length: contourCount }, (_, index) => workshop.ends[index]).every(
+          (value) => value && Number.isFinite(value.x) && Number.isFinite(value.y),
+        );
       const titleReady = Boolean($.workshopTitle.value.trim());
       const valid = hasSource && startsReady && endsReady && titleReady;
       const saving = Boolean(workshop?.saving);
@@ -924,7 +1076,8 @@
       $.workshopGeometryCount.textContent = `${analysis.geometryCount} contour${analysis.geometryCount > 1 ? "s" : ""}`;
       analysis.diagnostics.forEach((diagnostic) => {
         const item = document.createElement("div");
-        item.className = `diagnostic-message ${diagnostic.type === "warning" ? "is-warning" : diagnostic.type === "error" ? "is-error" : ""}`.trim();
+        item.className =
+          `diagnostic-message ${diagnostic.type === "warning" ? "is-warning" : diagnostic.type === "error" ? "is-error" : ""}`.trim();
         item.textContent = diagnostic.text;
         $.workshopDiagnostics.appendChild(item);
       });
@@ -935,20 +1088,27 @@
       let health = null;
       if (workshopPaths.length && GeometryCore?.diagnoseContours) {
         try {
-          const reports = workshopPaths.map((pathData) => GeometryCore.diagnoseContours(
-            GeometryCore.flattenPathData(pathData, { tolerance: .35 }),
-            { expectedClosed: state.workshop.closed },
-          ));
+          const reports = workshopPaths.map((pathData) =>
+            GeometryCore.diagnoseContours(GeometryCore.flattenPathData(pathData, { tolerance: 0.35 }), {
+              expectedClosed: state.workshop.closed,
+            }),
+          );
           let intersectionOffset = 0;
           health = { issues: [], intersections: [] };
           reports.forEach((report, pathIndex) => {
-            health.issues.push(...report.issues.map((issue) => ({
-              ...issue,
-              id: `workshop:${pathIndex}:${issue.id}`,
-              path: pathIndex,
-              ...(Number.isInteger(issue.intersection) ? { intersection: issue.intersection + intersectionOffset } : {}),
-            })));
-            health.intersections.push(...report.intersections.map((intersection) => ({ ...intersection, path: pathIndex })));
+            health.issues.push(
+              ...report.issues.map((issue) => ({
+                ...issue,
+                id: `workshop:${pathIndex}:${issue.id}`,
+                path: pathIndex,
+                ...(Number.isInteger(issue.intersection)
+                  ? { intersection: issue.intersection + intersectionOffset }
+                  : {}),
+              })),
+            );
+            health.intersections.push(
+              ...report.intersections.map((intersection) => ({ ...intersection, path: pathIndex })),
+            );
             intersectionOffset += report.intersections.length;
           });
         } catch (_error) {
@@ -998,8 +1158,18 @@
       report.intersections.forEach((intersection, index) => {
         const active = state.workshop.activeHealthIntersection === index;
         layer.append(
-          createSvg("circle", { cx: intersection.point.x, cy: intersection.point.y, r: active ? 18 : 12, class: "health-intersection-ring" }),
-          createSvg("circle", { cx: intersection.point.x, cy: intersection.point.y, r: 4.5, class: "health-intersection" }),
+          createSvg("circle", {
+            cx: intersection.point.x,
+            cy: intersection.point.y,
+            r: active ? 18 : 12,
+            class: "health-intersection-ring",
+          }),
+          createSvg("circle", {
+            cx: intersection.point.x,
+            cy: intersection.point.y,
+            r: 4.5,
+            class: "health-intersection",
+          }),
         );
       });
     }
@@ -1032,11 +1202,13 @@
         background.setAttribute("height", String(height));
       }
       $.workshopTargetLayer.innerHTML = analysis.markup;
-      $.workshopTargetLayer.querySelectorAll("path,circle,ellipse,rect,line,polyline,polygon").forEach((element, index) => {
-        element.classList.add("target-geometry");
-        if (!element.dataset.geometryIndex) element.dataset.geometryIndex = String(index);
-        element.setAttribute("vector-effect", "non-scaling-stroke");
-      });
+      $.workshopTargetLayer
+        .querySelectorAll("path,circle,ellipse,rect,line,polyline,polygon")
+        .forEach((element, index) => {
+          element.classList.add("target-geometry");
+          if (!element.dataset.geometryIndex) element.dataset.geometryIndex = String(index);
+          element.setAttribute("vector-effect", "non-scaling-stroke");
+        });
       renderWorkshopConstructiveControls();
       renderWorkshopDiagnostics();
       window.requestAnimationFrame(() => {
@@ -1061,7 +1233,8 @@
       $.workshopProfile.value = "bezier-game";
       $.workshopSolutionState.textContent = "Non enregistrée";
       $.workshopSolutionState.classList.remove("is-ready");
-      $.workshopSolutionNote.textContent = "Une solution active l’indice visuel, fixe les extrémités exactes et définit le nombre idéal de nœuds.";
+      $.workshopSolutionNote.textContent =
+        "Une solution active l’indice visuel, fixe les extrémités exactes et définit le nombre idéal de nœuds.";
       $.workshopSaveButton.textContent = "Créer le niveau";
       $.workshopRecordButton.querySelector("span").textContent = "Créer puis enregistrer la solution";
       $.workshopDeleteButton.hidden = true;
@@ -1077,17 +1250,27 @@
         if (!constructive || constructive.busy) return;
         constructive.selecting = !constructive.selecting;
         constructive.selectionSlot = "A";
-        setWorkshopConstructiveStatus(constructive.selecting ? "Cliquez une forme pour A, puis une forme pour B." : "Sélection sur l’aperçu désactivée.");
+        setWorkshopConstructiveStatus(
+          constructive.selecting
+            ? "Cliquez une forme pour A, puis une forme pour B."
+            : "Sélection sur l’aperçu désactivée.",
+        );
         renderWorkshopConstructiveControls();
       });
-      $.workshopOperandA.addEventListener("change", () => setWorkshopOperands($.workshopOperandA.value, $.workshopOperandB.value));
-      $.workshopOperandB.addEventListener("change", () => setWorkshopOperands($.workshopOperandA.value, $.workshopOperandB.value));
+      $.workshopOperandA.addEventListener("change", () =>
+        setWorkshopOperands($.workshopOperandA.value, $.workshopOperandB.value),
+      );
+      $.workshopOperandB.addEventListener("change", () =>
+        setWorkshopOperands($.workshopOperandA.value, $.workshopOperandB.value),
+      );
       $.workshopSwapOperands.addEventListener("click", () => {
         const constructive = state.workshop?.constructive;
         if (!constructive) return;
         setWorkshopOperands(constructive.b, constructive.a);
       });
-      $.workshopOperationButtons.forEach((button) => button.addEventListener("click", () => setWorkshopBooleanOperation(button.dataset.workshopOperation)));
+      $.workshopOperationButtons.forEach((button) =>
+        button.addEventListener("click", () => setWorkshopBooleanOperation(button.dataset.workshopOperation)),
+      );
       $.workshopConstructivePreview.addEventListener("click", previewWorkshopBoolean);
       $.workshopConstructiveApply.addEventListener("click", applyWorkshopBooleanPreview);
       $.workshopConstructiveCancel.addEventListener("click", () => cancelWorkshopConstructivePreview());
@@ -1095,7 +1278,11 @@
       $.workshopOffsetOperand.addEventListener("change", () => {
         const constructive = state.workshop?.constructive;
         if (!constructive || constructive.busy) return;
-        constructive.offsetOperand = clamp(Math.trunc(Number($.workshopOffsetOperand.value) || 0), 0, Math.max(0, workshopOffsetOperands().length - 1));
+        constructive.offsetOperand = clamp(
+          Math.trunc(Number($.workshopOffsetOperand.value) || 0),
+          0,
+          Math.max(0, workshopOffsetOperands().length - 1),
+        );
         constructive.offsetPreview = null;
         setWorkshopOffsetStatus(`Forme ${constructive.offsetOperand + 1} sélectionnée pour le décalage.`);
         renderWorkshopConstructiveControls();
@@ -1194,18 +1381,26 @@
       };
 
       if (safeAnalysis) {
-        const baseName = (fileName || level?.sourceFile || "niveau.svg").replace(/\.svg$/i, "").replace(/[-_]+/g, " ").trim() || "Niveau SVG";
+        const baseName =
+          (fileName || level?.sourceFile || "niveau.svg")
+            .replace(/\.svg$/i, "")
+            .replace(/[-_]+/g, " ")
+            .trim() || "Niveau SVG";
         const ideal = clamp(Number(level?.idealNodes) || safeAnalysis.estimatedNodes || 4, 2, 160);
-        $.workshopTitle.value = level?.title || (baseName.charAt(0).toUpperCase() + baseName.slice(1));
+        $.workshopTitle.value = level?.title || baseName.charAt(0).toUpperCase() + baseName.slice(1);
         $.workshopSkill.value = level?.skill || "SVG personnalisé";
         $.workshopDescription.value = level?.description || `Niveau importé depuis ${fileName || "un fichier SVG"}.`;
         $.workshopInstruction.value = level?.instruction || "Reproduisez le contour avec le moins de nœuds possible.";
         $.workshopClosed.checked = state.workshop.closed;
         $.workshopIdeal.value = String(ideal);
-        $.workshopMax.value = String(clamp(Number(level?.maxNodes) || ideal + Math.max(2, Math.ceil(ideal * 0.25)), ideal, 200));
+        $.workshopMax.value = String(
+          clamp(Number(level?.maxNodes) || ideal + Math.max(2, Math.ceil(ideal * 0.25)), ideal, 200),
+        );
         $.workshopPassScore.value = String(clamp(Number(level?.passScore) || 68, 40, 100));
         $.workshopTolerance.value = String(clamp(Number(level?.toleranceScale) || 1, 0.6, 1.6));
-        $.workshopProfile.value = PEN_PROFILE_IDS.has(level?.recommendedProfile) ? level.recommendedProfile : "bezier-game";
+        $.workshopProfile.value = PEN_PROFILE_IDS.has(level?.recommendedProfile)
+          ? level.recommendedProfile
+          : "bezier-game";
       }
 
       const hasSolution = Array.isArray(state.workshop.solution) && state.workshop.solution.length > 0;
@@ -1214,8 +1409,14 @@
         ? "Ajustez les repères, les règles ou réenregistrez la solution experte."
         : "Importez un SVG, définissez les repères et enregistrez éventuellement une solution experte.";
       $.workshopSaveButton.textContent = level ? "Enregistrer les modifications" : "Créer le niveau";
-      $.workshopRecordButton.querySelector("span").textContent = hasSolution ? "Réenregistrer la solution" : (level ? "Enregistrer une solution" : "Créer puis enregistrer la solution");
-      $.workshopSolutionState.textContent = hasSolution ? `${countNodes(state.workshop.solution)} nœuds` : "Non enregistrée";
+      $.workshopRecordButton.querySelector("span").textContent = hasSolution
+        ? "Réenregistrer la solution"
+        : level
+          ? "Enregistrer une solution"
+          : "Créer puis enregistrer la solution";
+      $.workshopSolutionState.textContent = hasSolution
+        ? `${countNodes(state.workshop.solution)} nœuds`
+        : "Non enregistrée";
       $.workshopSolutionState.classList.toggle("is-ready", hasSolution);
       $.workshopSolutionNote.textContent = hasSolution
         ? "La solution actuelle peut être affichée comme indice. Un nouvel enregistrement la remplacera."
@@ -1270,12 +1471,15 @@
         else constructive.b = nearest.contourIndex;
         constructive.selectionSlot = constructive.selectionSlot === "A" ? "B" : "A";
         constructive.preview = null;
-        setWorkshopConstructiveStatus(`Forme ${nearest.contourIndex + 1} assignée à ${constructive.selectionSlot === "B" ? "A" : "B"}.`);
+        setWorkshopConstructiveStatus(
+          `Forme ${nearest.contourIndex + 1} assignée à ${constructive.selectionSlot === "B" ? "A" : "B"}.`,
+        );
         renderWorkshopConstructiveControls();
         return;
       }
       state.workshop.activeContour = nearest.contourIndex;
-      if (state.workshop.markerMode === "end" && !state.workshop.closed) state.workshop.ends[nearest.contourIndex] = clone(nearest.point);
+      if (state.workshop.markerMode === "end" && !state.workshop.closed)
+        state.workshop.ends[nearest.contourIndex] = clone(nearest.point);
       else state.workshop.starts[nearest.contourIndex] = clone(nearest.point);
       renderWorkshopContourList();
       renderWorkshopMarkers();
@@ -1349,7 +1553,13 @@
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
         state.workshop.saving = false;
-        showToast("Enregistrement impossible", persistErrorDetail("Le niveau n’a pas pu être enregistré. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
+        showToast(
+          "Enregistrement impossible",
+          persistErrorDetail(
+            "Le niveau n’a pas pu être enregistré. Vérifiez l’espace de stockage disponible, puis réessayez.",
+          ),
+          "error",
+        );
         updateWorkshopValidity();
         return null;
       }
@@ -1357,7 +1567,11 @@
       const levelIndex = getLevelIndexById(level.id);
       closeWorkshop();
       loadLevel(levelIndex);
-      showToast(existingIndex >= 0 ? "Niveau mis à jour" : "Niveau créé", recordSolution ? "Le mode Solution experte va s’ouvrir." : "Le niveau est enregistré dans ce navigateur.", "success");
+      showToast(
+        existingIndex >= 0 ? "Niveau mis à jour" : "Niveau créé",
+        recordSolution ? "Le mode Solution experte va s’ouvrir." : "Le niveau est enregistré dans ce navigateur.",
+        "success",
+      );
       if (recordSolution) window.setTimeout(() => startAuthoringSolution(level.id), 80);
       return level;
     }
@@ -1394,7 +1608,8 @@
       if (saving) {
         $.authorStatus.textContent = "Enregistrement de la solution experte…";
       } else if (ready) {
-        $.authorStatus.textContent = "Solution complète. L’enregistrement remplacera le budget idéal par ce nombre de nœuds.";
+        $.authorStatus.textContent =
+          "Solution complète. L’enregistrement remplacera le budget idéal par ce nombre de nœuds.";
       } else if (state.activePathIndex !== null) {
         $.authorStatus.textContent = "Terminez le contour actif avant d’enregistrer.";
       } else {
@@ -1417,7 +1632,11 @@
       hideValidationFeedback({ clearMarker: true, clearReport: true });
       updatePenProfileUi();
       updateAuthoringUi();
-      showToast("Solution experte", "Tracez chaque contour comme vous souhaitez le montrer aux apprenants. Entrée termine un chemin ouvert.", "info");
+      showToast(
+        "Solution experte",
+        "Tracez chaque contour comme vous souhaitez le montrer aux apprenants. Entrée termine un chemin ouvert.",
+        "info",
+      );
     }
 
     function restoreAuthoringSession(saved) {
@@ -1427,9 +1646,15 @@
       state.activePathIndex = Number.isInteger(saved.geometry?.activePathIndex) ? saved.geometry.activePathIndex : null;
       state.selected = saved.geometry?.selected ? clone(saved.geometry.selected) : null;
       editorHistory.importStacks(saved);
-      state.hintLevel = Number.isFinite(saved.hintLevel) ? clamp(Math.round(saved.hintLevel), 0, HINT_LEVELS.length - 1) : (saved.showSolution ? 3 : 0);
+      state.hintLevel = Number.isFinite(saved.hintLevel)
+        ? clamp(Math.round(saved.hintLevel), 0, HINT_LEVELS.length - 1)
+        : saved.showSolution
+          ? 3
+          : 0;
       state.showSolution = state.hintLevel > 0;
-      state.maxHintLevelUsed = Number.isFinite(saved.maxHintLevelUsed) ? clamp(Math.round(saved.maxHintLevelUsed), 0, HINT_LEVELS.length - 1) : state.hintLevel;
+      state.maxHintLevelUsed = Number.isFinite(saved.maxHintLevelUsed)
+        ? clamp(Math.round(saved.maxHintLevelUsed), 0, HINT_LEVELS.length - 1)
+        : state.hintLevel;
       state.correctionPlan = Array.isArray(saved.correctionPlan) ? clone(saved.correctionPlan) : [];
       state.lastScore = saved.lastScore ? clone(saved.lastScore) : null;
       state.lastDiagnostic = saved.lastDiagnostic ? clone(saved.lastDiagnostic) : null;
@@ -1445,7 +1670,12 @@
       applyCameraViewBox();
       updateSolutionButton();
       updateScorePanel();
-      if (state.lastDiagnostic && state.settings.diagnosticVisible) renderDiagnostic(state.lastDiagnostic.userSamples, state.lastDiagnostic.distances, state.lastDiagnostic.diagonal);
+      if (state.lastDiagnostic && state.settings.diagnosticVisible)
+        renderDiagnostic(
+          state.lastDiagnostic.userSamples,
+          state.lastDiagnostic.distances,
+          state.lastDiagnostic.diagonal,
+        );
       renderScene();
     }
 
@@ -1456,7 +1686,14 @@
       $.root.dataset.authoring = "false";
       if ($.authorBar) $.authorBar.hidden = true;
       restoreAuthoringSession(saved);
-      if (announce) showToast(savedMessage ? "Solution enregistrée" : "Enregistrement annulé", savedMessage ? "La solution experte et le budget idéal ont été mis à jour." : "Le niveau a été conservé sans modifier sa solution.", savedMessage ? "success" : "info");
+      if (announce)
+        showToast(
+          savedMessage ? "Solution enregistrée" : "Enregistrement annulé",
+          savedMessage
+            ? "La solution experte et le budget idéal ont été mis à jour."
+            : "Le niveau a été conservé sans modifier sa solution.",
+          savedMessage ? "success" : "info",
+        );
     }
 
     async function saveAuthoringSolution() {
@@ -1482,10 +1719,12 @@
         idealNodes: nodes,
         maxNodes: Math.max(nodes, Number(level.maxNodes) || nodes),
         starts: solution.map((pathItem) => point(pathItem.points[0].x, pathItem.points[0].y)),
-        ends: level.closed ? [] : solution.map((pathItem) => {
-          const last = pathItem.points[pathItem.points.length - 1];
-          return point(last.x, last.y);
-        }),
+        ends: level.closed
+          ? []
+          : solution.map((pathItem) => {
+              const last = pathItem.points[pathItem.points.length - 1];
+              return point(last.x, last.y);
+            }),
         updatedAt: new Date().toISOString(),
       });
       state.customLevels.splice(index, 1, updated);
@@ -1495,7 +1734,13 @@
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
         state.authoring.saving = false;
-        showToast("Enregistrement impossible", persistErrorDetail("La solution experte n’a pas pu être enregistrée. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
+        showToast(
+          "Enregistrement impossible",
+          persistErrorDetail(
+            "La solution experte n’a pas pu être enregistrée. Vérifiez l’espace de stockage disponible, puis réessayez.",
+          ),
+          "error",
+        );
         updateAuthoringUi();
         return null;
       }
@@ -1525,7 +1770,11 @@
       if (!saved) {
         state.customLevels = previousCustomLevels;
         state.levels = builtInLevels.concat(state.customLevels);
-        showToast("Suppression impossible", persistErrorDetail("Le niveau n’a pas pu être supprimé du stockage local."), "error");
+        showToast(
+          "Suppression impossible",
+          persistErrorDetail("Le niveau n’a pas pu être supprimé du stockage local."),
+          "error",
+        );
         return false;
       }
       delete state.progress.levels[level.id];
@@ -1537,7 +1786,13 @@
     }
 
     function levelPackFilename(title = "niveaux") {
-      const slug = String(title).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "niveaux";
+      const slug =
+        String(title)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "niveaux";
       return `bezier-lab-${slug}.json`;
     }
 
@@ -1548,7 +1803,11 @@
       }
       const pack = createLevelPack(levels, { appVersion: appVersion || "2.3", title });
       downloadBlob(levelPackFilename(title), new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" }));
-      showToast("Pack exporté", `${levels.length} niveau${levels.length > 1 ? "x" : ""} et leurs solutions ont été inclus.`, "success");
+      showToast(
+        "Pack exporté",
+        `${levels.length} niveau${levels.length > 1 ? "x" : ""} et leurs solutions ont été inclus.`,
+        "success",
+      );
     }
 
     async function exportCustomLevels() {
@@ -1586,12 +1845,22 @@
         if (!saved) {
           state.customLevels = previousCustomLevels;
           state.levels = builtInLevels.concat(state.customLevels);
-          showToast("Import non enregistré", persistErrorDetail("Les niveaux du pack n’ont pas pu être enregistrés. Vérifiez l’espace de stockage disponible, puis réessayez."), "error");
+          showToast(
+            "Import non enregistré",
+            persistErrorDetail(
+              "Les niveaux du pack n’ont pas pu être enregistrés. Vérifiez l’espace de stockage disponible, puis réessayez.",
+            ),
+            "error",
+          );
           return;
         }
         loadLevel(getLevelIndexById(imported[0].id));
         const ignored = parsed.errors.length;
-        showToast("Pack importé", `${imported.length} niveau${imported.length > 1 ? "x" : ""} ajouté${imported.length > 1 ? "s" : ""}${ignored ? ` · ${ignored} entrée${ignored > 1 ? "s" : ""} ignorée${ignored > 1 ? "s" : ""}` : ""}.`, ignored ? "warning" : "success");
+        showToast(
+          "Pack importé",
+          `${imported.length} niveau${imported.length > 1 ? "x" : ""} ajouté${imported.length > 1 ? "s" : ""}${ignored ? ` · ${ignored} entrée${ignored > 1 ? "s" : ""} ignorée${ignored > 1 ? "s" : ""}` : ""}.`,
+          ignored ? "warning" : "success",
+        );
       } catch (error) {
         console.error(error);
         showToast("Import impossible", error.message || "Le pack JSON n’a pas pu être lu.", "error");
@@ -1637,18 +1906,32 @@
       });
       $.workshopCloseButton?.addEventListener("click", closeWorkshop);
       $.workshopCancelButton?.addEventListener("click", closeWorkshop);
-      $.workshopRecordButton?.addEventListener("click", () => runDialogAction(() => upsertWorkshopLevel({ recordSolution: true })));
+      $.workshopRecordButton?.addEventListener("click", () =>
+        runDialogAction(() => upsertWorkshopLevel({ recordSolution: true })),
+      );
       $.workshopDeleteButton?.addEventListener("click", () => {
         const levelId = state.workshop?.editLevelId;
         if (levelId) runDialogAction(() => deleteCustomLevel(levelId));
       });
-      $.workshopMarkerModeButtons.forEach((button) => button.addEventListener("click", () => setWorkshopMarkerMode(button.dataset.workshopMarkerMode)));
+      $.workshopMarkerModeButtons.forEach((button) =>
+        button.addEventListener("click", () => setWorkshopMarkerMode(button.dataset.workshopMarkerMode)),
+      );
       $.workshopPreview?.addEventListener("pointerdown", handleWorkshopPreviewPointer);
       bindWorkshopConstructiveEvents();
       $.workshopReverseButton?.addEventListener("click", reverseWorkshopContour);
       $.workshopResetMarkersButton?.addEventListener("click", resetWorkshopMarkers);
       $.workshopClosed?.addEventListener("change", syncWorkshopRules);
-      [$.workshopIdeal, $.workshopMax, $.workshopPassScore, $.workshopTolerance, $.workshopTitle, $.workshopSkill, $.workshopDescription, $.workshopInstruction, $.workshopProfile].forEach((control) => {
+      [
+        $.workshopIdeal,
+        $.workshopMax,
+        $.workshopPassScore,
+        $.workshopTolerance,
+        $.workshopTitle,
+        $.workshopSkill,
+        $.workshopDescription,
+        $.workshopInstruction,
+        $.workshopProfile,
+      ].forEach((control) => {
         control?.addEventListener("input", syncWorkshopRules);
         control?.addEventListener("change", syncWorkshopRules);
       });
@@ -1657,11 +1940,15 @@
         event.dataTransfer.dropEffect = "copy";
         $.workshopPreviewFrame.classList.add("is-drag-over");
       });
-      $.workshopPreviewFrame?.addEventListener("dragleave", () => $.workshopPreviewFrame.classList.remove("is-drag-over"));
+      $.workshopPreviewFrame?.addEventListener("dragleave", () =>
+        $.workshopPreviewFrame.classList.remove("is-drag-over"),
+      );
       $.workshopPreviewFrame?.addEventListener("drop", (event) => {
         event.preventDefault();
         $.workshopPreviewFrame.classList.remove("is-drag-over");
-        const file = Array.from(event.dataTransfer?.files || []).find((item) => item.type === "image/svg+xml" || /\.svg$/i.test(item.name));
+        const file = Array.from(event.dataTransfer?.files || []).find(
+          (item) => item.type === "image/svg+xml" || /\.svg$/i.test(item.name),
+        );
         if (file) runDialogAction(() => handleSvgFile(file));
         else showToast("Fichier non reconnu", "Déposez un fichier SVG dans l’atelier.", "warning");
       });
@@ -1711,7 +1998,7 @@
       exportCustomLevels,
       exportCurrentCustomLevel,
       handleLevelPackFile,
-      handleSvgFile
+      handleSvgFile,
     };
   }
 

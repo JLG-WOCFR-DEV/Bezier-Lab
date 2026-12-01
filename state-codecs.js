@@ -35,10 +35,7 @@
     return typeof value === "boolean" ? value : fallback;
   }
 
-  function decodeSettings(value, {
-    viewportWidth = 1280,
-    defaultLevelId = "",
-  } = {}) {
+  function decodeSettings(value, { viewportWidth = 1280, defaultLevelId = "" } = {}) {
     const source = record(value);
     const migratedProfile = source.penProfile === "bezier" ? "bezier-game" : source.penProfile;
     const migratedLayout = source.layout === "photoshop" ? "illustrator" : source.layout;
@@ -87,8 +84,10 @@
 
   function decodeProgressEntry(value) {
     const source = record(value);
-    const bestScore = source.bestScore == null ? null : finite(source.bestScore, null, { min: 0, max: 100, integer: true });
-    const lastScore = source.lastScore == null ? null : finite(source.lastScore, null, { min: 0, max: 100, integer: true });
+    const bestScore =
+      source.bestScore == null ? null : finite(source.bestScore, null, { min: 0, max: 100, integer: true });
+    const lastScore =
+      source.lastScore == null ? null : finite(source.lastScore, null, { min: 0, max: 100, integer: true });
     const result = {
       bestScore,
       lastScore,
@@ -103,7 +102,11 @@
     // Un ancien meilleur score ne prouve ni la réussite géométrique ni
     // l'absence de démonstration. Aucune certification déduite à la migration.
     if (source.bestUnassistedPassedScore != null) {
-      result.bestUnassistedPassedScore = finite(source.bestUnassistedPassedScore, null, { min: 0, max: 100, integer: true });
+      result.bestUnassistedPassedScore = finite(source.bestUnassistedPassedScore, null, {
+        min: 0,
+        max: 100,
+        integer: true,
+      });
     }
     // CAMP-01 : record de nœuds d’une réussite et son tracé, pour les badges
     // Par et la planche de fin de parcours. Absents des anciennes sauvegardes.
@@ -111,7 +114,11 @@
       const bestNodes = finite(source.bestNodes, null, { min: 1, max: 100000, integer: true });
       if (bestNodes != null) result.bestNodes = bestNodes;
     }
-    if (typeof source.bestPath === "string" && source.bestPath.length <= 12000 && /^[MCLQZ0-9 .eE+-]+$/.test(source.bestPath)) {
+    if (
+      typeof source.bestPath === "string" &&
+      source.bestPath.length <= 12000 &&
+      /^[MCLQZ0-9 .eE+-]+$/.test(source.bestPath)
+    ) {
       result.bestPath = source.bestPath;
     }
     if (source.bestPathScore != null) {
@@ -161,7 +168,9 @@
   function decodeCustomLevels(value, sanitizeLevel) {
     const source = Array.isArray(value)
       ? value
-      : (record(value).version === LEVELS_VERSION && Array.isArray(value.levels) ? value.levels : []);
+      : record(value).version === LEVELS_VERSION && Array.isArray(value.levels)
+        ? value.levels
+        : [];
     const levels = [];
     const errors = [];
     const seen = new Set();
@@ -173,7 +182,8 @@
         }
         if (typeof sanitizeLevel !== "function") throw new Error("validateur indisponible");
         const level = sanitizeLevel({ ...candidate, custom: true, schemaVersion: LEVELS_VERSION });
-        if (!SAFE_LEVEL_ID.test(level.id || "") || RESERVED_LEVEL_IDS.has(level.id)) throw new Error("identifiant invalide");
+        if (!SAFE_LEVEL_ID.test(level.id || "") || RESERVED_LEVEL_IDS.has(level.id))
+          throw new Error("identifiant invalide");
         if (seen.has(level.id)) throw new Error(`identifiant dupliqué ${level.id}`);
         seen.add(level.id);
         levels.push(level);

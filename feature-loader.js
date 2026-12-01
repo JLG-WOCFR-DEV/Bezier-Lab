@@ -142,92 +142,121 @@
   }
 
   function loadStylesheet(href, feature) {
-    return retryable(cssPromises, href, () => new Promise((resolve, reject) => {
-      const existingInline = document.querySelector(`style[data-feature-style="${feature}"]`);
-      if (existingInline) {
-        resolve(existingInline);
-        return;
-      }
-      const inlineTemplate = document.getElementById(`${feature}-style-template`);
-      if (inlineTemplate instanceof HTMLTemplateElement) {
-        const fragment = inlineTemplate.content.cloneNode(true);
-        const style = fragment.querySelector("style") || document.createElement("style");
-        style.dataset.featureStyle = feature;
-        if (!style.textContent) style.textContent = inlineTemplate.textContent || "";
-        document.head.appendChild(style);
-        inlineTemplate.remove();
-        resolve(style);
-        return;
-      }
+    return retryable(
+      cssPromises,
+      href,
+      () =>
+        new Promise((resolve, reject) => {
+          const existingInline = document.querySelector(`style[data-feature-style="${feature}"]`);
+          if (existingInline) {
+            resolve(existingInline);
+            return;
+          }
+          const inlineTemplate = document.getElementById(`${feature}-style-template`);
+          if (inlineTemplate instanceof HTMLTemplateElement) {
+            const fragment = inlineTemplate.content.cloneNode(true);
+            const style = fragment.querySelector("style") || document.createElement("style");
+            style.dataset.featureStyle = feature;
+            if (!style.textContent) style.textContent = inlineTemplate.textContent || "";
+            document.head.appendChild(style);
+            inlineTemplate.remove();
+            resolve(style);
+            return;
+          }
 
-      const existing = document.querySelector(`link[data-feature-style="${feature}"]`);
-      if (existing) {
-        if (existing.dataset.loaded === "true" || existing.sheet) resolve(existing);
-        else {
-          existing.addEventListener("load", () => resolve(existing), { once: true });
-          existing.addEventListener("error", () => {
-            existing.remove();
-            reject(new Error(`CSS ${href} inaccessible`));
-          }, { once: true });
-        }
-        return;
-      }
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = href;
-      link.dataset.featureStyle = feature;
-      link.addEventListener("load", () => {
-        link.dataset.loaded = "true";
-        resolve(link);
-      }, { once: true });
-      link.addEventListener("error", () => {
-        link.remove();
-        reject(new Error(`CSS ${href} inaccessible`));
-      }, { once: true });
-      document.head.appendChild(link);
-    }));
+          const existing = document.querySelector(`link[data-feature-style="${feature}"]`);
+          if (existing) {
+            if (existing.dataset.loaded === "true" || existing.sheet) resolve(existing);
+            else {
+              existing.addEventListener("load", () => resolve(existing), { once: true });
+              existing.addEventListener(
+                "error",
+                () => {
+                  existing.remove();
+                  reject(new Error(`CSS ${href} inaccessible`));
+                },
+                { once: true },
+              );
+            }
+            return;
+          }
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = href;
+          link.dataset.featureStyle = feature;
+          link.addEventListener(
+            "load",
+            () => {
+              link.dataset.loaded = "true";
+              resolve(link);
+            },
+            { once: true },
+          );
+          link.addEventListener(
+            "error",
+            () => {
+              link.remove();
+              reject(new Error(`CSS ${href} inaccessible`));
+            },
+            { once: true },
+          );
+          document.head.appendChild(link);
+        }),
+    );
   }
 
   function loadScript(src, feature) {
-    return retryable(scriptPromises, src, () => new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[data-feature-script="${feature}"]`);
-      if (existing?.dataset.loaded === "true") {
-        resolve(existing);
-        return;
-      }
+    return retryable(
+      scriptPromises,
+      src,
+      () =>
+        new Promise((resolve, reject) => {
+          const existing = document.querySelector(`script[data-feature-script="${feature}"]`);
+          if (existing?.dataset.loaded === "true") {
+            resolve(existing);
+            return;
+          }
 
-      const inlineSource = document.getElementById(`${feature}-script-source`);
-      if (inlineSource) {
-        try {
+          const inlineSource = document.getElementById(`${feature}-script-source`);
+          if (inlineSource) {
+            try {
+              const script = document.createElement("script");
+              script.dataset.featureScript = feature;
+              script.textContent = inlineSource.textContent || "";
+              document.body.appendChild(script);
+              script.dataset.loaded = "true";
+              inlineSource.remove();
+              resolve(script);
+            } catch (error) {
+              reject(error);
+            }
+            return;
+          }
+
           const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
           script.dataset.featureScript = feature;
-          script.textContent = inlineSource.textContent || "";
+          script.addEventListener(
+            "load",
+            () => {
+              script.dataset.loaded = "true";
+              resolve(script);
+            },
+            { once: true },
+          );
+          script.addEventListener(
+            "error",
+            () => {
+              script.remove();
+              reject(new Error(`Module ${src} inaccessible`));
+            },
+            { once: true },
+          );
           document.body.appendChild(script);
-          script.dataset.loaded = "true";
-          inlineSource.remove();
-          resolve(script);
-        } catch (error) {
-          reject(error);
-        }
-        return;
-      }
-
-      const script = document.createElement("script");
-      script.src = src;
-      script.async = true;
-      script.dataset.featureScript = feature;
-      script.addEventListener("load", () => {
-        script.dataset.loaded = "true";
-        resolve(script);
-      }, { once: true });
-      script.addEventListener("error", () => {
-        script.remove();
-        reject(new Error(`Module ${src} inaccessible`));
-      }, { once: true });
-      document.body.appendChild(script);
-    }));
+        }),
+    );
   }
-
 
   function preloadFeature(feature) {
     const definition = FEATURES[feature];
@@ -303,44 +332,77 @@
     return Object.entries(FEATURES).find(([, definition]) => definition.openButtons.includes(id))?.[0] || null;
   }
 
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest?.("button[id]");
-    const feature = button ? featureForButton(button.id) : null;
-    if (!feature) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    openFeature(feature).catch(() => {});
-  }, true);
+  document.addEventListener(
+    "click",
+    (event) => {
+      const button = event.target.closest?.("button[id]");
+      const feature = button ? featureForButton(button.id) : null;
+      if (!feature) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openFeature(feature).catch(() => {});
+    },
+    true,
+  );
 
-  document.addEventListener("pointerover", (event) => {
-    const button = event.target.closest?.("button[id]");
-    const feature = button ? featureForButton(button.id) : null;
-    if (feature) preloadFeature(feature);
-  }, { capture: true, passive: true });
+  document.addEventListener(
+    "pointerover",
+    (event) => {
+      const button = event.target.closest?.("button[id]");
+      const feature = button ? featureForButton(button.id) : null;
+      if (feature) preloadFeature(feature);
+    },
+    { capture: true, passive: true },
+  );
 
-  document.addEventListener("focusin", (event) => {
-    const button = event.target.closest?.("button[id]");
-    const feature = button ? featureForButton(button.id) : null;
-    if (feature) preloadFeature(feature);
-  }, true);
+  document.addEventListener(
+    "focusin",
+    (event) => {
+      const button = event.target.closest?.("button[id]");
+      const feature = button ? featureForButton(button.id) : null;
+      if (feature) preloadFeature(feature);
+    },
+    true,
+  );
 
   const PROTECTED_ROLES = new Set([
-    "textbox", "searchbox", "combobox", "spinbutton",
-    "button", "link", "listbox", "option", "slider", "tab",
-    "radio", "checkbox", "menuitem", "menuitemcheckbox", "menuitemradio", "switch",
+    "textbox",
+    "searchbox",
+    "combobox",
+    "spinbutton",
+    "button",
+    "link",
+    "listbox",
+    "option",
+    "slider",
+    "tab",
+    "radio",
+    "checkbox",
+    "menuitem",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "switch",
   ]);
 
   function isProtectedKeyboardNode(node) {
     if (!(node instanceof Element)) return false;
-    if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement || node instanceof HTMLButtonElement) return true;
+    if (
+      node instanceof HTMLInputElement ||
+      node instanceof HTMLTextAreaElement ||
+      node instanceof HTMLSelectElement ||
+      node instanceof HTMLButtonElement
+    )
+      return true;
     if (node instanceof HTMLAnchorElement && node.hasAttribute("href")) return true;
     if (node.tagName === "SUMMARY") return true;
     if (node.isContentEditable) return true;
     const role = node.getAttribute("role");
     if (role && PROTECTED_ROLES.has(role)) return true;
-    return Boolean(node.closest(
-      "button, a[href], input, textarea, select, summary, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='searchbox'], [role='combobox'], [role='spinbutton'], [role='button'], [role='link'], [role='listbox'], [role='option'], [role='slider'], [role='tab'], [role='radio'], [role='checkbox'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='switch']",
-    ));
+    return Boolean(
+      node.closest(
+        "button, a[href], input, textarea, select, summary, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='searchbox'], [role='combobox'], [role='spinbutton'], [role='button'], [role='link'], [role='listbox'], [role='option'], [role='slider'], [role='tab'], [role='radio'], [role='checkbox'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='switch']",
+      ),
+    );
   }
 
   function hasProtectedKeyboardOwner(event) {
@@ -350,21 +412,33 @@
     return candidates.some(isProtectedKeyboardNode);
   }
 
-  document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (hasProtectedKeyboardOwner(event)) return;
-    const key = event.key.toLowerCase();
-    const feature = Object.entries(FEATURES).find(([, definition]) => definition.shortcut === key)?.[0];
-    if (!feature) return;
-    const openDialog = document.querySelector("dialog[open]");
-    if (openDialog && openDialog.id !== `${feature}-dialog`) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const dialog = document.getElementById(`${feature}-dialog`);
-    const api = global[FEATURES[feature].api];
-    if (dialog?.open && api?.close) api.close();
-    else openFeature(feature).catch(() => {});
-  }, true);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      if (hasProtectedKeyboardOwner(event)) return;
+      const key = event.key.toLowerCase();
+      const feature = Object.entries(FEATURES).find(([, definition]) => definition.shortcut === key)?.[0];
+      if (!feature) return;
+      const openDialog = document.querySelector("dialog[open]");
+      if (openDialog && openDialog.id !== `${feature}-dialog`) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const dialog = document.getElementById(`${feature}-dialog`);
+      const api = global[FEATURES[feature].api];
+      if (dialog?.open && api?.close) api.close();
+      else openFeature(feature).catch(() => {});
+    },
+    true,
+  );
 
   global.BezierFeatureLoaderCore = Object.freeze({
     retryable,
@@ -387,10 +461,14 @@
     loaded: () => Object.keys(FEATURES).filter((feature) => Boolean(global[FEATURES[feature].api])),
   });
 
-  const featureStatuses = Object.fromEntries(Object.keys(FEATURES).map((feature) => [feature, global.BezierFeatures.status(feature)]));
+  const featureStatuses = Object.fromEntries(
+    Object.keys(FEATURES).map((feature) => [feature, global.BezierFeatures.status(feature)]),
+  );
   const geometryStatus = global.BezierGeometry?.status?.() || "invalid";
-  const storageStatus = global.BezierStorage?.deferred === true ? global.BezierStorage?.status?.() || "invalid" : "eager";
-  const workshopStatus = global.BezierWorkshop?.deferred === true ? global.BezierWorkshop?.status?.() || "invalid" : "eager";
+  const storageStatus =
+    global.BezierStorage?.deferred === true ? global.BezierStorage?.status?.() || "invalid" : "eager";
+  const workshopStatus =
+    global.BezierWorkshop?.deferred === true ? global.BezierWorkshop?.status?.() || "invalid" : "eager";
   global.BezierBootMetrics = Object.freeze({
     ...(global.BezierBootMetrics || {}),
     storageStatus,
@@ -400,7 +478,9 @@
     workshopDeferred: workshopStatus === "idle",
     workshopInitiallyLoaded: workshopStatus !== "idle",
     featureStatuses,
-    initiallyLoaded: Object.entries(featureStatuses).filter(([, status]) => status !== "idle").map(([feature]) => feature),
+    initiallyLoaded: Object.entries(featureStatuses)
+      .filter(([, status]) => status !== "idle")
+      .map(([feature]) => feature),
     geometryStatus,
     geometryInitiallyLoaded: geometryStatus !== "idle",
     initialDom: document.getElementsByTagName("*").length,
@@ -408,12 +488,18 @@
   });
 
   // Après le snapshot initial, la démonstration peut être chargée sans alourdir ce premier rendu.
-  if (document.documentElement.dataset.intro !== "on" && new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean") {
-    loadFeature("level-demo").then((demo) => demo.start()).catch(() => {});
+  if (
+    document.documentElement.dataset.intro !== "on" &&
+    new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean"
+  ) {
+    loadFeature("level-demo")
+      .then((demo) => demo.start())
+      .catch(() => {});
   }
-  const loadCurriculum = () => loadFeature("curriculum")
-    .then((levels) => global.BezierLab?.registerBuiltInLevels?.(levels))
-    .catch((error) => console.error("Le parcours complet n’a pas pu être chargé.", error));
+  const loadCurriculum = () =>
+    loadFeature("curriculum")
+      .then((levels) => global.BezierLab?.registerBuiltInLevels?.(levels))
+      .catch((error) => console.error("Le parcours complet n’a pas pu être chargé.", error));
   if ("requestIdleCallback" in global) global.requestIdleCallback(loadCurriculum, { timeout: 800 });
   else global.setTimeout(loadCurriculum, 0);
 })(window);

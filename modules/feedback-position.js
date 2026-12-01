@@ -8,7 +8,14 @@
     if (!element || element.hidden) return null;
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
-    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) return null;
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      Number(style.opacity) === 0 ||
+      rect.width <= 0 ||
+      rect.height <= 0
+    )
+      return null;
     return {
       left: rect.left - frame.left,
       right: rect.right - frame.left,
@@ -52,10 +59,12 @@
     const leftPanel = visibleRect(document.querySelector(".level-panel"), frame);
     const rightPanel = visibleRect(document.querySelector(".inspector-panel"), frame);
     const left = desktop && leftPanelOpen && leftPanel ? Math.max(viewport.left, leftPanel.right + 12) : viewport.left;
-    const right = desktop && rightPanelOpen && rightPanel ? Math.min(viewport.right, rightPanel.left - 12) : viewport.right;
+    const right =
+      desktop && rightPanelOpen && rightPanel ? Math.min(viewport.right, rightPanel.left - 12) : viewport.right;
     const horizontal = right - left >= width ? { left, right } : viewport;
     const controls = ["#command-island", ".brand-cluster", ".stage-toolbar", ".header-view-cluster"]
-      .map((selector) => visibleRect(document.querySelector(selector), frame)).filter(Boolean);
+      .map((selector) => visibleRect(document.querySelector(selector), frame))
+      .filter(Boolean);
     const dock = visibleRect(document.querySelector(".bottom-command-dock"), frame);
     const top = Math.max(viewport.top, ...controls.map((rect) => rect.bottom + 10));
     const bottom = Math.min(viewport.bottom, dock ? dock.top - (pinned ? 2 : 10) : viewport.bottom);
@@ -73,16 +82,18 @@
       { side: "bottom", x: 0, y: 1, left: anchorX - width / 2, top: target.bottom + gap },
       { side: "left", x: -1, y: 0, left: target.left - width - gap, top: anchorY - height / 2 },
       { side: "top", x: 0, y: -1, left: anchorX - width / 2, top: target.top - height - gap },
-    ].map((candidate) => {
-      const idealLeft = candidate.left;
-      const idealTop = candidate.top;
-      candidate.left = clamp(idealLeft, horizontal.left, maxLeft);
-      candidate.top = clamp(idealTop, vertical.top, maxTop);
-      const shift = Math.hypot(candidate.left - idealLeft, candidate.top - idealTop);
-      candidate.score = (shift < 0.5 ? 2000 : 0) +
-        (outward.x * candidate.x + outward.y * candidate.y) / length * 90 - shift * 3;
-      return candidate;
-    }).sort((first, second) => second.score - first.score);
+    ]
+      .map((candidate) => {
+        const idealLeft = candidate.left;
+        const idealTop = candidate.top;
+        candidate.left = clamp(idealLeft, horizontal.left, maxLeft);
+        candidate.top = clamp(idealTop, vertical.top, maxTop);
+        const shift = Math.hypot(candidate.left - idealLeft, candidate.top - idealTop);
+        candidate.score =
+          (shift < 0.5 ? 2000 : 0) + ((outward.x * candidate.x + outward.y * candidate.y) / length) * 90 - shift * 3;
+        return candidate;
+      })
+      .sort((first, second) => second.score - first.score);
 
     const best = candidates[0];
     bubble.dataset.feedbackAnchor = pinned ? "gesture" : "score";

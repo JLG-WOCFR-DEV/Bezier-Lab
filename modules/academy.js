@@ -24,12 +24,25 @@
       kicker: "Fondamentaux",
       title: "Miroirs et continuité",
       theoryTitle: "Miroirs et types de points",
-      summary: "Le mode miroir détermine ce qui arrive à la poignée opposée. Il faut distinguer une simple rencontre des segments, une tangente continue et une symétrie locale.",
+      summary:
+        "Le mode miroir détermine ce qui arrive à la poignée opposée. Il faut distinguer une simple rencontre des segments, une tangente continue et une symétrie locale.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Aucun miroir", text: "Chaque poignée se déplace indépendamment. Une cassure peut apparaître au nœud." }),
-        Object.freeze({ title: "Miroir de l’angle", text: "Les deux poignées restent colinéaires, mais leurs longueurs peuvent différer : continuité tangentielle G1." }),
-        Object.freeze({ title: "Angle + longueur", text: "L’axe et la longueur sont réfléchis. C’est une symétrie locale C1. Le peigne de courbure saute encore : C1 ne prétend pas G2." }),
-        Object.freeze({ title: "Peigne / G2", text: "Les dents mesurent la courbure. G1 aligne les directions ; G2 exige aussi la même hauteur au nœud. Une subdivision exacte le montre ; un miroir seul, non." }),
+        Object.freeze({
+          title: "Aucun miroir",
+          text: "Chaque poignée se déplace indépendamment. Une cassure peut apparaître au nœud.",
+        }),
+        Object.freeze({
+          title: "Miroir de l’angle",
+          text: "Les deux poignées restent colinéaires, mais leurs longueurs peuvent différer : continuité tangentielle G1.",
+        }),
+        Object.freeze({
+          title: "Angle + longueur",
+          text: "L’axe et la longueur sont réfléchis. C’est une symétrie locale C1. Le peigne de courbure saute encore : C1 ne prétend pas G2.",
+        }),
+        Object.freeze({
+          title: "Peigne / G2",
+          text: "Les dents mesurent la courbure. G1 aligne les directions ; G2 exige aussi la même hauteur au nœud. Une subdivision exacte le montre ; un miroir seul, non.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -40,11 +53,21 @@
       kicker: "Topologie",
       title: "Raccorder et ouvrir les tracés",
       theoryTitle: "Chirurgie des chemins",
-      summary: "Joindre concatène des chemins ouverts. Unite fusionne des aires (Pathfinder). Merge fusionne des régions Figma déjà peintes. Ce n’est pas une jointure de contour visuelle.",
+      summary:
+        "Joindre concatène des chemins ouverts. Unite fusionne des aires (Pathfinder). Merge fusionne des régions Figma déjà peintes. Ce n’est pas une jointure de contour visuelle.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Join", text: "Deux extrémités ouvertes deviennent un seul chemin. Si elles sont éloignées, un segment de raccord est ajouté. Aucune aire n’est calculée." }),
-        Object.freeze({ title: "Unite", text: "Pathfinder fusionne les aires de A et B. Les objets sont consommés. Ce n’est pas une concaténation d’extrémités." }),
-        Object.freeze({ title: "Merge", text: "Dans Figma, Merge unit des régions déjà peintes du réseau. Ce n’est ni Join ni Unite." }),
+        Object.freeze({
+          title: "Join",
+          text: "Deux extrémités ouvertes deviennent un seul chemin. Si elles sont éloignées, un segment de raccord est ajouté. Aucune aire n’est calculée.",
+        }),
+        Object.freeze({
+          title: "Unite",
+          text: "Pathfinder fusionne les aires de A et B. Les objets sont consommés. Ce n’est pas une concaténation d’extrémités.",
+        }),
+        Object.freeze({
+          title: "Merge",
+          text: "Dans Figma, Merge unit des régions déjà peintes du réseau. Ce n’est ni Join ni Unite.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -55,11 +78,21 @@
       kicker: "Apparence",
       title: "Jointures, extrémités et alignement",
       theoryTitle: "Le chemin n’est pas son contour",
-      summary: "Les jointures, extrémités et l’alignement du trait modifient la silhouette peinte sans déplacer le chemin central. Un chemin ouvert n’a pas d’intérieur : l’alignement reste centré.",
+      summary:
+        "Les jointures, extrémités et l’alignement du trait modifient la silhouette peinte sans déplacer le chemin central. Un chemin ouvert n’a pas d’intérieur : l’alignement reste centré.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Jointures", text: "Onglet pour une pointe, arrondie pour adoucir, biseau pour couper l’angle." }),
-        Object.freeze({ title: "Alignement", text: "SVG et Illustrator peignent le trait centré. Figma peut le clipper à l’intérieur ou à l’extérieur d’un contour fermé. Ce n’est pas un offset du chemin." }),
-        Object.freeze({ title: "Limite d’onglet", text: "Illustrator/SVG utilisent un rapport de longueur ; Figma expose un seuil d’angle à partir duquel l’onglet devient un biseau." }),
+        Object.freeze({
+          title: "Jointures",
+          text: "Onglet pour une pointe, arrondie pour adoucir, biseau pour couper l’angle.",
+        }),
+        Object.freeze({
+          title: "Alignement",
+          text: "SVG et Illustrator peignent le trait centré. Figma peut le clipper à l’intérieur ou à l’extérieur d’un contour fermé. Ce n’est pas un offset du chemin.",
+        }),
+        Object.freeze({
+          title: "Limite d’onglet",
+          text: "Illustrator/SVG utilisent un rapport de longueur ; Figma expose un seuil d’angle à partir duquel l’onglet devient un biseau.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -70,11 +103,21 @@
       kicker: "Qualité de courbe",
       title: "Placement et économie de nœuds",
       theoryTitle: "Supprimer sans déformer",
-      summary: "Un bon tracé utilise les nœuds nécessaires aux changements structurels, pas un point à chaque petite variation. La simplification mesure le compromis entre fidélité et éditabilité.",
+      summary:
+        "Un bon tracé utilise les nœuds nécessaires aux changements structurels, pas un point à chaque petite variation. La simplification mesure le compromis entre fidélité et éditabilité.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Nœud utile", text: "Il porte une extrémité, un angle, une inflexion ou une variation importante de courbure." }),
-        Object.freeze({ title: "Nœud redondant", text: "Sa suppression produit une déviation minime et ne change pas la structure de la forme." }),
-        Object.freeze({ title: "Erreur contrôlée", text: "La réduction doit afficher l’écart maximal, pas seulement une moyenne qui pourrait masquer une bosse locale." }),
+        Object.freeze({
+          title: "Nœud utile",
+          text: "Il porte une extrémité, un angle, une inflexion ou une variation importante de courbure.",
+        }),
+        Object.freeze({
+          title: "Nœud redondant",
+          text: "Sa suppression produit une déviation minime et ne change pas la structure de la forme.",
+        }),
+        Object.freeze({
+          title: "Erreur contrôlée",
+          text: "La réduction doit afficher l’écart maximal, pas seulement une moyenne qui pourrait masquer une bosse locale.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -85,11 +128,21 @@
       kicker: "Remplissage",
       title: "Trous, sens et règles de remplissage",
       theoryTitle: "Nonzero contre evenodd",
-      summary: "Un trou dépend de la règle de remplissage, du sens des sous-chemins et de leur fermeture. Un îlot dans le trou redevient une surface ; un rayon de winding rend le calcul lisible.",
+      summary:
+        "Un trou dépend de la règle de remplissage, du sens des sous-chemins et de leur fermeture. Un îlot dans le trou redevient une surface ; un rayon de winding rend le calcul lisible.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Nonzero", text: "Les traversées orientées s’additionnent. Un sous-chemin intérieur opposé peut annuler le contour extérieur et créer un trou." }),
-        Object.freeze({ title: "Even-odd", text: "Chaque traversée alterne intérieur et extérieur. Deux contours fermés créent un trou indépendamment de leur sens." }),
-        Object.freeze({ title: "Îlot et fermeture", text: "Un îlot dans le trou redevient un extérieur. SVG ferme implicitement au fill ; le laboratoire exige une fermeture pour un trou éditable." }),
+        Object.freeze({
+          title: "Nonzero",
+          text: "Les traversées orientées s’additionnent. Un sous-chemin intérieur opposé peut annuler le contour extérieur et créer un trou.",
+        }),
+        Object.freeze({
+          title: "Even-odd",
+          text: "Chaque traversée alterne intérieur et extérieur. Deux contours fermés créent un trou indépendamment de leur sens.",
+        }),
+        Object.freeze({
+          title: "Îlot et fermeture",
+          text: "Un îlot dans le trou redevient un extérieur. SVG ferme implicitement au fill ; le laboratoire exige une fermeture pour un trou éditable.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -100,11 +153,21 @@
       kicker: "Diagnostic",
       title: "Localiser une auto-intersection",
       theoryTitle: "Un croisement a deux provenances",
-      summary: "Une auto-intersection relie deux positions du même chemin. Le diagnostic doit identifier les deux segments et leur paramètre t, puis disparaître lorsque la branche est déplacée hors du croisement.",
+      summary:
+        "Une auto-intersection relie deux positions du même chemin. Le diagnostic doit identifier les deux segments et leur paramètre t, puis disparaître lorsque la branche est déplacée hors du croisement.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Deux branches", text: "Le même point géométrique appartient à deux segments distincts du chemin." }),
-        Object.freeze({ title: "Segment et t", text: "Chaque branche conserve son index de segment et une position paramétrique comprise entre 0 et 1." }),
-        Object.freeze({ title: "Diagnostic vivant", text: "Déplacer la branche recalcule le croisement après l’interaction et localise le point concerné." }),
+        Object.freeze({
+          title: "Deux branches",
+          text: "Le même point géométrique appartient à deux segments distincts du chemin.",
+        }),
+        Object.freeze({
+          title: "Segment et t",
+          text: "Chaque branche conserve son index de segment et une position paramétrique comprise entre 0 et 1.",
+        }),
+        Object.freeze({
+          title: "Diagnostic vivant",
+          text: "Déplacer la branche recalcule le croisement après l’interaction et localise le point concerné.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -115,11 +178,18 @@
       kicker: "Construction",
       title: "Combiner deux formes",
       theoryTitle: "Opérandes, opération, résultat",
-      summary: "Union, intersection, soustraction et exclusion répondent à des questions différentes. Les formes A et B restent visibles tandis que le Worker produit des régions résultat explicites.",
+      summary:
+        "Union, intersection, soustraction et exclusion répondent à des questions différentes. Les formes A et B restent visibles tandis que le Worker produit des régions résultat explicites.",
       concepts: Object.freeze([
         Object.freeze({ title: "Union", text: "Conserve toute zone appartenant à A ou à B." }),
-        Object.freeze({ title: "Intersection / soustraction", text: "Conserve la zone commune, ou la partie de A située hors de B." }),
-        Object.freeze({ title: "Exclusion", text: "Conserve les zones appartenant à une seule forme et peut produire plusieurs régions." }),
+        Object.freeze({
+          title: "Intersection / soustraction",
+          text: "Conserve la zone commune, ou la partie de A située hors de B.",
+        }),
+        Object.freeze({
+          title: "Exclusion",
+          text: "Conserve les zones appartenant à une seule forme et peut produire plusieurs régions.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -130,11 +200,21 @@
       kicker: "Marge",
       title: "Décaler une forme composée",
       theoryTitle: "Le signe transforme les frontières",
-      summary: "Une marge positive agrandit l’extérieur et réduit les trous ; un retrait négatif fait l’inverse jusqu’à pouvoir supprimer toute la région. Le squelette source reste visible.",
+      summary:
+        "Une marge positive agrandit l’extérieur et réduit les trous ; un retrait négatif fait l’inverse jusqu’à pouvoir supprimer toute la région. Le squelette source reste visible.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Marge positive", text: "Le contour extérieur s’éloigne de la zone et le trou se resserre." }),
-        Object.freeze({ title: "Retrait négatif", text: "La frontière extérieure rentre tandis que les trous s’élargissent." }),
-        Object.freeze({ title: "Disparition", text: "Quand les frontières se rencontrent, la région devient vide ; ce n’est pas une erreur de rendu." }),
+        Object.freeze({
+          title: "Marge positive",
+          text: "Le contour extérieur s’éloigne de la zone et le trou se resserre.",
+        }),
+        Object.freeze({
+          title: "Retrait négatif",
+          text: "La frontière extérieure rentre tandis que les trous s’élargissent.",
+        }),
+        Object.freeze({
+          title: "Disparition",
+          text: "Quand les frontières se rencontrent, la région devient vide ; ce n’est pas une erreur de rendu.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -145,11 +225,21 @@
       kicker: "Fill par région",
       title: "Peindre une région du réseau",
       theoryTitle: "Une cellule, pas une règle globale",
-      summary: "Figma n’expose pas fill-rule comme commande principale. On clique une région fermée du réseau. La même silhouette peut donc avoir un trou en nonzero et un trou en régions vides, avec deux interfaces différentes.",
+      summary:
+        "Figma n’expose pas fill-rule comme commande principale. On clique une région fermée du réseau. La même silhouette peut donc avoir un trou en nonzero et un trou en régions vides, avec deux interfaces différentes.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Réseau à boucles", text: "Plusieurs boucles partagent des arêtes et découpent des cellules : couronne, trou, lobe, chevauchement." }),
-        Object.freeze({ title: "Seau", text: "Chaque région a son propre fill. Peindre le chevauchement ne change aucune fill-rule." }),
-        Object.freeze({ title: "Pourquoi une autre UI", text: "evenodd vide le chevauchement (deux traversées). Le seau peut le remplir sans inverser un sous-chemin." }),
+        Object.freeze({
+          title: "Réseau à boucles",
+          text: "Plusieurs boucles partagent des arêtes et découpent des cellules : couronne, trou, lobe, chevauchement.",
+        }),
+        Object.freeze({
+          title: "Seau",
+          text: "Chaque région a son propre fill. Peindre le chevauchement ne change aucune fill-rule.",
+        }),
+        Object.freeze({
+          title: "Pourquoi une autre UI",
+          text: "evenodd vide le chevauchement (deux traversées). Le seau peut le remplir sans inverser un sous-chemin.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -160,11 +250,21 @@
       kicker: "Assemblage",
       title: "Sélectionner les cellules de l’arrangement",
       theoryTitle: "Un geste de cellules, pas une opération A ⊕ B",
-      summary: "Pathfinder applique une opération globale à A et B. Shape Builder découpe d’abord l’arrangement, puis on garde, retire ou fusionne des cellules. Le résultat peut coïncider avec une intersection, mais le geste n’est pas le bouton Intersection.",
+      summary:
+        "Pathfinder applique une opération globale à A et B. Shape Builder découpe d’abord l’arrangement, puis on garde, retire ou fusionne des cellules. Le résultat peut coïncider avec une intersection, mais le geste n’est pas le bouton Intersection.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Arrangement", text: "Deux rectangles qui se chevauchent produisent trois cellules : A seul, chevauchement, B seul." }),
-        Object.freeze({ title: "Garder / retirer", text: "Un clic garde une cellule ; Alt-clic la retire. Rien n’est appliqué pendant le glisser." }),
-        Object.freeze({ title: "Fusionner", text: "Glisser d’une cellule à sa voisine les unit en une seule région résultat. Ce n’est pas Unite de Pathfinder." }),
+        Object.freeze({
+          title: "Arrangement",
+          text: "Deux rectangles qui se chevauchent produisent trois cellules : A seul, chevauchement, B seul.",
+        }),
+        Object.freeze({
+          title: "Garder / retirer",
+          text: "Un clic garde une cellule ; Alt-clic la retire. Rien n’est appliqué pendant le glisser.",
+        }),
+        Object.freeze({
+          title: "Fusionner",
+          text: "Glisser d’une cellule à sa voisine les unit en une seule région résultat. Ce n’est pas Unite de Pathfinder.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -175,11 +275,21 @@
       kicker: "Assemblage comparé",
       title: "Lire la même opération dans trois UI",
       theoryTitle: "Même silhouette, trois contrats",
-      summary: "Unite, Minus, Intersect et Exclude existent chez Illustrator, Figma et Affinity. La géométrie peut coïncider ; le document change : Pathfinder consomme A et B, Figma crée un calque résultat, Shape Builder peint des cellules.",
+      summary:
+        "Unite, Minus, Intersect et Exclude existent chez Illustrator, Figma et Affinity. La géométrie peut coïncider ; le document change : Pathfinder consomme A et B, Figma crée un calque résultat, Shape Builder peint des cellules.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Pathfinder", text: "Une commande globale (Unite, Minus Front, Intersect, Exclude) remplace les objets sélectionnés." }),
-        Object.freeze({ title: "Calque Figma", text: "Union, Subtract, Intersect, Exclude produisent un calque booléen ; A et B restent des enfants." }),
-        Object.freeze({ title: "Affinity Geometry", text: "Add, Subtract, Intersect, Xor restent proches du Pathfinder : les objets sélectionnés sont consommés." }),
+        Object.freeze({
+          title: "Pathfinder",
+          text: "Une commande globale (Unite, Minus Front, Intersect, Exclude) remplace les objets sélectionnés.",
+        }),
+        Object.freeze({
+          title: "Calque Figma",
+          text: "Union, Subtract, Intersect, Exclude produisent un calque booléen ; A et B restent des enfants.",
+        }),
+        Object.freeze({
+          title: "Affinity Geometry",
+          text: "Add, Subtract, Intersect, Xor restent proches du Pathfinder : les objets sélectionnés sont consommés.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -190,11 +300,21 @@
       kicker: "Même trou",
       title: "Le même trou, trois lectures",
       theoryTitle: "Assembler, puis relire",
-      summary: "Un anneau peut naître d’un geste Shape Builder, d’un winding nonzero opposé, ou d’une couronne Figma laissée vide au centre. La silhouette coïncide ; Join concatène des chemins, Unite fusionne des aires, Shape Builder sélectionne des cellules.",
+      summary:
+        "Un anneau peut naître d’un geste Shape Builder, d’un winding nonzero opposé, ou d’une couronne Figma laissée vide au centre. La silhouette coïncide ; Join concatène des chemins, Unite fusionne des aires, Shape Builder sélectionne des cellules.",
       concepts: Object.freeze([
-        Object.freeze({ title: "Shape Builder", text: "Garder la couronne et retirer le trou produit l’anneau. Ce n’est pas Unite : aucune opération globale A ⊕ B." }),
-        Object.freeze({ title: "nonzero", text: "Les sous-chemins opposés annulent le winding au centre. Le trou vient de la règle de fill, pas d’une jointure de chemins." }),
-        Object.freeze({ title: "Régions Figma", text: "Peindre la couronne et laisser le trou vide. Merge unirait des régions déjà peintes ; ici on ne peint qu’une cellule." }),
+        Object.freeze({
+          title: "Shape Builder",
+          text: "Garder la couronne et retirer le trou produit l’anneau. Ce n’est pas Unite : aucune opération globale A ⊕ B.",
+        }),
+        Object.freeze({
+          title: "nonzero",
+          text: "Les sous-chemins opposés annulent le winding au centre. Le trou vient de la règle de fill, pas d’une jointure de chemins.",
+        }),
+        Object.freeze({
+          title: "Régions Figma",
+          text: "Peindre la couronne et laisser le trou vide. Merge unirait des régions déjà peintes ; ici on ne peint qu’une cellule.",
+        }),
       ]),
     }),
   ]);
@@ -274,16 +394,30 @@
     const incoming = normalizeVector({ x: anchor.x - left.x, y: anchor.y - left.y });
     const outgoing = normalizeVector({ x: right.x - anchor.x, y: right.y - anchor.y });
     const dot = clamp(incoming.x * outgoing.x + incoming.y * outgoing.y, -1, 1);
-    const tangentError = Math.acos(dot) * 180 / Math.PI;
+    const tangentError = (Math.acos(dot) * 180) / Math.PI;
     const lengthDifference = Math.abs(incoming.length - outgoing.length);
     const relativeDifference = lengthDifference / Math.max(1, incoming.length, outgoing.length);
     if (tangentError > 2) {
       return { id: "g0", label: "Cassure · G0", tangentError, lengthDifference, relativeDifference, g2: false };
     }
     if (relativeDifference <= 0.02) {
-      return { id: "c1", label: "Symétrie locale · C1 · pas G2", tangentError, lengthDifference, relativeDifference, g2: false };
+      return {
+        id: "c1",
+        label: "Symétrie locale · C1 · pas G2",
+        tangentError,
+        lengthDifference,
+        relativeDifference,
+        g2: false,
+      };
     }
-    return { id: "g1", label: "Tangente continue · G1 · pas G2", tangentError, lengthDifference, relativeDifference, g2: false };
+    return {
+      id: "g1",
+      label: "Tangente continue · G1 · pas G2",
+      tangentError,
+      lengthDifference,
+      relativeDifference,
+      g2: false,
+    };
   }
 
   function academyMirrorCubics(lab) {
@@ -331,7 +465,7 @@
   }
 
   function miterRatio(angleDegrees) {
-    const radians = clamp(Number(angleDegrees) || 0, 0.1, 179.9) * Math.PI / 180;
+    const radians = (clamp(Number(angleDegrees) || 0, 0.1, 179.9) * Math.PI) / 180;
     return 1 / Math.sin(radians / 2);
   }
 
@@ -500,8 +634,8 @@
     for (let index = 0; index < points.length; index += 1) {
       const a = points[index];
       const b = points[(index + 1) % points.length];
-      const intersects = ((a.y > origin.y) !== (b.y > origin.y))
-        && (origin.x < (b.x - a.x) * (origin.y - a.y) / (b.y - a.y) + a.x);
+      const intersects =
+        a.y > origin.y !== b.y > origin.y && origin.x < ((b.x - a.x) * (origin.y - a.y)) / (b.y - a.y) + a.x;
       if (intersects) inside = !inside;
     }
     return inside;
@@ -550,9 +684,11 @@
         evenoddFilled: true,
         d: "M 140 90 H 480 V 150 H 400 V 170 H 220 V 330 H 400 V 370 H 480 V 410 H 140 Z",
         contains(point) {
-          return pointInPolygon(FIGMA_LOOP_OUTER, point)
-            && !pointInPolygon(FIGMA_LOOP_HOLE, point)
-            && !pointInPolygon(FIGMA_LOOP_LOBE, point);
+          return (
+            pointInPolygon(FIGMA_LOOP_OUTER, point) &&
+            !pointInPolygon(FIGMA_LOOP_HOLE, point) &&
+            !pointInPolygon(FIGMA_LOOP_LOBE, point)
+          );
         },
       }),
     ]);
@@ -571,13 +707,26 @@
   }
 
   const BUILDER_A_ONLY = Object.freeze([
-    { x: 100, y: 140 }, { x: 300, y: 140 }, { x: 300, y: 330 }, { x: 410, y: 330 }, { x: 410, y: 390 }, { x: 100, y: 390 },
+    { x: 100, y: 140 },
+    { x: 300, y: 140 },
+    { x: 300, y: 330 },
+    { x: 410, y: 330 },
+    { x: 410, y: 390 },
+    { x: 100, y: 390 },
   ]);
   const BUILDER_OVERLAP = Object.freeze([
-    { x: 300, y: 140 }, { x: 410, y: 140 }, { x: 410, y: 330 }, { x: 300, y: 330 },
+    { x: 300, y: 140 },
+    { x: 410, y: 140 },
+    { x: 410, y: 330 },
+    { x: 300, y: 330 },
   ]);
   const BUILDER_B_ONLY = Object.freeze([
-    { x: 300, y: 90 }, { x: 660, y: 90 }, { x: 660, y: 330 }, { x: 410, y: 330 }, { x: 410, y: 140 }, { x: 300, y: 140 },
+    { x: 300, y: 90 },
+    { x: 660, y: 90 },
+    { x: 660, y: 330 },
+    { x: 410, y: 330 },
+    { x: 410, y: 140 },
+    { x: 300, y: 140 },
   ]);
 
   function shapeBuilderCells() {
@@ -710,9 +859,24 @@
 
   function joinUniteMergeCards() {
     return Object.freeze([
-      Object.freeze({ id: "join", label: "Join", layer: "chemin", meaning: "Concaténer deux extrémités ouvertes. Un seul tracé, pas une aire." }),
-      Object.freeze({ id: "unite", label: "Unite", layer: "aire", meaning: "Fusionner les aires de A et B (Pathfinder). Les objets sont consommés." }),
-      Object.freeze({ id: "merge", label: "Merge", layer: "région", meaning: "Fusionner des régions Figma déjà peintes. Ce n’est ni Join ni Unite." }),
+      Object.freeze({
+        id: "join",
+        label: "Join",
+        layer: "chemin",
+        meaning: "Concaténer deux extrémités ouvertes. Un seul tracé, pas une aire.",
+      }),
+      Object.freeze({
+        id: "unite",
+        label: "Unite",
+        layer: "aire",
+        meaning: "Fusionner les aires de A et B (Pathfinder). Les objets sont consommés.",
+      }),
+      Object.freeze({
+        id: "merge",
+        label: "Merge",
+        layer: "région",
+        meaning: "Fusionner des régions Figma déjà peintes. Ce n’est ni Join ni Unite.",
+      }),
     ]);
   }
 
@@ -748,9 +912,24 @@
 
   function holeReadingCards() {
     return Object.freeze([
-      Object.freeze({ id: "builder", label: "Shape Builder", layer: "cellule", meaning: "Garder la couronne, retirer le trou, puis appliquer." }),
-      Object.freeze({ id: "nonzero", label: "nonzero", layer: "aire", meaning: "Sous-chemins opposés : le winding du trou s’annule." }),
-      Object.freeze({ id: "regions", label: "Régions Figma", layer: "région", meaning: "Peindre la couronne, laisser le trou vide." }),
+      Object.freeze({
+        id: "builder",
+        label: "Shape Builder",
+        layer: "cellule",
+        meaning: "Garder la couronne, retirer le trou, puis appliquer.",
+      }),
+      Object.freeze({
+        id: "nonzero",
+        label: "nonzero",
+        layer: "aire",
+        meaning: "Sous-chemins opposés : le winding du trou s’annule.",
+      }),
+      Object.freeze({
+        id: "regions",
+        label: "Régions Figma",
+        layer: "région",
+        meaning: "Peindre la couronne, laisser le trou vide.",
+      }),
     ]);
   }
 
@@ -761,7 +940,9 @@
   function holeAssembledRegions(kept = []) {
     const set = new Set(kept);
     if (set.has("couronne") && !set.has("trou")) {
-      return Object.freeze([{ pathData: `${polygonPath(FIGMA_LOOP_OUTER)} ${polygonPath(FIGMA_LOOP_HOLE)}`, holes: 1 }]);
+      return Object.freeze([
+        { pathData: `${polygonPath(FIGMA_LOOP_OUTER)} ${polygonPath(FIGMA_LOOP_HOLE)}`, holes: 1 },
+      ]);
     }
     if (set.has("couronne") && set.has("trou")) {
       return Object.freeze([{ pathData: polygonPath(FIGMA_LOOP_OUTER), holes: 0 }]);
@@ -774,7 +955,13 @@
 
   function holeBuilderReady(lab = {}) {
     const kept = new Set(lab.kept || []);
-    return Boolean(lab.applied && kept.has("couronne") && !kept.has("trou") && lab.regions?.length === 1 && lab.regions[0].holes === 1);
+    return Boolean(
+      lab.applied &&
+      kept.has("couronne") &&
+      !kept.has("trou") &&
+      lab.regions?.length === 1 &&
+      lab.regions[0].holes === 1,
+    );
   }
 
   function holePracticeReady(lab = {}) {
@@ -787,8 +974,17 @@
 
   function shapeBuilderMasterReady(lab = {}) {
     const kept = new Set(lab.kept || []);
-    const merged = shapeBuilderNormalizeGroups(lab.kept, lab.groups).some((group) => group.includes("a-only") && group.includes("overlap"));
-    return Boolean(lab.applied && kept.has("a-only") && kept.has("overlap") && !kept.has("b-only") && merged && lab.regions?.length === 1);
+    const merged = shapeBuilderNormalizeGroups(lab.kept, lab.groups).some(
+      (group) => group.includes("a-only") && group.includes("overlap"),
+    );
+    return Boolean(
+      lab.applied &&
+      kept.has("a-only") &&
+      kept.has("overlap") &&
+      !kept.has("b-only") &&
+      merged &&
+      lab.regions?.length === 1,
+    );
   }
 
   function orientPathForJoin(path, endpoint, wantsEnd) {
@@ -852,13 +1048,18 @@
   if (!elements.dialog || !elements.canvas || !elements.renderLayer) return;
 
   function emptyProgress() {
-    return Object.fromEntries(MODULES.map((module) => [module.id, {
-      understand: false,
-      practice: false,
-      master: false,
-      attempts: 0,
-      lastResult: null,
-    }]));
+    return Object.fromEntries(
+      MODULES.map((module) => [
+        module.id,
+        {
+          understand: false,
+          practice: false,
+          master: false,
+          attempts: 0,
+          lastResult: null,
+        },
+      ]),
+    );
   }
 
   function loadStoredState() {
@@ -872,9 +1073,10 @@
           progress[module.id][phase] = Boolean(parsed.progress?.[module.id]?.[phase]);
         });
         progress[module.id].attempts = Math.max(0, Math.trunc(Number(parsed.progress?.[module.id]?.attempts) || 0));
-        progress[module.id].lastResult = parsed.progress?.[module.id]?.lastResult && typeof parsed.progress[module.id].lastResult === "object"
-          ? clone(parsed.progress[module.id].lastResult)
-          : null;
+        progress[module.id].lastResult =
+          parsed.progress?.[module.id]?.lastResult && typeof parsed.progress[module.id].lastResult === "object"
+            ? clone(parsed.progress[module.id].lastResult)
+            : null;
       });
       return {
         moduleId: MODULE_BY_ID.has(parsed.moduleId) ? parsed.moduleId : fallback.moduleId,
@@ -903,21 +1105,36 @@
   let academyWorkerRequestToken = 0;
 
   const SIMPLIFY_ORIGINAL = Object.freeze([
-    { x: 70, y: 360 }, { x: 110, y: 352 }, { x: 150, y: 330 }, { x: 190, y: 300 },
-    { x: 230, y: 250 }, { x: 270, y: 215 }, { x: 310, y: 205 }, { x: 350, y: 210 },
-    { x: 390, y: 245 }, { x: 430, y: 285 }, { x: 470, y: 310 }, { x: 510, y: 320 },
-    { x: 550, y: 305 }, { x: 590, y: 275 }, { x: 630, y: 250 }, { x: 690, y: 245 },
+    { x: 70, y: 360 },
+    { x: 110, y: 352 },
+    { x: 150, y: 330 },
+    { x: 190, y: 300 },
+    { x: 230, y: 250 },
+    { x: 270, y: 215 },
+    { x: 310, y: 205 },
+    { x: 350, y: 210 },
+    { x: 390, y: 245 },
+    { x: 430, y: 285 },
+    { x: 470, y: 310 },
+    { x: 510, y: 320 },
+    { x: 550, y: 305 },
+    { x: 590, y: 275 },
+    { x: 630, y: 250 },
+    { x: 690, y: 245 },
   ]);
 
   let persistWarned = false;
 
   function saveStoredState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        moduleId: state.moduleId,
-        phase: state.phase,
-        progress: state.progress,
-      }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          moduleId: state.moduleId,
+          phase: state.phase,
+          progress: state.progress,
+        }),
+      );
       return true;
     } catch (_error) {
       if (!persistWarned) {
@@ -948,11 +1165,18 @@
   function createTopologyState(phase) {
     if (phase === "master") {
       return {
-        paths: [{
-          id: "diamond",
-          points: [{ x: 220, y: 330 }, { x: 380, y: 145 }, { x: 540, y: 330 }, { x: 380, y: 430 }],
-          closed: true,
-        }],
+        paths: [
+          {
+            id: "diamond",
+            points: [
+              { x: 220, y: 330 },
+              { x: 380, y: 145 },
+              { x: 540, y: 330 },
+              { x: 380, y: 430 },
+            ],
+            closed: true,
+          },
+        ],
         branches: [],
         selectedEndpoints: [],
         selectedNode: null,
@@ -962,8 +1186,24 @@
     }
     return {
       paths: [
-        { id: "a", points: [{ x: 90, y: 335 }, { x: 190, y: 190 }, { x: 315, y: 270 }], closed: false },
-        { id: "b", points: [{ x: 445, y: 270 }, { x: 565, y: 165 }, { x: 675, y: 335 }], closed: false },
+        {
+          id: "a",
+          points: [
+            { x: 90, y: 335 },
+            { x: 190, y: 190 },
+            { x: 315, y: 270 },
+          ],
+          closed: false,
+        },
+        {
+          id: "b",
+          points: [
+            { x: 445, y: 270 },
+            { x: 565, y: 165 },
+            { x: 675, y: 335 },
+          ],
+          closed: false,
+        },
       ],
       branches: [],
       selectedEndpoints: [],
@@ -975,12 +1215,45 @@
 
   function createStrokeState(phase) {
     if (phase === "practice") {
-      return { reference: "svg", join: "miter", cap: "butt", angle: 22, width: 38, limit: 10, figmaThreshold: 60, skeleton: true, closed: false, align: "center" };
+      return {
+        reference: "svg",
+        join: "miter",
+        cap: "butt",
+        angle: 22,
+        width: 38,
+        limit: 10,
+        figmaThreshold: 60,
+        skeleton: true,
+        closed: false,
+        align: "center",
+      };
     }
     if (phase === "master") {
-      return { reference: "figma", join: "miter", cap: "butt", angle: 48, width: 38, limit: 4, figmaThreshold: 30, skeleton: true, closed: false, align: "center" };
+      return {
+        reference: "figma",
+        join: "miter",
+        cap: "butt",
+        angle: 48,
+        width: 38,
+        limit: 4,
+        figmaThreshold: 30,
+        skeleton: true,
+        closed: false,
+        align: "center",
+      };
     }
-    return { reference: "svg", join: "miter", cap: "butt", angle: 34, width: 38, limit: 4, figmaThreshold: 60, skeleton: true, closed: true, align: "center" };
+    return {
+      reference: "svg",
+      join: "miter",
+      cap: "butt",
+      angle: 34,
+      width: 38,
+      limit: 4,
+      figmaThreshold: 60,
+      skeleton: true,
+      closed: true,
+      align: "center",
+    };
   }
 
   function createSimplifyState(phase) {
@@ -996,7 +1269,8 @@
 
   function createCompoundState(phase) {
     if (phase === "practice") return { rule: "nonzero", direction: "same", closed: true, island: false, probe: "hole" };
-    if (phase === "master") return { rule: "nonzero", direction: "opposite", closed: true, island: false, probe: "hole" };
+    if (phase === "master")
+      return { rule: "nonzero", direction: "opposite", closed: true, island: false, probe: "hole" };
     return { rule: "nonzero", direction: "same", closed: true, island: false, probe: "hole" };
   }
 
@@ -1073,9 +1347,19 @@
       return { paints: emptyRegionPaints(), selected: "couronne", tool: "paint", svgRule: "evenodd" };
     }
     if (phase === "master") {
-      return { paints: { couronne: true, trou: false, lobe: true, chevauchement: false }, selected: "chevauchement", tool: "paint", svgRule: "evenodd" };
+      return {
+        paints: { couronne: true, trou: false, lobe: true, chevauchement: false },
+        selected: "chevauchement",
+        tool: "paint",
+        svgRule: "evenodd",
+      };
     }
-    return { paints: { couronne: true, trou: false, lobe: true, chevauchement: false }, selected: "couronne", tool: "paint", svgRule: "evenodd" };
+    return {
+      paints: { couronne: true, trou: false, lobe: true, chevauchement: false },
+      selected: "couronne",
+      tool: "paint",
+      svgRule: "evenodd",
+    };
   }
 
   function academyIsOpen() {
@@ -1102,7 +1386,9 @@
     cancelInteractionFrame();
     if (state.lab?.pending) closeAcademyWorker();
     if (state.drag?.pointerId != null) {
-      try { elements.canvas.releasePointerCapture?.(state.drag.pointerId); } catch (_error) {}
+      try {
+        elements.canvas.releasePointerCapture?.(state.drag.pointerId);
+      } catch (_error) {}
     }
     state.feedback = null;
     state.drag = null;
@@ -1135,7 +1421,9 @@
   }
 
   function moduleProgress(moduleId = state.moduleId) {
-    return state.progress[moduleId] || { understand: false, practice: false, master: false, attempts: 0, lastResult: null };
+    return (
+      state.progress[moduleId] || { understand: false, practice: false, master: false, attempts: 0, lastResult: null }
+    );
   }
 
   function masteredCount() {
@@ -1156,7 +1444,11 @@
       if (state.moduleId === module.id) button.classList.add("is-active");
       if (progress.master) button.classList.add("is-complete");
       else if (progress.understand || progress.practice) button.classList.add("is-started");
-      const stateLabel = progress.master ? "Maîtrisé" : progress.understand || progress.practice ? "En cours" : "Non commencé";
+      const stateLabel = progress.master
+        ? "Maîtrisé"
+        : progress.understand || progress.practice
+          ? "En cours"
+          : "Non commencé";
       button.innerHTML = `<span class="academy-nav-number">${escapeHtml(module.number)}</span><span class="academy-nav-copy"><strong>${escapeHtml(module.navTitle)}</strong><small>${escapeHtml(module.navMeta)}</small></span><span class="academy-nav-state" aria-label="${escapeHtml(stateLabel)}">${progress.master ? "✓" : progress.understand || progress.practice ? "•" : ""}</span>`;
       button.addEventListener("click", () => selectModule(module.id));
       item.appendChild(button);
@@ -1204,7 +1496,8 @@
 
   function setReadout(status, entries) {
     elements.liveStatus.textContent = status;
-    elements.liveStatus.dataset.tone = status.toLowerCase().includes("cassure") || status.toLowerCase().includes("rempli") ? "warning" : "neutral";
+    elements.liveStatus.dataset.tone =
+      status.toLowerCase().includes("cassure") || status.toLowerCase().includes("rempli") ? "warning" : "neutral";
     elements.liveReadout.replaceChildren();
     entries.forEach(([term, value]) => {
       const row = document.createElement("div");
@@ -1221,79 +1514,187 @@
     const phase = state.phase;
     if (phase === "understand") {
       const copy = {
-        mirrors: "Déplacez les deux poignées et comparez Aucun, Angle puis Angle + longueur. Affichez le peigne : G1 aligne les dents, G2 les ferait coincider. C1 local ne prétend pas G2.",
-        topology: "Sélectionnez les extrémités et testez Joindre, Reprendre, Fermer, Ouvrir, Inverser et Brancher. Comparez Join, Unite et Merge : concaténer un chemin n’est pas fusionner une aire ni une région.",
-        strokes: "Fermez le contour pour comparer l’alignement centré, intérieur et extérieur. Un chemin ouvert n’a pas d’intérieur ; SVG/Ai restent centrés. L’alignement clippe la peinture, il ne décale pas le chemin.",
-        simplify: "Faites varier la tolérance, sélectionnez un nœud et prévisualisez sa suppression. L’écart maximal reste visible en permanence.",
-        compound: "Inversez le sous-chemin intérieur, alternez nonzero/evenodd, puis placez un îlot dans le trou. Le rayon de winding lit le calcul au clavier. Ouvrez le contour intérieur : SVG fermerait implicitement, le labo exige une fermeture.",
-        intersections: "Déplacez la branche jaune : observez le croisement apparaître, ses deux segments et leurs paramètres t, puis disparaître.",
-        booleans: "Comparez les quatre opérations. A et B restent dessinées ; la zone colorée R et le nombre de régions changent.",
-        offsets: "Faites varier la distance signée. Comparez le squelette source, la marge, le retrait, le trou et l’état où toute région disparaît.",
-        regions: "Cliquez une cellule ou utilisez la liste. Comparez le seau Figma à la lecture SVG evenodd/nonzero : ce n’est pas une fill-rule globale.",
-        builder: "Gardez, retirez ou fusionnez les trois cellules. Pathfinder n’a pas de bouton ici : l’arrangement se sélectionne, puis Aperçu et Appliquer.",
-        compare: "Changez d’opération. Les trois cartes relisent la même géométrie : Pathfinder consomme, Figma garde un calque, Shape Builder peint des cellules. Affinity Geometry est noté à part.",
-        readings: "Gardez la couronne, retirez le trou, puis appliquez. Relisez le même anneau en nonzero (winding opposé) et en régions Figma (couronne peinte). Ce n’est ni Join ni Unite.",
+        mirrors:
+          "Déplacez les deux poignées et comparez Aucun, Angle puis Angle + longueur. Affichez le peigne : G1 aligne les dents, G2 les ferait coincider. C1 local ne prétend pas G2.",
+        topology:
+          "Sélectionnez les extrémités et testez Joindre, Reprendre, Fermer, Ouvrir, Inverser et Brancher. Comparez Join, Unite et Merge : concaténer un chemin n’est pas fusionner une aire ni une région.",
+        strokes:
+          "Fermez le contour pour comparer l’alignement centré, intérieur et extérieur. Un chemin ouvert n’a pas d’intérieur ; SVG/Ai restent centrés. L’alignement clippe la peinture, il ne décale pas le chemin.",
+        simplify:
+          "Faites varier la tolérance, sélectionnez un nœud et prévisualisez sa suppression. L’écart maximal reste visible en permanence.",
+        compound:
+          "Inversez le sous-chemin intérieur, alternez nonzero/evenodd, puis placez un îlot dans le trou. Le rayon de winding lit le calcul au clavier. Ouvrez le contour intérieur : SVG fermerait implicitement, le labo exige une fermeture.",
+        intersections:
+          "Déplacez la branche jaune : observez le croisement apparaître, ses deux segments et leurs paramètres t, puis disparaître.",
+        booleans:
+          "Comparez les quatre opérations. A et B restent dessinées ; la zone colorée R et le nombre de régions changent.",
+        offsets:
+          "Faites varier la distance signée. Comparez le squelette source, la marge, le retrait, le trou et l’état où toute région disparaît.",
+        regions:
+          "Cliquez une cellule ou utilisez la liste. Comparez le seau Figma à la lecture SVG evenodd/nonzero : ce n’est pas une fill-rule globale.",
+        builder:
+          "Gardez, retirez ou fusionnez les trois cellules. Pathfinder n’a pas de bouton ici : l’arrangement se sélectionne, puis Aperçu et Appliquer.",
+        compare:
+          "Changez d’opération. Les trois cartes relisent la même géométrie : Pathfinder consomme, Figma garde un calque, Shape Builder peint des cellules. Affinity Geometry est noté à part.",
+        readings:
+          "Gardez la couronne, retirez le trou, puis appliquez. Relisez le même anneau en nonzero (winding opposé) et en régions Figma (couronne peinte). Ce n’est ni Join ni Unite.",
       };
       return { kicker: "Comprendre", title: "Explorez le laboratoire", copy: copy[state.moduleId] };
     }
     if (state.moduleId === "mirrors") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Tangente continue, longueurs libres", copy: "Choisissez le mode qui garde les poignées colinéaires tout en autorisant deux longueurs différentes." }
-        : { kicker: "Maîtriser", title: "Symétrie locale, pas G2", copy: "Obtenez des poignées exactement opposées et de même longueur. C’est C1 local : le peigne saute encore, ce n’est pas G2." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Tangente continue, longueurs libres",
+            copy: "Choisissez le mode qui garde les poignées colinéaires tout en autorisant deux longueurs différentes.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Symétrie locale, pas G2",
+            copy: "Obtenez des poignées exactement opposées et de même longueur. C’est C1 local : le peigne saute encore, ce n’est pas G2.",
+          };
     }
     if (state.moduleId === "topology") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Réunir deux chemins ouverts", copy: "Sélectionnez les deux extrémités qui se font face, puis joignez-les sans fermer le contour." }
-        : { kicker: "Maîtriser", title: "Ouvrir au sommet", copy: "Sélectionnez le nœud supérieur du losange fermé et ouvrez le contour exactement à cet endroit." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Réunir deux chemins ouverts",
+            copy: "Sélectionnez les deux extrémités qui se font face, puis joignez-les sans fermer le contour.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Ouvrir au sommet",
+            copy: "Sélectionnez le nœud supérieur du losange fermé et ouvrez le contour exactement à cet endroit.",
+          };
     }
     if (state.moduleId === "strokes") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Supprimer une pointe excessive", copy: "Conservez une jointure en onglet et l’épaisseur actuelle, mais abaissez la limite SVG/Illustrator pour que l’angle de 22° bascule en biseau." }
-        : { kicker: "Maîtriser", title: "Seuil Figma et extrémité", copy: "En référence Figma, faites biseauter l’angle de 48° avec le seuil, puis choisissez une extrémité ronde." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Supprimer une pointe excessive",
+            copy: "Conservez une jointure en onglet et l’épaisseur actuelle, mais abaissez la limite SVG/Illustrator pour que l’angle de 22° bascule en biseau.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Seuil Figma et extrémité",
+            copy: "En référence Figma, faites biseauter l’angle de 48° avec le seuil, puis choisissez une extrémité ronde.",
+          };
     }
     if (state.moduleId === "simplify") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Passer sous neuf nœuds", copy: "Réduisez le tracé à neuf nœuds ou moins tout en gardant une erreur maximale inférieure ou égale à 8 px." }
-        : { kicker: "Maîtriser", title: "Six nœuds, forme préservée", copy: "Atteignez six nœuds ou moins avec une erreur maximale inférieure ou égale à 18 px." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Passer sous neuf nœuds",
+            copy: "Réduisez le tracé à neuf nœuds ou moins tout en gardant une erreur maximale inférieure ou égale à 8 px.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Six nœuds, forme préservée",
+            copy: "Atteignez six nœuds ou moins avec une erreur maximale inférieure ou égale à 18 px.",
+          };
     }
     if (state.moduleId === "intersections") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Faire apparaître le croisement", copy: "Remontez la branche jusqu’à obtenir exactement une auto-intersection avec deux provenances segment/t." }
-        : { kicker: "Maîtriser", title: "Réparer sans ambiguïté", copy: "Déplacez la branche sous le segment horizontal jusqu’à supprimer toute auto-intersection." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Faire apparaître le croisement",
+            copy: "Remontez la branche jusqu’à obtenir exactement une auto-intersection avec deux provenances segment/t.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Réparer sans ambiguïté",
+            copy: "Déplacez la branche sous le segment horizontal jusqu’à supprimer toute auto-intersection.",
+          };
     }
     if (state.moduleId === "booleans") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Isoler la zone commune", copy: "Choisissez l’opération qui ne conserve que les points appartenant à A et à B." }
-        : { kicker: "Maîtriser", title: "Produire deux régions", copy: "Choisissez l’opération qui retire la zone commune et restitue deux régions indépendantes." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Isoler la zone commune",
+            copy: "Choisissez l’opération qui ne conserve que les points appartenant à A et à B.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Produire deux régions",
+            copy: "Choisissez l’opération qui retire la zone commune et restitue deux régions indépendantes.",
+          };
     }
     if (state.moduleId === "offsets") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Faire disparaître la région", copy: "Appliquez un retrait suffisamment fort pour que les frontières se rencontrent et que le résultat devienne vide." }
-        : { kicker: "Maîtriser", title: "Créer une marge trouée", copy: "Choisissez une marge positive qui conserve une région extérieure avec son trou correctement rattaché." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Faire disparaître la région",
+            copy: "Appliquez un retrait suffisamment fort pour que les frontières se rencontrent et que le résultat devienne vide.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Créer une marge trouée",
+            copy: "Choisissez une marge positive qui conserve une région extérieure avec son trou correctement rattaché.",
+          };
     }
     if (state.moduleId === "regions") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Le même trou qu’en nonzero", copy: "Peignez la couronne et laissez le trou vide. C’est le même anneau qu’un nonzero à sous-chemins opposés, sans toucher à fill-rule." }
-        : { kicker: "Maîtriser", title: "Peindre ce qu’evenodd vide", copy: "Peignez le chevauchement. En evenodd cette cellule a deux traversées et reste vide ; le seau n’a pas besoin d’une autre règle." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Le même trou qu’en nonzero",
+            copy: "Peignez la couronne et laissez le trou vide. C’est le même anneau qu’un nonzero à sous-chemins opposés, sans toucher à fill-rule.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Peindre ce qu’evenodd vide",
+            copy: "Peignez le chevauchement. En evenodd cette cellule a deux traversées et reste vide ; le seau n’a pas besoin d’une autre règle.",
+          };
     }
     if (state.moduleId === "builder") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Garder seulement le chevauchement", copy: "Cliquez la cellule centrale, puis Aperçu et Appliquer. Le résultat ressemble à Intersection, mais aucun bouton Pathfinder n’a été utilisé." }
-        : { kicker: "Maîtriser", title: "Fusionner A et le chevauchement", copy: "Gardez A seul et le chevauchement, fusionnez-les par un glisser ou le bouton, retirez B, puis appliquez. A est recomposée à partir des cellules." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Garder seulement le chevauchement",
+            copy: "Cliquez la cellule centrale, puis Aperçu et Appliquer. Le résultat ressemble à Intersection, mais aucun bouton Pathfinder n’a été utilisé.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Fusionner A et le chevauchement",
+            copy: "Gardez A seul et le chevauchement, fusionnez-les par un glisser ou le bouton, retirez B, puis appliquez. A est recomposée à partir des cellules.",
+          };
     }
     if (state.moduleId === "compare") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Isoler la zone commune dans les trois UI", copy: "Choisissez Intersect. Pathfinder, Figma et le seau de cellules doivent tous annoncer une seule région." }
-        : { kicker: "Maîtriser", title: "Nommer le calque résultat", copy: "Choisissez Exclude (deux régions), puis désignez l’UI qui conserve A et B comme enfants d’un calque résultat." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Isoler la zone commune dans les trois UI",
+            copy: "Choisissez Intersect. Pathfinder, Figma et le seau de cellules doivent tous annoncer une seule région.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Nommer le calque résultat",
+            copy: "Choisissez Exclude (deux régions), puis désignez l’UI qui conserve A et B comme enfants d’un calque résultat.",
+          };
     }
     if (state.moduleId === "readings") {
       return phase === "practice"
-        ? { kicker: "Pratiquer", title: "Assembler l’anneau par cellules", copy: "Gardez la couronne, retirez le trou, puis Aperçu et Appliquer. Le résultat a une région et un trou. Ce n’est pas Unite." }
-        : { kicker: "Maîtriser", title: "Relire le même trou trois fois", copy: "L’anneau Shape Builder doit rester appliqué. Désignez ensuite la lecture nonzero et la lecture régions Figma." };
+        ? {
+            kicker: "Pratiquer",
+            title: "Assembler l’anneau par cellules",
+            copy: "Gardez la couronne, retirez le trou, puis Aperçu et Appliquer. Le résultat a une région et un trou. Ce n’est pas Unite.",
+          }
+        : {
+            kicker: "Maîtriser",
+            title: "Relire le même trou trois fois",
+            copy: "L’anneau Shape Builder doit rester appliqué. Désignez ensuite la lecture nonzero et la lecture régions Figma.",
+          };
     }
     return phase === "practice"
-      ? { kicker: "Pratiquer", title: "Créer un trou avec nonzero", copy: "Conservez la règle nonzero et fermez les deux contours, puis inversez le sens intérieur pour annuler le winding au centre." }
-      : { kicker: "Maîtriser", title: "Trou indépendant du sens", copy: "Choisissez la règle qui conserve le trou même lorsque les deux sous-chemins ont le même sens." };
+      ? {
+          kicker: "Pratiquer",
+          title: "Créer un trou avec nonzero",
+          copy: "Conservez la règle nonzero et fermez les deux contours, puis inversez le sens intérieur pour annuler le winding au centre.",
+        }
+      : {
+          kicker: "Maîtriser",
+          title: "Trou indépendant du sens",
+          copy: "Choisissez la règle qui conserve le trou même lorsque les deux sous-chemins ont le même sens.",
+        };
   }
 
   function renderChallenge() {
@@ -1382,20 +1783,56 @@
         class: "academy-tangent-guide",
       });
     }
-    svgElement("line", { x1: lab.anchor.x, y1: lab.anchor.y, x2: lab.left.x, y2: lab.left.y, class: "academy-handle-line" });
-    svgElement("line", { x1: lab.anchor.x, y1: lab.anchor.y, x2: lab.right.x, y2: lab.right.y, class: "academy-handle-line" });
+    svgElement("line", {
+      x1: lab.anchor.x,
+      y1: lab.anchor.y,
+      x2: lab.left.x,
+      y2: lab.left.y,
+      class: "academy-handle-line",
+    });
+    svgElement("line", {
+      x1: lab.anchor.x,
+      y1: lab.anchor.y,
+      x2: lab.right.x,
+      y2: lab.right.y,
+      class: "academy-handle-line",
+    });
     svgElement("circle", { cx: start.x, cy: start.y, r: 7, class: "academy-curve-node" });
     svgElement("circle", { cx: end.x, cy: end.y, r: 7, class: "academy-curve-node" });
-    svgElement("rect", { x: lab.anchor.x - 8, y: lab.anchor.y - 8, width: 16, height: 16, rx: 3, class: `academy-anchor-node is-${info.id}` });
+    svgElement("rect", {
+      x: lab.anchor.x - 8,
+      y: lab.anchor.y - 8,
+      width: 16,
+      height: 16,
+      rx: 3,
+      class: `academy-anchor-node is-${info.id}`,
+    });
     ["left", "right"].forEach((side) => {
       const handle = lab[side];
-      const circle = svgElement("circle", { cx: handle.x, cy: handle.y, r: 10, class: "academy-handle-control", tabindex: "0" });
+      const circle = svgElement("circle", {
+        cx: handle.x,
+        cy: handle.y,
+        r: 10,
+        class: "academy-handle-control",
+        tabindex: "0",
+      });
       circle.dataset.side = side;
       circle.setAttribute("aria-label", `Poignée ${side === "left" ? "entrante" : "sortante"}`);
     });
     const junction = academyJunction(lab);
-    svgElement("text", { x: lab.anchor.x, y: lab.anchor.y + 34, class: "academy-svg-label", "text-anchor": "middle", text: info.label });
-    elements.badge.textContent = lab.mode === "none" ? "Poignées indépendantes" : lab.mode === "angle" ? "Angle réfléchi · longueurs libres" : "Angle et longueur réfléchis · pas G2";
+    svgElement("text", {
+      x: lab.anchor.x,
+      y: lab.anchor.y + 34,
+      class: "academy-svg-label",
+      "text-anchor": "middle",
+      text: info.label,
+    });
+    elements.badge.textContent =
+      lab.mode === "none"
+        ? "Poignées indépendantes"
+        : lab.mode === "angle"
+          ? "Angle réfléchi · longueurs libres"
+          : "Angle et longueur réfléchis · pas G2";
     setReadout(info.label, [
       ["Mode", lab.mode === "none" ? "Aucun miroir" : lab.mode === "angle" ? "Miroir de l’angle" : "Angle + longueur"],
       ["Poignée entrante", `${round(distance(lab.anchor, lab.left))} px`],
@@ -1422,7 +1859,8 @@
         let next = current;
         if (event.key === "Home") next = 0;
         else if (event.key === "End") next = enabled.length - 1;
-        else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (current - 1 + enabled.length) % enabled.length;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
+          next = (current - 1 + enabled.length) % enabled.length;
         else next = (current + 1) % enabled.length;
         enabled[next].focus();
         onSelect(enabled[next]);
@@ -1471,7 +1909,12 @@
   function renderTopologyCanvas() {
     const lab = state.lab;
     elements.renderLayer.replaceChildren();
-    svgElement("text", { x: 32, y: 42, class: "academy-svg-caption", text: "○ extrémité ouverte   ◇ nœud sélectionnable   → sens du tracé" });
+    svgElement("text", {
+      x: 32,
+      y: 42,
+      class: "academy-svg-caption",
+      text: "○ extrémité ouverte   ◇ nœud sélectionnable   → sens du tracé",
+    });
     lab.paths.forEach((path, pathIndex) => {
       const pathNode = svgElement("path", {
         d: pathData(path.points, path.closed),
@@ -1482,7 +1925,12 @@
       path.points.forEach((point, index) => {
         const isEndpoint = !path.closed && (index === 0 || index === path.points.length - 1);
         const endpoint = index === 0 ? "start" : "end";
-        const selectedEndpoint = isEndpoint && lab.selectedEndpoints.some((selection) => topologySelectionKey(selection.pathId, selection.endpoint) === topologySelectionKey(path.id, endpoint));
+        const selectedEndpoint =
+          isEndpoint &&
+          lab.selectedEndpoints.some(
+            (selection) =>
+              topologySelectionKey(selection.pathId, selection.endpoint) === topologySelectionKey(path.id, endpoint),
+          );
         const selectedNode = lab.selectedNode?.pathId === path.id && lab.selectedNode.index === index;
         const node = svgElement("circle", {
           cx: point.x,
@@ -1497,13 +1945,19 @@
       });
     });
     lab.branches.forEach((branch) => {
-      svgElement("path", { d: `M ${branch.from.x} ${branch.from.y} L ${branch.to.x} ${branch.to.y}`, class: "academy-topology-branch", "marker-end": "url(#academy-arrow)" });
+      svgElement("path", {
+        d: `M ${branch.from.x} ${branch.from.y} L ${branch.to.x} ${branch.to.y}`,
+        class: "academy-topology-branch",
+        "marker-end": "url(#academy-arrow)",
+      });
       svgElement("circle", { cx: branch.to.x, cy: branch.to.y, r: 10, class: "academy-topology-endpoint" });
     });
     const openEnds = lab.paths.reduce((sum, path) => sum + (path.closed ? 0 : 2), 0) + lab.branches.length;
     const selectedLabel = lab.selectedEndpoints.length
       ? `${lab.selectedEndpoints.length} extrémité${lab.selectedEndpoints.length > 1 ? "s" : ""} sélectionnée${lab.selectedEndpoints.length > 1 ? "s" : ""}`
-      : lab.selectedNode ? `Nœud ${lab.selectedNode.index + 1} sélectionné` : "Sélectionnez un nœud ou une extrémité";
+      : lab.selectedNode
+        ? `Nœud ${lab.selectedNode.index + 1} sélectionné`
+        : "Sélectionnez un nœud ou une extrémité";
     elements.badge.textContent = selectedLabel;
     const verb = joinUniteMergeCard(lab.verb);
     setReadout(lab.lastOperation ? `Dernière opération · ${lab.lastOperation}` : "Structure ouverte", [
@@ -1519,7 +1973,10 @@
     state.feedback = null;
     if (action === "join") {
       if (lab.selectedEndpoints.length !== 2) {
-        state.feedback = { tone: "warning", message: "Sélectionnez exactement deux extrémités ouvertes avant de les joindre." };
+        state.feedback = {
+          tone: "warning",
+          message: "Sélectionnez exactement deux extrémités ouvertes avant de les joindre.",
+        };
       } else {
         const [firstSelection, secondSelection] = lab.selectedEndpoints;
         const firstPath = findTopologyPath(firstSelection.pathId);
@@ -1550,7 +2007,10 @@
     } else if (action === "open") {
       const selected = lab.selectedNode;
       if (!selected) {
-        state.feedback = { tone: "warning", message: "Sélectionnez d’abord le nœud où le chemin doit être ouvert ou coupé." };
+        state.feedback = {
+          tone: "warning",
+          message: "Sélectionnez d’abord le nœud où le chemin doit être ouvert ou coupé.",
+        };
       } else {
         const path = findTopologyPath(selected.pathId);
         if (!path) return;
@@ -1587,7 +2047,10 @@
         const endpoint = atStart ? path.points[0] : path.points[path.points.length - 1];
         const neighbor = atStart ? path.points[1] : path.points[path.points.length - 2];
         const direction = normalizeVector({ x: endpoint.x - neighbor.x, y: endpoint.y - neighbor.y });
-        const next = { x: clamp(endpoint.x + direction.x * 105, 42, 718), y: clamp(endpoint.y + direction.y * 105, 62, 470) };
+        const next = {
+          x: clamp(endpoint.x + direction.x * 105, 42, 718),
+          y: clamp(endpoint.y + direction.y * 105, 62, 470),
+        };
         if (atStart) path.points.unshift(next);
         else path.points.push(next);
         lab.lastOperation = "reprendre";
@@ -1600,7 +2063,10 @@
         const path = findTopologyPath(selected.pathId);
         const origin = path?.points[selected.index];
         if (origin) {
-          lab.branches.push({ from: clone(origin), to: { x: clamp(origin.x + 125, 60, 700), y: clamp(origin.y - 110, 65, 455) } });
+          lab.branches.push({
+            from: clone(origin),
+            to: { x: clamp(origin.x + 125, 60, 700), y: clamp(origin.y - 110, 65, 455) },
+          });
           lab.lastOperation = "brancher";
           lab.selectedNode = null;
         }
@@ -1616,28 +2082,42 @@
         <button type="button" data-topology-action="resume">Reprendre</button><button type="button" data-topology-action="join">Joindre</button><button type="button" data-topology-action="close">Fermer</button>
         <button type="button" data-topology-action="open">Ouvrir / couper</button><button type="button" data-topology-action="reverse">Inverser</button><button type="button" data-topology-action="branch">Brancher</button>
       </div></div>
-      <div class="academy-control-group"><span class="academy-control-label">Join ≠ Unite ≠ Merge</span><div aria-label="Trois verbes d’assemblage" class="academy-compare-grid" role="list">${joinUniteMergeCards().map((card) => `<button type="button" role="listitem" data-assembly-verb="${card.id}" class="academy-compare-card${state.lab.verb === card.id ? " is-active" : ""}" aria-pressed="${state.lab.verb === card.id}"><strong>${card.label}</strong><span>${card.layer}</span><small>${card.meaning}</small></button>`).join("")}</div></div>
+      <div class="academy-control-group"><span class="academy-control-label">Join ≠ Unite ≠ Merge</span><div aria-label="Trois verbes d’assemblage" class="academy-compare-grid" role="list">${joinUniteMergeCards()
+        .map(
+          (card) =>
+            `<button type="button" role="listitem" data-assembly-verb="${card.id}" class="academy-compare-card${state.lab.verb === card.id ? " is-active" : ""}" aria-pressed="${state.lab.verb === card.id}"><strong>${card.label}</strong><span>${card.layer}</span><small>${card.meaning}</small></button>`,
+        )
+        .join("")}</div></div>
       <div class="academy-control-note"><strong>Deux sens du mot jointure</strong><span>Joindre change la topologie du chemin. Unite fusionne des aires. Merge fusionne des régions Figma. Le module suivant traite seulement la forme visuelle du contour.</span></div>`;
-    elements.controls.querySelectorAll("[data-topology-action]").forEach((button) => button.addEventListener("click", () => topologyAction(button.dataset.topologyAction)));
-    elements.controls.querySelectorAll("[data-assembly-verb]").forEach((button) => button.addEventListener("click", () => {
-      state.lab.verb = button.dataset.assemblyVerb;
-      state.feedback = null;
-      renderLab();
-    }));
+    elements.controls
+      .querySelectorAll("[data-topology-action]")
+      .forEach((button) => button.addEventListener("click", () => topologyAction(button.dataset.topologyAction)));
+    elements.controls.querySelectorAll("[data-assembly-verb]").forEach((button) =>
+      button.addEventListener("click", () => {
+        state.lab.verb = button.dataset.assemblyVerb;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
   }
 
   function strokeGeometry(lab) {
     const apex = { x: 380, y: 160 };
     const armLength = 245;
-    const half = lab.angle * Math.PI / 360;
+    const half = (lab.angle * Math.PI) / 360;
     const left = { x: apex.x - Math.sin(half) * armLength, y: apex.y + Math.cos(half) * armLength };
     const right = { x: apex.x + Math.sin(half) * armLength, y: apex.y + Math.cos(half) * armLength };
     const ratio = miterRatio(lab.angle);
-    const effectiveJoin = lab.join !== "miter"
-      ? lab.join
-      : lab.reference === "figma"
-        ? (lab.angle <= lab.figmaThreshold ? "bevel" : "miter")
-        : (ratio > lab.limit ? "bevel" : "miter");
+    const effectiveJoin =
+      lab.join !== "miter"
+        ? lab.join
+        : lab.reference === "figma"
+          ? lab.angle <= lab.figmaThreshold
+            ? "bevel"
+            : "miter"
+          : ratio > lab.limit
+            ? "bevel"
+            : "miter";
     return { apex, left, right, ratio, effectiveJoin };
   }
 
@@ -1647,20 +2127,50 @@
 
   function renderAlignedStroke(d, width, align, join, limit) {
     if (align === "center") {
-      svgElement("path", { d, class: "academy-stroke-shadow", fill: "none", "stroke-width": width + 12, "stroke-linejoin": join, "stroke-miterlimit": limit });
-      svgElement("path", { d, class: "academy-stroke-sample", fill: "none", "stroke-width": width, "stroke-linejoin": join, "stroke-miterlimit": limit });
+      svgElement("path", {
+        d,
+        class: "academy-stroke-shadow",
+        fill: "none",
+        "stroke-width": width + 12,
+        "stroke-linejoin": join,
+        "stroke-miterlimit": limit,
+      });
+      svgElement("path", {
+        d,
+        class: "academy-stroke-sample",
+        fill: "none",
+        "stroke-width": width,
+        "stroke-linejoin": join,
+        "stroke-miterlimit": limit,
+      });
       return;
     }
     if (align === "inside") {
       const clip = svgElement("clipPath", { id: "academy-stroke-align-clip" });
       svgElement("path", { d }, clip);
-      svgElement("path", { d, class: "academy-stroke-sample", fill: "none", "stroke-width": width * 2, "stroke-linejoin": join, "stroke-miterlimit": limit, "clip-path": "url(#academy-stroke-align-clip)" });
+      svgElement("path", {
+        d,
+        class: "academy-stroke-sample",
+        fill: "none",
+        "stroke-width": width * 2,
+        "stroke-linejoin": join,
+        "stroke-miterlimit": limit,
+        "clip-path": "url(#academy-stroke-align-clip)",
+      });
       return;
     }
     const mask = svgElement("mask", { id: "academy-stroke-align-mask" });
     svgElement("rect", { x: 0, y: 0, width: 760, height: 520, fill: "white" }, mask);
     svgElement("path", { d, fill: "black" }, mask);
-    svgElement("path", { d, class: "academy-stroke-sample", fill: "none", "stroke-width": width * 2, "stroke-linejoin": join, "stroke-miterlimit": limit, mask: "url(#academy-stroke-align-mask)" });
+    svgElement("path", {
+      d,
+      class: "academy-stroke-sample",
+      fill: "none",
+      "stroke-width": width * 2,
+      "stroke-linejoin": join,
+      "stroke-miterlimit": limit,
+      mask: "url(#academy-stroke-align-mask)",
+    });
   }
 
   function renderStrokeCanvas() {
@@ -1674,21 +2184,81 @@
       renderAlignedStroke(d, lab.width, align, geometry.effectiveJoin, lab.limit);
       if (lab.skeleton) svgElement("path", { d, class: "academy-stroke-skeleton" });
       const alignLabel = align === "inside" ? "intérieur" : align === "outside" ? "extérieur" : "centré";
-      svgElement("text", { x: 380, y: 72, class: "academy-svg-label", "text-anchor": "middle", text: `Contour fermé · trait ${alignLabel}` });
-      svgElement("text", { x: 380, y: 268, class: "academy-svg-caption", "text-anchor": "middle", text: "Le chemin central ne bouge pas" });
+      svgElement("text", {
+        x: 380,
+        y: 72,
+        class: "academy-svg-label",
+        "text-anchor": "middle",
+        text: `Contour fermé · trait ${alignLabel}`,
+      });
+      svgElement("text", {
+        x: 380,
+        y: 268,
+        class: "academy-svg-caption",
+        "text-anchor": "middle",
+        text: "Le chemin central ne bouge pas",
+      });
     } else {
       const d = `M ${geometry.left.x} ${geometry.left.y} L ${geometry.apex.x} ${geometry.apex.y} L ${geometry.right.x} ${geometry.right.y}`;
-      svgElement("path", { d, class: "academy-stroke-shadow", "stroke-width": lab.width + 12, "stroke-linejoin": geometry.effectiveJoin, "stroke-linecap": lab.cap, "stroke-miterlimit": lab.limit });
-      svgElement("path", { d, class: "academy-stroke-sample", "stroke-width": lab.width, "stroke-linejoin": geometry.effectiveJoin, "stroke-linecap": lab.cap, "stroke-miterlimit": lab.limit });
+      svgElement("path", {
+        d,
+        class: "academy-stroke-shadow",
+        "stroke-width": lab.width + 12,
+        "stroke-linejoin": geometry.effectiveJoin,
+        "stroke-linecap": lab.cap,
+        "stroke-miterlimit": lab.limit,
+      });
+      svgElement("path", {
+        d,
+        class: "academy-stroke-sample",
+        "stroke-width": lab.width,
+        "stroke-linejoin": geometry.effectiveJoin,
+        "stroke-linecap": lab.cap,
+        "stroke-miterlimit": lab.limit,
+      });
       if (lab.skeleton) svgElement("path", { d, class: "academy-stroke-skeleton" });
       const miterLength = lab.width * 0.5 * geometry.ratio;
-      svgElement("line", { x1: geometry.apex.x, y1: geometry.apex.y, x2: geometry.apex.x, y2: geometry.apex.y - Math.min(210, miterLength), class: "academy-miter-measure" });
-      svgElement("circle", { cx: geometry.apex.x, cy: geometry.apex.y - Math.min(210, miterLength), r: 5, class: "academy-miter-point" });
-      svgElement("text", { x: geometry.apex.x, y: 52, class: "academy-svg-label", "text-anchor": "middle", text: `${lab.angle}° · ${geometry.effectiveJoin === "miter" ? "pointe conservée" : "biseau effectif"}` });
-      svgElement("text", { x: geometry.left.x, y: geometry.left.y + 40, class: "academy-svg-caption", "text-anchor": "middle", text: lab.cap === "butt" ? "franche" : lab.cap === "round" ? "ronde" : "carrée" });
+      svgElement("line", {
+        x1: geometry.apex.x,
+        y1: geometry.apex.y,
+        x2: geometry.apex.x,
+        y2: geometry.apex.y - Math.min(210, miterLength),
+        class: "academy-miter-measure",
+      });
+      svgElement("circle", {
+        cx: geometry.apex.x,
+        cy: geometry.apex.y - Math.min(210, miterLength),
+        r: 5,
+        class: "academy-miter-point",
+      });
+      svgElement("text", {
+        x: geometry.apex.x,
+        y: 52,
+        class: "academy-svg-label",
+        "text-anchor": "middle",
+        text: `${lab.angle}° · ${geometry.effectiveJoin === "miter" ? "pointe conservée" : "biseau effectif"}`,
+      });
+      svgElement("text", {
+        x: geometry.left.x,
+        y: geometry.left.y + 40,
+        class: "academy-svg-caption",
+        "text-anchor": "middle",
+        text: lab.cap === "butt" ? "franche" : lab.cap === "round" ? "ronde" : "carrée",
+      });
     }
-    const referenceLabel = lab.reference === "figma" ? `Figma · seuil ${lab.figmaThreshold}°` : `SVG/Illustrator · limite ${round(lab.limit, 1)}`;
-    const alignBadge = !lab.closed ? "ouvert · centré" : lab.reference !== "figma" ? "SVG centré" : align === "inside" ? "intérieur" : align === "outside" ? "extérieur" : "centré";
+    const referenceLabel =
+      lab.reference === "figma"
+        ? `Figma · seuil ${lab.figmaThreshold}°`
+        : `SVG/Illustrator · limite ${round(lab.limit, 1)}`;
+    const alignBadge = !lab.closed
+      ? "ouvert · centré"
+      : lab.reference !== "figma"
+        ? "SVG centré"
+        : align === "inside"
+          ? "intérieur"
+          : align === "outside"
+            ? "extérieur"
+            : "centré";
     elements.badge.textContent = `${referenceLabel} · ${alignBadge}`;
     const alignReadout = !lab.closed
       ? "Centré · un chemin ouvert n’a pas d’intérieur"
@@ -1699,13 +2269,29 @@
           : align === "outside"
             ? "Extérieur · clip de peinture"
             : "Centré sur le chemin";
-    setReadout(lab.closed ? `Trait ${align === "inside" ? "intérieur" : align === "outside" ? "extérieur" : "centré"}` : (geometry.effectiveJoin === "miter" ? "Onglet conservé" : "Biseau effectif"), [
-      ["Référence", lab.reference === "figma" ? "Figma" : "SVG / Illustrator"],
-      ["Fermeture", lab.closed ? "Contour fermé" : "Chemin ouvert"],
-      ["Alignement", alignReadout],
-      ["Angle intérieur", `${lab.angle}°`],
-      ["Extrémité", lab.closed ? "Sans objet (fermé)" : lab.cap === "butt" ? "Franche" : lab.cap === "round" ? "Ronde" : "Carrée projetée"],
-    ]);
+    setReadout(
+      lab.closed
+        ? `Trait ${align === "inside" ? "intérieur" : align === "outside" ? "extérieur" : "centré"}`
+        : geometry.effectiveJoin === "miter"
+          ? "Onglet conservé"
+          : "Biseau effectif",
+      [
+        ["Référence", lab.reference === "figma" ? "Figma" : "SVG / Illustrator"],
+        ["Fermeture", lab.closed ? "Contour fermé" : "Chemin ouvert"],
+        ["Alignement", alignReadout],
+        ["Angle intérieur", `${lab.angle}°`],
+        [
+          "Extrémité",
+          lab.closed
+            ? "Sans objet (fermé)"
+            : lab.cap === "butt"
+              ? "Franche"
+              : lab.cap === "round"
+                ? "Ronde"
+                : "Carrée projetée",
+        ],
+      ],
+    );
   }
 
   function renderStrokeControls() {
@@ -1725,33 +2311,60 @@
       <div class="academy-control-group"><span class="academy-control-label">Alignement</span><div aria-label="Alignement du contour" class="academy-segmented" role="group"><button type="button" data-stroke-align="center" class="${align === "center" ? "is-active" : ""}" ${alignLocked && align !== "center" ? "disabled" : ""} ${!lab.closed ? "disabled" : ""}>Centré</button><button type="button" data-stroke-align="inside" class="${align === "inside" ? "is-active" : ""}" ${alignLocked ? "disabled" : ""}>Intérieur</button><button type="button" data-stroke-align="outside" class="${align === "outside" ? "is-active" : ""}" ${alignLocked ? "disabled" : ""}>Extérieur</button></div></div>
       <label class="academy-range-control"><span>Angle <output>${lab.angle}°</output></span><input type="range" min="12" max="150" step="1" value="${lab.angle}" data-stroke-range="angle"></label>
       <label class="academy-range-control"><span>Épaisseur <output>${lab.width} px</output></span><input type="range" min="8" max="72" step="2" value="${lab.width}" data-stroke-range="width"></label>
-      ${lab.reference === "figma"
-        ? `<label class="academy-range-control"><span>Seuil de biseau <output>${lab.figmaThreshold}°</output></span><input type="range" min="1" max="120" step="1" value="${lab.figmaThreshold}" data-stroke-range="figmaThreshold"></label>`
-        : `<label class="academy-range-control"><span>Limite d’onglet <output>${round(lab.limit, 1)} ×</output></span><input type="range" min="1" max="12" step="0.5" value="${lab.limit}" data-stroke-range="limit"></label>`}
+      ${
+        lab.reference === "figma"
+          ? `<label class="academy-range-control"><span>Seuil de biseau <output>${lab.figmaThreshold}°</output></span><input type="range" min="1" max="120" step="1" value="${lab.figmaThreshold}" data-stroke-range="figmaThreshold"></label>`
+          : `<label class="academy-range-control"><span>Limite d’onglet <output>${round(lab.limit, 1)} ×</output></span><input type="range" min="1" max="12" step="0.5" value="${lab.limit}" data-stroke-range="limit"></label>`
+      }
       <label class="academy-switch-control"><input type="checkbox" data-stroke-closed ${lab.closed ? "checked" : ""}><span>Fermer le contour</span></label>
       <label class="academy-switch-control"><input type="checkbox" data-stroke-skeleton ${lab.skeleton ? "checked" : ""}><span>Afficher le chemin central</span></label>
       <div class="academy-control-note"><strong>Alignement ≠ offset</strong><span>${alignNote}</span></div>`;
-    elements.controls.querySelectorAll("[data-stroke-reference]").forEach((button) => button.addEventListener("click", () => {
-      lab.reference = button.dataset.strokeReference;
-      if (lab.reference !== "figma") lab.align = "center";
-      state.feedback = null;
-      renderLab();
-    }));
-    elements.controls.querySelectorAll("[data-stroke-join]").forEach((button) => button.addEventListener("click", () => { lab.join = button.dataset.strokeJoin; state.feedback = null; renderLab(); }));
-    elements.controls.querySelectorAll("[data-stroke-cap]:not([disabled])").forEach((button) => button.addEventListener("click", () => { lab.cap = button.dataset.strokeCap; state.feedback = null; renderLab(); }));
-    elements.controls.querySelectorAll("[data-stroke-align]:not([disabled])").forEach((button) => button.addEventListener("click", () => { lab.align = button.dataset.strokeAlign; state.feedback = null; renderLab(); }));
-    elements.controls.querySelectorAll("[data-stroke-range]").forEach((input) => input.addEventListener("input", () => {
-      lab[input.dataset.strokeRange] = Number(input.value);
-      state.feedback = null;
-      renderLab();
-    }));
+    elements.controls.querySelectorAll("[data-stroke-reference]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.reference = button.dataset.strokeReference;
+        if (lab.reference !== "figma") lab.align = "center";
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-stroke-join]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.join = button.dataset.strokeJoin;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-stroke-cap]:not([disabled])").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.cap = button.dataset.strokeCap;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-stroke-align]:not([disabled])").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.align = button.dataset.strokeAlign;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-stroke-range]").forEach((input) =>
+      input.addEventListener("input", () => {
+        lab[input.dataset.strokeRange] = Number(input.value);
+        state.feedback = null;
+        renderLab();
+      }),
+    );
     elements.controls.querySelector("[data-stroke-closed]")?.addEventListener("change", (event) => {
       lab.closed = event.target.checked;
       if (!lab.closed) lab.align = "center";
       state.feedback = null;
       renderLab();
     });
-    elements.controls.querySelector("[data-stroke-skeleton]")?.addEventListener("change", (event) => { lab.skeleton = event.target.checked; renderStrokeCanvas(); });
+    elements.controls.querySelector("[data-stroke-skeleton]")?.addEventListener("change", (event) => {
+      lab.skeleton = event.target.checked;
+      renderStrokeCanvas();
+    });
   }
 
   function bestSimplifyCandidate(points) {
@@ -1767,7 +2380,12 @@
 
   function displayedSimplifyPoints() {
     const lab = state.lab;
-    if (lab.preview && Number.isInteger(lab.candidateIndex) && lab.candidateIndex > 0 && lab.candidateIndex < lab.points.length - 1) {
+    if (
+      lab.preview &&
+      Number.isInteger(lab.candidateIndex) &&
+      lab.candidateIndex > 0 &&
+      lab.candidateIndex < lab.points.length - 1
+    ) {
       return lab.points.slice(0, lab.candidateIndex).concat(lab.points.slice(lab.candidateIndex + 1));
     }
     return lab.points;
@@ -1781,8 +2399,13 @@
     const displayDeviation = polylineDeviation(SIMPLIFY_ORIGINAL, displayPoints);
     const suggested = bestSimplifyCandidate(lab.points);
     svgElement("path", { d: pathData(SIMPLIFY_ORIGINAL), class: "academy-original-path" });
-    svgElement("path", { d: pathData(displayPoints), class: `academy-simplified-path${lab.preview ? " is-preview" : ""}` });
-    SIMPLIFY_ORIGINAL.forEach((point) => svgElement("circle", { cx: point.x, cy: point.y, r: 3, class: "academy-original-node" }));
+    svgElement("path", {
+      d: pathData(displayPoints),
+      class: `academy-simplified-path${lab.preview ? " is-preview" : ""}`,
+    });
+    SIMPLIFY_ORIGINAL.forEach((point) =>
+      svgElement("circle", { cx: point.x, cy: point.y, r: 3, class: "academy-original-node" }),
+    );
     lab.points.forEach((point, index) => {
       const node = svgElement("circle", {
         cx: point.x,
@@ -1794,18 +2417,35 @@
       node.dataset.simplifyIndex = String(index);
     });
     svgElement("text", { x: 70, y: 82, class: "academy-svg-caption", text: "Original · 16 nœuds" });
-    svgElement("text", { x: 690, y: 82, class: "academy-svg-label", "text-anchor": "end", text: `${displayPoints.length} nœuds · max ${round(displayDeviation.max, 1)} px` });
-    const candidateText = lab.candidateIndex === null
-      ? suggested ? `Suggestion : retirer le nœud ${suggested.index + 1}` : "Aucun nœud supprimable"
-      : lab.preview ? `Prévisualisation sans le nœud ${lab.candidateIndex + 1}` : `Nœud ${lab.candidateIndex + 1} sélectionné`;
+    svgElement("text", {
+      x: 690,
+      y: 82,
+      class: "academy-svg-label",
+      "text-anchor": "end",
+      text: `${displayPoints.length} nœuds · max ${round(displayDeviation.max, 1)} px`,
+    });
+    const candidateText =
+      lab.candidateIndex === null
+        ? suggested
+          ? `Suggestion : retirer le nœud ${suggested.index + 1}`
+          : "Aucun nœud supprimable"
+        : lab.preview
+          ? `Prévisualisation sans le nœud ${lab.candidateIndex + 1}`
+          : `Nœud ${lab.candidateIndex + 1} sélectionné`;
     elements.badge.textContent = candidateText;
-    setReadout(lab.preview ? "Prévisualisation" : lab.manual ? "Simplification manuelle" : "Simplification automatique", [
-      ["Nœuds conservés", String(lab.points.length)],
-      ["Tolérance", `${lab.epsilon} px`],
-      ["Erreur moyenne", `${round(committedDeviation.mean, 1)} px`],
-      ["Erreur maximale", `${round(committedDeviation.max, 1)} px`],
-      ["Prochaine suppression", suggested ? `Nœud ${suggested.index + 1} → ${round(suggested.deviation.max, 1)} px max` : "—"],
-    ]);
+    setReadout(
+      lab.preview ? "Prévisualisation" : lab.manual ? "Simplification manuelle" : "Simplification automatique",
+      [
+        ["Nœuds conservés", String(lab.points.length)],
+        ["Tolérance", `${lab.epsilon} px`],
+        ["Erreur moyenne", `${round(committedDeviation.mean, 1)} px`],
+        ["Erreur maximale", `${round(committedDeviation.max, 1)} px`],
+        [
+          "Prochaine suppression",
+          suggested ? `Nœud ${suggested.index + 1} → ${round(suggested.deviation.max, 1)} px max` : "—",
+        ],
+      ],
+    );
   }
 
   function simplifyAction(action) {
@@ -1823,7 +2463,11 @@
       }
       if (Number.isInteger(lab.candidateIndex)) lab.preview = !lab.preview;
     } else if (action === "delete") {
-      if (!Number.isInteger(lab.candidateIndex) || lab.candidateIndex <= 0 || lab.candidateIndex >= lab.points.length - 1) {
+      if (
+        !Number.isInteger(lab.candidateIndex) ||
+        lab.candidateIndex <= 0 ||
+        lab.candidateIndex >= lab.points.length - 1
+      ) {
         state.feedback = { tone: "warning", message: "Sélectionnez un nœud intérieur avant de le supprimer." };
       } else {
         lab.points = lab.points.slice(0, lab.candidateIndex).concat(lab.points.slice(lab.candidateIndex + 1));
@@ -1852,7 +2496,9 @@
       state.feedback = null;
       renderLab();
     });
-    elements.controls.querySelectorAll("[data-simplify-action]").forEach((button) => button.addEventListener("click", () => simplifyAction(button.dataset.simplifyAction)));
+    elements.controls
+      .querySelectorAll("[data-simplify-action]")
+      .forEach((button) => button.addEventListener("click", () => simplifyAction(button.dataset.simplifyAction)));
   }
 
   function compoundPaths(lab) {
@@ -1876,22 +2522,57 @@
     if (paths.island) svgElement("path", { d: paths.island, class: "academy-compound-outline is-island" });
     svgElement("path", { d: "M 190 105 H 330", class: "academy-direction-arrow", "marker-end": "url(#academy-arrow)" });
     const innerArrowPath = lab.direction === "same" ? "M 300 195 H 440" : "M 270 225 V 310";
-    svgElement("path", { d: innerArrowPath, class: "academy-direction-arrow is-inner", "marker-end": "url(#academy-arrow)" });
-    if (lab.island) svgElement("path", { d: "M 345 230 H 410", class: "academy-direction-arrow is-island", "marker-end": "url(#academy-arrow)" });
-    svgElement("line", { x1: report.origin.x, y1: report.origin.y, x2: 720, y2: report.origin.y, class: "academy-winding-ray", "data-winding-ray": "true" });
+    svgElement("path", {
+      d: innerArrowPath,
+      class: "academy-direction-arrow is-inner",
+      "marker-end": "url(#academy-arrow)",
+    });
+    if (lab.island)
+      svgElement("path", {
+        d: "M 345 230 H 410",
+        class: "academy-direction-arrow is-island",
+        "marker-end": "url(#academy-arrow)",
+      });
+    svgElement("line", {
+      x1: report.origin.x,
+      y1: report.origin.y,
+      x2: 720,
+      y2: report.origin.y,
+      class: "academy-winding-ray",
+      "data-winding-ray": "true",
+    });
     report.hits.forEach((hit) => svgElement("circle", { cx: hit.x, cy: hit.y, r: 4.5, class: "academy-winding-hit" }));
     svgElement("circle", { cx: report.origin.x, cy: report.origin.y, r: 6, class: "academy-winding-probe" });
-    const title = report.probe === "outside"
-      ? (report.filled ? "L’extérieur serait rempli" : "L’extérieur reste vide")
-      : report.probe === "island"
-        ? (report.filled ? "L’îlot est rempli" : "L’îlot est vide")
-        : (holeVisible ? "Le centre est un trou" : "Le centre reste rempli");
+    const title =
+      report.probe === "outside"
+        ? report.filled
+          ? "L’extérieur serait rempli"
+          : "L’extérieur reste vide"
+        : report.probe === "island"
+          ? report.filled
+            ? "L’îlot est rempli"
+            : "L’îlot est vide"
+          : holeVisible
+            ? "Le centre est un trou"
+            : "Le centre reste rempli";
     svgElement("text", { x: 380, y: 72, class: "academy-svg-label", "text-anchor": "middle", text: title });
     const holeLabel = lab.island ? { x: 300, y: 262 } : { x: 380, y: 282 };
-    svgElement("text", { x: holeLabel.x, y: holeLabel.y, class: "academy-compound-center-label", "text-anchor": "middle", text: holeVisible ? "VIDE" : "PLEIN" });
+    svgElement("text", {
+      x: holeLabel.x,
+      y: holeLabel.y,
+      class: "academy-compound-center-label",
+      "text-anchor": "middle",
+      text: holeVisible ? "VIDE" : "PLEIN",
+    });
     if (lab.island) {
       const islandFilled = compoundWindingReport(lab.rule, lab.direction, lab.closed, true, "island").filled;
-      svgElement("text", { x: 380, y: 268, class: "academy-compound-center-label is-island", "text-anchor": "middle", text: islandFilled ? "ÎLOT" : "VIDE" });
+      svgElement("text", {
+        x: 380,
+        y: 268,
+        class: "academy-compound-center-label is-island",
+        "text-anchor": "middle",
+        text: islandFilled ? "ÎLOT" : "VIDE",
+      });
     }
     const winding = !lab.closed
       ? "Sous-chemin ouvert : SVG fermerait implicitement, le labo refuse le trou"
@@ -1917,8 +2598,12 @@
     const diagnostic = !lab.closed
       ? "SVG fermerait implicitement ce sous-chemin pour le fill. Ici, un trou éditable exige une fermeture explicite."
       : report.probe === "island"
-        ? (report.filled ? "L’îlot redevient un extérieur : winding non nul ou nombre impair de traversées." : "L’îlot est encore considéré comme extérieur.")
-        : (compoundHoleVisible(lab.rule, lab.direction, lab.closed) ? "Le centre est correctement considéré comme extérieur." : "Le centre appartient encore à la surface remplie.");
+        ? report.filled
+          ? "L’îlot redevient un extérieur : winding non nul ou nombre impair de traversées."
+          : "L’îlot est encore considéré comme extérieur."
+        : compoundHoleVisible(lab.rule, lab.direction, lab.closed)
+          ? "Le centre est correctement considéré comme extérieur."
+          : "Le centre appartient encore à la surface remplie.";
     elements.toolbar.innerHTML = `<span class="academy-toolbar-label">Remplissage</span><span class="academy-toolbar-value">${lab.rule}</span><span class="academy-toolbar-separator"></span><span>${lab.island ? "Îlot dans le trou" : lab.direction === "same" ? "Sous-chemins de même sens" : "Sous-chemins opposés"}</span>`;
     elements.controls.innerHTML = `
       <div class="academy-control-group"><span class="academy-control-label">Règle</span><div aria-label="Règle de remplissage" class="academy-segmented" role="group"><button aria-pressed="${lab.rule === "nonzero"}" type="button" data-fill-rule="nonzero" class="${lab.rule === "nonzero" ? "is-active" : ""}">nonzero</button><button aria-pressed="${lab.rule === "evenodd"}" type="button" data-fill-rule="evenodd" class="${lab.rule === "evenodd" ? "is-active" : ""}">evenodd</button></div></div>
@@ -1927,10 +2612,32 @@
       <label class="academy-switch-control"><input type="checkbox" data-fill-closed ${lab.closed ? "checked" : ""}><span>Fermer le sous-chemin intérieur</span></label>
       <label class="academy-switch-control"><input type="checkbox" data-compound-island ${lab.island ? "checked" : ""}><span>Îlot dans le trou</span></label>
       <div class="academy-control-note"><strong>Diagnostic</strong><span>${diagnostic}</span></div>`;
-    elements.controls.querySelectorAll("[data-fill-rule]").forEach((button) => button.addEventListener("click", () => { lab.rule = button.dataset.fillRule; state.feedback = null; renderLab(); }));
-    elements.controls.querySelectorAll("[data-fill-direction]").forEach((button) => button.addEventListener("click", () => { lab.direction = button.dataset.fillDirection; state.feedback = null; renderLab(); }));
-    elements.controls.querySelectorAll("[data-compound-probe]:not([disabled])").forEach((button) => button.addEventListener("click", () => { lab.probe = button.dataset.compoundProbe; state.feedback = null; renderLab(); }));
-    elements.controls.querySelector("[data-fill-closed]")?.addEventListener("change", (event) => { lab.closed = event.target.checked; state.feedback = null; renderLab(); });
+    elements.controls.querySelectorAll("[data-fill-rule]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.rule = button.dataset.fillRule;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-fill-direction]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.direction = button.dataset.fillDirection;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-compound-probe]:not([disabled])").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.probe = button.dataset.compoundProbe;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelector("[data-fill-closed]")?.addEventListener("change", (event) => {
+      lab.closed = event.target.checked;
+      state.feedback = null;
+      renderLab();
+    });
     elements.controls.querySelector("[data-compound-island]")?.addEventListener("change", (event) => {
       lab.island = event.target.checked;
       if (!lab.island && lab.probe === "island") lab.probe = "hole";
@@ -1955,19 +2662,51 @@
     elements.renderLayer.replaceChildren();
     svgElement("path", { d: intersectionLabPath(lab), class: "academy-vector-source is-intersection" });
     svgElement("path", { d: `M 120 390 L 640 ${round(lab.branchY, 2)}`, class: "academy-vector-branch" });
-    svgElement("circle", { cx: 640, cy: lab.branchY, r: 13, class: "academy-intersection-handle", tabindex: "0", role: "slider", "aria-describedby": "academy-live-readout", "aria-label": "Déplacer la branche", "aria-valuemin": "100", "aria-valuemax": "460", "aria-valuenow": round(lab.branchY, 0) });
+    svgElement("circle", {
+      cx: 640,
+      cy: lab.branchY,
+      r: 13,
+      class: "academy-intersection-handle",
+      tabindex: "0",
+      role: "slider",
+      "aria-describedby": "academy-live-readout",
+      "aria-label": "Déplacer la branche",
+      "aria-valuemin": "100",
+      "aria-valuemax": "460",
+      "aria-valuenow": round(lab.branchY, 0),
+    });
     intersections.forEach((intersection, index) => {
-      svgElement("circle", { cx: intersection.point.x, cy: intersection.point.y, r: 10, class: "academy-intersection-point" });
-      svgElement("text", { x: intersection.point.x + 18, y: intersection.point.y - 14, class: "academy-svg-label", text: `X${index + 1}` });
+      svgElement("circle", {
+        cx: intersection.point.x,
+        cy: intersection.point.y,
+        r: 10,
+        class: "academy-intersection-point",
+      });
+      svgElement("text", {
+        x: intersection.point.x + 18,
+        y: intersection.point.y - 14,
+        class: "academy-svg-label",
+        text: `X${index + 1}`,
+      });
     });
     const first = intersections[0];
-    elements.badge.textContent = intersections.length ? `${intersections.length} croisement · 2 branches` : "Aucun croisement";
-    setReadout(intersections.length ? "Croisement localisé" : "Tracé simple", first ? [
-      ["Position", `${round(first.point.x, 1)}, ${round(first.point.y, 1)}`],
-      ["Branche 1", `segment ${first.branches[0].segment} · t ${round(first.branches[0].t, 3)}`],
-      ["Branche 2", `segment ${first.branches[1].segment} · t ${round(first.branches[1].t, 3)}`],
-      ["Type", first.kind === "crossing" ? "Croisement" : first.kind],
-    ] : [["Branches", "Séparées"], ["Diagnostic", "0 auto-intersection"]]);
+    elements.badge.textContent = intersections.length
+      ? `${intersections.length} croisement · 2 branches`
+      : "Aucun croisement";
+    setReadout(
+      intersections.length ? "Croisement localisé" : "Tracé simple",
+      first
+        ? [
+            ["Position", `${round(first.point.x, 1)}, ${round(first.point.y, 1)}`],
+            ["Branche 1", `segment ${first.branches[0].segment} · t ${round(first.branches[0].t, 3)}`],
+            ["Branche 2", `segment ${first.branches[1].segment} · t ${round(first.branches[1].t, 3)}`],
+            ["Type", first.kind === "crossing" ? "Croisement" : first.kind],
+          ]
+        : [
+            ["Branches", "Séparées"],
+            ["Diagnostic", "0 auto-intersection"],
+          ],
+    );
   }
 
   function renderIntersectionControls() {
@@ -1998,15 +2737,25 @@
 
   function academyWorkerRequestIsCurrent(moduleId, lab, token) {
     return Boolean(
-      document.documentElement.dataset.academy === "true"
-      && state.moduleId === moduleId
-      && state.lab === lab
-      && lab.pendingToken === token,
+      document.documentElement.dataset.academy === "true" &&
+      state.moduleId === moduleId &&
+      state.lab === lab &&
+      lab.pendingToken === token,
     );
   }
 
-  const BOOLEAN_A = Object.freeze([[100, 140], [410, 140], [410, 390], [100, 390]]);
-  const BOOLEAN_B = Object.freeze([[300, 90], [660, 90], [660, 330], [300, 330]]);
+  const BOOLEAN_A = Object.freeze([
+    [100, 140],
+    [410, 140],
+    [410, 390],
+    [100, 390],
+  ]);
+  const BOOLEAN_B = Object.freeze([
+    [300, 90],
+    [660, 90],
+    [660, 330],
+    [300, 330],
+  ]);
 
   async function computeBooleanLab() {
     const lab = state.lab;
@@ -2050,12 +2799,16 @@
     elements.renderLayer.replaceChildren();
     svgElement("path", { d: pathData(BOOLEAN_A, true), class: "academy-vector-operand is-a" });
     svgElement("path", { d: pathData(BOOLEAN_B, true), class: "academy-vector-operand is-b" });
-    (lab.regions || []).forEach((region) => svgElement("path", { d: region.pathData, class: "academy-vector-result", "fill-rule": "evenodd" }));
+    (lab.regions || []).forEach((region) =>
+      svgElement("path", { d: region.pathData, class: "academy-vector-result", "fill-rule": "evenodd" }),
+    );
     svgElement("text", { x: 145, y: 185, class: "academy-vector-role is-a", text: "A" });
     svgElement("text", { x: 610, y: 135, class: "academy-vector-role is-b", text: "B" });
     if (lab.regions?.length) svgElement("text", { x: 360, y: 260, class: "academy-vector-role is-result", text: "R" });
     const operationLabel = { or: "Union", and: "Intersection", not: "A − B", xor: "Exclusion" }[lab.operation];
-    elements.badge.textContent = lab.pending ? "Calcul Worker…" : `${operationLabel} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
+    elements.badge.textContent = lab.pending
+      ? "Calcul Worker…"
+      : `${operationLabel} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
     setReadout(lab.error ? "Calcul indisponible" : lab.pending ? "Calcul en cours" : "Résultat constructif", [
       ["Opérande A", "Rectangle gauche"],
       ["Opérande B", "Rectangle droit"],
@@ -2066,17 +2819,24 @@
 
   function renderBooleanControls() {
     const lab = state.lab;
-    const operations = [["or", "Union"], ["and", "Intersection"], ["not", "A − B"], ["xor", "Exclusion"]];
+    const operations = [
+      ["or", "Union"],
+      ["and", "Intersection"],
+      ["not", "A − B"],
+      ["xor", "Exclusion"],
+    ];
     elements.toolbar.innerHTML = `<span class="academy-toolbar-label">Rôles</span><span class="academy-toolbar-value">A + B → R</span><span class="academy-toolbar-separator"></span><span>Calcul différé dans le Worker</span>`;
     elements.controls.innerHTML = `
       <div class="academy-control-group"><span class="academy-control-label">Opération</span><div aria-label="Opération booléenne" class="academy-segmented" role="group">${operations.map(([id, label]) => `<button aria-pressed="${lab.operation === id}" class="${lab.operation === id ? "is-active" : ""}" data-academy-boolean="${id}" ${lab.pending ? "disabled" : ""} type="button">${label}</button>`).join("")}</div></div>
       <div class="academy-control-note"><strong>${lab.error ? "Erreur récupérable" : lab.pending ? "Calcul en cours" : `${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`}</strong><span>${lab.error || "A et B restent visibles ; R est le résultat coloré produit par l’opération."}</span></div>`;
-    elements.controls.querySelectorAll("[data-academy-boolean]").forEach((button) => button.addEventListener("click", () => {
-      lab.operation = button.dataset.academyBoolean;
-      lab.regions = null;
-      state.feedback = null;
-      computeBooleanLab();
-    }));
+    elements.controls.querySelectorAll("[data-academy-boolean]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.operation = button.dataset.academyBoolean;
+        lab.regions = null;
+        state.feedback = null;
+        computeBooleanLab();
+      }),
+    );
   }
 
   async function computeCompareLab() {
@@ -2123,9 +2883,23 @@
     const reading = compareAssemblyReadings(lab.operation);
     const kept = new Set(reading?.builder.kept || []);
     elements.renderLayer.replaceChildren();
-    svgElement("path", { d: pathData(BOOLEAN_A.map(([x, y]) => ({ x, y })), true), class: "academy-vector-operand is-a" });
-    svgElement("path", { d: pathData(BOOLEAN_B.map(([x, y]) => ({ x, y })), true), class: "academy-vector-operand is-b" });
-    (lab.regions || []).forEach((region) => svgElement("path", { d: region.pathData, class: "academy-vector-result", "fill-rule": "evenodd" }));
+    svgElement("path", {
+      d: pathData(
+        BOOLEAN_A.map(([x, y]) => ({ x, y })),
+        true,
+      ),
+      class: "academy-vector-operand is-a",
+    });
+    svgElement("path", {
+      d: pathData(
+        BOOLEAN_B.map(([x, y]) => ({ x, y })),
+        true,
+      ),
+      class: "academy-vector-operand is-b",
+    });
+    (lab.regions || []).forEach((region) =>
+      svgElement("path", { d: region.pathData, class: "academy-vector-result", "fill-rule": "evenodd" }),
+    );
     shapeBuilderCells().forEach((cell) => {
       svgElement("path", {
         d: cell.d,
@@ -2137,11 +2911,16 @@
     svgElement("text", { x: 610, y: 135, class: "academy-vector-role is-b", text: "B" });
     if (lab.regions?.length) svgElement("text", { x: 360, y: 260, class: "academy-vector-role is-result", text: "R" });
     const command = reading?.pathfinder.command || "—";
-    elements.badge.textContent = lab.pending ? "Calcul Worker…" : `${command} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
+    elements.badge.textContent = lab.pending
+      ? "Calcul Worker…"
+      : `${command} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
     setReadout(lab.error ? "Calcul indisponible" : lab.pending ? "Calcul en cours" : "Trois lectures, une géométrie", [
       ["Pathfinder", `${reading?.pathfinder.command} · objets consommés`],
       ["Figma", `${reading?.figma.command} · calque résultat`],
-      ["Shape Builder", `${(reading?.builder.kept || []).length} cellule${(reading?.builder.kept || []).length === 1 ? "" : "s"}${reading?.builder.merged ? " fusionnées" : ""}`],
+      [
+        "Shape Builder",
+        `${(reading?.builder.kept || []).length} cellule${(reading?.builder.kept || []).length === 1 ? "" : "s"}${reading?.builder.merged ? " fusionnées" : ""}`,
+      ],
       ["Affinity", `${reading?.affinity.command} · proche Pathfinder`],
     ]);
   }
@@ -2149,33 +2928,57 @@
   function renderCompareControls() {
     const lab = state.lab;
     const reading = compareAssemblyReadings(lab.operation);
-    const operations = [["or", "Unite"], ["not", "Minus"], ["and", "Intersect"], ["xor", "Exclude"]];
+    const operations = [
+      ["or", "Unite"],
+      ["not", "Minus"],
+      ["and", "Intersect"],
+      ["xor", "Exclude"],
+    ];
     const cards = [
       ["pathfinder", "Pathfinder / Illustrator", reading?.pathfinder.command, "A et B sont remplacés par le résultat."],
       ["figma", "Booléens Figma", reading?.figma.command, "Un calque résultat ; A et B restent des enfants."],
-      ["builder", "Shape Builder", reading?.builder.merged ? "Cellules fusionnées" : "Cellules gardées", `Garde ${(reading?.builder.kept || []).join(", ")}.`],
+      [
+        "builder",
+        "Shape Builder",
+        reading?.builder.merged ? "Cellules fusionnées" : "Cellules gardées",
+        `Garde ${(reading?.builder.kept || []).join(", ")}.`,
+      ],
     ];
     elements.toolbar.innerHTML = `<span class="academy-toolbar-label">Même A + B</span><span class="academy-toolbar-value">${reading?.pathfinder.command || "—"}</span><span class="academy-toolbar-separator"></span><span>Trois contrats de document</span>`;
     elements.controls.innerHTML = `
       <div class="academy-control-group"><span class="academy-control-label">Commande</span><div aria-label="Commande d’assemblage" class="academy-segmented" role="group">${operations.map(([id, label]) => `<button type="button" data-compare-op="${id}" class="${lab.operation === id ? "is-active" : ""}" aria-pressed="${lab.operation === id}" ${lab.pending ? "disabled" : ""}>${label}</button>`).join("")}</div></div>
       <div class="academy-compare-grid" role="list">${cards.map(([id, title, command, copy]) => `<button type="button" role="listitem" data-compare-layer="${id}" class="academy-compare-card${lab.identified === id ? " is-active" : ""}" aria-pressed="${lab.identified === id}"><strong>${title}</strong><span>${command}</span><small>${copy}</small></button>`).join("")}</div>
       <div class="academy-control-note"><strong>Affinity Geometry</strong><span>${reading?.affinity.command} : Add, Subtract, Intersect, Xor. Les objets sélectionnés sont consommés, comme un Pathfinder.</span></div>`;
-    elements.controls.querySelectorAll("[data-compare-op]").forEach((button) => button.addEventListener("click", () => {
-      lab.operation = button.dataset.compareOp;
-      lab.regions = null;
-      lab.identified = null;
-      state.feedback = null;
-      computeCompareLab();
-    }));
-    elements.controls.querySelectorAll("[data-compare-layer]").forEach((button) => button.addEventListener("click", () => {
-      lab.identified = button.dataset.compareLayer;
-      state.feedback = null;
-      renderLab();
-    }));
+    elements.controls.querySelectorAll("[data-compare-op]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.operation = button.dataset.compareOp;
+        lab.regions = null;
+        lab.identified = null;
+        state.feedback = null;
+        computeCompareLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-compare-layer]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.identified = button.dataset.compareLayer;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
   }
 
-  const OFFSET_OUTER = Object.freeze([[120, 100], [640, 100], [640, 420], [120, 420]]);
-  const OFFSET_HOLE = Object.freeze([[200, 140], [200, 380], [560, 380], [560, 140]]);
+  const OFFSET_OUTER = Object.freeze([
+    [120, 100],
+    [640, 100],
+    [640, 420],
+    [120, 420],
+  ]);
+  const OFFSET_HOLE = Object.freeze([
+    [200, 140],
+    [200, 380],
+    [560, 380],
+    [560, 140],
+  ]);
 
   async function computeOffsetLab() {
     const lab = state.lab;
@@ -2186,17 +2989,16 @@
     });
     const restoreFocus = document.activeElement?.matches?.("[data-academy-offset]")
       ? "[data-academy-offset]"
-      : document.activeElement?.matches?.("[data-academy-offset-compute]") ? "[data-academy-offset-compute]" : null;
+      : document.activeElement?.matches?.("[data-academy-offset-compute]")
+        ? "[data-academy-offset-compute]"
+        : null;
     lab.pendingToken = snapshot.token;
     lab.pending = true;
     lab.error = null;
     renderLab();
     try {
       const result = await ensureAcademyWorker().runLatest("academy-offset", "offset", {
-        contours: [
-          window.BezierGeometry.packContour(OFFSET_OUTER),
-          window.BezierGeometry.packContour(OFFSET_HOLE),
-        ],
+        contours: [window.BezierGeometry.packContour(OFFSET_OUTER), window.BezierGeometry.packContour(OFFSET_HOLE)],
         distance: -snapshot.distance,
       });
       if (!academyWorkerRequestIsCurrent("offsets", lab, snapshot.token)) return;
@@ -2219,17 +3021,30 @@
     const lab = state.lab;
     const source = `${pathData(OFFSET_OUTER, true)} ${pathData(OFFSET_HOLE, true)}`;
     elements.renderLayer.replaceChildren();
-    (lab.regions || []).forEach((region) => svgElement("path", { d: region.pathData, class: "academy-offset-result", "fill-rule": "evenodd" }));
+    (lab.regions || []).forEach((region) =>
+      svgElement("path", { d: region.pathData, class: "academy-offset-result", "fill-rule": "evenodd" }),
+    );
     svgElement("path", { d: source, class: "academy-offset-skeleton", "fill-rule": "evenodd" });
     svgElement("path", { d: source, class: "academy-offset-source", "fill-rule": "evenodd" });
     const holes = (lab.regions || []).reduce((sum, region) => sum + (region.holes || 0), 0);
-    elements.badge.textContent = lab.pending ? "Calcul Worker…" : `${lab.distance > 0 ? "+" : ""}${lab.distance} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
-    setReadout(lab.error ? "Calcul indisponible" : lab.pending ? "Calcul en cours" : lab.regions?.length ? "Marge calculée" : "Région disparue", [
-      ["Distance signée", `${lab.distance > 0 ? "+" : ""}${lab.distance}`],
-      ["Extérieur", "anti-horaire"],
-      ["Trous résultat", String(holes)],
-      ["Régions", String(lab.regions?.length ?? 0)],
-    ]);
+    elements.badge.textContent = lab.pending
+      ? "Calcul Worker…"
+      : `${lab.distance > 0 ? "+" : ""}${lab.distance} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
+    setReadout(
+      lab.error
+        ? "Calcul indisponible"
+        : lab.pending
+          ? "Calcul en cours"
+          : lab.regions?.length
+            ? "Marge calculée"
+            : "Région disparue",
+      [
+        ["Distance signée", `${lab.distance > 0 ? "+" : ""}${lab.distance}`],
+        ["Extérieur", "anti-horaire"],
+        ["Trous résultat", String(holes)],
+        ["Régions", String(lab.regions?.length ?? 0)],
+      ],
+    );
   }
 
   function renderOffsetControls() {
@@ -2287,8 +3102,14 @@
     setReadout(selected ? `${selected.label} · ${lab.paints[selected.id] ? "peinte" : "vide"}` : "Aucune région", [
       ["Modèle", "Fill par région · pas une fill-rule"],
       ["Région", selected ? selected.label : "—"],
-      ["Lecture SVG", `${lab.svgRule} · ${selected ? (selected.evenoddFilled ? "evenodd la remplirait" : "evenodd la vide") : "—"}`],
-      ["Trou nonzero", figmaPaintsMatchNonzeroHole(lab.paints) ? "Couronne pleine, trou vide" : "Pas encore l’anneau nonzero"],
+      [
+        "Lecture SVG",
+        `${lab.svgRule} · ${selected ? (selected.evenoddFilled ? "evenodd la remplirait" : "evenodd la vide") : "—"}`,
+      ],
+      [
+        "Trou nonzero",
+        figmaPaintsMatchNonzeroHole(lab.paints) ? "Couronne pleine, trou vide" : "Pas encore l’anneau nonzero",
+      ],
       ["Chevauchement", lab.paints.chevauchement ? "Peint par le seau" : "Vide (evenodd aussi)"],
     ]);
   }
@@ -2302,23 +3123,29 @@
       <div class="academy-control-group"><span class="academy-control-label">Régions</span><div aria-label="Liste des régions du réseau" class="academy-region-list" role="list">${faces.map((face) => `<button type="button" role="listitem" data-region-id="${face.id}" class="${lab.selected === face.id ? "is-active" : ""} ${lab.paints[face.id] ? "is-painted" : ""}" aria-pressed="${lab.paints[face.id]}">${face.label}</button>`).join("")}</div></div>
       <div class="academy-control-group"><span class="academy-control-label">Lecture SVG (comparaison)</span><div aria-label="Règle SVG de comparaison" class="academy-segmented" role="group"><button type="button" data-region-svg="evenodd" class="${lab.svgRule === "evenodd" ? "is-active" : ""}">evenodd</button><button type="button" data-region-svg="nonzero" class="${lab.svgRule === "nonzero" ? "is-active" : ""}">nonzero</button></div></div>
       <div class="academy-control-note"><strong>Pas une fill-rule</strong><span>Le fantôme SVG applique une règle globale. Le seau peint chaque cellule. Ce n’est pas un Shape Builder : les arêtes ne bougent pas.</span></div>`;
-    elements.controls.querySelectorAll("[data-region-tool]").forEach((button) => button.addEventListener("click", () => {
-      lab.tool = button.dataset.regionTool;
-      state.feedback = null;
-      renderLab();
-    }));
-    elements.controls.querySelectorAll("[data-region-id]").forEach((button) => button.addEventListener("click", () => {
-      lab.selected = button.dataset.regionId;
-      if (lab.tool === "erase") lab.paints[lab.selected] = false;
-      else lab.paints[lab.selected] = true;
-      state.feedback = null;
-      renderLab();
-    }));
-    elements.controls.querySelectorAll("[data-region-svg]").forEach((button) => button.addEventListener("click", () => {
-      lab.svgRule = button.dataset.regionSvg;
-      state.feedback = null;
-      renderLab();
-    }));
+    elements.controls.querySelectorAll("[data-region-tool]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.tool = button.dataset.regionTool;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-region-id]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.selected = button.dataset.regionId;
+        if (lab.tool === "erase") lab.paints[lab.selected] = false;
+        else lab.paints[lab.selected] = true;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-region-svg]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.svgRule = button.dataset.regionSvg;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
   }
 
   function invalidateBuilderResult() {
@@ -2337,7 +3164,9 @@
     lab.selected = cellId;
     if (options.remove || lab.tool === "remove") {
       lab.kept = (lab.kept || []).filter((id) => id !== cellId);
-      lab.groups = (lab.groups || []).map((group) => group.filter((id) => id !== cellId)).filter((group) => group.length);
+      lab.groups = (lab.groups || [])
+        .map((group) => group.filter((id) => id !== cellId))
+        .filter((group) => group.length);
     } else if (!(lab.kept || []).includes(cellId)) {
       lab.kept = [...(lab.kept || []), cellId];
     }
@@ -2357,7 +3186,9 @@
     unique.forEach((id) => {
       if (!lab.kept.includes(id)) lab.kept.push(id);
     });
-    lab.groups = (lab.groups || []).map((group) => group.filter((id) => !unique.includes(id))).filter((group) => group.length);
+    lab.groups = (lab.groups || [])
+      .map((group) => group.filter((id) => !unique.includes(id)))
+      .filter((group) => group.length);
     lab.groups.push(unique.slice());
     lab.selected = unique[unique.length - 1];
     invalidateBuilderResult();
@@ -2368,7 +3199,13 @@
 
   async function computeBuilderResult(apply) {
     const lab = state.lab;
-    if (state.moduleId !== "builder" || lab.pending || state.drag?.type === "builder" || document.documentElement.dataset.academy !== "true") return;
+    if (
+      state.moduleId !== "builder" ||
+      lab.pending ||
+      state.drag?.type === "builder" ||
+      document.documentElement.dataset.academy !== "true"
+    )
+      return;
     const snapshot = Object.freeze({
       token: ++academyWorkerRequestToken,
       apply: Boolean(apply),
@@ -2376,7 +3213,9 @@
       groups: Object.freeze((lab.groups || []).map((group) => Object.freeze([...group]))),
     });
     const restoreFocus = document.activeElement?.matches?.("[data-builder-preview], [data-builder-apply]")
-      ? (snapshot.apply ? "[data-builder-apply]" : "[data-builder-preview]")
+      ? snapshot.apply
+        ? "[data-builder-apply]"
+        : "[data-builder-preview]"
       : null;
     if (!snapshot.kept.length) {
       lab.regions = [];
@@ -2397,11 +3236,23 @@
         const equivalent = shapeBuilderGroupEquivalent(group);
         if (equivalent === "empty") continue;
         if (equivalent === "a") {
-          regions.push({ pathData: pathData(BOOLEAN_A.map(([x, y]) => ({ x, y })), true), holes: 0 });
+          regions.push({
+            pathData: pathData(
+              BOOLEAN_A.map(([x, y]) => ({ x, y })),
+              true,
+            ),
+            holes: 0,
+          });
           continue;
         }
         if (equivalent === "b") {
-          regions.push({ pathData: pathData(BOOLEAN_B.map(([x, y]) => ({ x, y })), true), holes: 0 });
+          regions.push({
+            pathData: pathData(
+              BOOLEAN_B.map(([x, y]) => ({ x, y })),
+              true,
+            ),
+            holes: 0,
+          });
           continue;
         }
         const swapped = equivalent === "not-ba";
@@ -2436,13 +3287,27 @@
     const cells = shapeBuilderCells();
     const dragCells = state.drag?.type === "builder" ? state.drag.cells : [];
     elements.renderLayer.replaceChildren();
-    svgElement("path", { d: pathData(BOOLEAN_A.map(([x, y]) => ({ x, y })), true), class: "academy-vector-operand is-a" });
-    svgElement("path", { d: pathData(BOOLEAN_B.map(([x, y]) => ({ x, y })), true), class: "academy-vector-operand is-b" });
-    (lab.regions || []).forEach((region) => svgElement("path", {
-      d: region.pathData,
-      class: `academy-vector-result${lab.preview && !lab.applied ? " is-preview" : ""}`,
-      "fill-rule": "evenodd",
-    }));
+    svgElement("path", {
+      d: pathData(
+        BOOLEAN_A.map(([x, y]) => ({ x, y })),
+        true,
+      ),
+      class: "academy-vector-operand is-a",
+    });
+    svgElement("path", {
+      d: pathData(
+        BOOLEAN_B.map(([x, y]) => ({ x, y })),
+        true,
+      ),
+      class: "academy-vector-operand is-b",
+    });
+    (lab.regions || []).forEach((region) =>
+      svgElement("path", {
+        d: region.pathData,
+        class: `academy-vector-result${lab.preview && !lab.applied ? " is-preview" : ""}`,
+        "fill-rule": "evenodd",
+      }),
+    );
     cells.forEach((cell) => {
       const kept = (lab.kept || []).includes(cell.id);
       svgElement("path", {
@@ -2462,12 +3327,19 @@
     const status = lab.pending ? "Calcul Worker…" : lab.applied ? "Appliqué" : lab.preview ? "Aperçu" : "Sélection";
     elements.badge.textContent = `${status} · ${(lab.kept || []).length} cellule${(lab.kept || []).length === 1 ? "" : "s"} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"}`;
     const selected = cells.find((cell) => cell.id === lab.selected);
-    setReadout(lab.error ? "Calcul indisponible" : selected ? `${selected.label} · ${(lab.kept || []).includes(selected.id) ? "gardée" : "retirée"}` : "Aucune cellule", [
-      ["Modèle", "Shape Builder · pas Pathfinder"],
-      ["Cellule", selected ? selected.label : "—"],
-      ["Groupes fusionnés", String(groups.filter((group) => group.length > 1).length)],
-      ["Régions résultat", lab.regions ? String(lab.regions.length) : lab.pending ? "…" : "Aperçu puis Appliquer"],
-    ]);
+    setReadout(
+      lab.error
+        ? "Calcul indisponible"
+        : selected
+          ? `${selected.label} · ${(lab.kept || []).includes(selected.id) ? "gardée" : "retirée"}`
+          : "Aucune cellule",
+      [
+        ["Modèle", "Shape Builder · pas Pathfinder"],
+        ["Cellule", selected ? selected.label : "—"],
+        ["Groupes fusionnés", String(groups.filter((group) => group.length > 1).length)],
+        ["Régions résultat", lab.regions ? String(lab.regions.length) : lab.pending ? "…" : "Aperçu puis Appliquer"],
+      ],
+    );
   }
 
   function renderBuilderControls() {
@@ -2480,19 +3352,27 @@
       <div class="academy-control-group"><span class="academy-control-label">Cellules</span><div aria-label="Cellules de l’arrangement" class="academy-region-list" role="list">${cells.map((cell) => `<button type="button" role="listitem" data-builder-id="${cell.id}" class="${lab.selected === cell.id ? "is-active" : ""} ${(lab.kept || []).includes(cell.id) ? "is-painted" : ""}" aria-pressed="${(lab.kept || []).includes(cell.id)}">${cell.label}</button>`).join("")}</div></div>
       <div class="academy-builder-actions"><button type="button" data-builder-merge ${mergeTarget ? "" : "disabled"}>Fusionner avec la voisine</button><button type="button" data-builder-preview ${lab.pending || !(lab.kept || []).length ? "disabled" : ""}>Aperçu</button><button type="button" data-builder-apply ${lab.pending || !(lab.kept || []).length ? "disabled" : ""}>Appliquer</button></div>
       <div class="academy-control-note"><strong>${lab.error ? "Erreur récupérable" : lab.applied ? "Résultat appliqué" : lab.preview ? "Aperçu seulement" : "Pas Pathfinder"}</strong><span>${lab.error || "Clic pour garder, Alt-clic pour retirer, glisser pour fusionner. Appliquer n’écrit rien pendant le drag."}</span></div>`;
-    elements.controls.querySelectorAll("[data-builder-tool]").forEach((button) => button.addEventListener("click", () => {
-      lab.tool = button.dataset.builderTool;
-      state.feedback = null;
-      renderLab();
-    }));
-    elements.controls.querySelectorAll("[data-builder-id]").forEach((button) => button.addEventListener("click", (event) => {
-      applyBuilderTool(button.dataset.builderId, { remove: event.altKey });
-    }));
+    elements.controls.querySelectorAll("[data-builder-tool]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.tool = button.dataset.builderTool;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-builder-id]").forEach((button) =>
+      button.addEventListener("click", (event) => {
+        applyBuilderTool(button.dataset.builderId, { remove: event.altKey });
+      }),
+    );
     elements.controls.querySelector("[data-builder-merge]")?.addEventListener("click", () => {
       if (mergeTarget) mergeBuilderCells([lab.selected, mergeTarget]);
     });
-    elements.controls.querySelector("[data-builder-preview]")?.addEventListener("click", () => computeBuilderResult(false));
-    elements.controls.querySelector("[data-builder-apply]")?.addEventListener("click", () => computeBuilderResult(true));
+    elements.controls
+      .querySelector("[data-builder-preview]")
+      ?.addEventListener("click", () => computeBuilderResult(false));
+    elements.controls
+      .querySelector("[data-builder-apply]")
+      ?.addEventListener("click", () => computeBuilderResult(true));
   }
 
   function invalidateReadingsResult() {
@@ -2528,7 +3408,11 @@
     const reading = holeReadingCard(lab.reading);
     elements.renderLayer.replaceChildren();
     if (lab.reading === "nonzero") {
-      svgElement("path", { d: `${polygonPath(FIGMA_LOOP_OUTER)} ${polygonPath(FIGMA_LOOP_HOLE)}`, class: "academy-region-svg-ghost", "fill-rule": "nonzero" });
+      svgElement("path", {
+        d: `${polygonPath(FIGMA_LOOP_OUTER)} ${polygonPath(FIGMA_LOOP_HOLE)}`,
+        class: "academy-region-svg-ghost",
+        "fill-rule": "nonzero",
+      });
     } else if (lab.reading === "regions") {
       cells.forEach((cell) => {
         svgElement("path", {
@@ -2539,11 +3423,13 @@
         });
       });
     }
-    (lab.regions || []).forEach((region) => svgElement("path", {
-      d: region.pathData,
-      class: `academy-vector-result${lab.preview && !lab.applied ? " is-preview" : ""}`,
-      "fill-rule": "evenodd",
-    }));
+    (lab.regions || []).forEach((region) =>
+      svgElement("path", {
+        d: region.pathData,
+        class: `academy-vector-result${lab.preview && !lab.applied ? " is-preview" : ""}`,
+        "fill-rule": "evenodd",
+      }),
+    );
     cells.forEach((cell) => {
       const kept = (lab.kept || []).includes(cell.id);
       svgElement("path", {
@@ -2563,7 +3449,12 @@
     const holes = (lab.regions || []).reduce((sum, region) => sum + (region.holes || 0), 0);
     elements.badge.textContent = `${status} · ${lab.regions?.length ?? 0} région${lab.regions?.length === 1 ? "" : "s"} · ${holes} trou${holes === 1 ? "" : "s"}`;
     setReadout(holeBuilderReady(lab) ? "Même trou · trois lectures" : `${reading.label} · ${reading.layer}`, [
-      ["Shape Builder", (lab.kept || []).includes("couronne") && !(lab.kept || []).includes("trou") && lab.applied ? "Couronne gardée, trou retiré" : "Garder la couronne, retirer le trou"],
+      [
+        "Shape Builder",
+        (lab.kept || []).includes("couronne") && !(lab.kept || []).includes("trou") && lab.applied
+          ? "Couronne gardée, trou retiré"
+          : "Garder la couronne, retirer le trou",
+      ],
       ["nonzero", lab.identified?.nonzero ? "Winding opposé relue" : "Sous-chemins opposés"],
       ["Régions Figma", lab.identified?.regions ? "Couronne peinte, trou vide" : "Peindre la couronne seulement"],
       ["Pas Join / Unite", "Join concatène un chemin. Unite fusionne des aires. Ici on sélectionne des cellules."],
@@ -2579,29 +3470,39 @@
       <div class="academy-control-group"><span class="academy-control-label">Outil</span><div aria-label="Outil Shape Builder" class="academy-segmented" role="group"><button type="button" data-reading-tool="keep" class="${lab.tool === "keep" ? "is-active" : ""}" aria-pressed="${lab.tool === "keep"}">Garder</button><button type="button" data-reading-tool="remove" class="${lab.tool === "remove" ? "is-active" : ""}" aria-pressed="${lab.tool === "remove"}">Retirer</button></div></div>
       <div class="academy-control-group"><span class="academy-control-label">Cellules</span><div aria-label="Cellules de l’anneau" class="academy-region-list" role="list">${cells.map((cell) => `<button type="button" role="listitem" data-reading-id="${cell.id}" class="${lab.selected === cell.id ? "is-active" : ""} ${(lab.kept || []).includes(cell.id) ? "is-painted" : ""}" aria-pressed="${(lab.kept || []).includes(cell.id)}">${cell.label}</button>`).join("")}</div></div>
       <div class="academy-builder-actions"><button type="button" data-reading-preview ${canCompute ? "" : "disabled"}>Aperçu</button><button type="button" data-reading-apply ${canCompute ? "" : "disabled"}>Appliquer</button></div>
-      <div class="academy-control-group"><span class="academy-control-label">Trois lectures</span><div aria-label="Lectures du même trou" class="academy-compare-grid" role="list">${holeReadingCards().map((card) => {
-        const pressed = card.id === "builder" ? holeBuilderReady(lab) : Boolean(lab.identified?.[card.id]);
-        const active = lab.reading === card.id;
-        return `<button type="button" role="listitem" data-hole-reading="${card.id}" class="academy-compare-card${active ? " is-active" : ""}${pressed ? " is-identified" : ""}" aria-pressed="${pressed}"><strong>${card.label}</strong><span>${card.layer}</span><small>${card.meaning}</small></button>`;
-      }).join("")}</div></div>
+      <div class="academy-control-group"><span class="academy-control-label">Trois lectures</span><div aria-label="Lectures du même trou" class="academy-compare-grid" role="list">${holeReadingCards()
+        .map((card) => {
+          const pressed = card.id === "builder" ? holeBuilderReady(lab) : Boolean(lab.identified?.[card.id]);
+          const active = lab.reading === card.id;
+          return `<button type="button" role="listitem" data-hole-reading="${card.id}" class="academy-compare-card${active ? " is-active" : ""}${pressed ? " is-identified" : ""}" aria-pressed="${pressed}"><strong>${card.label}</strong><span>${card.layer}</span><small>${card.meaning}</small></button>`;
+        })
+        .join("")}</div></div>
       <div class="academy-control-note"><strong>Même anneau</strong><span>Shape Builder assemble des cellules. nonzero juge un winding. Le seau Figma peint une région. Ce n’est ni Join ni Unite.</span></div>`;
-    elements.controls.querySelectorAll("[data-reading-tool]").forEach((button) => button.addEventListener("click", () => {
-      lab.tool = button.dataset.readingTool;
-      state.feedback = null;
-      renderLab();
-    }));
-    elements.controls.querySelectorAll("[data-reading-id]").forEach((button) => button.addEventListener("click", (event) => {
-      applyReadingsTool(button.dataset.readingId, { remove: event.altKey });
-    }));
-    elements.controls.querySelector("[data-reading-preview]")?.addEventListener("click", () => applyReadingsResult(false));
+    elements.controls.querySelectorAll("[data-reading-tool]").forEach((button) =>
+      button.addEventListener("click", () => {
+        lab.tool = button.dataset.readingTool;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
+    elements.controls.querySelectorAll("[data-reading-id]").forEach((button) =>
+      button.addEventListener("click", (event) => {
+        applyReadingsTool(button.dataset.readingId, { remove: event.altKey });
+      }),
+    );
+    elements.controls
+      .querySelector("[data-reading-preview]")
+      ?.addEventListener("click", () => applyReadingsResult(false));
     elements.controls.querySelector("[data-reading-apply]")?.addEventListener("click", () => applyReadingsResult(true));
-    elements.controls.querySelectorAll("[data-hole-reading]").forEach((button) => button.addEventListener("click", () => {
-      const id = button.dataset.holeReading;
-      lab.reading = id;
-      if (id === "nonzero" || id === "regions") lab.identified[id] = true;
-      state.feedback = null;
-      renderLab();
-    }));
+    elements.controls.querySelectorAll("[data-hole-reading]").forEach((button) =>
+      button.addEventListener("click", () => {
+        const id = button.dataset.holeReading;
+        lab.reading = id;
+        if (id === "nonzero" || id === "regions") lab.identified[id] = true;
+        state.feedback = null;
+        renderLab();
+      }),
+    );
   }
 
   function renderLab() {
@@ -2631,7 +3532,13 @@
     } else if (state.moduleId === "booleans") {
       renderBooleanCanvas();
       renderBooleanControls();
-      if (document.documentElement.dataset.academy === "true" && !state.lab.pending && state.lab.regions === null && !state.lab.error) queueMicrotask(computeBooleanLab);
+      if (
+        document.documentElement.dataset.academy === "true" &&
+        !state.lab.pending &&
+        state.lab.regions === null &&
+        !state.lab.error
+      )
+        queueMicrotask(computeBooleanLab);
     } else if (state.moduleId === "regions") {
       renderRegionCanvas();
       renderRegionControls();
@@ -2641,14 +3548,26 @@
     } else if (state.moduleId === "compare") {
       renderCompareCanvas();
       renderCompareControls();
-      if (document.documentElement.dataset.academy === "true" && !state.lab.pending && state.lab.regions === null && !state.lab.error) queueMicrotask(computeCompareLab);
+      if (
+        document.documentElement.dataset.academy === "true" &&
+        !state.lab.pending &&
+        state.lab.regions === null &&
+        !state.lab.error
+      )
+        queueMicrotask(computeCompareLab);
     } else if (state.moduleId === "readings") {
       renderReadingsCanvas();
       renderReadingsControls();
     } else {
       renderOffsetCanvas();
       renderOffsetControls();
-      if (document.documentElement.dataset.academy === "true" && !state.lab.pending && state.lab.regions === null && !state.lab.error) queueMicrotask(computeOffsetLab);
+      if (
+        document.documentElement.dataset.academy === "true" &&
+        !state.lab.pending &&
+        state.lab.regions === null &&
+        !state.lab.error
+      )
+        queueMicrotask(computeOffsetLab);
     }
     if (state.lab.pending) {
       elements.controls.querySelectorAll("button, input, select, textarea").forEach((control) => {
@@ -2696,22 +3615,47 @@
         const unequal = Math.abs(distance(lab.anchor, lab.left) - distance(lab.anchor, lab.right)) >= 12;
         return lab.mode === "angle" && info.tangentError <= 2 && unequal
           ? { success: true, message: "Correct : l’axe est continu, mais chaque côté conserve sa propre longueur." }
-          : { success: false, message: "Utilisez Miroir de l’angle. Les poignées doivent rester colinéaires tout en conservant des longueurs différentes." };
+          : {
+              success: false,
+              message:
+                "Utilisez Miroir de l’angle. Les poignées doivent rester colinéaires tout en conservant des longueurs différentes.",
+            };
       }
       return lab.mode === "angle-length" && info.id === "c1"
-        ? { success: true, message: "Maîtrisé : angle et longueur sont réfléchis. C1 local, pas G2 : le peigne de courbure saute encore." }
-        : { success: false, message: "Choisissez Angle + longueur et vérifiez que les deux poignées sont exactement opposées et égales." };
+        ? {
+            success: true,
+            message:
+              "Maîtrisé : angle et longueur sont réfléchis. C1 local, pas G2 : le peigne de courbure saute encore.",
+          }
+        : {
+            success: false,
+            message:
+              "Choisissez Angle + longueur et vérifiez que les deux poignées sont exactement opposées et égales.",
+          };
     }
     if (state.moduleId === "topology") {
       if (state.phase === "practice") {
         const valid = lab.paths.length === 1 && lab.paths[0].closed === false && lab.lastOperation === "joindre";
         return valid
-          ? { success: true, message: "Correct : les deux chemins forment maintenant un seul tracé ouvert avec un segment de raccord." }
-          : { success: false, message: "Sélectionnez les deux extrémités centrales, puis utilisez Joindre. Le résultat doit rester ouvert." };
+          ? {
+              success: true,
+              message: "Correct : les deux chemins forment maintenant un seul tracé ouvert avec un segment de raccord.",
+            }
+          : {
+              success: false,
+              message:
+                "Sélectionnez les deux extrémités centrales, puis utilisez Joindre. Le résultat doit rester ouvert.",
+            };
       }
       const path = lab.paths[0];
       const first = path?.points?.[0];
-      const valid = lab.paths.length === 1 && path && !path.closed && lab.lastOperation === "ouvrir" && first && distance(first, { x: 380, y: 145 }) < 2;
+      const valid =
+        lab.paths.length === 1 &&
+        path &&
+        !path.closed &&
+        lab.lastOperation === "ouvrir" &&
+        first &&
+        distance(first, { x: 380, y: 145 }) < 2;
       return valid
         ? { success: true, message: "Maîtrisé : le contour a été ouvert exactement au sommet sélectionné." }
         : { success: false, message: "Sélectionnez le nœud supérieur du losange, puis utilisez Ouvrir / couper." };
@@ -2719,15 +3663,31 @@
     if (state.moduleId === "strokes") {
       const geometry = strokeGeometry(lab);
       if (state.phase === "practice") {
-        const valid = lab.reference === "svg" && lab.join === "miter" && geometry.effectiveJoin === "bevel" && lab.limit < geometry.ratio;
+        const valid =
+          lab.reference === "svg" &&
+          lab.join === "miter" &&
+          geometry.effectiveJoin === "bevel" &&
+          lab.limit < geometry.ratio;
         return valid
-          ? { success: true, message: "Correct : le type reste Onglet, mais la limite force un biseau avant que la pointe ne devienne excessive." }
-          : { success: false, message: `Conservez Onglet en référence SVG/Ai et placez la limite sous le rapport actuel de ${round(geometry.ratio, 2)} ×.` };
+          ? {
+              success: true,
+              message:
+                "Correct : le type reste Onglet, mais la limite force un biseau avant que la pointe ne devienne excessive.",
+            }
+          : {
+              success: false,
+              message: `Conservez Onglet en référence SVG/Ai et placez la limite sous le rapport actuel de ${round(geometry.ratio, 2)} ×.`,
+            };
       }
-      const valid = lab.reference === "figma" && lab.join === "miter" && geometry.effectiveJoin === "bevel" && lab.cap === "round";
+      const valid =
+        lab.reference === "figma" && lab.join === "miter" && geometry.effectiveJoin === "bevel" && lab.cap === "round";
       return valid
         ? { success: true, message: "Maîtrisé : le seuil Figma biseaute l’angle de 48° et les extrémités sont rondes." }
-        : { success: false, message: "Utilisez la référence Figma, gardez Onglet, montez le seuil à 48° ou plus et choisissez l’extrémité ronde." };
+        : {
+            success: false,
+            message:
+              "Utilisez la référence Figma, gardez Onglet, montez le seuil à 48° ou plus et choisissez l’extrémité ronde.",
+          };
     }
     if (state.moduleId === "simplify") {
       const deviation = polylineDeviation(SIMPLIFY_ORIGINAL, lab.points);
@@ -2735,82 +3695,162 @@
       const errorLimit = state.phase === "practice" ? 8 : 18;
       const valid = lab.points.length <= nodeLimit && deviation.max <= errorLimit;
       return valid
-        ? { success: true, message: `Correct : ${lab.points.length} nœuds et ${round(deviation.max, 1)} px d’erreur maximale.` }
-        : { success: false, message: `Objectif : ${nodeLimit} nœuds ou moins et ${errorLimit} px maximum. État actuel : ${lab.points.length} nœuds, ${round(deviation.max, 1)} px.` };
+        ? {
+            success: true,
+            message: `Correct : ${lab.points.length} nœuds et ${round(deviation.max, 1)} px d’erreur maximale.`,
+          }
+        : {
+            success: false,
+            message: `Objectif : ${nodeLimit} nœuds ou moins et ${errorLimit} px maximum. État actuel : ${lab.points.length} nœuds, ${round(deviation.max, 1)} px.`,
+          };
     }
     if (state.moduleId === "intersections") {
       const intersections = intersectionLabReport(lab);
       if (state.phase === "practice") {
-        const valid = intersections.length === 1 && intersections[0].branches.length === 2
-          && intersections[0].branches.every((branch) => Number.isInteger(branch.segment) && branch.t >= 0 && branch.t <= 1);
+        const valid =
+          intersections.length === 1 &&
+          intersections[0].branches.length === 2 &&
+          intersections[0].branches.every(
+            (branch) => Number.isInteger(branch.segment) && branch.t >= 0 && branch.t <= 1,
+          );
         return valid
-          ? { success: true, message: `Correct : croisement localisé sur les segments ${intersections[0].branches[0].segment} et ${intersections[0].branches[1].segment}, avec deux valeurs de t bornées.` }
-          : { success: false, message: "Remontez la branche jusqu’à faire apparaître un croisement ; le diagnostic doit afficher deux segments et deux valeurs de t." };
+          ? {
+              success: true,
+              message: `Correct : croisement localisé sur les segments ${intersections[0].branches[0].segment} et ${intersections[0].branches[1].segment}, avec deux valeurs de t bornées.`,
+            }
+          : {
+              success: false,
+              message:
+                "Remontez la branche jusqu’à faire apparaître un croisement ; le diagnostic doit afficher deux segments et deux valeurs de t.",
+            };
       }
       return intersections.length === 0
-        ? { success: true, message: "Maîtrisé : la branche a été déplacée hors du croisement et le diagnostic est redevenu vide." }
-        : { success: false, message: "Descendez la branche sous le segment horizontal jusqu’à supprimer le croisement." };
+        ? {
+            success: true,
+            message: "Maîtrisé : la branche a été déplacée hors du croisement et le diagnostic est redevenu vide.",
+          }
+        : {
+            success: false,
+            message: "Descendez la branche sous le segment horizontal jusqu’à supprimer le croisement.",
+          };
     }
     if (state.moduleId === "booleans") {
-      if (lab.pending || lab.error || !Array.isArray(lab.regions)) return { success: false, message: "Attendez la fin du calcul Worker avant de valider." };
+      if (lab.pending || lab.error || !Array.isArray(lab.regions))
+        return { success: false, message: "Attendez la fin du calcul Worker avant de valider." };
       if (state.phase === "practice") {
         return lab.operation === "and" && lab.regions.length === 1
           ? { success: true, message: "Correct : l’intersection conserve uniquement la zone commune à A et B." }
-          : { success: false, message: "Choisissez Intersection et vérifiez qu’une seule région résultat est produite." };
+          : {
+              success: false,
+              message: "Choisissez Intersection et vérifiez qu’une seule région résultat est produite.",
+            };
       }
       return lab.operation === "xor" && lab.regions.length === 2
-        ? { success: true, message: "Maîtrisé : l’exclusion retire la zone commune et restitue deux régions indépendantes." }
+        ? {
+            success: true,
+            message: "Maîtrisé : l’exclusion retire la zone commune et restitue deux régions indépendantes.",
+          }
         : { success: false, message: "Choisissez Exclusion et attendez le résultat composé de deux régions." };
     }
     if (state.moduleId === "offsets") {
-      if (lab.pending || lab.error || !Array.isArray(lab.regions)) return { success: false, message: "Actualisez l’offset et attendez la fin du calcul Worker." };
+      if (lab.pending || lab.error || !Array.isArray(lab.regions))
+        return { success: false, message: "Actualisez l’offset et attendez la fin du calcul Worker." };
       if (state.phase === "practice") {
         return lab.distance < 0 && lab.regions.length === 0
-          ? { success: true, message: "Correct : le retrait a rapproché les frontières jusqu’à faire disparaître la région." }
+          ? {
+              success: true,
+              message: "Correct : le retrait a rapproché les frontières jusqu’à faire disparaître la région.",
+            }
           : { success: false, message: "Déplacez le curseur vers un retrait plus fort jusqu’à obtenir 0 région." };
       }
       const holes = lab.regions.reduce((sum, region) => sum + (region.holes || 0), 0);
       return lab.distance > 0 && lab.regions.length === 1 && holes === 1
-        ? { success: true, message: "Maîtrisé : la marge positive agrandit l’extérieur tout en conservant le trou attaché." }
+        ? {
+            success: true,
+            message: "Maîtrisé : la marge positive agrandit l’extérieur tout en conservant le trou attaché.",
+          }
         : { success: false, message: "Choisissez une valeur positive et vérifiez le résultat : 1 région et 1 trou." };
     }
     if (state.moduleId === "regions") {
       if (state.phase === "practice") {
         return figmaPaintsMatchNonzeroHole(lab.paints)
-          ? { success: true, message: "Correct : la couronne est peinte et le trou est vide, comme un nonzero à sous-chemins opposés." }
-          : { success: false, message: "Peignez la couronne et laissez le trou vide. N’utilisez pas les boutons nonzero/evenodd : ils ne sont pas le modèle d’édition." };
+          ? {
+              success: true,
+              message: "Correct : la couronne est peinte et le trou est vide, comme un nonzero à sous-chemins opposés.",
+            }
+          : {
+              success: false,
+              message:
+                "Peignez la couronne et laissez le trou vide. N’utilisez pas les boutons nonzero/evenodd : ils ne sont pas le modèle d’édition.",
+            };
       }
       return lab.paints.chevauchement
-        ? { success: true, message: "Maîtrisé : le chevauchement est peint alors qu’evenodd le compterait comme extérieur." }
-        : { success: false, message: "Peignez la région de chevauchement. La lecture SVG evenodd la laisse vide ; le seau n’a pas besoin d’une autre règle." };
+        ? {
+            success: true,
+            message: "Maîtrisé : le chevauchement est peint alors qu’evenodd le compterait comme extérieur.",
+          }
+        : {
+            success: false,
+            message:
+              "Peignez la région de chevauchement. La lecture SVG evenodd la laisse vide ; le seau n’a pas besoin d’une autre règle.",
+          };
     }
     if (state.moduleId === "builder") {
       if (lab.pending) return { success: false, message: "Attendez la fin du calcul Worker avant de valider." };
       if (state.phase === "practice") {
         return shapeBuilderPracticeReady(lab)
-          ? { success: true, message: "Correct : seule la cellule de chevauchement a été gardée, puis appliquée. Ce n’est pas le bouton Intersection." }
-          : { success: false, message: "Gardez uniquement le chevauchement, puis Aperçu et Appliquer. Ne choisissez pas une opération Pathfinder." };
+          ? {
+              success: true,
+              message:
+                "Correct : seule la cellule de chevauchement a été gardée, puis appliquée. Ce n’est pas le bouton Intersection.",
+            }
+          : {
+              success: false,
+              message:
+                "Gardez uniquement le chevauchement, puis Aperçu et Appliquer. Ne choisissez pas une opération Pathfinder.",
+            };
       }
       return shapeBuilderMasterReady(lab)
-        ? { success: true, message: "Maîtrisé : A seul et le chevauchement sont fusionnés en une région. B est retiré." }
+        ? {
+            success: true,
+            message: "Maîtrisé : A seul et le chevauchement sont fusionnés en une région. B est retiré.",
+          }
         : { success: false, message: "Gardez A seul et le chevauchement, fusionnez-les, retirez B, puis appliquez." };
     }
     if (state.moduleId === "compare") {
-      if (lab.pending || lab.error || !Array.isArray(lab.regions)) return { success: false, message: "Attendez la fin du calcul Worker avant de valider." };
+      if (lab.pending || lab.error || !Array.isArray(lab.regions))
+        return { success: false, message: "Attendez la fin du calcul Worker avant de valider." };
       if (state.phase === "practice") {
         return comparePracticeReady(lab)
-          ? { success: true, message: "Correct : Intersect produit une région dans les trois lectures, y compris le seau de cellules." }
+          ? {
+              success: true,
+              message: "Correct : Intersect produit une région dans les trois lectures, y compris le seau de cellules.",
+            }
           : { success: false, message: "Choisissez Intersect et vérifiez qu’une seule région est annoncée partout." };
       }
       return compareMasterReady(lab)
-        ? { success: true, message: "Maîtrisé : Exclude donne deux régions, et seul Figma conserve un calque résultat." }
-        : { success: false, message: "Choisissez Exclude, puis désignez la carte Figma : c’est elle qui garde A et B comme enfants." };
+        ? {
+            success: true,
+            message: "Maîtrisé : Exclude donne deux régions, et seul Figma conserve un calque résultat.",
+          }
+        : {
+            success: false,
+            message: "Choisissez Exclude, puis désignez la carte Figma : c’est elle qui garde A et B comme enfants.",
+          };
     }
     if (state.moduleId === "readings") {
       if (state.phase === "practice") {
         return holePracticeReady(lab)
-          ? { success: true, message: "Correct : la couronne est gardée, le trou est retiré, une région trouée est appliquée. Ce n’est pas Unite." }
-          : { success: false, message: "Gardez la couronne, retirez le trou, puis appliquez. Le résultat doit annoncer 1 région et 1 trou." };
+          ? {
+              success: true,
+              message:
+                "Correct : la couronne est gardée, le trou est retiré, une région trouée est appliquée. Ce n’est pas Unite.",
+            }
+          : {
+              success: false,
+              message:
+                "Gardez la couronne, retirez le trou, puis appliquez. Le résultat doit annoncer 1 région et 1 trou.",
+            };
       }
       return holeMasterReady(lab)
         ? { success: true, message: "Maîtrisé : le même trou est lu en Shape Builder, en nonzero et en régions Figma." }
@@ -2825,7 +3865,10 @@
     }
     const valid = lab.rule === "evenodd" && lab.closed && holeVisible;
     return valid
-      ? { success: true, message: "Maîtrisé : evenodd crée le trou selon le nombre de traversées, indépendamment du sens." }
+      ? {
+          success: true,
+          message: "Maîtrisé : evenodd crée le trou selon le nombre de traversées, indépendamment du sens.",
+        }
       : { success: false, message: "Choisissez evenodd et gardez les deux sous-chemins fermés." };
   }
 
@@ -2843,21 +3886,26 @@
     }
     if (state.phase === "master" && progress.master) {
       resetLab();
-      state.feedback = { tone: "info", message: "Le module reste marqué comme maîtrisé. Vous pouvez rejouer le défi librement." };
+      state.feedback = {
+        tone: "info",
+        message: "Le module reste marqué comme maîtrisé. Vous pouvez rejouer le défi librement.",
+      };
       renderAll();
       return;
     }
     const result = validateCurrent();
     progress.attempts = (Number(progress.attempts) || 0) + 1;
     progress.lastResult = { phase: state.phase, success: result.success, at: new Date().toISOString() };
-    state.recommendation = result.success ? null : {
-      kind: "academy",
-      id: state.moduleId,
-      phase: state.phase,
-      title: moduleDefinition().title,
-      reason: result.message,
-      attempts: progress.attempts,
-    };
+    state.recommendation = result.success
+      ? null
+      : {
+          kind: "academy",
+          id: state.moduleId,
+          phase: state.phase,
+          title: moduleDefinition().title,
+          reason: result.message,
+          attempts: progress.attempts,
+        };
     state.feedback = { tone: result.success ? "success" : "warning", message: result.message };
     if (result.success) {
       progress[state.phase] = true;
@@ -2865,13 +3913,17 @@
       saveStoredState();
     }
     saveStoredState();
-    window.dispatchEvent(new CustomEvent("bezier-academy-result", { detail: clone({
-      moduleId: state.moduleId,
-      phase: state.phase,
-      success: result.success,
-      attempts: progress.attempts,
-      recommendation: state.recommendation,
-    }) }));
+    window.dispatchEvent(
+      new CustomEvent("bezier-academy-result", {
+        detail: clone({
+          moduleId: state.moduleId,
+          phase: state.phase,
+          success: result.success,
+          attempts: progress.attempts,
+          recommendation: state.recommendation,
+        }),
+      }),
+    );
     renderAll();
   }
 
@@ -2896,11 +3948,19 @@
     const workshopDialog = document.getElementById("workshop-dialog");
     const practiceCoach = document.getElementById("practice-coach");
     if (workshopDialog?.open || document.documentElement.dataset.authoring === "true") {
-      window.BezierLab?.notify?.("Atelier en cours", "Enregistrez ou annulez le niveau avant d’ouvrir l’Académie.", "info");
+      window.BezierLab?.notify?.(
+        "Atelier en cours",
+        "Enregistrez ou annulez le niveau avant d’ouvrir l’Académie.",
+        "info",
+      );
       return;
     }
     if (practiceCoach && !practiceCoach.hidden) {
-      window.BezierLab?.notify?.("Pratique guidée active", "Quittez la pratique Figma, Illustrator, Affinity ou Bézier Game avant d’ouvrir l’Académie.", "info");
+      window.BezierLab?.notify?.(
+        "Pratique guidée active",
+        "Quittez la pratique Figma, Illustrator, Affinity ou Bézier Game avant d’ouvrir l’Académie.",
+        "info",
+      );
       return;
     }
     ["tutorial-dialog", "shortcuts-dialog", "course-dialog", "learning-dialog"].forEach((id) => {
@@ -2961,7 +4021,9 @@
       if (endpoint) {
         const selection = { pathId: endpoint.dataset.pathId, endpoint: endpoint.dataset.endpoint };
         const key = topologySelectionKey(selection.pathId, selection.endpoint);
-        const existingIndex = state.lab.selectedEndpoints.findIndex((item) => topologySelectionKey(item.pathId, item.endpoint) === key);
+        const existingIndex = state.lab.selectedEndpoints.findIndex(
+          (item) => topologySelectionKey(item.pathId, item.endpoint) === key,
+        );
         if (existingIndex >= 0) state.lab.selectedEndpoints.splice(existingIndex, 1);
         else {
           if (state.lab.selectedEndpoints.length >= 2) state.lab.selectedEndpoints.shift();
@@ -2983,7 +4045,10 @@
       if (!node) return;
       const index = Number(node.dataset.simplifyIndex);
       if (index <= 0 || index >= state.lab.points.length - 1) {
-        state.feedback = { tone: "warning", message: "Les deux extrémités structurent ce tracé ouvert et ne sont pas supprimables dans cet exercice." };
+        state.feedback = {
+          tone: "warning",
+          message: "Les deux extrémités structurent ce tracé ouvert et ne sont pas supprimables dans cet exercice.",
+        };
       } else {
         state.lab.candidateIndex = index;
         state.lab.preview = false;
@@ -3004,13 +4069,17 @@
     }
     if (state.moduleId === "readings") {
       const fromNode = event.target.closest?.("[data-reading-id]");
-      const hit = fromNode ? holeBuilderCells().find((cell) => cell.id === fromNode.dataset.readingId) : holeBuilderCellAtPoint(canvasPoint(event));
+      const hit = fromNode
+        ? holeBuilderCells().find((cell) => cell.id === fromNode.dataset.readingId)
+        : holeBuilderCellAtPoint(canvasPoint(event));
       if (hit) applyReadingsTool(hit.id, { remove: event.altKey });
       return;
     }
     if (state.moduleId === "builder") {
       const fromNode = event.target.closest?.("[data-builder-id]");
-      const hit = fromNode ? shapeBuilderCells().find((cell) => cell.id === fromNode.dataset.builderId) : shapeBuilderCellAtPoint(canvasPoint(event));
+      const hit = fromNode
+        ? shapeBuilderCells().find((cell) => cell.id === fromNode.dataset.builderId)
+        : shapeBuilderCellAtPoint(canvasPoint(event));
       if (!hit) return;
       event.preventDefault();
       state.drag = {
@@ -3096,9 +4165,15 @@
       event.target,
       document.activeElement,
     ];
-    return candidates.some((candidate) => candidate instanceof Element && Boolean(candidate.closest(
-      "button, a[href], input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='slider'], [role='radio'], [role='tab']",
-    )));
+    return candidates.some(
+      (candidate) =>
+        candidate instanceof Element &&
+        Boolean(
+          candidate.closest(
+            "button, a[href], input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='slider'], [role='radio'], [role='tab']",
+          ),
+        ),
+    );
   }
 
   function handleKeyboard(event) {
@@ -3111,7 +4186,10 @@
       return;
     }
     if (state.lab?.pending) return;
-    if (event.target?.classList?.contains("academy-intersection-handle") && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+    if (
+      event.target?.classList?.contains("academy-intersection-handle") &&
+      ["ArrowUp", "ArrowDown"].includes(event.key)
+    ) {
       event.preventDefault();
       state.lab.branchY = clamp(state.lab.branchY + (event.key === "ArrowUp" ? -10 : 10), 100, 460);
       state.feedback = null;
@@ -3176,10 +4254,16 @@
     elements.sessionButton?.addEventListener("click", () => openAcademy());
     elements.closeButton?.addEventListener("click", closeAcademy);
     elements.resetProgressButton?.addEventListener("click", resetProgress);
-    elements.resetModuleButton?.addEventListener("click", () => { resetLab(); state.feedback = null; renderAll(); });
+    elements.resetModuleButton?.addEventListener("click", () => {
+      resetLab();
+      state.feedback = null;
+      renderAll();
+    });
     elements.primaryButton?.addEventListener("click", handlePrimaryAction);
     elements.nextButton?.addEventListener("click", nextModule);
-    elements.phaseButtons.forEach((button) => button.addEventListener("click", () => setPhase(button.dataset.academyPhase)));
+    elements.phaseButtons.forEach((button) =>
+      button.addEventListener("click", () => setPhase(button.dataset.academyPhase)),
+    );
     elements.canvas.addEventListener("pointerdown", handleCanvasPointerDown);
     elements.canvas.addEventListener("pointermove", handleCanvasPointerMove);
     elements.canvas.addEventListener("pointerup", handleCanvasPointerUp);
@@ -3206,8 +4290,18 @@
     close: closeAcademy,
     selectModule,
     setPhase,
-    resetCurrent: () => { resetLab(); renderAll(); },
-    getState: () => clone({ moduleId: state.moduleId, phase: state.phase, progress: state.progress, lab: state.lab, recommendation: state.recommendation }),
+    resetCurrent: () => {
+      resetLab();
+      renderAll();
+    },
+    getState: () =>
+      clone({
+        moduleId: state.moduleId,
+        phase: state.phase,
+        progress: state.progress,
+        lab: state.lab,
+        recommendation: state.recommendation,
+      }),
     validate: validateCurrent,
   });
 

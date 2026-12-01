@@ -3,7 +3,8 @@
 
   const { SVG_NS, buildSubpath, clamp } = global.BezierCore;
   const limit = 5;
-  const target = "M201 74 C230 48 222 112 244 148 C260 176 297 208 286 251 C263 341 69 333 75 235 C78 186 130 166 148 121 C166 76 161 49 201 74 Z";
+  const target =
+    "M201 74 C230 48 222 112 244 148 C260 176 297 208 286 251 C263 341 69 333 75 235 C78 186 130 166 148 121 C166 76 161 49 201 74 Z";
   const dialog = document.createElement("dialog");
   dialog.id = "pear-dialog";
   dialog.className = "modal contour-exercise";
@@ -26,10 +27,18 @@
       <button class="button button-primary" data-action></button></footer>`;
   document.body.append(dialog);
   const find = (selector) => dialog.querySelector(selector);
-  const svg = find("svg"), line = find(".retouche-line"), anchors = find(".retouche-anchors");
-  const handles = find(".retouche-handles"), overlay = find(".pear-before"), cursorMark = find(".pear-cursor");
-  const task = find("#pear-task"), help = find("#pear-help"), status = find("[role=status]");
-  const action = find("[data-action]"), remove = find("[data-remove]"), retry = find("[data-retry]");
+  const svg = find("svg"),
+    line = find(".retouche-line"),
+    anchors = find(".retouche-anchors");
+  const handles = find(".retouche-handles"),
+    overlay = find(".pear-before"),
+    cursorMark = find(".pear-cursor");
+  const task = find("#pear-task"),
+    help = find("#pear-help"),
+    status = find("[role=status]");
+  const action = find("[data-action]"),
+    remove = find("[data-remove]"),
+    retry = find("[data-retry]");
   let points, firstPlacement, phase, selected, drag, cursor;
 
   function element(tag, attrs) {
@@ -53,7 +62,8 @@
     if (phase === "trace") {
       const anchor = points[selected];
       for (const dot of handles.querySelectorAll("[data-side]")) {
-        const end = anchor[dot.dataset.side], guide = dot.previousElementSibling;
+        const end = anchor[dot.dataset.side],
+          guide = dot.previousElementSibling;
         position(dot, end);
         for (const axis of ["x", "y"]) {
           guide.setAttribute(axis + "1", anchor[axis]);
@@ -71,17 +81,31 @@
     handles.replaceChildren();
     if (phase === "trace") {
       for (const side of ["in", "out"]) {
-        handles.append(element("line", {}), element("circle", { r: 4, tabindex: 0, role: "button", "data-side": side,
-          "aria-label": `Poignée ${side === "in" ? "entrante" : "sortante"} du point ${index + 1}` }));
+        handles.append(
+          element("line", {}),
+          element("circle", {
+            r: 4,
+            tabindex: 0,
+            role: "button",
+            "data-side": side,
+            "aria-label": `Poignée ${side === "in" ? "entrante" : "sortante"} du point ${index + 1}`,
+          }),
+        );
       }
     }
     paint();
   }
 
   function renderAnchors() {
-    anchors.replaceChildren(...points.map((p, i) => element("circle", {
-      r: 4.5, "data-anchor": i, ...(phase === "done" ? {} : { tabindex: 0, role: "button", "aria-label": `Point ${i + 1}` }),
-    })));
+    anchors.replaceChildren(
+      ...points.map((p, i) =>
+        element("circle", {
+          r: 4.5,
+          "data-anchor": i,
+          ...(phase === "done" ? {} : { tabindex: 0, role: "button", "aria-label": `Point ${i + 1}` }),
+        }),
+      ),
+    );
     paint();
   }
 
@@ -99,7 +123,8 @@
     overlay.replaceChildren();
     handles.replaceChildren();
     task.textContent = "Où poserais-tu cinq points pour dessiner cette poire ?";
-    help.textContent = "Fais le tour du fruit dans un sens ou dans l’autre. Glisse un point pour le replacer. Au clavier, déplace le repère avec les flèches et pose un point avec Entrée.";
+    help.textContent =
+      "Fais le tour du fruit dans un sens ou dans l’autre. Glisse un point pour le replacer. Au clavier, déplace le repère avec les flèches et pose un point avec Entrée.";
     remove.hidden = false;
     retry.hidden = true;
     action.textContent = "Afficher les poignées";
@@ -129,14 +154,17 @@
     firstPlacement = points.map(({ x, y }) => ({ x, y }));
     // Amorcer les tangentes depuis les seuls voisins choisis par le joueur.
     points.forEach((p, i) => {
-      const prev = points[(i + limit - 1) % limit], next = points[(i + 1) % limit];
-      const dx = (next.x - prev.x) / 6, dy = (next.y - prev.y) / 6;
+      const prev = points[(i + limit - 1) % limit],
+        next = points[(i + 1) % limit];
+      const dx = (next.x - prev.x) / 6,
+        dy = (next.y - prev.y) / 6;
       p.in = { x: clamp(p.x - dx, 0, 360), y: clamp(p.y - dy, 0, 360) };
       p.out = { x: clamp(p.x + dx, 0, 360), y: clamp(p.y + dy, 0, 360) };
     });
     phase = dialog.dataset.phase = "trace";
     task.textContent = "Ajuste tes cinq points et leurs poignées pour suivre le contour en pointillé.";
-    help.textContent = "Choisis un point pour voir ses deux poignées. Glisse le point ou une poignée. Au clavier, Entrée sur un point donne accès aux poignées. Les flèches déplacent, Maj agrandit le pas.";
+    help.textContent =
+      "Choisis un point pour voir ses deux poignées. Glisse le point ou une poignée. Au clavier, Entrée sur un point donne accès aux poignées. Les flèches déplacent, Maj agrandit le pas.";
     status.textContent = "";
     remove.hidden = true;
     retry.hidden = false;
@@ -148,7 +176,8 @@
 
   function checkTrace() {
     if (!global.BezierGeometryCore.pathsCoincide(line.getAttribute("d"), target, { tolerance: 6 })) {
-      status.textContent = "Un bord s’écarte encore du pointillé. Si ton point touche déjà le contour, essaie d’allonger ou de tourner sa poignée.";
+      status.textContent =
+        "Un bord s’écarte encore du pointillé. Si ton point touche déjà le contour, essaie d’allonger ou de tourner sa poignée.";
       return;
     }
     phase = dialog.dataset.phase = "done";
@@ -156,11 +185,14 @@
     selected = null;
     renderAnchors();
     firstPlacement.forEach((p, i) => {
-      overlay.append(element("line", { x1: p.x, y1: p.y, x2: points[i].x, y2: points[i].y }),
-        element("circle", { cx: p.x, cy: p.y, r: 7.5 }));
+      overlay.append(
+        element("line", { x1: p.x, y1: p.y, x2: points[i].x, y2: points[i].y }),
+        element("circle", { cx: p.x, cy: p.y, r: 7.5 }),
+      );
     });
     task.textContent = "Ta poire suit le modèle avec cinq nœuds.";
-    help.textContent = "Les cercles vides montrent tes premières positions. Les points pleins montrent ton placement final. Où les poignées ont-elles suffi ?";
+    help.textContent =
+      "Les cercles vides montrent tes premières positions. Les points pleins montrent ton placement final. Où les poignées ont-elles suffi ?";
     status.textContent = "Contour réussi.";
     action.textContent = "Revenir à mon tracé";
     action.focus();
@@ -172,8 +204,10 @@
   }
 
   function move(index, side, dest) {
-    const p = points[index], origin = side ? p[side] : p;
-    const dx = clamp(dest.x, 0, 360) - origin.x, dy = clamp(dest.y, 0, 360) - origin.y;
+    const p = points[index],
+      origin = side ? p[side] : p;
+    const dx = clamp(dest.x, 0, 360) - origin.x,
+      dy = clamp(dest.y, 0, 360) - origin.y;
     const moving = !side && p.in ? [p, p.in, p.out] : [origin];
     for (const point of moving) {
       point.x += dx;
@@ -193,10 +227,19 @@
     const previous = selected;
     if (added) place(start);
     else if (!dot.dataset.side) select(Number(dot.dataset.anchor));
-    const side = dot?.dataset.side, anchor = points[selected];
+    const side = dot?.dataset.side,
+      anchor = points[selected];
     const origin = side ? anchor[side] : anchor;
-    drag = { id: event.pointerId, start, origin: { x: origin.x, y: origin.y }, initial: structuredClone(anchor),
-      index: selected, side, added, previous };
+    drag = {
+      id: event.pointerId,
+      start,
+      origin: { x: origin.x, y: origin.y },
+      initial: structuredClone(anchor),
+      index: selected,
+      side,
+      added,
+      previous,
+    };
     (dot || anchors.children[selected]).focus({ preventScroll: true });
     svg.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -223,9 +266,10 @@
     drag = null;
     renderAnchors();
   }
-  for (const type of ["pointercancel", "lostpointercapture"]) svg.addEventListener(type, (event) => {
-    if (drag?.id === event.pointerId) cancel();
-  });
+  for (const type of ["pointercancel", "lostpointercapture"])
+    svg.addEventListener(type, (event) => {
+      if (drag?.id === event.pointerId) cancel();
+    });
   global.addEventListener("blur", cancel);
   svg.addEventListener("focusin", (event) => {
     if (phase === "done") return;
@@ -236,7 +280,9 @@
     cursorMark.style.display = "inline";
     cursorMark.setAttribute("transform", `translate(${cursor.x} ${cursor.y})`);
   }
-  svg.addEventListener("focusout", () => { cursorMark.style.display = "none"; });
+  svg.addEventListener("focusout", () => {
+    cursorMark.style.display = "none";
+  });
   svg.addEventListener("keydown", (event) => {
     if (drag || phase === "done") return;
     const onCanvas = event.target === svg;
@@ -257,8 +303,10 @@
       const p = onCanvas ? cursor : side ? points[selected][side] : points[selected];
       const [dx, dy] = arrows[event.key];
       const dest = { x: clamp(p.x + dx * step, 0, 360), y: clamp(p.y + dy * step, 0, 360) };
-      if (onCanvas) { cursor = dest; showCursor(); }
-      else move(selected, side, dest);
+      if (onCanvas) {
+        cursor = dest;
+        showCursor();
+      } else move(selected, side, dest);
     }
   });
 
@@ -272,9 +320,11 @@
   });
   find("[data-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", cancel);
-  global.BezierPear = Object.freeze({ open() {
-    if (dialog.open) return;
-    dialog.showModal();
-    reset();
-  } });
+  global.BezierPear = Object.freeze({
+    open() {
+      if (dialog.open) return;
+      dialog.showModal();
+      reset();
+    },
+  });
 })(window);

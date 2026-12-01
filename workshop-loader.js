@@ -25,7 +25,8 @@
     document.body.appendChild(script);
     const factory = global.BezierWorkshop;
     global.BezierWorkshop = loaderApi;
-    if (!factory?.create || factory === loaderApi) throw new Error("Le module Atelier autonome ne s’est pas initialisé.");
+    if (!factory?.create || factory === loaderApi)
+      throw new Error("Le module Atelier autonome ne s’est pas initialisé.");
     script.dataset.loaded = "true";
     source.remove();
     return factory;
@@ -37,21 +38,29 @@
       script.src = SOURCE;
       script.async = true;
       script.dataset.featureScript = "workshop";
-      script.addEventListener("load", () => {
-        const factory = global.BezierWorkshop;
-        global.BezierWorkshop = loaderApi;
-        if (!factory?.create || factory === loaderApi) {
+      script.addEventListener(
+        "load",
+        () => {
+          const factory = global.BezierWorkshop;
+          global.BezierWorkshop = loaderApi;
+          if (!factory?.create || factory === loaderApi) {
+            script.remove();
+            reject(new Error("Le module Atelier ne s’est pas initialisé."));
+            return;
+          }
+          script.dataset.loaded = "true";
+          resolve(factory);
+        },
+        { once: true },
+      );
+      script.addEventListener(
+        "error",
+        () => {
           script.remove();
-          reject(new Error("Le module Atelier ne s’est pas initialisé."));
-          return;
-        }
-        script.dataset.loaded = "true";
-        resolve(factory);
-      }, { once: true });
-      script.addEventListener("error", () => {
-        script.remove();
-        reject(new Error(`Module ${SOURCE} inaccessible.`));
-      }, { once: true });
+          reject(new Error(`Module ${SOURCE} inaccessible.`));
+        },
+        { once: true },
+      );
       document.body.appendChild(script);
     });
   }
@@ -88,13 +97,31 @@
   }
 
   const lazyMethods = [
-    "openWorkshop", "openWorkshopForCurrent", "setWorkshopMarkerMode", "handleWorkshopPreviewPointer",
-    "reverseWorkshopContour", "resetWorkshopMarkers", "upsertWorkshopLevel", "startAuthoringSolution",
-    "saveAuthoringSolution", "cancelAuthoring", "deleteCustomLevel", "exportCustomLevels",
-    "exportCurrentCustomLevel", "handleLevelPackFile", "handleSvgFile", "setWorkshopOperands",
-    "setWorkshopBooleanOperation", "previewWorkshopBoolean", "applyWorkshopBooleanPreview",
-    "undoWorkshopBooleanApplication", "previewWorkshopOffset", "applyWorkshopOffsetPreview",
-    "setWorkshopOffsetOperand", "setWorkshopOffsetDistance", "syncWorkshopRules",
+    "openWorkshop",
+    "openWorkshopForCurrent",
+    "setWorkshopMarkerMode",
+    "handleWorkshopPreviewPointer",
+    "reverseWorkshopContour",
+    "resetWorkshopMarkers",
+    "upsertWorkshopLevel",
+    "startAuthoringSolution",
+    "saveAuthoringSolution",
+    "cancelAuthoring",
+    "deleteCustomLevel",
+    "exportCustomLevels",
+    "exportCurrentCustomLevel",
+    "handleLevelPackFile",
+    "handleSvgFile",
+    "setWorkshopOperands",
+    "setWorkshopBooleanOperation",
+    "previewWorkshopBoolean",
+    "applyWorkshopBooleanPreview",
+    "undoWorkshopBooleanApplication",
+    "previewWorkshopOffset",
+    "applyWorkshopOffsetPreview",
+    "setWorkshopOffsetOperand",
+    "setWorkshopOffsetDistance",
+    "syncWorkshopRules",
   ];
   const facade = {
     currentCustomLevel: () => {
@@ -125,7 +152,7 @@
     },
     load,
     isLoaded: () => Boolean(controller),
-    status: () => controller ? "loaded" : loadPromise ? "loading" : "idle",
+    status: () => (controller ? "loaded" : loadPromise ? "loading" : "idle"),
   });
   global.BezierWorkshop = loaderApi;
 })(window);

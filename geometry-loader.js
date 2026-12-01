@@ -70,10 +70,14 @@
       script.async = true;
       script.dataset.geometryEngine = "cavalier";
       script.addEventListener("load", () => resolve(script), { once: true });
-      script.addEventListener("error", () => {
-        script.remove();
-        reject(new Error(`Moteur géométrique inaccessible : ${SOURCE}`));
-      }, { once: true });
+      script.addEventListener(
+        "error",
+        () => {
+          script.remove();
+          reject(new Error(`Moteur géométrique inaccessible : ${SOURCE}`));
+        },
+        { once: true },
+      );
       document.body.appendChild(script);
     });
   }
@@ -88,9 +92,11 @@
       .then(() => validateApi())
       .then((api) => {
         global.BezierPerf?.end?.(token, { engine: "cavalier", version: VERSION });
-        document.dispatchEvent(new CustomEvent("bezier:geometry-loaded", {
-          detail: { engine: "cavalier", version: VERSION },
-        }));
+        document.dispatchEvent(
+          new CustomEvent("bezier:geometry-loaded", {
+            detail: { engine: "cavalier", version: VERSION },
+          }),
+        );
         return api;
       })
       .catch((error) => {
@@ -122,14 +128,18 @@
     if (normalized.openContours.length || normalized.rejected.length) {
       const details = [
         normalized.openContours.length ? `${normalized.openContours.length} contour(s) ouvert(s)` : "",
-        normalized.rejected.length ? normalized.rejected.map((item) => `chemin ${item.path}: ${item.reason}`).join(", ") : "",
-      ].filter(Boolean).join(" ; ");
+        normalized.rejected.length
+          ? normalized.rejected.map((item) => `chemin ${item.path}: ${item.reason}`).join(", ")
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ; ");
       throw new Error(`Impossible de construire une Shape Cavalier sans résultat partiel : ${details}.`);
     }
     const api = await load();
-    const plines = normalized.contours.map((contour) => api.plineClosed(
-      contour.points.map((vertex) => [vertex.x, vertex.y, 0]),
-    ));
+    const plines = normalized.contours.map((contour) =>
+      api.plineClosed(contour.points.map((vertex) => [vertex.x, vertex.y, 0])),
+    );
     const shape = api.Shape.fromPlines(plines);
     const expectedExteriorCount = normalized.contours.filter((contour) => contour.role === "exterior").length;
     const expectedHoleCount = normalized.contours.filter((contour) => contour.role === "hole").length;
@@ -235,7 +245,7 @@
       const point = points[index];
       x[index] = finiteCoordinate(Array.isArray(point) ? point[0] : point?.x, `x[${index}]`);
       y[index] = finiteCoordinate(Array.isArray(point) ? point[1] : point?.y, `y[${index}]`);
-      bulge[index] = finiteCoordinate(Array.isArray(point) ? point[2] ?? 0 : point?.bulge ?? 0, `bulge[${index}]`);
+      bulge[index] = finiteCoordinate(Array.isArray(point) ? (point[2] ?? 0) : (point?.bulge ?? 0), `bulge[${index}]`);
     }
     return {
       x,
@@ -267,8 +277,14 @@
     const x = packed?.x;
     const y = packed?.y;
     const bulge = packed?.bulge;
-    if (!(x instanceof Float64Array) || !(y instanceof Float64Array) || !(bulge instanceof Float64Array)
-      || x.length !== y.length || x.length !== bulge.length || x.length < 2) {
+    if (
+      !(x instanceof Float64Array) ||
+      !(y instanceof Float64Array) ||
+      !(bulge instanceof Float64Array) ||
+      x.length !== y.length ||
+      x.length !== bulge.length ||
+      x.length < 2
+    ) {
       throw new Error("Contour Worker invalide pour la conversion SVG.");
     }
     const adapter = {
@@ -350,7 +366,8 @@
         const inlineEngine = document.getElementById(INLINE_SOURCE_ID);
         if (inlineWorker && !inlineEngine) throw new Error("Source Cavalier autonome absente pour le Worker.");
         const source = inlineWorker
-          ? `${inlineEngine.textContent || ""}\n${inlineWorker.textContent || ""}` : localSource;
+          ? `${inlineEngine.textContent || ""}\n${inlineWorker.textContent || ""}`
+          : localSource;
         blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
       }
       return blobUrl;
@@ -365,9 +382,10 @@
         return copy;
       }
       if (ArrayBuffer.isView(value)) {
-        const copy = value instanceof DataView
-          ? new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
-          : new value.constructor(value);
+        const copy =
+          value instanceof DataView
+            ? new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
+            : new value.constructor(value);
         seen.set(value, copy);
         return copy;
       }
@@ -395,7 +413,11 @@
       worker = null;
       generation += 1;
       stats.restarts += 1;
-      try { retired.terminate(); } catch (_error) { /* le Worker est déjà considéré comme retiré */ }
+      try {
+        retired.terminate();
+      } catch (_error) {
+        /* le Worker est déjà considéré comme retiré */
+      }
       return true;
     }
 
@@ -407,17 +429,24 @@
     function ensureWorker() {
       if (closed) throw new Error("Le client Worker géométrique est fermé.");
       if (worker) return worker;
-      if (!options.workerFactory && new URL(document.baseURI).protocol === "file:"
-        && !document.getElementById(INLINE_WORKER_SOURCE_ID) && !global.BezierGeometryWorkerSource) {
+      if (
+        !options.workerFactory &&
+        new URL(document.baseURI).protocol === "file:" &&
+        !document.getElementById(INLINE_WORKER_SOURCE_ID) &&
+        !global.BezierGeometryWorkerSource
+      ) {
         if (!preparingSource) {
           preparingSource = true;
-          loadLocalWorkerSource().then(() => {
-            preparingSource = false;
-            replayPending();
-          }, (error) => {
-            preparingSource = false;
-            rejectPending(error);
-          });
+          loadLocalWorkerSource().then(
+            () => {
+              preparingSource = false;
+              replayPending();
+            },
+            (error) => {
+              preparingSource = false;
+              rejectPending(error);
+            },
+          );
         }
         return null;
       }
@@ -468,13 +497,16 @@
     function postRecord(activeWorker, record, payload) {
       const epoch = generation;
       record.generation = epoch;
-      activeWorker.postMessage({
-        id: record.id,
-        generation: epoch,
-        operation: record.operation,
-        payload,
-        engineUrl: new URL(SOURCE, document.baseURI).href,
-      }, collectTransferables(payload));
+      activeWorker.postMessage(
+        {
+          id: record.id,
+          generation: epoch,
+          operation: record.operation,
+          payload,
+          engineUrl: new URL(SOURCE, document.baseURI).href,
+        },
+        collectTransferables(payload),
+      );
     }
 
     function replayPending() {
@@ -585,15 +617,12 @@
       runLatest,
       cancel,
       close,
-      boolean: (a, b, booleanOperation, requestOptions = {}) => request(
-        "boolean", { a, b, booleanOperation, options: requestOptions.geometryOptions || {} }, requestOptions,
-      ),
-      offset: (contours, distance, requestOptions = {}) => request(
-        "offset", { contours, distance, options: requestOptions.geometryOptions || {} }, requestOptions,
-      ),
-      openOffset: (contour, distance, requestOptions = {}) => request(
-        "open-offset", { contour, distance, options: requestOptions.geometryOptions || {} }, requestOptions,
-      ),
+      boolean: (a, b, booleanOperation, requestOptions = {}) =>
+        request("boolean", { a, b, booleanOperation, options: requestOptions.geometryOptions || {} }, requestOptions),
+      offset: (contours, distance, requestOptions = {}) =>
+        request("offset", { contours, distance, options: requestOptions.geometryOptions || {} }, requestOptions),
+      openOffset: (contour, distance, requestOptions = {}) =>
+        request("open-offset", { contour, distance, options: requestOptions.geometryOptions || {} }, requestOptions),
       status: () => Object.freeze({ ...stats, generation, pending: pending.size, closed }),
     });
   }
@@ -604,7 +633,7 @@
     load,
     preload,
     isLoaded: () => Boolean(global.CavalierContours),
-    status: () => global.CavalierContours ? "loaded" : loadPromise ? "loading" : "idle",
+    status: () => (global.CavalierContours ? "loaded" : loadPromise ? "loading" : "idle"),
     flattenPathData: (...args) => global.BezierGeometryCore.flattenPathData(...args),
     closestPointOnFlattenedPath: (...args) => global.BezierGeometryCore.closestPointOnFlattenedPath(...args),
     closestPointOnPathData: (...args) => global.BezierGeometryCore.closestPointOnPathData(...args),

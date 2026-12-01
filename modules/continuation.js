@@ -10,8 +10,20 @@
       levelId: "bg-heart",
       track: "bezier-game",
       steps: Object.freeze([
-        Object.freeze({ profile: "bezier-game", mode: "pen", label: "Étape 1 · Bézier Game", instruction: "Tracez le lobe gauche. Au creux, glissez vers le haut à gauche. À la pointe, glissez vers le bas à droite. Passez ensuite à Figma." }),
-        Object.freeze({ profile: "figma", mode: "edit", label: "Étape 2 · Figma Bend Tool", instruction: "Saisissez le milieu de votre lobe et tirez vers le contour cible. Observez les poignées aux deux extrémités." }),
+        Object.freeze({
+          profile: "bezier-game",
+          mode: "pen",
+          label: "Étape 1 · Bézier Game",
+          instruction:
+            "Tracez le lobe gauche. Au creux, glissez vers le haut à gauche. À la pointe, glissez vers le bas à droite. Passez ensuite à Figma.",
+        }),
+        Object.freeze({
+          profile: "figma",
+          mode: "edit",
+          label: "Étape 2 · Figma Bend Tool",
+          instruction:
+            "Saisissez le milieu de votre lobe et tirez vers le contour cible. Observez les poignées aux deux extrémités.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -21,8 +33,20 @@
       levelId: "anneau-double",
       track: "academy",
       steps: Object.freeze([
-        Object.freeze({ profile: "illustrator", mode: "pen", label: "Étape 1 · Illustrator", instruction: "Fermez le contour extérieur en profil Illustrator (essayez Espace pendant un glisser pour déplacer l’ancre)." }),
-        Object.freeze({ profile: "figma", mode: "pen", label: "Étape 2 · Seau Figma", instruction: "Basculez en profil Figma puis cliquez « Seau » dans la barre Focus pour prévisualiser et peindre la région." }),
+        Object.freeze({
+          profile: "illustrator",
+          mode: "pen",
+          label: "Étape 1 · Illustrator",
+          instruction:
+            "Fermez le contour extérieur en profil Illustrator (essayez Espace pendant un glisser pour déplacer l’ancre).",
+        }),
+        Object.freeze({
+          profile: "figma",
+          mode: "pen",
+          label: "Étape 2 · Seau Figma",
+          instruction:
+            "Basculez en profil Figma puis cliquez « Seau » dans la barre Focus pour prévisualiser et peindre la région.",
+        }),
       ]),
     }),
     Object.freeze({
@@ -32,8 +56,18 @@
       levelId: "vague-s",
       track: "academy",
       steps: Object.freeze([
-        Object.freeze({ profile: "affinity", mode: "pen", label: "Étape 1 · Poser un Sharp □", instruction: "Cliquez sans glisser en profil Affinity : l’ancre devient un carré Sharp (□)." }),
-        Object.freeze({ profile: "affinity", mode: "edit", label: "Étape 2 · Convertir Smooth ○ / Smart ⊙", instruction: "Sélectionnez un nœud courbe puis testez Smooth (○) et Smart (⊙) depuis la barre contextuelle." }),
+        Object.freeze({
+          profile: "affinity",
+          mode: "pen",
+          label: "Étape 1 · Poser un Sharp □",
+          instruction: "Cliquez sans glisser en profil Affinity : l’ancre devient un carré Sharp (□).",
+        }),
+        Object.freeze({
+          profile: "affinity",
+          mode: "edit",
+          label: "Étape 2 · Convertir Smooth ○ / Smart ⊙",
+          instruction: "Sélectionnez un nœud courbe puis testez Smooth (○) et Smart (⊙) depuis la barre contextuelle.",
+        }),
       ]),
     }),
   ]);
@@ -170,7 +204,10 @@
             const p2 = { x: Number(tokens[idx + 2]), y: Number(tokens[idx + 3]) };
             const p3 = { x: Number(tokens[idx + 4]), y: Number(tokens[idx + 5]) };
             idx += 6;
-            for (const [anchor, handle] of [[p0, p1], [p3, p2]]) {
+            for (const [anchor, handle] of [
+              [p0, p1],
+              [p3, p2],
+            ]) {
               const dx = Math.abs(handle.x - anchor.x);
               const dy = Math.abs(handle.y - anchor.y);
               if (Math.hypot(dx, dy) > 2) {
@@ -265,9 +302,22 @@
       if (hit) aligned += 1;
       const cls = `extrema-marker is-${item.axis.toLowerCase()} ${hit ? "is-aligned" : "is-missing"}`;
       const group = createSvg("g", { class: cls });
-      const line = item.axis === "H"
-        ? createSvg("line", { x1: item.x - tick, y1: item.y, x2: item.x + tick, y2: item.y, class: "extrema-tangent" })
-        : createSvg("line", { x1: item.x, y1: item.y - tick, x2: item.x, y2: item.y + tick, class: "extrema-tangent" });
+      const line =
+        item.axis === "H"
+          ? createSvg("line", {
+              x1: item.x - tick,
+              y1: item.y,
+              x2: item.x + tick,
+              y2: item.y,
+              class: "extrema-tangent",
+            })
+          : createSvg("line", {
+              x1: item.x,
+              y1: item.y - tick,
+              x2: item.x,
+              y2: item.y + tick,
+              class: "extrema-tangent",
+            });
       const dot = createSvg("circle", { cx: item.x, cy: item.y, r: radius, class: "extrema-dot" });
       group.append(line, dot);
       layer.append(group);
@@ -331,9 +381,13 @@
       edit.addEventListener("click", editResult);
       button.before(edit);
     }
-    edit.hidden = !level?.solution?.some((path) => path.points.some((p) => p.x !== p.out?.x || p.y !== p.out?.y || p.x !== p.in?.x || p.y !== p.in?.y));
-    edit.textContent = global.BezierLab.getState().settings.penProfile === "bezier-game"
-      ? "Retoucher avec Illustrator" : "Retoucher mon tracé";
+    edit.hidden = !level?.solution?.some((path) =>
+      path.points.some((p) => p.x !== p.out?.x || p.y !== p.out?.y || p.x !== p.in?.x || p.y !== p.in?.y),
+    );
+    edit.textContent =
+      global.BezierLab.getState().settings.penProfile === "bezier-game"
+        ? "Retoucher avec Illustrator"
+        : "Retoucher mon tracé";
     let exercise = document.getElementById("stage-result-retouche");
     if (!exercise) {
       exercise = document.createElement("button");
@@ -360,16 +414,24 @@
   const spaceGoal = { x: 690, y: 350 };
   const spaceExercise = {
     levelId: "cercle-equilibre",
-    steps: [{
-      id: "space-pose", title: "Replacer une ancre en vol",
-      instruction: "Sur la croix, pressez et tirez vers le bas. Gardez le bouton enfoncé. Maintenez Espace et décalez l’ancre sur le cercle. Relâchez Espace, allongez la poignée vers le bas, puis lâchez le bouton.",
-      key: "Espace", gesture: "Déplacer l’ancre pendant la pose",
-    }],
-    conclusion: "Espace a déplacé l’ancre avec ses deux poignées. En relâchant la touche, vous avez pu finir la tangente depuis sa nouvelle position.",
+    steps: [
+      {
+        id: "space-pose",
+        title: "Replacer une ancre en vol",
+        instruction:
+          "Sur la croix, pressez et tirez vers le bas. Gardez le bouton enfoncé. Maintenez Espace et décalez l’ancre sur le cercle. Relâchez Espace, allongez la poignée vers le bas, puis lâchez le bouton.",
+        key: "Espace",
+        gesture: "Déplacer l’ancre pendant la pose",
+      },
+    ],
+    conclusion:
+      "Espace a déplacé l’ancre avec ses deux poignées. En relâchant la touche, vous avez pu finir la tangente depuis sa nouvelle position.",
     draw(layer) {
       const group = createSvg("g", { class: "space-pose-guides", "pointer-events": "none", "aria-hidden": "true" });
-      group.append(createSvg("path", { d: `M ${spaceStart.x - 11} ${spaceStart.y} h 22 m -11 -11 v 22` }),
-        createSvg("circle", { cx: spaceGoal.x, cy: spaceGoal.y, r: 16 }));
+      group.append(
+        createSvg("path", { d: `M ${spaceStart.x - 11} ${spaceStart.y} h 22 m -11 -11 v 22` }),
+        createSvg("circle", { cx: spaceGoal.x, cy: spaceGoal.y, r: 16 }),
+      );
       layer.append(group);
     },
     check(drag, p, type) {
@@ -379,7 +441,11 @@
       if (!drag.releaseGrip || drag.spaceReposition || distance(p, spaceGoal) > 16) {
         return "Gardez le bouton enfoncé et déplacez l’ancre dans le cercle avec Espace. Relâchez ensuite la touche.";
       }
-      if (drag.releaseGrip.y - p.y < 6 || p.out.y - drag.releaseGrip.y < 6 || Math.abs(p.out.x - p.x) > (p.out.y - p.y) * 0.45) {
+      if (
+        drag.releaseGrip.y - p.y < 6 ||
+        p.out.y - drag.releaseGrip.y < 6 ||
+        Math.abs(p.out.x - p.x) > (p.out.y - p.y) * 0.45
+      ) {
         return "Tirez d’abord vers le bas. Après avoir relâché Espace, prolongez la poignée dans cette même direction avant de lâcher la souris.";
       }
       return "";
@@ -439,7 +505,10 @@
       if (!btn || btn.disabled) return;
       const lab = global.BezierLab;
       const action = btn.dataset.gimmick;
-      if (action === "space") startSpaceExercise().catch(() => lab.notify("Exercice indisponible", "Réessayez depuis le menu Aide.", "warning"));
+      if (action === "space")
+        startSpaceExercise().catch(() =>
+          lab.notify("Exercice indisponible", "Réessayez depuis le menu Aide.", "warning"),
+        );
       else if (action === "affinity") lab?.setAffinityNodeKind?.(btn.dataset.value);
       else if (action === "mirror") lab?.setMirrorMode?.(btn.dataset.value);
       else if (action === "region") {
@@ -474,9 +543,14 @@
       const current = state.settings?.affinityNodeKind || "sharp";
       bar.innerHTML = [
         '<span class="gimmick-kicker">Affinity</span>',
-        ...[["sharp", "□ Sharp"], ["smooth", "○ Smooth"], ["smart", "⊙ Smart"]].map(([id, label]) => (
-          `<button type="button" data-gimmick="affinity" data-value="${id}" aria-pressed="${current === id}"${hasSelection ? "" : " disabled"}>${label}</button>`
-        )),
+        ...[
+          ["sharp", "□ Sharp"],
+          ["smooth", "○ Smooth"],
+          ["smart", "⊙ Smart"],
+        ].map(
+          ([id, label]) =>
+            `<button type="button" data-gimmick="affinity" data-value="${id}" aria-pressed="${current === id}"${hasSelection ? "" : " disabled"}>${label}</button>`,
+        ),
         '<span class="gimmick-tip">= poignées égales</span>',
       ].join("");
     } else if (profile === "figma") {
@@ -484,9 +558,14 @@
       const preview = Boolean(state.regionPaintPreview);
       bar.innerHTML = [
         '<span class="gimmick-kicker">Figma</span>',
-        ...[["none", "Aucun"], ["angle", "Angle"], ["angle-length", "Sym."]].map(([id, label]) => (
-          `<button type="button" data-gimmick="mirror" data-value="${id}" aria-pressed="${mirror === id}">${label}</button>`
-        )),
+        ...[
+          ["none", "Aucun"],
+          ["angle", "Angle"],
+          ["angle-length", "Sym."],
+        ].map(
+          ([id, label]) =>
+            `<button type="button" data-gimmick="mirror" data-value="${id}" aria-pressed="${mirror === id}">${label}</button>`,
+        ),
         `<button type="button" data-gimmick="region" aria-pressed="${preview}"${hasClosed ? "" : " disabled"}>${preview ? "Peindre région" : "Seau région"}</button>`,
       ].join("");
     } else if (profile === "illustrator") {
@@ -543,15 +622,21 @@
     const step = activeChallenge.steps[challengeStep];
     card.hidden = false;
     card.querySelector("#dual-challenge-title").textContent = activeChallenge.title;
-    card.querySelector("#dual-challenge-step-label").textContent = `${step.label} (${challengeStep + 1}/${activeChallenge.steps.length})`;
+    card.querySelector("#dual-challenge-step-label").textContent =
+      `${step.label} (${challengeStep + 1}/${activeChallenge.steps.length})`;
     card.querySelector("#dual-challenge-instruction").textContent = step.instruction;
     const nextButton = card.querySelector("#dual-challenge-next");
     const isLast = challengeStep >= activeChallenge.steps.length - 1;
-    nextButton.textContent = isLast ? "Terminer le défi" : `Passer à : ${activeChallenge.steps[challengeStep + 1].label}`;
+    nextButton.textContent = isLast
+      ? "Terminer le défi"
+      : `Passer à : ${activeChallenge.steps[challengeStep + 1].label}`;
     const tabs = card.querySelector("#dual-challenge-tabs");
-    tabs.innerHTML = activeChallenge.steps.map((item, idx) => (
-      `<span class="${idx === challengeStep ? "is-active" : idx < challengeStep ? "is-done" : ""}">${item.label}</span>`
-    )).join("");
+    tabs.innerHTML = activeChallenge.steps
+      .map(
+        (item, idx) =>
+          `<span class="${idx === challengeStep ? "is-active" : idx < challengeStep ? "is-done" : ""}">${item.label}</span>`,
+      )
+      .join("");
   }
 
   async function startDualChallenge(id = DUAL_CHALLENGES[0].id) {
@@ -579,12 +664,16 @@
     const lab = global.BezierLab;
     if (activeChallenge.id === "dual-heart") {
       const state = lab.getState();
-      if (state.levelId !== activeChallenge.levelId) { stopDualChallenge(); return null; }
+      if (state.levelId !== activeChallenge.levelId) {
+        stopDualChallenge();
+        return null;
+      }
       const ready = challengeStep === 0 ? state.paths.some((path) => path.points.length >= 2) : heartBent;
       if (!ready) {
-        document.getElementById("dual-challenge-instruction").textContent = challengeStep === 0
-          ? "Posez les deux ancres du lobe, au creux puis à la pointe, avant de passer à Figma."
-          : "Glissez le milieu du segment pour terminer le défi.";
+        document.getElementById("dual-challenge-instruction").textContent =
+          challengeStep === 0
+            ? "Posez les deux ancres du lobe, au creux puis à la pointe, avant de passer à Figma."
+            : "Glissez le milieu du segment pour terminer le défi.";
         return null;
       }
     }
@@ -644,13 +733,21 @@
     startDualChallenge,
     advanceDualChallenge,
     segmentBent() {
-      if (activeChallenge?.id === "dual-heart" && challengeStep === 1 && global.BezierLab.getState().settings.penProfile === "figma") {
+      if (
+        activeChallenge?.id === "dual-heart" &&
+        challengeStep === 1 &&
+        global.BezierLab.getState().settings.penProfile === "figma"
+      ) {
         heartBent = true;
-        document.getElementById("dual-challenge-instruction").textContent = "Les ancres sont restées en place. Les deux poignées ont changé pour faire passer le lobe sous votre pointeur.";
+        document.getElementById("dual-challenge-instruction").textContent =
+          "Les ancres sont restées en place. Les deux poignées ont changé pour faire passer le lobe sous votre pointeur.";
       }
     },
     stopDualChallenge,
-    getDualChallengeState: () => (activeChallenge ? { id: activeChallenge.id, step: challengeStep, totalSteps: activeChallenge.steps.length } : null),
+    getDualChallengeState: () =>
+      activeChallenge
+        ? { id: activeChallenge.id, step: challengeStep, totalSteps: activeChallenge.steps.length }
+        : null,
   });
   syncProfileBar();
 })(window);

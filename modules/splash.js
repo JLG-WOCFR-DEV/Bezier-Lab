@@ -15,8 +15,9 @@
   const intro = document.getElementById("intro");
   if (!(intro instanceof HTMLElement)) throw new Error("La couverture d’accueil est absente du document.");
   intro.setAttribute("aria-label", "Accueil Bézier Academy");
-  intro.innerHTML = '<canvas aria-hidden="true" id="intro-canvas"></canvas><div class="intro-copy"><button id="intro-enter" type="button" aria-describedby="intro-description"><span>Bézier Academy</span><small id="intro-action">Commencer le parcours</small></button><p id="intro-description">Apprenez la Plume, un geste après l’autre.</p><div class="intro-routes"><button id="intro-game" type="button">Jouer aux défis</button><button id="intro-suite" type="button">Jouer à la suite</button></div></div>'
-    + '<div class="intro-motion-control"><button id="intro-motion" type="button" aria-pressed="false" aria-describedby="intro-motion-note">Courbes interactives</button><p id="intro-motion-note"></p></div>';
+  intro.innerHTML =
+    '<canvas aria-hidden="true" id="intro-canvas"></canvas><div class="intro-copy"><button id="intro-enter" type="button" aria-describedby="intro-description"><span>Bézier Academy</span><small id="intro-action">Commencer le parcours</small></button><p id="intro-description">Apprenez la Plume, un geste après l’autre.</p><div class="intro-routes"><button id="intro-game" type="button">Jouer aux défis</button><button id="intro-suite" type="button">Jouer à la suite</button></div></div>' +
+    '<div class="intro-motion-control"><button id="intro-motion" type="button" aria-pressed="false" aria-describedby="intro-motion-note">Courbes interactives</button><p id="intro-motion-note"></p></div>';
   const canvas = document.getElementById("intro-canvas");
   const enterButton = document.getElementById("intro-enter");
   const gameButton = document.getElementById("intro-game");
@@ -106,7 +107,7 @@
   function tick(time) {
     if (!running) return;
     // Même amortissement à 60 Hz et lorsque le navigateur espace ses images.
-    const frames = Math.max(0, time - previousFrameTime) * 60 / 1000;
+    const frames = (Math.max(0, time - previousFrameTime) * 60) / 1000;
     previousFrameTime = time;
     const follow = 1 - (1 - FOLLOW) ** frames;
     pointer.x += (pointer.tx - pointer.x) * follow;
@@ -202,8 +203,13 @@
       intro.removeEventListener("transitionend", finish);
       const stage = document.getElementById("game-stage");
       stage?.focus?.({ preventScroll: true });
-      if (destination !== "suite" && new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean") {
-        global.BezierFeatures?.load?.("level-demo")?.then((demo) => demo.start?.()).catch(() => {});
+      if (
+        destination !== "suite" &&
+        new URLSearchParams(new URL(document.baseURI).search).get("testState") !== "clean"
+      ) {
+        global.BezierFeatures?.load?.("level-demo")
+          ?.then((demo) => demo.start?.())
+          .catch(() => {});
       }
     };
     if (motionPreference.matches) {
@@ -222,7 +228,10 @@
     resize();
     updateMotion(motionEnabled);
     const saved = global.BezierLab?.getState?.();
-    resumeSession = Boolean(saved?.paths?.length || Object.values(saved?.progress?.levels || {}).some((level) => level.attempts > 0 || level.completed));
+    resumeSession = Boolean(
+      saved?.paths?.length ||
+      Object.values(saved?.progress?.levels || {}).some((level) => level.attempts > 0 || level.completed),
+    );
     document.getElementById("intro-action").textContent = resumeSession ? "Reprendre" : "Commencer le parcours";
     enterButton.focus({ preventScroll: true });
   }
@@ -242,22 +251,49 @@
   });
   motionPreference.addEventListener("change", () => updateMotion(!motionPreference.matches));
   motionButton.addEventListener("click", () => updateMotion(!motionEnabled));
-  intro.addEventListener("pointerdown", (event) => {
-    pressOrigin = { x: event.clientX, y: event.clientY };
-    dragged = false;
-  }, { passive: true });
-  intro.addEventListener("pointerup", () => { pressOrigin = null; }, { passive: true });
-  intro.addEventListener("pointercancel", () => { pressOrigin = null; dragged = true; }, { passive: true });
+  intro.addEventListener(
+    "pointerdown",
+    (event) => {
+      pressOrigin = { x: event.clientX, y: event.clientY };
+      dragged = false;
+    },
+    { passive: true },
+  );
+  intro.addEventListener(
+    "pointerup",
+    () => {
+      pressOrigin = null;
+    },
+    { passive: true },
+  );
+  intro.addEventListener(
+    "pointercancel",
+    () => {
+      pressOrigin = null;
+      dragged = true;
+    },
+    { passive: true },
+  );
   intro.addEventListener("pointermove", onPointerMove, { passive: true });
-  intro.addEventListener("pointerleave", () => {
-    if (!motionEnabled || leaving) return;
-    restPointer();
-    setRunning(true);
-  }, { passive: true });
+  intro.addEventListener(
+    "pointerleave",
+    () => {
+      if (!motionEnabled || leaving) return;
+      restPointer();
+      setRunning(true);
+    },
+    { passive: true },
+  );
   intro.addEventListener("click", (event) => {
     if (event.target.closest(".intro-motion-control")) return;
-    if (event.target.closest("#intro-suite")) { enter("suite"); return; }
-    if (event.target.closest("#intro-game")) { enter("bezier-game"); return; }
+    if (event.target.closest("#intro-suite")) {
+      enter("suite");
+      return;
+    }
+    if (event.target.closest("#intro-game")) {
+      enter("bezier-game");
+      return;
+    }
     if (!dragged || event.detail === 0 || event.target.closest("#intro-enter")) enter();
   });
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-const settle = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const settle = (page) =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 export async function runPenPrecisionChecks(page) {
   await page.evaluate(async () => {
@@ -15,9 +16,17 @@ export async function runPenPrecisionChecks(page) {
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   });
   await page.mouse.click(start.x, start.y + 22);
-  assert.equal(await page.evaluate(() => window.BezierLab.getState().paths.length), 0, "Le départ capture encore un clic à 22 px");
+  assert.equal(
+    await page.evaluate(() => window.BezierLab.getState().paths.length),
+    0,
+    "Le départ capture encore un clic à 22 px",
+  );
   await page.mouse.click(start.x, start.y + 4);
-  assert.equal(await page.evaluate(() => window.BezierLab.getState().paths[0].points.length), 1, "Le départ précis refuse un clic à 4 px");
+  assert.equal(
+    await page.evaluate(() => window.BezierLab.getState().paths[0].points.length),
+    1,
+    "Le départ précis refuse un clic à 4 px",
+  );
   for (const zoom of [1, 2.5]) {
     await page.evaluate((value) => {
       window.BezierLab.setProfile("illustrator");
@@ -34,29 +43,58 @@ export async function runPenPrecisionChecks(page) {
     await page.mouse.move(center.x + 60, center.y, { steps: 5 });
     await page.mouse.up();
     await settle(page);
-    const hits = await page.locator(".anchor-hit,.handle-hit").evaluateAll((circles) => circles.map((circle) => circle.getBoundingClientRect().width));
-    assert.ok(hits.every((width) => width <= 14), `Hitboxes dilatées au zoom ${zoom} : ${hits}`);
+    const hits = await page
+      .locator(".anchor-hit,.handle-hit")
+      .evaluateAll((circles) => circles.map((circle) => circle.getBoundingClientRect().width));
+    assert.ok(
+      hits.every((width) => width <= 14),
+      `Hitboxes dilatées au zoom ${zoom} : ${hits}`,
+    );
     await page.mouse.click(center.x + 16, center.y + 16);
-    assert.equal(await page.evaluate(() => window.BezierLab.getState().paths[0].points.length), 2, "Un clic voisin est capturé par le nœud existant");
+    assert.equal(
+      await page.evaluate(() => window.BezierLab.getState().paths[0].points.length),
+      2,
+      "Un clic voisin est capturé par le nœud existant",
+    );
   }
-  await page.evaluate(() => { window.BezierLab.loadLevel("segment-ouvert"); window.BezierLab.setProfile("bezier-game"); window.BezierLab.zoomTo(2.2); });
+  await page.evaluate(() => {
+    window.BezierLab.loadLevel("segment-ouvert");
+    window.BezierLab.setProfile("bezier-game");
+    window.BezierLab.zoomTo(2.2);
+  });
   await settle(page);
   const markers = await page.evaluate(() => {
     const marker = document.querySelector(".guided-marker-halo").getBoundingClientRect();
     const label = document.querySelector(".guided-start-instruction").getBoundingClientRect();
     // Le libellé passe au-dessus si un panneau ou le bord ne laisse pas
     // assez de place à gauche. Mesurer la séparation, pas une direction fixe.
-    return { gap: Math.max(marker.left - label.right, label.left - marker.right, marker.top - label.bottom, label.top - marker.bottom), fills: [...document.querySelectorAll(".guided-marker-halo,.target-start-marker,.target-end-marker")].map((el) => getComputedStyle(el).fill) };
+    return {
+      gap: Math.max(
+        marker.left - label.right,
+        label.left - marker.right,
+        marker.top - label.bottom,
+        label.top - marker.bottom,
+      ),
+      fills: [...document.querySelectorAll(".guided-marker-halo,.target-start-marker,.target-end-marker")].map(
+        (el) => getComputedStyle(el).fill,
+      ),
+    };
   });
   assert.ok(markers.gap >= 12, `Marge du libellé insuffisante : ${markers.gap}`);
-  assert.ok(markers.fills.every((fill) => fill === "none"), `Cercles opaques : ${markers.fills}`);
+  assert.ok(
+    markers.fills.every((fill) => fill === "none"),
+    `Cercles opaques : ${markers.fills}`,
+  );
   const cursors = [];
   for (const profile of ["figma", "illustrator", "affinity", "bezier-game"]) {
     await page.evaluate((id) => window.BezierLab.setProfile(id), profile);
     cursors.push(await page.locator("#game-stage").evaluate((stage) => getComputedStyle(stage).cursor));
   }
   assert.equal(new Set(cursors).size, 4, "Les quatre profils partagent encore la même plume");
-  assert.ok(cursors.every((cursor) => cursor.includes("data:image/svg+xml")), "Un profil ne possède pas de curseur plume autonome");
+  assert.ok(
+    cursors.every((cursor) => cursor.includes("data:image/svg+xml")),
+    "Un profil ne possède pas de curseur plume autonome",
+  );
   return { zooms: [1, 2.5], nearMissRejected: true, markers, distinctPens: cursors.length };
 }
 
@@ -69,13 +107,18 @@ export async function traceAcademySolution(page, level, { contours = level.solut
       const result = new DOMPoint(p.x, p.y).matrixTransform(matrix);
       return { x: result.x, y: result.y };
     };
-    return paths.map((contour) => ({ closed: contour.closed, points: contour.points.map((p) => ({
-      anchor: screen(p), incoming: screen(p.in), outgoing: screen(p.out),
-      reflected: screen({ x: 2 * p.x - p.in.x, y: 2 * p.y - p.in.y }),
-      hasIn: Math.hypot(p.in.x - p.x, p.in.y - p.y) > .01,
-      hasOut: Math.hypot(p.out.x - p.x, p.out.y - p.y) > .01,
-      independent: Math.hypot(2 * p.x - p.in.x - p.out.x, 2 * p.y - p.in.y - p.out.y) > .01,
-    })) }));
+    return paths.map((contour) => ({
+      closed: contour.closed,
+      points: contour.points.map((p) => ({
+        anchor: screen(p),
+        incoming: screen(p.in),
+        outgoing: screen(p.out),
+        reflected: screen({ x: 2 * p.x - p.in.x, y: 2 * p.y - p.in.y }),
+        hasIn: Math.hypot(p.in.x - p.x, p.in.y - p.y) > 0.01,
+        hasOut: Math.hypot(p.out.x - p.x, p.out.y - p.y) > 0.01,
+        independent: Math.hypot(2 * p.x - p.in.x - p.out.x, 2 * p.y - p.in.y - p.out.y) > 0.01,
+      })),
+    }));
   }, contours);
   for (const contour of coordinates) {
     for (const point of contour.points) {
@@ -118,7 +161,10 @@ export async function runAcademyDrawingChecks(page) {
     await page.evaluate(() => window.BezierLab.evaluate());
     await settle(page);
     const state = await page.evaluate(() => window.BezierLab.getState());
-    assert.ok(state.lastScore?.passed, `${level.id} non validé : ${JSON.stringify({ score: state.lastScore?.final, paths: state.paths, validation: state.validationReport })}`);
+    assert.ok(
+      state.lastScore?.passed,
+      `${level.id} non validé : ${JSON.stringify({ score: state.lastScore?.final, paths: state.paths, validation: state.validationReport })}`,
+    );
     assert.ok(state.lastScore.mastered, `${level.id} non maîtrisé : ${JSON.stringify(state.lastScore)}`);
     assert.equal(state.lastScore.nodes, level.idealNodes, level.id);
     assert.equal(state.paths.length, level.solution.length, level.id);
@@ -164,40 +210,70 @@ export async function runAcademyGuidanceChecks(page) {
   await settle(page);
   const ringDemo = await page.evaluate(() => window.BezierLevelDemo.start({ force: true }));
   assert.equal(ringDemo.contours, 2);
-  assert.equal(ringDemo.points, await page.evaluate(() => window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "anneau-double").idealNodes));
-  const ringTimeline = await page.evaluate(() => window.BezierPenDemoModel.build(window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "anneau-double")));
+  assert.equal(
+    ringDemo.points,
+    await page.evaluate(() => window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "anneau-double").idealNodes),
+  );
+  const ringTimeline = await page.evaluate(() =>
+    window.BezierPenDemoModel.build(window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === "anneau-double")),
+  );
   assert.equal(ringTimeline.steps.filter((step) => step.kind === "close").length, 2);
-  assert.ok(ringTimeline.phases.some((phase) => phase.kind === "approach" && phase.contourIndex === 1 && phase.label.includes("aucun trait de liaison")));
+  assert.ok(
+    ringTimeline.phases.some(
+      (phase) =>
+        phase.kind === "approach" && phase.contourIndex === 1 && phase.label.includes("aucun trait de liaison"),
+    ),
+  );
   assert.equal(await page.getByRole("combobox", { name: "Contour de démonstration" }).locator("option").count(), 3);
   const groups = await page.locator("#level-list .level-track-divider strong").allTextContents();
-  assert.deepEqual(groups, ["Les segments", "Les courbes", "Les formes hybrides", "Les compositions", "Défis facultatifs"]);
+  assert.deepEqual(groups, [
+    "Les segments",
+    "Les courbes",
+    "Les formes hybrides",
+    "Les compositions",
+    "Défis facultatifs",
+  ]);
   return { groups, assistedThenMastered: true, ringContours: ringDemo.contours };
 }
 
 export async function runAcademyFailureChecks(page) {
   const getLevel = async (id) => {
-    await page.evaluate((levelId) => { window.BezierLab.loadLevel(levelId); window.BezierLab.setProfile("illustrator"); }, id);
+    await page.evaluate((levelId) => {
+      window.BezierLab.loadLevel(levelId);
+      window.BezierLab.setProfile("illustrator");
+    }, id);
     await settle(page);
     return page.evaluate((levelId) => window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === levelId), id);
   };
   const house = await getLevel("angles-nets");
-  const missingCorner = [{ ...house.solution[0], points: house.solution[0].points.filter((_point, index) => index !== 2) }];
+  const missingCorner = [
+    { ...house.solution[0], points: house.solution[0].points.filter((_point, index) => index !== 2) },
+  ];
   await traceAcademySolution(page, house, { contours: missingCorner });
   await page.evaluate(() => window.BezierLab.evaluate());
   await settle(page);
-  assert.ok(!await page.evaluate(() => window.BezierLab.getState().lastScore?.passed), "Un marque-page privé de son coin inférieur droit est validé");
+  assert.ok(
+    !(await page.evaluate(() => window.BezierLab.getState().lastScore?.passed)),
+    "Un marque-page privé de son coin inférieur droit est validé",
+  );
 
   const ring = await getLevel("anneau-double");
   await traceAcademySolution(page, ring, { contours: ring.solution.slice(0, 1) });
   await page.evaluate(() => window.BezierLab.evaluate());
   await settle(page);
-  assert.ok(!await page.evaluate(() => window.BezierLab.getState().lastScore?.passed), "Un anneau sans trou est validé");
+  assert.ok(
+    !(await page.evaluate(() => window.BezierLab.getState().lastScore?.passed)),
+    "Un anneau sans trou est validé",
+  );
 
   const lock = await getLevel("cadenas-double-ajour");
   await traceAcademySolution(page, lock, { contours: lock.solution.slice(0, 2) });
   await page.evaluate(() => window.BezierLab.evaluate());
   await settle(page);
-  assert.ok(!await page.evaluate(() => window.BezierLab.getState().lastScore?.passed), "Un cadenas sans serrure est validé");
+  assert.ok(
+    !(await page.evaluate(() => window.BezierLab.getState().lastScore?.passed)),
+    "Un cadenas sans serrure est validé",
+  );
 
   const heart = await getLevel("coeur-cuspide");
   await traceAcademySolution(page, heart, { finish: false });
@@ -206,9 +282,16 @@ export async function runAcademyFailureChecks(page) {
     return { x: p.x, y: p.y };
   });
   await page.mouse.click(extra.x, extra.y);
-  const nodes = await page.evaluate(() => window.BezierLab.getState().paths.reduce((sum, path) => sum + path.points.length, 0));
+  const nodes = await page.evaluate(() =>
+    window.BezierLab.getState().paths.reduce((sum, path) => sum + path.points.length, 0),
+  );
   assert.equal(nodes, heart.idealNodes, "Le budget du défi Flamme laisse poser un point supplémentaire");
-  return { missingCornerRejected: true, missingHoleRejected: true, missingKeyholeRejected: true, challengeBudgetEnforced: true };
+  return {
+    missingCornerRejected: true,
+    missingHoleRejected: true,
+    missingKeyholeRejected: true,
+    challengeBudgetEnforced: true,
+  };
 }
 
 export async function runAcademyPersistenceChecks(page) {
@@ -216,26 +299,40 @@ export async function runAcademyPersistenceChecks(page) {
   url.search = "?skipIntro=1&advanced=1";
   // Les 22 réussites réelles de drawingChecks doivent survivre au rechargement.
   await page.goto(url.href, { waitUntil: "networkidle" });
-  await page.evaluate(async () => { await window.BezierFeatures.load("learning"); });
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("learning");
+  });
   let report = await page.evaluate(() => window.BezierLearning.buildReport());
   assert.equal(report.progress.game.completed, 16);
   assert.equal(report.progress.game.total, 16);
   assert.equal(report.progress.challenges.total, 6);
   assert.ok(report.assessment.practical.every((item) => item.met));
-  await page.evaluate(() => { window.BezierLearning.open(); window.BezierLearning.setView("game"); });
+  await page.evaluate(() => {
+    window.BezierLearning.open();
+    window.BezierLearning.setView("game");
+  });
   assert.equal(await page.locator(".learning-level-card").count(), 22);
   assert.ok(await page.getByRole("button", { name: "Découvrir les défis facultatifs", exact: true }).isVisible());
 
   // Une sauvegarde v3 conserve ses résultats, mais ne fabrique aucune preuve.
   await page.evaluate(() => {
-    localStorage.setItem("bezier-lab-progress-v1", JSON.stringify({ version: 3, levels: {
-      "angles-nets": { completed: true, mastered: true, bestScore: 100, bestUnassistedScore: 100, attempts: 3 },
-      "bulle-dialogue": { completed: true, bestScore: 95, attempts: 2 },
-      "trefle": { completed: true, bestScore: 99, attempts: 4 },
-    } }));
+    localStorage.setItem(
+      "bezier-lab-progress-v1",
+      JSON.stringify({
+        version: 3,
+        levels: {
+          "angles-nets": { completed: true, mastered: true, bestScore: 100, bestUnassistedScore: 100, attempts: 3 },
+          "bulle-dialogue": { completed: true, bestScore: 95, attempts: 2 },
+          trefle: { completed: true, bestScore: 99, attempts: 4 },
+        },
+      }),
+    );
   });
   await page.reload({ waitUntil: "networkidle" });
-  await page.evaluate(async () => { await window.BezierFeatures.load("learning"); await window.BezierFeatures.load("level-demo"); });
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("learning");
+    await window.BezierFeatures.load("level-demo");
+  });
   report = await page.evaluate(() => window.BezierLearning.buildReport());
   assert.equal(report.game.find((item) => item.id === "angles-nets").bestScore, 100);
   assert.ok(report.assessment.practical[0].needsUnassistedAttempt && !report.assessment.practical[0].met);
@@ -244,15 +341,40 @@ export async function runAcademyPersistenceChecks(page) {
   assert.ok(!report.game.find((item) => item.id === "trefle-contour").completed);
 
   // Même une preuve valide v4 appartient à l’ancienne géométrie, pas à sa remplaçante.
-  await page.evaluate(() => localStorage.setItem("bezier-lab-progress-v1", JSON.stringify({ version: 4, levels:
-    Object.fromEntries(["ruban-ouvert", "petite-voiture", "cygne", "cadenas-ajoure", "goutte"].map((id) => [id,
-      { completed: true, mastered: true, bestScore: 99, bestUnassistedPassedScore: 99, attempts: 2 }]))
-  })));
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "bezier-lab-progress-v1",
+      JSON.stringify({
+        version: 4,
+        levels: Object.fromEntries(
+          ["ruban-ouvert", "petite-voiture", "cygne", "cadenas-ajoure", "goutte"].map((id) => [
+            id,
+            { completed: true, mastered: true, bestScore: 99, bestUnassistedPassedScore: 99, attempts: 2 },
+          ]),
+        ),
+      }),
+    ),
+  );
   await page.reload({ waitUntil: "networkidle" });
-  await page.evaluate(async () => { await window.BezierFeatures.load("learning"); await window.BezierFeatures.load("level-demo"); });
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("learning");
+    await window.BezierFeatures.load("level-demo");
+  });
   report = await page.evaluate(() => window.BezierLearning.buildReport());
-  assert.deepEqual(report.archivedGame.map((item) => item.id).sort(), ["cadenas-ajoure", "cygne", "goutte", "petite-voiture", "ruban-ouvert"]);
-  for (const id of ["ruban-mouvement", "coupe-retro", "cygne-col-de-cygne", "cadenas-double-ajour", "goutte-asymetrique"]) {
+  assert.deepEqual(report.archivedGame.map((item) => item.id).sort(), [
+    "cadenas-ajoure",
+    "cygne",
+    "goutte",
+    "petite-voiture",
+    "ruban-ouvert",
+  ]);
+  for (const id of [
+    "ruban-mouvement",
+    "coupe-retro",
+    "cygne-col-de-cygne",
+    "cadenas-double-ajour",
+    "goutte-asymetrique",
+  ]) {
     assert.ok(!report.game.find((item) => item.id === id).completed, `Une ancienne preuve valide à tort ${id}`);
   }
 
@@ -261,14 +383,29 @@ export async function runAcademyPersistenceChecks(page) {
   assert.equal(await page.locator("#stage-frame").getAttribute("data-level-demo"), "angle-droit");
   await page.evaluate(() => window.BezierLab.loadLevel("capsule"));
   await settle(page);
-  assert.equal(await page.locator(".level-demo-cursor,.academy-lesson-cursor").count(), 0, "Une démo à la demande se lance seule");
+  assert.equal(
+    await page.locator(".level-demo-cursor,.academy-lesson-cursor").count(),
+    0,
+    "Une démo à la demande se lance seule",
+  );
   await page.evaluate(() => window.BezierLab.loadLevel("angle-droit"));
   await settle(page);
-  assert.equal(await page.locator(".level-demo-cursor,.academy-lesson-cursor").count(), 0, "Une seconde visite relance la démo");
+  assert.equal(
+    await page.locator(".level-demo-cursor,.academy-lesson-cursor").count(),
+    0,
+    "Une seconde visite relance la démo",
+  );
   await page.reload({ waitUntil: "networkidle" });
-  await page.evaluate(async () => { await window.BezierFeatures.load("level-demo"); window.BezierLab.loadLevel("angle-droit"); });
+  await page.evaluate(async () => {
+    await window.BezierFeatures.load("level-demo");
+    window.BezierLab.loadLevel("angle-droit");
+  });
   await settle(page);
-  assert.equal(await page.locator(".level-demo-cursor,.academy-lesson-cursor").count(), 0, "Le rechargement oublie la démo déjà vue");
+  assert.equal(
+    await page.locator(".level-demo-cursor,.academy-lesson-cursor").count(),
+    0,
+    "Le rechargement oublie la démo déjà vue",
+  );
   assert.ok(await page.evaluate(() => window.BezierLab.getState().progress.levels["angle-droit"].demoSeen));
   return { fullCoreResumed: true, optionalChallenges: true, legacyPreserved: true, firstVisitOnly: true };
 }

@@ -126,12 +126,7 @@
       throw new Error(`La sortie Worker dépasse la limite agrégée de ${MAX_CONTOURS} contours.`);
     }
     const ownershipBudget = { tests: 0 };
-    const owners = negative.map((hole) => nearestExteriorOwner(
-      positive,
-      hole,
-      "Trou d’offset",
-      ownershipBudget,
-    ));
+    const owners = negative.map((hole) => nearestExteriorOwner(positive, hole, "Trou d’offset", ownershipBudget));
     const budget = createBudget("La sortie Worker", MAX_TOTAL_OUTPUT_VERTICES);
     const packedPositive = positive.map((polyline, index) => packPolyline(polyline, `positive[${index}]`, budget));
     const packedNegative = negative.map((polyline, index) => packPolyline(polyline, `negative[${index}]`, budget));
@@ -151,12 +146,7 @@
       throw new Error(`La sortie Worker dépasse la limite agrégée de ${MAX_CONTOURS} contours.`);
     }
     const ownershipBudget = { tests: 0 };
-    const owners = negative.map((hole) => nearestExteriorOwner(
-      positive,
-      hole,
-      "Trou booléen",
-      ownershipBudget,
-    ));
+    const owners = negative.map((hole) => nearestExteriorOwner(positive, hole, "Trou booléen", ownershipBudget));
     const budget = createBudget("La sortie Worker", MAX_TOTAL_OUTPUT_VERTICES);
     const packedPositive = positive.map((polyline, index) => packPolyline(polyline, `positive[${index}]`, budget));
     const packedNegative = negative.map((polyline, index) => packPolyline(polyline, `negative[${index}]`, budget));
@@ -212,8 +202,11 @@
         throw new Error(`Un offset exige entre 1 et ${MAX_CONTOURS} contours.`);
       }
       const inputBudget = createBudget("L’entrée Worker", MAX_TOTAL_INPUT_VERTICES);
-      const contours = packedContours.map((item, index) => unpackPolyline(engine, item, `contours[${index}]`, inputBudget));
-      if (contours.some((contour) => !contour.isClosed)) throw new Error("Un offset de Shape exige des contours fermés.");
+      const contours = packedContours.map((item, index) =>
+        unpackPolyline(engine, item, `contours[${index}]`, inputBudget),
+      );
+      if (contours.some((contour) => !contour.isClosed))
+        throw new Error("Un offset de Shape exige des contours fermés.");
       const distance = finiteNumber(message.payload?.distance, "distance");
       return packShape(engine.Shape.fromPlines(contours).parallelOffset(distance, message.payload?.options || {}));
     }
@@ -225,7 +218,8 @@
       const distance = finiteNumber(message.payload?.distance, "distance");
       const outputBudget = createBudget("La sortie Worker", MAX_TOTAL_OUTPUT_VERTICES);
       return {
-        contours: contour.parallelOffset(distance, message.payload?.options || {})
+        contours: contour
+          .parallelOffset(distance, message.payload?.options || {})
           .map((polyline, index) => packPolyline(polyline, `contours[${index}]`, outputBudget)),
         open: true,
       };

@@ -12,7 +12,8 @@
   function parStatus(level, entry = {}) {
     if (!entry.completed) return { status: "todo", badge: "", label: "À faire" };
     if (!Number.isFinite(entry.bestNodes)) return { status: "done", badge: "✓", label: "Validé" };
-    if (entry.bestNodes < level.idealNodes) return { status: "under", badge: "★", label: `Sous le par (−${level.idealNodes - entry.bestNodes})` };
+    if (entry.bestNodes < level.idealNodes)
+      return { status: "under", badge: "★", label: `Sous le par (−${level.idealNodes - entry.bestNodes})` };
     if (entry.bestNodes === level.idealNodes) return { status: "par", badge: "★", label: "Par parfait" };
     return { status: "over", badge: "✓", label: `Par +${entry.bestNodes - level.idealNodes}` };
   }
@@ -126,32 +127,39 @@
 
   function renderTabs() {
     const list = dialog.querySelector(".campaign-tabs");
-    list.replaceChildren(...Object.values(tracks()).map((track) => {
-      const tab = document.createElement("button");
-      tab.type = "button";
-      tab.className = "campaign-tab";
-      tab.setAttribute("role", "tab");
-      tab.dataset.trackId = track.id;
-      tab.textContent = track.label;
-      const selected = track.id === currentTrackId;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      tab.addEventListener("click", () => { currentTrackId = track.id; render(); });
-      tab.addEventListener("keydown", (event) => {
-        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-        event.preventDefault();
-        const ids = Object.keys(tracks());
-        const next = ids[(ids.indexOf(currentTrackId) + (event.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length];
-        currentTrackId = next;
-        render();
-        dialog.querySelector(`.campaign-tab[data-track-id="${next}"]`)?.focus();
-      });
-      return tab;
-    }));
+    list.replaceChildren(
+      ...Object.values(tracks()).map((track) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "campaign-tab";
+        tab.setAttribute("role", "tab");
+        tab.dataset.trackId = track.id;
+        tab.textContent = track.label;
+        const selected = track.id === currentTrackId;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        tab.addEventListener("click", () => {
+          currentTrackId = track.id;
+          render();
+        });
+        tab.addEventListener("keydown", (event) => {
+          if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const ids = Object.keys(tracks());
+          const next =
+            ids[(ids.indexOf(currentTrackId) + (event.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length];
+          currentTrackId = next;
+          render();
+          dialog.querySelector(`.campaign-tab[data-track-id="${next}"]`)?.focus();
+        });
+        return tab;
+      }),
+    );
   }
 
   function verdict(summary) {
-    if (!summary.validated) return "Aucun niveau validé pour l’instant. Chaque réussite ajoute sa silhouette à la planche.";
+    if (!summary.validated)
+      return "Aucun niveau validé pour l’instant. Chaque réussite ajoute sa silhouette à la planche.";
     if (summary.complete && summary.measured === summary.total && summary.delta <= 0) {
       return summary.delta < 0
         ? `Parcours terminé sous le par : ${Math.abs(summary.delta)} nœud${Math.abs(summary.delta) > 1 ? "s" : ""} de moins que l’objectif.`
@@ -175,36 +183,43 @@
       ["Étoiles", `${summary.perfect + summary.under} ★`],
       ["Précision", summary.averageScore == null ? "—" : `${summary.averageScore} / 100`],
     ];
-    dialog.querySelector("#campaign-stats").replaceChildren(...stats.map(([term, value]) => {
-      const item = document.createElement("div");
-      const dt = document.createElement("dt");
-      dt.textContent = term;
-      const dd = document.createElement("dd");
-      dd.textContent = value;
-      item.append(dt, dd);
-      return item;
-    }));
-    dialog.querySelector("#campaign-grid").replaceChildren(...summary.rows.map((row) => {
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `campaign-plate is-${row.status}`;
-      button.dataset.levelId = row.level.id;
-      button.setAttribute("aria-label", `${row.level.title}, ${row.label}${Number.isFinite(row.entry.bestNodes) ? `, record ${row.entry.bestNodes} nœuds` : ""}, par ${row.level.idealNodes}. Ouvrir le niveau.`);
-      const title = document.createElement("span");
-      title.className = "campaign-plate-title";
-      title.textContent = row.level.title;
-      const meta = document.createElement("small");
-      meta.textContent = nodesLine(row);
-      const badge = document.createElement("b");
-      badge.className = "campaign-badge";
-      badge.setAttribute("aria-hidden", "true");
-      badge.textContent = row.badge;
-      button.append(plateSvg(row), badge, title, meta);
-      button.addEventListener("click", () => openLevel(track.id, row.level.id));
-      item.append(button);
-      return item;
-    }));
+    dialog.querySelector("#campaign-stats").replaceChildren(
+      ...stats.map(([term, value]) => {
+        const item = document.createElement("div");
+        const dt = document.createElement("dt");
+        dt.textContent = term;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        item.append(dt, dd);
+        return item;
+      }),
+    );
+    dialog.querySelector("#campaign-grid").replaceChildren(
+      ...summary.rows.map((row) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `campaign-plate is-${row.status}`;
+        button.dataset.levelId = row.level.id;
+        button.setAttribute(
+          "aria-label",
+          `${row.level.title}, ${row.label}${Number.isFinite(row.entry.bestNodes) ? `, record ${row.entry.bestNodes} nœuds` : ""}, par ${row.level.idealNodes}. Ouvrir le niveau.`,
+        );
+        const title = document.createElement("span");
+        title.className = "campaign-plate-title";
+        title.textContent = row.level.title;
+        const meta = document.createElement("small");
+        meta.textContent = nodesLine(row);
+        const badge = document.createElement("b");
+        badge.className = "campaign-badge";
+        badge.setAttribute("aria-hidden", "true");
+        badge.textContent = row.badge;
+        button.append(plateSvg(row), badge, title, meta);
+        button.addEventListener("click", () => openLevel(track.id, row.level.id));
+        item.append(button);
+        return item;
+      }),
+    );
     dialog.querySelector("#campaign-export").disabled = !summary.validated;
   }
 
@@ -228,7 +243,7 @@
 
   function open(trackId) {
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    currentTrackId = (typeof trackId === "string" && tracks()[trackId]) ? trackId : (activeTrackId() || currentTrackId);
+    currentTrackId = typeof trackId === "string" && tracks()[trackId] ? trackId : activeTrackId() || currentTrackId;
     const picker = document.getElementById("stage-level-picker");
     if (picker?.matches?.(":popover-open")) {
       returnFocus = document.getElementById("stage-levels-button") || returnFocus;
@@ -275,19 +290,46 @@
     background.setAttribute("fill", "#f6f4ee");
     svg.append(background);
     text(20, 52, `${track.label} · bilan`, { "font-size": "30", "font-weight": "700", fill: "#15171a" });
-    text(20, 86, `${summary.validated}/${summary.total} formes validées · ${summary.measured ? `${summary.nodes} nœuds pour un par de ${summary.par} (${signed(summary.delta)})` : "aucun record"} · ${summary.perfect + summary.under} ★`, { "font-size": "16", fill: "#4a4d52" });
-    text(20, 110, "Gris : contour cible · noir : votre tracé validé avec le moins de nœuds", { "font-size": "12", fill: "#7a7c80" });
+    text(
+      20,
+      86,
+      `${summary.validated}/${summary.total} formes validées · ${summary.measured ? `${summary.nodes} nœuds pour un par de ${summary.par} (${signed(summary.delta)})` : "aucun record"} · ${summary.perfect + summary.under} ★`,
+      { "font-size": "16", fill: "#4a4d52" },
+    );
+    text(20, 110, "Gris : contour cible · noir : votre tracé validé avec le moins de nœuds", {
+      "font-size": "12",
+      fill: "#7a7c80",
+    });
     summary.rows.forEach((row, index) => {
       const x = 20 + (index % columns) * cellWidth;
       const y = header + Math.floor(index / columns) * cellHeight;
       const frame = document.createElementNS(SVG_NS, "rect");
-      for (const [name, value] of Object.entries({ x: x + 6, y, width: cellWidth - 12, height: cellHeight - 14, rx: 12, fill: "#ffffff", stroke: "#e2dfd6" })) frame.setAttribute(name, String(value));
+      for (const [name, value] of Object.entries({
+        x: x + 6,
+        y,
+        width: cellWidth - 12,
+        height: cellHeight - 14,
+        rx: 12,
+        fill: "#ffffff",
+        stroke: "#e2dfd6",
+      }))
+        frame.setAttribute(name, String(value));
       svg.append(frame);
       const plate = plateSvg(row, { forExport: true });
-      for (const [name, value] of Object.entries({ x: x + 16, y: y + 10, width: cellWidth - 32, height: cellHeight - 76 })) plate.setAttribute(name, String(value));
+      for (const [name, value] of Object.entries({
+        x: x + 16,
+        y: y + 10,
+        width: cellWidth - 32,
+        height: cellHeight - 76,
+      }))
+        plate.setAttribute(name, String(value));
       plate.removeAttribute("aria-hidden");
       svg.append(plate);
-      text(x + 18, y + cellHeight - 44, `${row.badge ? `${row.badge} ` : ""}${row.level.title}`, { "font-size": "15", "font-weight": "700", fill: row.status === "todo" ? "#9a9ca0" : "#15171a" });
+      text(x + 18, y + cellHeight - 44, `${row.badge ? `${row.badge} ` : ""}${row.level.title}`, {
+        "font-size": "15",
+        "font-weight": "700",
+        fill: row.status === "todo" ? "#9a9ca0" : "#15171a",
+      });
       text(x + 18, y + cellHeight - 24, `${nodesLine(row)} · ${row.label}`, { "font-size": "12", fill: "#5d6066" });
     });
     return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(svg)}\n`;
@@ -304,7 +346,11 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    global.BezierLab?.notify?.("Planche exportée", `${tracks()[trackId]?.label || "Parcours"} enregistré en SVG.`, "success");
+    global.BezierLab?.notify?.(
+      "Planche exportée",
+      `${tracks()[trackId]?.label || "Parcours"} enregistré en SVG.`,
+      "success",
+    );
     return true;
   }
 

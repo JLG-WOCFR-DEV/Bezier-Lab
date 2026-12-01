@@ -20,7 +20,8 @@ export async function buildBrowserResources(root, checkOnly) {
   };
   for (const [name, content] of Object.entries(outputs)) {
     if (checkOnly) {
-      if (await read(name).catch(() => null) !== content) throw new Error(`${name} doit être régénéré avec npm run build:standalone.`);
+      if ((await read(name).catch(() => null)) !== content)
+        throw new Error(`${name} doit être régénéré avec npm run build:standalone.`);
     } else await writeFile(path.join(root, name), content);
   }
 }

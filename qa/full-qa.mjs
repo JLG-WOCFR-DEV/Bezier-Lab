@@ -16,14 +16,22 @@ async function writeRun(value) {
 }
 
 async function writeStatusReport(status, detail = {}) {
-  await writeFile(reportPath, `${JSON.stringify({
-    format: "bezier-lab-qa-report",
-    version: packageJson.version,
-    runStatus: status,
-    generatedAt: new Date().toISOString(),
-    summary: { passed: false },
-    ...detail,
-  }, null, 2)}\n`, "utf8");
+  await writeFile(
+    reportPath,
+    `${JSON.stringify(
+      {
+        format: "bezier-lab-qa-report",
+        version: packageJson.version,
+        runStatus: status,
+        generatedAt: new Date().toISOString(),
+        summary: { passed: false },
+        ...detail,
+      },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
 }
 
 async function run(label, command, args) {
@@ -81,7 +89,8 @@ async function main() {
     ];
     const requiredDistributionScenarios = ["Version autonome HTTP et file"];
     for (const name of [...requiredAccessibilityScenarios, ...requiredDistributionScenarios]) {
-      if (!inventory.functionalScenarios.includes(name)) throw new Error(`Scénario de preuve absent de l’inventaire : ${name}`);
+      if (!inventory.functionalScenarios.includes(name))
+        throw new Error(`Scénario de preuve absent de l’inventaire : ${name}`);
     }
 
     const generatedAt = new Date().toISOString();
@@ -137,7 +146,11 @@ async function main() {
     await writeRun(execution);
     console.log(`\n✓ Preuve QA provisoire : ${sourceAfter.digest.slice(0, 12)}… (${sourceAfter.files} sources)`);
 
-    await run("Rapport candidat dérivé du run réussi", node, ["qa/report-consistency.mjs", "--update", "--allow-provisional"]);
+    await run("Rapport candidat dérivé du run réussi", node, [
+      "qa/report-consistency.mjs",
+      "--update",
+      "--allow-provisional",
+    ]);
     await run("Standalone candidat régénéré avec les rapports", node, ["scripts/build-standalone.mjs"]);
     await run("Cohérence du rapport candidat", node, ["qa/report-consistency.mjs", "--allow-provisional"]);
     await run("Déterminisme du standalone candidat", node, ["scripts/build-standalone.mjs", "--check"]);
@@ -150,7 +163,9 @@ async function main() {
     await run("Cohérence finale du rapport QA", node, ["qa/report-consistency.mjs"]);
     await run("Déterminisme final du standalone", node, ["scripts/build-standalone.mjs", "--check"]);
 
-    console.log(`\n✓ QA complète validée : ${inventory.browserTests.length} tests, ${inventory.functionalScenarios.length} smokes, ${inventory.visualReferences.length} visuels.`);
+    console.log(
+      `\n✓ QA complète validée : ${inventory.browserTests.length} tests, ${inventory.functionalScenarios.length} smokes, ${inventory.visualReferences.length} visuels.`,
+    );
   } catch (error) {
     await writeRun({
       format: "bezier-lab-qa-run",
