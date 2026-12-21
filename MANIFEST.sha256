@@ -12,7 +12,7 @@ d110cefe375516cefe9496fd63d873dc1c3bdc92902477af397b95132ee416dd  ./assets/bezie
 c576f12f9d65a359820aff5e2595c90e2a46e6f3a94b5d6818fd8596adb89ec6  ./assets/figma-icon.svg
 10e8c7b7ceef27fbad3bce479b3e07cdf80f1b4568656a5129cdb822c12ae94e  ./assets/illustrator-icon.svg
 8a2f380e499cc4447787724ff63b5d5a413debbdfd613d3fe9a825df26fe23c5  ./ATELIER-NIVEAUX.md
-7e0eed0467b9e769342a6f80d632408c63b7a4eddde45ae059e49582aef73eb1  ./bezier-lab-standalone.html
+41bbbc92080f7539f2b61e1a193b4e8fc73c2cff80cd650584755299df0d2dc1  ./bezier-lab-standalone.html
 71efd02c1b5b4483406bc59e384f8aa0fba346967d71ed01c770c149e07a58b8  ./beziers-originals/01-angle-shape.svg
 2214e5826587e1951d27cc00f8d65f42211dd851ac0271bd66fecacf097ba88e  ./beziers-originals/02-house.svg
 93484fe310e1490c0cdf03eaf9c3bf03e3c39d685bfc1ad175d1a744e2f0d184  ./beziers-originals/03-circle-shape.svg
@@ -39,7 +39,7 @@ e4bd946cdde79432f4d0479b3c59132edbea7e9c7c357ba802301433c167f3da  ./css/academy.
 ca5aed348b39e61914bed28f4c3b27e9dfa271b9321339819b2660c2326222b4  ./css/brief.css
 ec9e203b87876837f81046b13abd79801ec3756c855808649182a3316762a72e  ./css/campaign.css
 e1a197dc79d5c77cd9a0394feb5e44b317e62e1a34c7e8d99f4787f82f60de11  ./css/continuation.css
-1fa638e3ebfdc5fcdbb90c862d2143abaa9461bfd424b1ab8b5a52f2bc5ddb1c  ./css/course.css
+8459c0e3f63d290e5308aeeb9a0a6a6835bedf7877afe2b7e8953ef4e3713388  ./css/course.css
 48689fb8aa515b222cad80bdf17d65ffccc379fb7adad126d5c84296b689c505  ./css/feedback-position.css
 bc4d608e824f2e9b5f837400551cfef0ce3dd1b01521c4e5467ff2b18c8af12f  ./css/learning.css
 f3cba27c56013d69749d5c090e8f5494349b07b2edd4221d6114b39d6520542f  ./css/level-demo.css
@@ -82,7 +82,7 @@ b668d866301d59f8c01772cb73282e4c8dc3bf30691be76f8470f6c3648bb7c5  ./levels.js
 7f70ed5a1dd509de6f269de4c0550886ccb3bc10689aa0a36e2c58574804e51e  ./modules/brief.js
 626f4561a6e8f49e88ef57c4684fdaf5249a38adb730fd07dc39843149da1ec8  ./modules/campaign.js
 13e3ea1a09b14750f301b0ba3b6e350ce9bf94aed5bc8ca350e7b380d76c6091  ./modules/continuation.js
-5290e65e7720d8746f7ed83b440878ee0332acd6ae1d5305e5b87dfc67ea1926  ./modules/course.js
+afcf6a9e08993192f90472f2f5deeead4806674b72b578849b1b3f03c1a5858f  ./modules/course.js
 5edb872f568cc88abae9c82af3ccde72cf0086dc2c0b1ae6326a78db48e25bc2  ./modules/feedback-position.js
 489cfcccbc5d14ba92e05c9ab1490a41ec174727f7762673205cb9115cc0b1cb  ./modules/learning.js
 2b6a0ac2651bd4412ab5a301a2bbcb619898fdcc8c0f37bb2594c89cf4d90217  ./modules/level-artwork.js
@@ -107,7 +107,7 @@ cafc53f19a408a1265ff11bae948b20ed772f0dbc23ea7a30e09c02521848cbf  ./parcours_ess
 b9fb5e8de827ed78a6272edf071f2029f77408565a7be3a72bc2d9dfb77169c0  ./PARCOURS-AUTONOME.md
 9dd1add451301d0a77cfa62ccbd3bbaaeff2536c22743f2a96c0e03aa6f95e9e  ./pen-catalog.js
 44b6e59db35e729abaaec7c8825e419faab3ba45e6bd6e176350c5bb0fb049e8  ./perf.js
-a736e44e3f828a9aff88bb75bdee8b6cd695fe0d0973111fd99202f0b32f1aea  ./PERFORMANCE-RESULTS.json
+d08f254fb5ab54e89f8118072db025f36781a4f8c475132a1f2d1326e96b23a7  ./PERFORMANCE-RESULTS.json
 bab1032194f6d1a2734f4569f74eb53f7d9830f7bcf87627bb30fb41d32da8b7  ./performance.html
 cac781d75ab90c48d325eb904b1da881122fb4b19a087d25d766588f14fe8483  ./PERFORMANCE.md
 afa0935e9cabf7f89b11e242154adb81d469df1379d8dad4ed4267c26141b7b6  ./previews/course-anatomy-1440.png
@@ -134,7 +134,7 @@ d724b8ba8e3b4021f0fdbdbe1df2851dc8d231b67c706daaed3ed9eba02d21f3  ./previews/pre
 3f20bf8a435ee96b5f6186d38dbd413c19b53b08fbf59da357c87c60fe0190e6  ./previews/preview-performance-hud-ultrawide.png
 8292d3c815c7350104f88dd9dc6e619706f055185c295e068cbfaf32e9ccc928  ./previews/preview-performance-mobile.png
 927818fb6770882e114989e5752232b0391767e0021a7dfaebc959c412cdf312  ./PRODUCT.md
-7f50c0b4e614de2dd40ea0c67c5ac35fe68f176ba8bca0efdea7de856e1c28e4  ./QA-PERFORMANCE.json
+a59678418ee85e7688ae0ff46d9cf79d780d120bc1e6cfd969788581487aee89  ./QA-PERFORMANCE.json
 45e0462bba95d4ff17b7893ab201ce5ab49bb11e0e2a3e07f3888ab09d6ee8ab  ./QA-REPORT.json
 04699ea61f15b283abaa861a72ac6cca7a6aabf0bfa5a1f89ab52159e115e8f9  ./qa/academy-contours-baselines.json
 ab2a064742791bf835685336362b2a5a72f806d49b9aa7f62b4741c3c82adb6b  ./qa/academy-curriculum.mjs
@@ -167,11 +167,11 @@ e5147553c1c17ce002592feed9afc7007cf67c3b0fff248d24ae8aadd0930ca5  ./qa/design-qa
 4fa7b7fe0eb11fc2b057453bd8819d5d8b3441112f350828921dee79d44306e0  ./qa/geometry-fixtures.json
 8f521090a8387f2a5b723e7c8efad94a3329ceeea1e89f233a60fe60e1fcb2e4  ./qa/lot2.mjs
 c081647c43fd1467aa99ae188914587f5ed1bf5a6be55ab00ae895101ee3c315  ./qa/performance-budget.mjs
-041395f9cb2f6719c9ab6c5e31c5f68ac5e47f4ee8ea34a02ab38c17052d012f  ./qa/qa-inventory.json
+7610027a1e72f7ddc106fbe1197e1bcf24ee96a4bb3635c448546afe206ce8f5  ./qa/qa-inventory.json
 32c17459a3eb7afdfb06d9dd94973474c888e9019d15599c40d119b1d75dd3e1  ./qa/qa-proof.mjs
 731d4a36f63e913cfd56ddeefa10351014e73d314539879efd0bf30a0177dbf5  ./qa/qa-run.json
 58976e9956c19da5fc6ceaa9ff85e61a30a95e0f3642e52069e4444b291ac8c2  ./qa/report-consistency.mjs
-f35455122af42820b3a650a8d60a937e71b69f3c81e042c790086b77198d0dd3  ./qa/smoke.mjs
+f3890911ec0f22797681148e3e1a96ad0c368b7189a286c3eecf52e1332fd6f7  ./qa/smoke.mjs
 5bb9b612e4999b7b6031932d120b5629b1aced9d6fce0f0e85cd2113fd0cfe77  ./qa/splash-interaction.mjs
 cae23490921de5f8aa09f3b45c6c4bb1ac71eb03869184f36207305f41fbff7c  ./qa/tutorial-controller.mjs
 12bb90aea948d267334b3d3fc085a9bead9349cb1b81aad8e3243009bfe09544  ./qa/tutorial-lessons.mjs
@@ -200,9 +200,9 @@ d40de68bfdb528176b3e3f443ee02177ab9776b73354504c95a1feea7d12afbb  ./qa/visual-ba
 803bb3b422ec6bcc434aaa9a3b3037dbc21e780c5b430c93d8f5ef307270a0fc  ./qa/visual-baselines/desktop-comparison-replay.png
 2ff44f7576ad880e4de968b05daf34ae9851d8856806f9abed87fa5d5596132d  ./qa/visual-baselines/desktop-context-dark.png
 b29bc0eeae22369c1b2e7d802cccdf31d856520c5d81900e60377615dd382e49  ./qa/visual-baselines/desktop-context-light.png
-e7930d21a258ee0393fcf42b9c578a943bde83a0777b6064420d0b41176c8807  ./qa/visual-baselines/desktop-course-beyond-overlay.png
+c71be1ac2f6be90fcbe13b124cd0d39e1aeb6fba01d0c6fe2a2fc9b03ca9a131  ./qa/visual-baselines/desktop-course-beyond-overlay.png
 1996a24a9c23e1d48c8fa04743c003bcadd258ee5e87f5d293c08ad5b34241fc  ./qa/visual-baselines/desktop-course-casteljau-insert.png
-944acce222b7ce202ab8a3ce7bad59f073584cebb093bfdc15743bf8aa36dfd3  ./qa/visual-baselines/desktop-course-circle-compare.png
+dcb18947c771f258e1c9f4fd89ba97c12c99db6249400af795e99e21b85dbf0b  ./qa/visual-baselines/desktop-course-circle-compare.png
 e928e04a8ba858f4ed81305d8ec719697c07c1a8dd8f4148147db2aed6616ba9  ./qa/visual-baselines/desktop-course-curvature-comb.png
 878b28d89f6ce4dd2d431e1f96ca676e032d691161cd64d2c628bc353c44f8ec  ./qa/visual-baselines/desktop-course-mirrors.png
 3ddf87e27f02ebebcc12414a18cf74c8d9a94eabe37103ee08aba8b89eb17e09  ./qa/visual-baselines/desktop-demo-circle.png
@@ -261,7 +261,7 @@ d70af70ab919787b90589a703fbc75535bde3e13087599c4bb652306edc471be  ./skills/bezie
 c0e82f835bf55d6e5ac77c22d60915ed3a104e36d54b57d5f50b8286501e1e3e  ./storage-loader.js
 2a0fc59e777912c6ae1cc49605b84b16d6af28462a7f394514066523a6de4fae  ./storage.js
 db4c13e6ec46a9758545289d6abb0db94f2d36a5b710349399fc90d77e33c1a2  ./styles.css
-c2aa8ca0c0ff6f9f8552485dc2a440fb23bf60016e9a2e3cfb37756ad4a839ca  ./tests.html
+a9adc17bce5c9635a36f22ba53cc63c31d9773a8fca810c9a3671ec44c5cae3d  ./tests.html
 38bdb953826422fa7c80cb67243e428f201dd344c2abe2b2cc390c2df94bbff5  ./TUTORIEL.md
 68652d7ea9324f837cd5d18b3a468c9b4a2e144c91403fa97ab2cee909e8d01f  ./vendor/cavalier-contours/cavalier-contours.iife.js
 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a  ./vendor/cavalier-contours/LICENSE-APACHE

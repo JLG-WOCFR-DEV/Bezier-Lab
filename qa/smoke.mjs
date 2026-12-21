@@ -6005,6 +6005,23 @@ await check("Le cours redessine la courbe après un drag et superpose les famill
         (await page.locator("#course-stage [data-course-circle]").count()) === 3,
         "Exact, rationnelle et cubique doivent être visibles",
       );
+      await page.locator("#course-splines-toggle").click();
+      assert(
+        (await page.locator("#course-stage [data-course-spline]").count()) === 3,
+        "CubicC2, Hobby et κ-Curve doivent être superposées",
+      );
+      assert(
+        (await page.locator("#course-stage [data-course-comb]").count()) === 1,
+        "Le peigne de courbure des splines d’interpolation doit être affiché",
+      );
+      const splinesNote = await page.locator("[data-course-splines-note='true']").textContent();
+      assert(
+        /segments/i.test(splinesNote) && /courbure/i.test(splinesNote),
+        "La note de comparaison des splines est absente",
+      );
+      await page.locator("#course-spline-closed-toggle").click();
+      const closedPath = await page.locator("#course-stage [data-course-spline='cubicc2']").getAttribute("d");
+      assert(closedPath && closedPath.endsWith("Z"), "Le mode boucle fermée doit fermer le chemin SVG avec Z");
       assert(errors.length === 0, errors.join("\n"));
       return { offsetGrab, anatomyDrag, overlayCount, overlayDrag };
     },

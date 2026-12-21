@@ -483,6 +483,492 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Solveurs de splines d’interpolation (CubicC2, Hobby, Adobe κ-Curves).
+  // Portage JavaScript fidèle de https://github.com/aurimasg/splines
+  // (Licence MIT — Aurimas Gasiulis), exécuté uniquement dans ce module différé.
+  // ---------------------------------------------------------------------------
+
+  function deduplicateKnots(points, closed = false, eps = 1e-6) {
+    const clean = [];
+    for (const pt of points || []) {
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+      const prev = clean[clean.length - 1];
+      if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) > eps) {
+        clean.push({ x: Number(pt.x), y: Number(pt.y) });
+      }
+    }
+    if (closed && clean.length > 1) {
+      const first = clean[0];
+      const last = clean[clean.length - 1];
+      if (Math.hypot(first.x - last.x, first.y - last.y) <= eps) clean.pop();
+    }
+    return clean;
+  }
+
+  function linearCubicSegment(a, b) {
+    return [a, lerpPoint(a, b, 1 / 3), lerpPoint(a, b, 2 / 3), b];
+  }
+
+  function solveTridiagonal(a, b, c, d) {
+    const n = b.length;
+    const cPrime = new Float64Array(n);
+    const dPrime = new Float64Array(n);
+    const x = new Float64Array(n);
+    const b0 = Math.abs(b[0]) > 1e-12 ? b[0] : 1e-12;
+    cPrime[0] = n > 1 ? c[0] / b0 : 0;
+    dPrime[0] = d[0] / b0;
+    for (let i = 1; i < n; i += 1) {
+      const denom = b[i] - a[i] * cPrime[i - 1];
+      const safe = Math.abs(denom) > 1e-12 ? denom : 1e-12;
+      cPrime[i] = i < n - 1 ? c[i] / safe : 0;
+      dPrime[i] = (d[i] - a[i] * dPrime[i - 1]) / safe;
+    }
+    x[n - 1] = dPrime[n - 1];
+    for (let i = n - 2; i >= 0; i -= 1) {
+      x[i] = dPrime[i] - cPrime[i] * x[i + 1];
+    }
+    return x;
+  }
+
+  function solveTridiagonalCyclic(a, b, c, d) {
+    const n = b.length;
+    if (n <= 1) return solveTridiagonal(a, b, c, d);
+    if (n === 2) {
+      return solveTridiagonal(Float64Array.from([0, a[1] + c[1]]), b, Float64Array.from([a[0] + c[0], 0]), d);
+    }
+    const firstSub = a[0];
+    const lastSuper = c[n - 1];
+    if (Math.abs(firstSub) < 1e-12 && Math.abs(lastSuper) < 1e-12) {
+      return solveTridiagonal(a, b, c, d);
+    }
+    const diag = Float64Array.from(b);
+    diag[0] -= firstSub;
+    diag[n - 1] -= lastSuper;
+    const update = new Float64Array(n);
+    update[0] = firstSub;
+    update[n - 1] = lastSuper;
+    const z = solveTridiagonal(a, diag, c, update);
+    const x = solveTridiagonal(a, diag, c, d);
+    const denom = 1 + z[0] + z[n - 1];
+    const factor = Math.abs(denom) > 1e-12 ? (x[0] + x[n - 1]) / denom : 0;
+    for (let i = 0; i < n; i += 1) x[i] -= factor * z[i];
+    return x;
+  }
+
+  function solveCubicC2(points, { closed = false } = {}) {
+    const knots = deduplicateKnots(points, closed);
+    if (knots.length < 2) return [];
+    if (knots.length < 3) {
+      return closed
+        ? [linearCubicSegment(knots[0], knots[1]), linearCubicSegment(knots[1], knots[0])]
+        : [linearCubicSegment(knots[0], knots[1])];
+    }
+    if (closed) {
+      const n = knots.length;
+      const a = new Float64Array(n).fill(1);
+      const b = new Float64Array(n).fill(4);
+      const c = new Float64Array(n).fill(1);
+      const dx = new Float64Array(n);
+      const dy = new Float64Array(n);
+      for (let i = 0; i < n; i += 1) {
+        const next = knots[(i + 1) % n];
+        dx[i] = 4 * knots[i].x + 2 * next.x;
+        dy[i] = 4 * knots[i].y + 2 * next.y;
+      }
+      const p1x = solveTridiagonalCyclic(a, b, c, dx);
+      const p1y = solveTridiagonalCyclic(a, b, c, dy);
+      return Array.from({ length: n }, (_, i) => {
+        const j = (i + 1) % n;
+        return [
+          knots[i],
+          { x: p1x[i], y: p1y[i] },
+          { x: 2 * knots[j].x - p1x[j], y: 2 * knots[j].y - p1y[j] },
+          knots[j],
+        ];
+      });
+    }
+    const n = knots.length - 1;
+    const a = new Float64Array(n);
+    const b = new Float64Array(n);
+    const c = new Float64Array(n);
+    const dx = new Float64Array(n);
+    const dy = new Float64Array(n);
+    a[0] = 0;
+    b[0] = 2;
+    c[0] = 1;
+    dx[0] = knots[0].x + 2 * knots[1].x;
+    dy[0] = knots[0].y + 2 * knots[1].y;
+    for (let i = 1; i < n - 1; i += 1) {
+      a[i] = 1;
+      b[i] = 4;
+      c[i] = 1;
+      dx[i] = 4 * knots[i].x + 2 * knots[i + 1].x;
+      dy[i] = 4 * knots[i].y + 2 * knots[i + 1].y;
+    }
+    const r = n - 1;
+    a[r] = 2;
+    b[r] = 7;
+    c[r] = 0;
+    dx[r] = 8 * knots[r].x + knots[n].x;
+    dy[r] = 8 * knots[r].y + knots[n].y;
+    const p1x = solveTridiagonal(a, b, c, dx);
+    const p1y = solveTridiagonal(a, b, c, dy);
+    return Array.from({ length: n }, (_, i) => {
+      const cp1 = { x: p1x[i], y: p1y[i] };
+      const cp2 =
+        i < r
+          ? { x: 2 * knots[i + 1].x - p1x[i + 1], y: 2 * knots[i + 1].y - p1y[i + 1] }
+          : { x: (knots[n].x + p1x[r]) / 2, y: (knots[n].y + p1y[r]) / 2 };
+      return [knots[i], cp1, cp2, knots[i + 1]];
+    });
+  }
+
+  function hobbyVelocity(a, b) {
+    const sa = Math.sin(a);
+    const sb = Math.sin(b);
+    const ca = Math.cos(a);
+    const cb = Math.cos(b);
+    const s5 = Math.sqrt(5);
+    const num = 4 + Math.SQRT2 * 2 * (sa - sb / 16) * (sb - sa / 16) * (ca - cb);
+    const den = 2 + (s5 - 1) * ca + (3 - s5) * cb;
+    return Math.abs(den) > 1e-12 ? num / den : 1;
+  }
+
+  function rotateVector(x, y, sin, cos) {
+    return { x: x * cos - y * sin, y: x * sin + y * cos };
+  }
+
+  function solveHobby(points, { closed = false, omega = 1 } = {}) {
+    const knots = deduplicateKnots(points, closed);
+    if (knots.length < 2) return [];
+    if (knots.length < 3) {
+      return closed
+        ? [linearCubicSegment(knots[0], knots[1]), linearCubicSegment(knots[1], knots[0])]
+        : [linearCubicSegment(knots[0], knots[1])];
+    }
+    const segCount = closed ? knots.length : knots.length - 1;
+    const dx = new Float64Array(segCount);
+    const dy = new Float64Array(segCount);
+    const D = new Float64Array(segCount);
+    for (let i = 0; i < segCount; i += 1) {
+      const next = knots[(i + 1) % knots.length];
+      dx[i] = next.x - knots[i].x;
+      dy[i] = next.y - knots[i].y;
+      D[i] = Math.max(1e-9, Math.hypot(dx[i], dy[i]));
+    }
+    if (closed) {
+      const n = knots.length;
+      const gamma = new Float64Array(n);
+      for (let i = 0; i < n; i += 1) {
+        const k = (i + n - 1) % n;
+        const rot = rotateVector(dx[i], dy[i], -dy[k] / D[k], dx[k] / D[k]);
+        gamma[i] = Math.atan2(rot.y, rot.x);
+      }
+      const a = new Float64Array(n);
+      const b = new Float64Array(n);
+      const c = new Float64Array(n);
+      const d = new Float64Array(n);
+      for (let i = 0; i < n; i += 1) {
+        const j = (i + 1) % n;
+        const k = (i + n - 1) % n;
+        a[i] = 1 / D[k];
+        b[i] = (2 * D[k] + 2 * D[i]) / (D[k] * D[i]);
+        c[i] = 1 / D[i];
+        d[i] = -(2 * gamma[i] * D[i] + gamma[j] * D[k]) / (D[k] * D[i]);
+      }
+      const alpha = solveTridiagonalCyclic(a, b, c, d);
+      return Array.from({ length: n }, (_, i) => {
+        const j = (i + 1) % n;
+        const beta = -gamma[j] - alpha[j];
+        const lenA = (hobbyVelocity(alpha[i], beta) * D[i]) / 3;
+        const lenB = (hobbyVelocity(beta, alpha[i]) * D[i]) / 3;
+        const u0 = normalizeVector(rotateVector(dx[i], dy[i], Math.sin(alpha[i]), Math.cos(alpha[i])));
+        const u1 = normalizeVector(rotateVector(dx[i], dy[i], Math.sin(-beta), Math.cos(-beta)));
+        return [
+          knots[i],
+          { x: knots[i].x + u0.x * lenA, y: knots[i].y + u0.y * lenA },
+          { x: knots[j].x - u1.x * lenB, y: knots[j].y - u1.y * lenB },
+          knots[j],
+        ];
+      });
+    }
+    const n = segCount;
+    const gamma = new Float64Array(n + 1);
+    for (let i = 1; i < n; i += 1) {
+      const rot = rotateVector(dx[i], dy[i], -dy[i - 1] / D[i - 1], dx[i - 1] / D[i - 1]);
+      gamma[i] = Math.atan2(rot.y, rot.x);
+    }
+    const a = new Float64Array(n + 1);
+    const b = new Float64Array(n + 1);
+    const c = new Float64Array(n + 1);
+    const d = new Float64Array(n + 1);
+    const safeOmega = Number.isFinite(omega) ? clamp(omega, 0, 1) : 1;
+    a[0] = 0;
+    b[0] = 2 + safeOmega;
+    c[0] = 2 * safeOmega + 1;
+    d[0] = -c[0] * gamma[1];
+    for (let i = 1; i < n; i += 1) {
+      a[i] = 1 / D[i - 1];
+      b[i] = (2 * D[i - 1] + 2 * D[i]) / (D[i - 1] * D[i]);
+      c[i] = 1 / D[i];
+      d[i] = -(2 * gamma[i] * D[i] + gamma[i + 1] * D[i - 1]) / (D[i - 1] * D[i]);
+    }
+    a[n] = 2 * safeOmega + 1;
+    b[n] = 2 + safeOmega;
+    c[n] = 0;
+    d[n] = 0;
+    const alpha = solveTridiagonal(a, b, c, d);
+    return Array.from({ length: n }, (_, i) => {
+      const beta = i < n - 1 ? -gamma[i + 1] - alpha[i + 1] : -alpha[n];
+      const lenA = (hobbyVelocity(alpha[i], beta) * D[i]) / 3;
+      const lenB = (hobbyVelocity(beta, alpha[i]) * D[i]) / 3;
+      const u0 = normalizeVector(rotateVector(dx[i], dy[i], Math.sin(alpha[i]), Math.cos(alpha[i])));
+      const u1 = normalizeVector(rotateVector(dx[i], dy[i], Math.sin(-beta), Math.cos(-beta)));
+      return [
+        knots[i],
+        { x: knots[i].x + u0.x * lenA, y: knots[i].y + u0.y * lenA },
+        { x: knots[i + 1].x - u1.x * lenB, y: knots[i + 1].y - u1.y * lenB },
+        knots[i + 1],
+      ];
+    });
+  }
+
+  function kappaUnitCubicRoot(coe0, coe1, coe2, coe3) {
+    if (Math.abs(coe0) < 1e-12) {
+      const delta = coe2 * coe2 - 4 * coe1 * coe3;
+      if (delta < 0) return 0.5;
+      if (Math.abs(coe1) < 1e-12) return 0.5;
+      const root = Math.sqrt(delta);
+      const q = -0.5 * (coe2 + (coe2 < 0 ? -root : root));
+      const r0 = Math.abs(coe1) > 1e-12 ? q / coe1 : 0.5;
+      const r1 = Math.abs(q) > 1e-12 ? coe3 / q : r0;
+      if (r0 >= 0 && r0 <= 1) return r0;
+      return clamp(r1, 0.05, 0.95);
+    }
+    const a = coe1 / coe0;
+    const b = coe2 / coe0;
+    const c = coe3 / coe0;
+    const Q = (a * a - 3 * b) / 9;
+    const R = (2 * a * a * a - 9 * a * b + 27 * c) / 54;
+    const disc = R * R - Q * Q * Q;
+    const a3 = a / 3;
+    if (disc < 0 && Q > 0) {
+      const theta = Math.acos(clamp(R / Math.sqrt(Q * Q * Q), -1, 1));
+      const scale = -2 * Math.sqrt(Q);
+      for (const shift of [0, 2 * Math.PI, -2 * Math.PI]) {
+        const root = scale * Math.cos((theta + shift) / 3) - a3;
+        if (root >= 0 && root <= 1) return root;
+      }
+    }
+    let A = Math.cbrt(Math.abs(R) + Math.sqrt(Math.max(0, disc)));
+    if (R > 0) A = -A;
+    if (Math.abs(A) > 1e-12) A += Q / A;
+    return clamp(A - a3, 0.05, 0.95);
+  }
+
+  function kappaMaxParam(c0, cp, c2) {
+    const ux = c2.x - c0.x;
+    const uy = c2.y - c0.y;
+    const vx = c0.x - cp.x;
+    const vy = c0.y - cp.y;
+    const wx = 3 * c0.x - 2 * cp.x - c2.x;
+    const wy = 3 * c0.y - 2 * cp.y - c2.y;
+    return kappaUnitCubicRoot(ux * ux + uy * uy, 3 * (ux * vx + uy * vy), wx * vx + wy * vy, -(vx * vx + vy * vy));
+  }
+
+  function kappaLambda(c0, c1, c3, c4) {
+    const area1 = Math.abs(c0.x * (c1.y - c3.y) + c1.x * (c3.y - c0.y) + c3.x * (c0.y - c1.y)) / 2;
+    const area2 = Math.abs(c1.x * (c3.y - c4.y) + c3.x * (c4.y - c1.y) + c4.x * (c1.y - c3.y)) / 2;
+    const s1 = Math.sqrt(area1);
+    const s2 = Math.sqrt(area2);
+    const sum = s1 + s2;
+    return sum > 1e-12 ? clamp(s1 / sum, 0.05, 0.95) : 0.5;
+  }
+
+  function solveKappa(points, { closed = false } = {}) {
+    const knots = deduplicateKnots(points, closed);
+    if (knots.length < 2) return [];
+    if ((!closed && knots.length < 4) || (closed && knots.length < 3)) {
+      const segs = [];
+      const count = closed ? knots.length : knots.length - 1;
+      for (let i = 0; i < count; i += 1) {
+        const a = knots[i];
+        const b = knots[(i + 1) % knots.length];
+        segs.push([a, lerpPoint(a, b, 0.5), b]);
+      }
+      return segs;
+    }
+    if (closed) {
+      const n = knots.length;
+      const quads = Array.from({ length: n }, (_, i) => {
+        const prev = knots[(i + n - 1) % n];
+        const curr = knots[i];
+        const next = knots[(i + 1) % n];
+        return [lerpPoint(prev, curr, 0.5), { ...curr }, lerpPoint(curr, next, 0.5)];
+      });
+      const m = new Float64Array(n);
+      const l = new Float64Array(n);
+      const A = new Float64Array(n);
+      const B = new Float64Array(n);
+      const C = new Float64Array(n);
+      const X = Float64Array.from(knots, (p) => p.x);
+      const Y = Float64Array.from(knots, (p) => p.y);
+      for (let iter = 0; iter < 60; iter += 1) {
+        for (let i = 0; i < n; i += 1) {
+          const next = quads[(i + 1) % n];
+          m[i] = kappaMaxParam(quads[i][0], knots[i], quads[i][2]);
+          l[i] = kappaLambda(quads[i][0], quads[i][1], next[1], next[2]);
+        }
+        for (let i = 0; i < n; i += 1) {
+          const prevL = l[(i + n - 1) % n];
+          const om = 1 - m[i];
+          A[i] = (1 - prevL) * om * om;
+          B[i] = prevL * om * om + 2 * om * m[i] + (1 - l[i]) * m[i] * m[i];
+          C[i] = l[i] * m[i] * m[i];
+        }
+        const bx = solveTridiagonalCyclic(A, B, C, X);
+        const by = solveTridiagonalCyclic(A, B, C, Y);
+        for (let i = 0; i < n; i += 1) {
+          if (!Number.isFinite(bx[i]) || !Number.isFinite(by[i])) return [];
+          quads[i][1] = { x: bx[i], y: by[i] };
+        }
+        let maxError = 0;
+        for (let i = 0; i < n; i += 1) {
+          const j = (i + 1) % n;
+          const join = lerpPoint(quads[i][1], quads[j][1], l[i]);
+          const dx = quads[j][0].x - join.x;
+          const dy = quads[j][0].y - join.y;
+          maxError = Math.max(maxError, dx * dx + dy * dy);
+          quads[i][2] = join;
+          quads[j][0] = join;
+        }
+        if (maxError <= 1e-8) break;
+      }
+      return quads;
+    }
+    const n = knots.length - 2;
+    const quads = Array.from({ length: n }, (_, idx) => {
+      const i = idx + 1;
+      return [
+        idx === 0 ? { ...knots[0] } : lerpPoint(knots[i - 1], knots[i], 0.5),
+        { ...knots[i] },
+        idx === n - 1 ? { ...knots[n + 1] } : lerpPoint(knots[i], knots[i + 1], 0.5),
+      ];
+    });
+    const t = new Float64Array(n);
+    const ld = new Float64Array(Math.max(1, n - 1));
+    const A = new Float64Array(n);
+    const B = new Float64Array(n);
+    const C = new Float64Array(n);
+    const X = new Float64Array(n);
+    const Y = new Float64Array(n);
+    for (let iter = 0; iter < 50; iter += 1) {
+      for (let i = 0; i < n; i += 1) t[i] = kappaMaxParam(quads[i][0], knots[i + 1], quads[i][2]);
+      for (let i = 0; i < n - 1; i += 1)
+        ld[i] = kappaLambda(quads[i][0], quads[i][1], quads[i + 1][1], quads[i + 1][2]);
+      for (let i = 0; i < n; i += 1) {
+        X[i] = knots[i + 1].x;
+        Y[i] = knots[i + 1].y;
+      }
+      const ot0 = 1 - t[0];
+      A[0] = 0;
+      B[0] = 2 * ot0 * t[0] + (1 - ld[0]) * t[0] * t[0];
+      C[0] = ld[0] * t[0] * t[0];
+      for (let i = 1; i < n - 1; i += 1) {
+        const oti = 1 - t[i];
+        A[i] = (1 - ld[i - 1]) * oti * oti;
+        B[i] = ld[i - 1] * oti * oti + 2 * oti * t[i] + (1 - ld[i]) * t[i] * t[i];
+        C[i] = ld[i] * t[i] * t[i];
+      }
+      const otn = 1 - t[n - 1];
+      A[n - 1] = (1 - ld[n - 2]) * otn * otn;
+      B[n - 1] = ld[n - 2] * otn * otn + 2 * otn * t[n - 1];
+      C[n - 1] = 0;
+      X[0] = knots[1].x - ot0 * ot0 * knots[0].x;
+      Y[0] = knots[1].y - ot0 * ot0 * knots[0].y;
+      X[n - 1] = knots[n].x - t[n - 1] * t[n - 1] * knots[n + 1].x;
+      Y[n - 1] = knots[n].y - t[n - 1] * t[n - 1] * knots[n + 1].y;
+      const bx = solveTridiagonal(A, B, C, X);
+      const by = solveTridiagonal(A, B, C, Y);
+      for (let i = 0; i < n; i += 1) {
+        if (!Number.isFinite(bx[i]) || !Number.isFinite(by[i])) return [];
+        quads[i][1] = { x: bx[i], y: by[i] };
+      }
+      for (let i = 0; i < n - 1; i += 1) {
+        const join = lerpPoint(quads[i][1], quads[i + 1][1], ld[i]);
+        quads[i][2] = join;
+        quads[i + 1][0] = join;
+      }
+    }
+    return quads;
+  }
+
+  function splinesToPath(segments, { closed = false } = {}) {
+    if (!Array.isArray(segments) || !segments.length) return "";
+    const start = segments[0][0];
+    const parts = [`M ${start.x.toFixed(2)} ${start.y.toFixed(2)}`];
+    for (const seg of segments) {
+      if (seg.length === 3) {
+        parts.push(`Q ${seg[1].x.toFixed(2)} ${seg[1].y.toFixed(2)} ${seg[2].x.toFixed(2)} ${seg[2].y.toFixed(2)}`);
+      } else if (seg.length === 4) {
+        parts.push(
+          `C ${seg[1].x.toFixed(2)} ${seg[1].y.toFixed(2)} ${seg[2].x.toFixed(2)} ${seg[2].y.toFixed(2)} ${seg[3].x.toFixed(2)} ${seg[3].y.toFixed(2)}`,
+        );
+      }
+    }
+    if (closed) parts.push("Z");
+    return parts.join(" ");
+  }
+
+  function splineAsCubics(segments) {
+    return (segments || []).map((seg) => (seg.length === 3 ? elevateQuadraticToCubic(seg) : seg));
+  }
+
+  function splineCurvatureComb(cubics, samples = 14, budget = 50) {
+    if (!Array.isArray(cubics) || !cubics.length) return { segments: [], scale: 1 };
+    const raw = cubics.map((seg) => curvatureComb(seg, samples, 1));
+    const magnitudes = raw
+      .flat()
+      .map((tooth) => Math.abs(tooth.kappa))
+      .filter(Number.isFinite);
+    const peak = Math.max(1e-6, ...magnitudes);
+    const scale = budget / peak;
+    return {
+      segments: cubics.map((seg) => curvatureComb(seg, samples, scale)),
+      scale,
+    };
+  }
+
+  function splineContinuitySummary(cubics, { closed = false } = {}) {
+    if (!Array.isArray(cubics) || cubics.length < 2) {
+      return { junctions: 0, maxAngle: 0, maxKappaGap: 0, allG1: true, allG2: true };
+    }
+    const count = closed ? cubics.length : cubics.length - 1;
+    let maxAngle = 0;
+    let maxKappaGap = 0;
+    let allG1 = true;
+    let allG2 = true;
+    for (let i = 0; i < count; i += 1) {
+      const report = junctionContinuity(cubics[i], cubics[(i + 1) % cubics.length]);
+      maxAngle = Math.max(maxAngle, report.tangentError);
+      maxKappaGap = Math.max(maxKappaGap, report.kappaGap);
+      if (!report.g1) allG1 = false;
+      if (!report.g2) allG2 = false;
+    }
+    return { junctions: count, maxAngle, maxKappaGap, allG1, allG2 };
+  }
+
+  function defaultSplinePoints() {
+    return [
+      { x: 110, y: 345 },
+      { x: 255, y: 125 },
+      { x: 430, y: 315 },
+      { x: 590, y: 120 },
+      { x: 715, y: 340 },
+    ];
+  }
+
   function pointRolesForFamily(family, count) {
     const safeCount = Math.max(0, Math.round(Number(count) || 0));
     if (family === "catmull") {
@@ -492,6 +978,9 @@
     }
     if (family === "bspline") {
       return Array.from({ length: safeCount }, () => "control");
+    }
+    if (family === "cubicc2" || family === "hobby" || family === "kappa") {
+      return Array.from({ length: safeCount }, () => "anchor");
     }
     return Array.from({ length: safeCount }, (_, index) =>
       index === 0 || index === safeCount - 1 ? "anchor" : "control",
@@ -538,6 +1027,7 @@
         { x: 610, y: 210 },
         { x: 770, y: 88 },
       ];
+    if (family === "cubicc2" || family === "hobby" || family === "kappa") return defaultSplinePoints();
     return defaultCubicPoints();
   }
 
@@ -672,6 +1162,13 @@
     mirrorKindNative,
     applyMirrorOpposite,
     smartAssistCopy,
+    solveCubicC2,
+    solveHobby,
+    solveKappa,
+    splinesToPath,
+    splineAsCubics,
+    splineCurvatureComb,
+    splineContinuitySummary,
   });
   window.BezierCourseCore = CourseCore;
 
@@ -1096,6 +1593,10 @@
           "La courbe passe par les points intérieurs. Le premier et le dernier point sont des fantômes : ils tendent les extrémités sans être traversés.",
         ],
         [
+          "Splines C², Hobby et κ-Curves",
+          "Ces solveurs interpolent chaque point posé sans tirer de poignées : CubicC2 garantit une courbure C² continue, Hobby équilibre angles et tension (MetaFont), et les κ-Curves relient des quadratiques G² (famille de l’outil Courbure d’Illustrator).",
+        ],
+        [
           "Polices OpenType",
           "Les contours TrueType glyf emploient des Bézier quadratiques ; les tables CFF/CFF2 utilisent des cubiques. Une conversion peut donc ajouter ou redistribuer des points.",
         ],
@@ -1126,6 +1627,7 @@
           "Affinity Designer — modes de Plume",
           "https://affinity.help/designer2/English.lproj/pages/Tools/tools_pen.html",
         ],
+        ["Aurimas Gasiulis — Interpolating Splines (MIT)", "https://github.com/aurimasg/splines"],
         ["OpenType — contours glyf quadratiques", "https://learn.microsoft.com/en-us/typography/opentype/spec/glyf"],
         ["OpenType — contours CFF/CFF2 cubiques", "https://learn.microsoft.com/en-us/typography/opentype/spec/cff2"],
       ]),
@@ -1366,6 +1868,27 @@
       local: "Support local",
       svg: "Conversion en C",
     }),
+    cubicc2: Object.freeze({
+      label: "Spline C²",
+      badge: "C² · globale",
+      detail: "Interpole tous les points avec dérivées première et seconde continues (C²) à chaque nœud.",
+      local: "Système global C²",
+      svg: "Conversion en C",
+    }),
+    hobby: Object.freeze({
+      label: "Hobby",
+      badge: "G¹ · tendue",
+      detail: "Calcule automatiquement des poignées équilibrées selon les angles et cordes (MetaFont).",
+      local: "Système global Hobby",
+      svg: "Conversion en C",
+    }),
+    kappa: Object.freeze({
+      label: "κ-Curve",
+      badge: "G² · Courbure",
+      detail: "Enchaîne des quadratiques G² dont les sommets de courbure passent par vos points.",
+      local: "Quadratiques G²",
+      svg: "Conversion en Q",
+    }),
   });
 
   window.BezierCourseCatalog = Object.freeze({
@@ -1504,8 +2027,11 @@
       tension: 0.5,
       overlay: true,
       compare: "overlay",
+      splineClosed: false,
+      splineComb: true,
       familyPoints: {},
       overlayPoints: defaultCubicPoints(),
+      splinePoints: defaultSplinePoints(),
     };
   }
 
@@ -2676,10 +3202,38 @@
     return item.overlayPoints;
   }
 
+  function ensureSplinePoints(item) {
+    if (!Array.isArray(item.splinePoints) || item.splinePoints.length < 4) {
+      item.splinePoints = defaultSplinePoints().map((point) => ({ ...point }));
+    }
+    return item.splinePoints;
+  }
+
+  function isInterpolatingSpline(family) {
+    return family === "cubicc2" || family === "hobby" || family === "kappa";
+  }
+
+  function solveSplineFamily(family, points, closed) {
+    if (family === "cubicc2") {
+      const segs = solveCubicC2(points, { closed });
+      return { segments: segs, cubics: segs, path: splinesToPath(segs, { closed }) };
+    }
+    if (family === "hobby") {
+      const segs = solveHobby(points, { closed });
+      return { segments: segs, cubics: segs, path: splinesToPath(segs, { closed }) };
+    }
+    const segs = solveKappa(points, { closed });
+    return { segments: segs, cubics: splineAsCubics(segs), path: splinesToPath(segs, { closed }) };
+  }
+
   function familyCurveData(item) {
     const family = item.family;
     const overlay = Boolean(item.overlay);
-    const points = overlay ? ensureOverlayPoints(item) : ensureFamilyPoints(item);
+    const points = overlay
+      ? ensureOverlayPoints(item)
+      : isInterpolatingSpline(family)
+        ? ensureSplinePoints(item)
+        : ensureFamilyPoints(item);
     if (overlay) {
       const paths = overlayFamilyPaths(points, item.tension);
       return { points, path: paths[family] || paths.cubic, helpers: points, overlay: paths };
@@ -2693,6 +3247,11 @@
     }
     if (family === "arc") return { points, path: arcPathFromEnds(points[0], points[1]), helpers: points };
     if (family === "catmull") return { points, path: sampleCatmullPath(points, item.tension), helpers: points };
+    if (isInterpolatingSpline(family)) {
+      const solved = solveSplineFamily(family, points, Boolean(item.splineClosed));
+      const helpers = item.splineClosed ? [...points, points[0]] : points;
+      return { points, path: solved.path, helpers, cubics: solved.cubics };
+    }
     return { points, path: sampleBSplinePath(points), helpers: points };
   }
 
@@ -2703,12 +3262,12 @@
   }
 
   function beyondCompare(item) {
-    if (item.compare === "elevate" || item.compare === "circle") return item.compare;
+    if (item.compare === "elevate" || item.compare === "circle" || item.compare === "splines") return item.compare;
     return item.overlay ? "overlay" : "none";
   }
 
   function setBeyondCompare(item, mode) {
-    item.compare = mode === "overlay" || mode === "elevate" || mode === "circle" ? mode : "none";
+    item.compare = mode === "overlay" || mode === "elevate" || mode === "circle" || mode === "splines" ? mode : "none";
     item.overlay = item.compare === "overlay";
   }
 
@@ -2789,6 +3348,62 @@
     };
   }
 
+  function renderSplineCombLayer(cubics, active) {
+    if (!active || !Array.isArray(cubics) || !cubics.length) return "";
+    const comb = splineCurvatureComb(cubics, 14, 48);
+    const inner = comb.segments
+      .map((teeth, idx) => combMarkup(teeth, `course-curvature-tooth ${idx % 2 === 0 ? "is-left" : "is-right"}`))
+      .join("");
+    return `<g class="course-curvature-comb" data-course-comb="true" aria-hidden="true">${inner}</g>`;
+  }
+
+  function renderBeyondSplines(item) {
+    const points = ensureSplinePoints(item);
+    const closed = Boolean(item.splineClosed);
+    const activeFamily = isInterpolatingSpline(item.family) ? item.family : "hobby";
+    const solved = {
+      cubicc2: solveSplineFamily("cubicc2", points, closed),
+      hobby: solveSplineFamily("hobby", points, closed),
+      kappa: solveSplineFamily("kappa", points, closed),
+    };
+    const activeData = solved[activeFamily];
+    const continuity = splineContinuitySummary(activeData.cubics, { closed });
+    const combLayer = renderSplineCombLayer(activeData.cubics, Boolean(item.splineComb));
+    const helpers = closed ? [...points, points[0]] : points;
+    const curvesMarkup = ["cubicc2", "hobby", "kappa"]
+      .map(
+        (id) =>
+          `<path d="${solved[id].path}" class="course-main-curve is-overlay is-${id}${id === activeFamily ? " is-primary" : ""}" data-course-spline="${id}"></path>`,
+      )
+      .join("");
+    const pointsMarkup = points
+      .map((point, index) =>
+        pointMarkup(point, index, {
+          draggable: true,
+          className: "course-anchor-point",
+          label: `P${index}`,
+          radius: 7,
+        }),
+      )
+      .join("");
+    const activeLabel = FAMILY_META[activeFamily].label;
+    const markup = `<g class="course-overlay-legend" aria-hidden="true"><text x="54" y="28" class="is-cubicc2">C² · CubicC2</text><text x="210" y="28" class="is-hobby">Hobby · MetaFont</text><text x="395" y="28" class="is-kappa">κ-Curve · G² Courbure</text></g><path d="${pointsToPath(helpers)}" class="course-control-polygon"></path>${combLayer}${curvesMarkup}${pointsMarkup}<g class="course-family-caption"><text x="54" y="474">Mêmes ${points.length} nœuds interpolés (${closed ? "boucle fermée" : "courbe ouverte"}) · peigne sur ${escapeHtml(activeLabel)}.</text><text x="54" y="496">Écart κ max aux raccords : ${formatCourseDeviation(continuity.maxKappaGap)} (${continuity.allG2 ? "G2 continu" : "G1 lisse"}).</text></g>`;
+    return {
+      markup,
+      ariaLabel: "Comparaison des splines d’interpolation CubicC2, Hobby et κ-Curve avec peigne de courbure",
+      points,
+      badges: [
+        badge("Splines C² / Hobby / κ", "accent"),
+        badge(closed ? "Contour fermé" : "Courbe ouverte"),
+        badge(
+          continuity.allG2 ? `${activeLabel} · G2 continu` : `${activeLabel} · G1 tendu`,
+          continuity.allG2 ? "success" : "warning",
+        ),
+      ],
+      note: `${activeLabel} : ${activeData.segments.length} segments ${activeFamily === "kappa" ? "quadratiques (G²)" : "cubiques"}, écart de courbure max ${formatCourseDeviation(continuity.maxKappaGap)}. Glissez un point ou cliquez C² / Hobby / κ-Curve pour déplacer le peigne.`,
+    };
+  }
+
   function renderBeyond({ controls = true } = {}) {
     const item = lab();
     const meta = FAMILY_META[item.family];
@@ -2812,12 +3427,24 @@
       ariaLabel = view.ariaLabel;
       toolbarBadges = view.badges;
       compareNote = view.note;
+    } else if (compare === "splines") {
+      const view = renderBeyondSplines(item);
+      stageMarkup = view.markup;
+      ariaLabel = view.ariaLabel;
+      dragPoints = view.points;
+      toolbarBadges = view.badges;
+      compareNote = view.note;
     } else {
       const data = familyCurveData(item);
       dragPoints = data.points;
       const roles = overlay
         ? pointRolesForFamily("catmull", data.points.length)
         : pointRolesForFamily(item.family, data.points.length);
+      const splineMode = !overlay && isInterpolatingSpline(item.family);
+      const combLayer = splineMode ? renderSplineCombLayer(data.cubics, Boolean(item.splineComb)) : "";
+      const continuity = splineMode
+        ? splineContinuitySummary(data.cubics, { closed: Boolean(item.splineClosed) })
+        : null;
       const overlayMarkup =
         overlay && data.overlay
           ? ["quadratic", "cubic", "catmull"]
@@ -2826,7 +3453,7 @@
                   `<path d="${data.overlay[family]}" class="course-main-curve is-overlay is-${family}${family === item.family ? " is-primary" : ""}" data-course-overlay="${family}"></path>`,
               )
               .join("")
-          : `<path d="${data.path}" class="course-main-curve is-family"></path>`;
+          : `<path d="${data.path}" class="course-main-curve is-family${splineMode ? ` is-${item.family}` : ""}"></path>`;
       const legend = overlay
         ? `<g class="course-overlay-legend" aria-hidden="true"><text x="54" y="28" class="is-quadratic">Q · P0 P1 P3</text><text x="220" y="28" class="is-cubic">C · P0 à P3</text><text x="400" y="28" class="is-catmull">CR · P1 P2 · P0/P3 fantômes</text></g>`
         : "";
@@ -2835,21 +3462,32 @@
             "Mêmes quatre points, trois lectures.",
             "Cubique : extrémités. Quadratique : un contrôle. Catmull–Rom : intérieurs ; extrémités fantômes.",
           ]
-        : [meta.label, meta.detail];
+        : splineMode
+          ? [
+              `${meta.label} (${item.splineClosed ? "fermée" : "ouverte"}) · écart κ max ${formatCourseDeviation(continuity.maxKappaGap)}`,
+              meta.detail,
+            ]
+          : [meta.label, meta.detail];
       ariaLabel = overlay
         ? "Superposition quadratique, cubique et Catmull–Rom sur les mêmes quatre points"
         : `Comparaison de familles de courbes : ${meta.label}`;
-      stageMarkup = `${legend}<path d="${pointsToPath(data.helpers)}" class="course-control-polygon"></path>${overlayMarkup}${data.points.map((point, index) => pointMarkup(point, index, { draggable: true, className: roles[index] === "phantom" ? "course-family-point is-phantom" : roles[index] === "anchor" ? "course-anchor-point" : "course-family-point", label: familyPointLabel(item.family, index, data.points.length, overlay), radius: 7 })).join("")}<g class="course-family-caption"><text x="54" y="474">${escapeHtml(caption[0])}</text><text x="54" y="496">${escapeHtml(caption[1])}</text></g>`;
+      stageMarkup = `${legend}<path d="${pointsToPath(data.helpers)}" class="course-control-polygon"></path>${combLayer}${overlayMarkup}${data.points.map((point, index) => pointMarkup(point, index, { draggable: true, className: roles[index] === "phantom" ? "course-family-point is-phantom" : roles[index] === "anchor" ? "course-anchor-point" : "course-family-point", label: familyPointLabel(item.family, index, data.points.length, overlay), radius: 7 })).join("")}<g class="course-family-caption"><text x="54" y="474">${escapeHtml(caption[0])}</text><text x="54" y="496">${escapeHtml(caption[1])}</text></g>`;
       toolbarBadges = [
         badge(overlay ? "Superposition Q / C / CR" : meta.label, "accent"),
         badge(overlay ? "4 points partagés" : meta.badge),
         badge(
           overlay
             ? "Glisser un point"
-            : meta.svg === "C" || meta.svg === "Q" || meta.svg === "A"
-              ? `SVG ${meta.svg}`
-              : meta.svg,
-          overlay || meta.svg.startsWith("Conversion") ? "warning" : "success",
+            : splineMode && continuity
+              ? continuity.allG2
+                ? "G2 continu"
+                : "G1 lisse"
+              : meta.svg === "C" || meta.svg === "Q" || meta.svg === "A"
+                ? `SVG ${meta.svg}`
+                : meta.svg,
+          overlay || (!splineMode && meta.svg.startsWith("Conversion")) || (splineMode && !continuity?.allG2)
+            ? "warning"
+            : "success",
         ),
       ];
     }
@@ -2874,8 +3512,10 @@
       )
       .join("");
     const tensionLabel = `τ ${item.tension.toFixed(2)}${Math.abs(item.tension - 0.5) < 0.001 ? " · CR" : ""}`;
-    const conditional =
-      compare !== "none" && compare !== "overlay"
+    const showSplineToggles = compare === "splines" || (!overlay && isInterpolatingSpline(item.family));
+    const conditional = showSplineToggles
+      ? `<label class="course-check"><input id="course-spline-closed-toggle" type="checkbox" ${item.splineClosed ? "checked" : ""}/><span>Boucle fermée</span></label><label class="course-check"><input id="course-spline-comb-toggle" type="checkbox" ${item.splineComb ? "checked" : ""}/><span>Peigne de courbure</span></label>`
+      : compare !== "none" && compare !== "overlay"
         ? `<div class="course-family-readout"><span>Lecture</span><strong>${compare === "elevate" ? "Réécriture exacte" : "Cercle vs approximation"}</strong></div>`
         : item.family === "rational" && !overlay
           ? `<label class="course-range-control is-short"><span>Poids central <output>${item.weight.toFixed(2)}</output></span><input id="course-weight-range" type="range" min="0.15" max="2.5" step="0.01" value="${item.weight}"/></label>`
@@ -2887,19 +3527,36 @@
         ? `<p class="course-control-note" data-course-elevate-note="true">${escapeHtml(compareNote)}</p>`
         : compare === "circle"
           ? `<p class="course-control-note" data-course-circle-note="true">${escapeHtml(compareNote)}</p>`
-          : "";
+          : compare === "splines"
+            ? `<p class="course-control-note" data-course-splines-note="true">${escapeHtml(compareNote)}</p>`
+            : "";
     setControls(
-      `<div class="course-control-stack"><div class="course-segmented is-scrollable" role="radiogroup" aria-label="Famille de courbes">${familyButtons}</div><div class="course-control-row">${conditional}<label class="course-check"><input id="course-overlay-toggle" type="checkbox" ${overlay ? "checked" : ""}/><span>Superposer Q, C et Catmull–Rom</span></label><label class="course-check"><input id="course-elevate-toggle" type="checkbox" ${compare === "elevate" ? "checked" : ""}/><span>Superposer Q et cubique élevée</span></label><label class="course-check"><input id="course-circle-toggle" type="checkbox" ${compare === "circle" ? "checked" : ""}/><span>Quart de cercle : rationnelle vs cubique</span></label></div>${note}</div>`,
+      `<div class="course-control-stack"><div class="course-segmented is-scrollable" role="radiogroup" aria-label="Famille de courbes">${familyButtons}</div><div class="course-control-row is-wrap">${conditional}<label class="course-check"><input id="course-overlay-toggle" type="checkbox" ${overlay ? "checked" : ""}/><span>Q / C / Catmull–Rom</span></label><label class="course-check"><input id="course-splines-toggle" type="checkbox" ${compare === "splines" ? "checked" : ""}/><span>C² / Hobby / κ-Curve</span></label><label class="course-check"><input id="course-elevate-toggle" type="checkbox" ${compare === "elevate" ? "checked" : ""}/><span>Q → C élevée</span></label><label class="course-check"><input id="course-circle-toggle" type="checkbox" ${compare === "circle" ? "checked" : ""}/><span>Quart de cercle</span></label></div>${note}</div>`,
     );
     elements.controls.querySelectorAll("[data-course-family]").forEach((button) =>
       button.addEventListener("click", () => {
         item.family = button.dataset.courseFamily;
         if (compare === "elevate" || compare === "circle") setBeyondCompare(item, "none");
+        else if (compare === "splines" && !isInterpolatingSpline(item.family)) setBeyondCompare(item, "none");
+        else if (compare === "overlay" && isInterpolatingSpline(item.family)) setBeyondCompare(item, "none");
         renderDemo();
       }),
     );
     elements.controls.querySelector("#course-overlay-toggle")?.addEventListener("change", (event) => {
       setBeyondCompare(item, event.currentTarget.checked ? "overlay" : "none");
+      renderDemo();
+    });
+    elements.controls.querySelector("#course-splines-toggle")?.addEventListener("change", (event) => {
+      if (event.currentTarget.checked && !isInterpolatingSpline(item.family)) item.family = "hobby";
+      setBeyondCompare(item, event.currentTarget.checked ? "splines" : "none");
+      renderDemo();
+    });
+    elements.controls.querySelector("#course-spline-closed-toggle")?.addEventListener("change", (event) => {
+      item.splineClosed = event.currentTarget.checked;
+      renderDemo();
+    });
+    elements.controls.querySelector("#course-spline-comb-toggle")?.addEventListener("change", (event) => {
+      item.splineComb = event.currentTarget.checked;
       renderDemo();
     });
     elements.controls.querySelector("#course-elevate-toggle")?.addEventListener("change", (event) => {

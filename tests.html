@@ -2053,6 +2053,80 @@
         test("Les extrémités Catmull–Rom sont des fantômes", () => {
           equal(Course.pointRolesForFamily("catmull", 5), ["phantom", "interpolated", "interpolated", "interpolated", "phantom"]);
           equal(Course.pointRolesForFamily("cubic", 4), ["anchor", "control", "control", "anchor"]);
+          equal(Course.pointRolesForFamily("cubicc2", 5), ["anchor", "anchor", "anchor", "anchor", "anchor"]);
+          equal(Course.pointRolesForFamily("hobby", 5), ["anchor", "anchor", "anchor", "anchor", "anchor"]);
+          equal(Course.pointRolesForFamily("kappa", 5), ["anchor", "anchor", "anchor", "anchor", "anchor"]);
+        });
+        test("Les splines d’interpolation CubicC2, Hobby et κ-Curves respectent leurs invariants géométriques", () => {
+          const knots = [
+            { x: 110, y: 345 },
+            { x: 255, y: 125 },
+            { x: 430, y: 315 },
+            { x: 590, y: 120 },
+            { x: 715, y: 340 },
+          ];
+          // CubicC2 ouverte et fermée : interpolation exacte + continuité C2/G2
+          const c2Open = Course.solveCubicC2(knots, { closed: false });
+          equal(c2Open.length, 4);
+          equal(c2Open[0][0], knots[0]);
+          equal(c2Open[3][3], knots[4]);
+          const c2OpenCont = Course.splineContinuitySummary(c2Open, { closed: false });
+          assert(c2OpenCont.allG2 && c2OpenCont.maxKappaGap < 1e-6, `CubicC2 ouverte non G2 : ${c2OpenCont.maxKappaGap}`);
+          const c2Closed = Course.solveCubicC2(knots, { closed: true });
+          equal(c2Closed.length, 5);
+          const c2ClosedCont = Course.splineContinuitySummary(c2Closed, { closed: true });
+          assert(c2ClosedCont.allG2 && c2ClosedCont.maxKappaGap < 1e-6, `CubicC2 fermée non G2 : ${c2ClosedCont.maxKappaGap}`);
+          assert(Course.splinesToPath(c2Closed, { closed: true }).endsWith("Z"));
+
+          // Hobby ouverte et fermée : interpolation exacte + continuité G1 + déduplication sûre
+          const hobbyOpen = Course.solveHobby(knots, { closed: false });
+          equal(hobbyOpen.length, 4);
+          equal(hobbyOpen[0][0], knots[0]);
+          equal(hobbyOpen[3][3], knots[4]);
+          const hobbyOpenCont = Course.splineContinuitySummary(hobbyOpen, { closed: false });
+          assert(hobbyOpenCont.allG1 && hobbyOpenCont.maxAngle < 0.05, `Hobby ouverte cassée : ${hobbyOpenCont.maxAngle}°`);
+          const hobbyClosed = Course.solveHobby(knots, { closed: true });
+          equal(hobbyClosed.length, 5);
+          const hobbyClosedCont = Course.splineContinuitySummary(hobbyClosed, { closed: true });
+          assert(hobbyClosedCont.allG1 && hobbyClosedCont.maxAngle < 0.05, `Hobby fermée cassée : ${hobbyClosedCont.maxAngle}°`);
+          const hobbyDedup = Course.solveHobby([knots[0], knots[0], knots[1], knots[2], knots[3]], { closed: false });
+          equal(hobbyDedup.length, 3);
+
+          // κ-Curves : quadratiques G2 exactes sur suite convexe, G1 aux inflexions (signe de κ constant par quadratique)
+          const convex = [
+            { x: 160, y: 260 },
+            { x: 290, y: 110 },
+            { x: 540, y: 105 },
+            { x: 670, y: 255 },
+            { x: 490, y: 395 },
+            { x: 240, y: 385 },
+          ];
+          const kappaConvexOpen = Course.solveKappa(convex, { closed: false });
+          equal(kappaConvexOpen.length, 4);
+          equal(kappaConvexOpen[0][0], convex[0]);
+          equal(kappaConvexOpen[3][2], convex[5]);
+          const kappaConvexOpenCont = Course.splineContinuitySummary(Course.splineAsCubics(kappaConvexOpen), { closed: false });
+          assert(kappaConvexOpenCont.allG2 && kappaConvexOpenCont.maxKappaGap < 1e-5, `κ-Curve convexe ouverte non G2 : ${kappaConvexOpenCont.maxKappaGap}`);
+          const kappaConvexClosed = Course.solveKappa(convex, { closed: true });
+          equal(kappaConvexClosed.length, 6);
+          const kappaConvexClosedCont = Course.splineContinuitySummary(Course.splineAsCubics(kappaConvexClosed), { closed: true });
+          assert(kappaConvexClosedCont.allG2 && kappaConvexClosedCont.maxKappaGap < 1e-4, `κ-Curve convexe fermée non G2 : ${kappaConvexClosedCont.maxKappaGap}`);
+          const kappaWaveOpen = Course.solveKappa(knots, { closed: false });
+          equal(kappaWaveOpen.length, 3);
+          const kappaWaveCont = Course.splineContinuitySummary(Course.splineAsCubics(kappaWaveOpen), { closed: false });
+          assert(kappaWaveCont.allG1 && kappaWaveCont.maxAngle < 0.05, `κ-Curve à inflexion non G1 : ${kappaWaveCont.maxAngle}°`);
+          assert(Course.splinesToPath(kappaConvexClosed, { closed: true }).includes("Q "));
+          const collinear = Course.solveKappa(
+            [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 300, y: 0 }],
+            { closed: false },
+          );
+          assert(
+            collinear.length === 2 && collinear.flat().every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)),
+            "κ-Curve doit rester finie sur des points colinéaires",
+          );
+          const comb = Course.splineCurvatureComb(c2Open, 8, 40);
+          equal(comb.segments.length, 4);
+          assert(comb.segments[0].every((tooth) => Number.isFinite(tooth.tip.x) && Number.isFinite(tooth.tip.y)));
         });
         test("Le chapitre des familles mentionne les contours OpenType quadratiques et cubiques", () => {
           const chapter = CourseCatalog.chapters.find((item) => item.id === "beyond");

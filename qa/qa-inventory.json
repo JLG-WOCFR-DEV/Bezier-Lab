@@ -164,6 +164,7 @@
     "La caméra de démonstration borne le zoom et conserve le centre",
     "La superposition Q / C / CR partage les mêmes quatre points",
     "Les extrémités Catmull–Rom sont des fantômes",
+    "Les splines d’interpolation CubicC2, Hobby et κ-Curves respectent leurs invariants géométriques",
     "Le chapitre des familles mentionne les contours OpenType quadratiques et cubiques",
     "La fiche Paper signale explicitement les fonctions vectorielles encore en évolution",
     "La fiche Figma distingue bien le réseau vectoriel des chemins orientés",

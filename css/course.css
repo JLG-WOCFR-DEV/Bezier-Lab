@@ -635,6 +635,25 @@
   stroke-dasharray: 7 5;
 }
 
+.course-main-curve.is-overlay.is-cubicc2,
+.course-main-curve.is-family.is-cubicc2 {
+  stroke: var(--accent);
+}
+
+.course-main-curve.is-overlay.is-hobby,
+.course-main-curve.is-family.is-hobby {
+  stroke: var(--success);
+}
+
+.course-main-curve.is-overlay.is-kappa,
+.course-main-curve.is-family.is-kappa {
+  stroke: var(--warning);
+}
+
+.course-main-curve.is-overlay.is-kappa {
+  stroke-dasharray: 7 4;
+}
+
 .course-main-curve.is-overlay.is-primary {
   stroke-width: 3.6;
   opacity: 1;
@@ -653,6 +672,18 @@
 }
 
 .course-overlay-legend .is-catmull {
+  fill: var(--warning);
+}
+
+.course-overlay-legend .is-cubicc2 {
+  fill: var(--accent);
+}
+
+.course-overlay-legend .is-hobby {
+  fill: var(--success);
+}
+
+.course-overlay-legend .is-kappa {
   fill: var(--warning);
 }
 
@@ -950,7 +981,14 @@
   background: var(--page);
 }
 
+.course-control-row.is-wrap {
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 8px 10px;
+}
+
 .course-segmented.is-scrollable {
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
