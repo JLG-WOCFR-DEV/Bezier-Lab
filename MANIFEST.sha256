@@ -57,6 +57,8 @@ b12eb239a408aba8abaf7b3cbf5ef3889e1ea4206d97590011b7e358053664c5  ./docs/constru
 28723923408d4290ec10ba736b4f260ac6308fcc141e52e39e9618be905de43e  ./docs/geometry-flattening.md
 e1231d42603b2e3e0080f392e9bbff2972cf642dd5754741ac8f2fb32e89162d  ./docs/offsets.md
 5b9effe782789bdd7b7f664660a734dadc5a089eea3367f2ca10165053333a19  ./docs/pedagogy-roadmap-delivery-report.md
+af606c739504464c76076889cddb8b0d026963747c2d54e020483d0812104299  ./docs/readme/01-apercu.webp
+251c7a42d16bde0be55d4ce4f5932e48cbd4fdbe2934d67f3671d0159dfb4093  ./docs/readme/02-apercu.webp
 68d4ba531cefcd007d3e615f794180a3ef92d352c67e4dafcea0b940b9e9c74c  ./docs/tool-icon-sources.md
 11ca8f0091736aba148432d8bca7526f805a336b4dcddbdef522f4c3982aad92  ./docs/tutorial-refresh-status.md
 44647495be4944109c3a31ccea03ad7ae1d388e2595b961b0df1ae6a103c0faa  ./docs/vector-glossary.md
@@ -242,7 +244,8 @@ d7dc3b4dd99f05b832e25fd47c8d3d346e4f2e3640d2fd6d115a9b2b0cf93202  ./qa/visual-ba
 8b7e1ef960529fa0c7bcc71a0ed29e87e597de96c9d0f68466f0ba37c538be1b  ./qa/visual-baselines/sidecar-focus-dark.png
 43c6e4e814f2a1e701a78213012df06e08b63f56d5604a562e0d00b1b33e9413  ./qa/visual-baselines/sidecar-tools-open.png
 6fe7d3c1b3d322b79576f023fe1c688dccb5852088d5ac9d95cb9a7afe4d78f5  ./qa/visual-regression.mjs
-88f5b43dbaef31550066e6ea9aef152501734e95f7d1d41d01167b9ac1221760  ./README.md
+88f5b43dbaef31550066e6ea9aef152501734e95f7d1d41d01167b9ac1221760  ./README-GUIDE.md
+496f2b8b843b396b23a38ed1cd344741da18d26f9c3f99de6f13fe8124772418  ./README.md
 d83c3b72ab3c94c60c4a31693aee01999fdbb55e7edb2d758e6f7fb145eaece6  ./ROADMAP-CONTINUATION.md
 719ee7d2320eb4344f942875c8708df16a13005998bcf933f349646c8c97f621  ./ROADMAP-ERGONOMIE.md
 ec282db10dbf0edc31b42b9091ffebdd998e1b0a20a32c4b8c18c735cd632ac7  ./ROADMAP-PEDAGOGIE.md
