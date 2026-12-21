@@ -1659,6 +1659,60 @@
     return true;
   }
 
+  function smoothPathWithSpline(pathIndex, segments, { announce = true } = {}) {
+    if (currentPenProfileId() !== "illustrator" && !freePlay()) return false;
+    if (state.practice?.active || state.authoring?.active) return false;
+    const idx =
+      Number.isInteger(pathIndex) && state.paths[pathIndex]
+        ? pathIndex
+        : Number.isInteger(state.selected?.pathIndex) && state.paths[state.selected.pathIndex]
+          ? state.selected.pathIndex
+          : state.paths.length - 1;
+    const targetPath = state.paths[idx];
+    if (!targetPath || !Array.isArray(targetPath.points) || targetPath.points.length < 3) return false;
+    const expected = targetPath.closed ? targetPath.points.length : targetPath.points.length - 1;
+    if (!Array.isArray(segments) || segments.length !== expected) return false;
+    for (const seg of segments) {
+      if (
+        !Array.isArray(seg) ||
+        seg.length !== 4 ||
+        seg.some((pt) => !pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y))
+      ) {
+        return false;
+      }
+    }
+    const before = snapshot();
+    const pts = targetPath.points;
+    for (let i = 0; i < expected; i += 1) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      a.out = point(segments[i][1].x, segments[i][1].y);
+      b.in = point(segments[i][2].x, segments[i][2].y);
+      a.linked = true;
+      a.mirror = "angle";
+      b.linked = true;
+      b.mirror = "angle";
+    }
+    if (!targetPath.closed) {
+      pts[0].in = point(pts[0].x, pts[0].y);
+      pts[pts.length - 1].out = point(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    }
+    if (Array.isArray(targetPath.segmentKinds)) {
+      targetPath.segmentKinds = targetPath.segmentKinds.map(() => "cubic");
+    }
+    invalidateScore();
+    commitTransaction(before);
+    renderScene();
+    if (announce) {
+      showToast(
+        "Outil Courbure (Hobby)",
+        "Poignées interpolées depuis les ancres. Retouchez-les à la main ou annulez avec Ctrl/Cmd+Z.",
+        "info",
+      );
+    }
+    return true;
+  }
+
   function figmaRegionEditable() {
     if (currentPenProfileId() !== "figma") return { ok: false, reason: "Choisissez le profil Figma." };
     if (state.paths.length > 1)
@@ -7583,6 +7637,7 @@
       setFreePlay: (enabled) => setFreePlay(enabled, { announce: false }),
       setMirrorMode: (mode) => setFigmaMirrorMode(mode, { announce: false }),
       setAffinityNodeKind: (kind) => setAffinityNodeKind(kind, { announce: false }),
+      smoothPathWithSpline,
       setRubberBand,
       setCompareHold,
       invalidateScore,

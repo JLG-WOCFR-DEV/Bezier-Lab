@@ -3259,6 +3259,37 @@
             const thumbs = doc.querySelectorAll(".stage-level-thumb");
             assert(thumbs.length >= 22, `Le tiroir de niveaux doit rendre les miniatures SVG (${thumbs.length})`);
             doc.getElementById("stage-level-picker")?.hidePopover?.();
+            // Outil Courbure Illustrator (spline Hobby) : un losange à 4 clics devient un cercle exact et annulable
+            const curvStart = await continuation.startDualChallenge("dual-curvature");
+            equal(curvStart.id, "dual-curvature");
+            equal(lab.getCurrentLevel()?.id, "cercle-equilibre");
+            equal(lab.getState().settings.penProfile, "illustrator");
+            const stage = doc.getElementById("game-stage");
+            const clickWorld = (x, y) => {
+              const screen = new win.DOMPoint(x, y).matrixTransform(stage.getScreenCTM());
+              const opts = { bubbles: true, clientX: screen.x, clientY: screen.y, pointerId: 9, pointerType: "mouse", button: 0 };
+              stage.dispatchEvent(new win.PointerEvent("pointerdown", opts));
+              stage.dispatchEvent(new win.PointerEvent("pointerup", opts));
+            };
+            clickWorld(500, 160);
+            clickWorld(690, 350);
+            clickWorld(500, 540);
+            clickWorld(310, 350);
+            const firstHit = doc.querySelector('.anchor-hit[data-point-index="0"]');
+            const closeScreen = new win.DOMPoint(500, 160).matrixTransform(stage.getScreenCTM());
+            const closeOpts = { bubbles: true, clientX: closeScreen.x, clientY: closeScreen.y, pointerId: 9, pointerType: "mouse", button: 0 };
+            firstHit.dispatchEvent(new win.PointerEvent("pointerdown", closeOpts));
+            stage.dispatchEvent(new win.PointerEvent("pointerup", closeOpts));
+            equal(lab.getState().paths[0].closed, true);
+            equal(lab.getState().paths[0].points.length, 4);
+            const applied = await continuation.applyCurvatureSpline("hobby");
+            equal(applied, true);
+            const p0After = lab.getState().paths[0].points[0];
+            assert(Math.abs(p0After.out.x - 604.934) < 0.2 && Math.abs(p0After.out.y - 160) < 0.2, `Poignée Hobby attendue près de (604.93, 160), obtenu (${p0After.out.x}, ${p0After.out.y})`);
+            doc.getElementById("undo-button").click();
+            const p0Undone = lab.getState().paths[0].points[0];
+            assert(Math.hypot(p0Undone.out.x - p0Undone.x, p0Undone.out.y - p0Undone.y) < 0.5, "Annuler doit restaurer le losange en 1 étape");
+            continuation.stopDualChallenge();
           } finally {
             await window.BezierBrowserHarness.unmount(frame);
           }

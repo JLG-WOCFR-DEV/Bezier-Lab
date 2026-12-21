@@ -70,6 +70,29 @@
         }),
       ]),
     }),
+    Object.freeze({
+      id: "dual-curvature",
+      title: "Cercle : 4 clics → Outil Courbure (Hobby)",
+      summary: "Posez un losange de 4 ancres sans poignées, puis laissez la spline Hobby interpoler le cercle exact.",
+      levelId: "cercle-equilibre",
+      track: "academy",
+      steps: Object.freeze([
+        Object.freeze({
+          profile: "illustrator",
+          mode: "pen",
+          label: "Étape 1 · 4 clics en losange",
+          instruction:
+            "En profil Illustrator, cliquez sans glisser sur les 4 points cardinaux du cercle puis fermez sur le départ.",
+        }),
+        Object.freeze({
+          profile: "illustrator",
+          mode: "edit",
+          label: "Étape 2 · Outil Courbure (Hobby)",
+          instruction:
+            "Cliquez « Courbure (Hobby) » dans la barre Illustrator : les poignées du cercle se calculent depuis vos 4 ancres et restent retouchables (Ctrl/Cmd+Z pour annuler).",
+        }),
+      ]),
+    }),
   ]);
 
   let extremaVisible = false;
@@ -517,6 +540,9 @@
       } else if (action === "rubber") {
         const current = lab?.getState?.().settings?.rubberBand !== false;
         lab?.setRubberBand?.(!current);
+      } else if (action === "curvature") {
+        applyCurvatureSpline("hobby").catch(() => {});
+        return;
       } else if (action === "dual") {
         openDualChallengeMenu();
       }
@@ -570,9 +596,11 @@
       ].join("");
     } else if (profile === "illustrator") {
       const rubber = state.settings?.rubberBand !== false;
+      const canSmooth = !practiceLocked && (state.paths || []).some((item) => item.points?.length >= 3);
       bar.innerHTML = [
         '<span class="gimmick-kicker">Illustrator</span>',
         `<button type="button" data-gimmick="rubber" aria-pressed="${rubber}">Élastique · ${rubber ? "Actif" : "Coupé"}</button>`,
+        `<button type="button" data-gimmick="curvature"${canSmooth ? "" : " disabled"}>Courbure (Hobby)</button>`,
         `<button type="button" data-gimmick="space"${practiceLocked ? " disabled" : ""}>Exercice Espace</button>`,
       ].join("");
     } else {
@@ -717,6 +745,33 @@
     if (event.key === "Escape" && activeChallenge) stopDualChallenge();
   });
 
+  async function applyCurvatureSpline(solver = "hobby") {
+    const lab = global.BezierLab;
+    if (!lab?.smoothPathWithSpline) return false;
+    const state = lab.getState();
+    const paths = state.paths || [];
+    let targetIndex = Number.isInteger(state.selected?.pathIndex) ? state.selected.pathIndex : paths.length - 1;
+    if (!paths[targetIndex] || paths[targetIndex].points.length < 3) {
+      targetIndex = paths.findIndex((item) => item.points?.length >= 3);
+    }
+    if (targetIndex < 0) return false;
+    const targetPath = paths[targetIndex];
+    await global.BezierFeatures?.load?.("course");
+    const core = global.BezierCourseCore;
+    if (!core) return false;
+    const knots = targetPath.points.map((pt) => ({ x: pt.x, y: pt.y }));
+    const segments =
+      solver === "cubicc2"
+        ? core.solveCubicC2(knots, { closed: Boolean(targetPath.closed) })
+        : core.solveHobby(knots, { closed: Boolean(targetPath.closed) });
+    const applied = lab.smoothPathWithSpline(targetIndex, segments);
+    if (applied) {
+      syncProfileBar();
+      syncDualChallengeState();
+    }
+    return applied;
+  }
+
   // Expose API publique et synchronise immédiatement la micro-barre si mode avancé actif.
   global.BezierContinuation = Object.freeze({
     DUAL_CHALLENGES,
@@ -729,6 +784,7 @@
     editResult,
     syncProfileBar,
     startSpaceExercise,
+    applyCurvatureSpline,
     syncPracticeAction,
     startDualChallenge,
     advanceDualChallenge,
