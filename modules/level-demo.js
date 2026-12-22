@@ -1154,6 +1154,8 @@
       (skipAuto || level.pedagogy.demoMode !== "auto" || state?.progress?.levels?.[level.id]?.demoSeen)
     )
       return false;
+    // Sans demande explicite, seuls les tutoriels montrent leur solution : pas les défis ni la Suite.
+    if (!force && !level?.pedagogy && !level?.tutorial) return false;
     if (
       (!force && isolated) ||
       state?.practice ||

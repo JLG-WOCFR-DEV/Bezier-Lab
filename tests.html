@@ -3295,6 +3295,70 @@
           }
         });
 
+        test("Calque image libre : chargement différé, opacité/échelle, masquage cible, export SVG et nettoyage", async () => {
+          const frame = document.createElement("iframe");
+          frame.title = "Smoke calque image libre";
+          frame.style.cssText = "position:fixed;left:-10000px;top:0;width:1280px;height:800px;border:0;visibility:hidden";
+          window.BezierBrowserHarness.mount(frame, "index.html?test=1&testState=clean");
+          document.body.append(frame);
+          try {
+            await new Promise((resolve, reject) => {
+              const timeout = window.setTimeout(() => reject(new Error("Chargement calque image trop long")), 8000);
+              frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
+            });
+            const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;
+            equal(win.BezierFeatures.status("reference-layer"), "idle");
+            const refLayer = await win.BezierFeatures.load("reference-layer");
+            assert(refLayer && typeof refLayer.loadDataUrl === "function", "Le module reference-layer n’est pas chargé");
+            // Rejette une URL non-image
+            equal(refLayer.loadDataUrl("javascript:alert(1)"), false);
+            const samplePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+            equal(refLayer.loadDataUrl(samplePng, { fileName: "croquis.png" }), true);
+            const imgNode = doc.getElementById("reference-image-node");
+            const refGroup = doc.getElementById("reference-image-layer");
+            assert(imgNode && imgNode.getAttribute("href") === samplePng, "L’image de référence n’est pas rendue dans le SVG");
+            assert(refGroup.compareDocumentPosition(doc.getElementById("target-layer")) & 4, "Le calque image doit rester derrière la cible");
+            assert(doc.getElementById("target-layer").classList.contains("is-reference-hidden"), "La cible doit être masquée pendant le décalque");
+            equal(lab.getState().settings.freePlay, true);
+            refLayer.setOpacity(0.65);
+            equal(imgNode.getAttribute("opacity"), "0.65");
+            refLayer.setScale(1.4);
+            assert(Number(imgNode.getAttribute("width")) > 1000, "L’échelle doit agrandir le calque image");
+            refLayer.setVisible(false);
+            equal(refGroup.style.display, "none", "Le masquage d’image doit cacher le calque");
+            refLayer.setVisible(true);
+            const left = Number(imgNode.getAttribute("x"));
+            refLayer.moveBy(30, 0);
+            equal(Number(imgNode.getAttribute("x")), left + 30);
+            // Tracer un segment simple et vérifier l’export SVG propre
+            const stage = doc.getElementById("game-stage");
+            const clickWorld = (x, y) => {
+              const screen = new win.DOMPoint(x, y).matrixTransform(stage.getScreenCTM());
+              const opts = { bubbles: true, clientX: screen.x, clientY: screen.y, pointerId: 12, pointerType: "mouse", button: 0 };
+              stage.dispatchEvent(new win.PointerEvent("pointerdown", opts));
+              stage.dispatchEvent(new win.PointerEvent("pointerup", opts));
+            };
+            clickWorld(240, 350);
+            clickWorld(760, 350);
+            const exported = refLayer.buildExportSvg();
+            assert(exported && exported.includes("<svg ") && exported.includes('<path d="M '), "L’export SVG doit contenir le tracé");
+            // Retirer l’image garde le décalque ; recommencer rétablit le jeu noté.
+            refLayer.clear();
+            equal(lab.getState().paths.length, 1, "Retirer l’image ne doit pas effacer le tracé");
+            equal(lab.getState().settings.freePlay, true);
+            lab.restartLevel();
+            await new Promise((resolve) => win.setTimeout(resolve, 200));
+            assert(!doc.getElementById("target-layer").classList.contains("is-reference-hidden"), "Retirer l’image doit réafficher la cible");
+            equal(lab.getState().settings.freePlay, false);
+            await Promise.all([
+              win.BezierFeatures.load("continuation"),
+              win.BezierFeatures.loadStyle("advanced", "css/advanced.css"),
+            ]);
+          } finally {
+            frame.remove();
+          }
+        });
+
         function publishReport() {
           const total = passed + failed;
           window.BezierTestReport = { passed, failed, total };

@@ -744,7 +744,7 @@
       const r0 = Math.abs(coe1) > 1e-12 ? q / coe1 : 0.5;
       const r1 = Math.abs(q) > 1e-12 ? coe3 / q : r0;
       if (r0 >= 0 && r0 <= 1) return r0;
-      return clamp(r1, 0.05, 0.95);
+      return clamp(r1, 0, 1);
     }
     const a = coe1 / coe0;
     const b = coe2 / coe0;
@@ -764,7 +764,7 @@
     let A = Math.cbrt(Math.abs(R) + Math.sqrt(Math.max(0, disc)));
     if (R > 0) A = -A;
     if (Math.abs(A) > 1e-12) A += Q / A;
-    return clamp(A - a3, 0.05, 0.95);
+    return clamp(A - a3, 0, 1);
   }
 
   function kappaMaxParam(c0, cp, c2) {
@@ -783,8 +783,12 @@
     const s1 = Math.sqrt(area1);
     const s2 = Math.sqrt(area2);
     const sum = s1 + s2;
-    return sum > 1e-12 ? clamp(s1 / sum, 0.05, 0.95) : 0.5;
+    return sum > 1e-12 ? clamp(s1 / sum, 1e-4, 1 - 1e-4) : 0.5;
   }
+
+  // La convergence est lente quand un sommet approche une extrémité : on s’arrête sur la précision, pas sur un quota.
+  const KAPPA_ITERATIONS = 600;
+  const KAPPA_TOLERANCE = 1e-10;
 
   function solveKappa(points, { closed = false } = {}) {
     const knots = deduplicateKnots(points, closed);
@@ -814,7 +818,7 @@
       const C = new Float64Array(n);
       const X = Float64Array.from(knots, (p) => p.x);
       const Y = Float64Array.from(knots, (p) => p.y);
-      for (let iter = 0; iter < 60; iter += 1) {
+      for (let iter = 0; iter < KAPPA_ITERATIONS; iter += 1) {
         for (let i = 0; i < n; i += 1) {
           const next = quads[(i + 1) % n];
           m[i] = kappaMaxParam(quads[i][0], knots[i], quads[i][2]);
@@ -843,7 +847,7 @@
           quads[i][2] = join;
           quads[j][0] = join;
         }
-        if (maxError <= 1e-8) break;
+        if (maxError <= KAPPA_TOLERANCE) break;
       }
       return quads;
     }
@@ -863,7 +867,7 @@
     const C = new Float64Array(n);
     const X = new Float64Array(n);
     const Y = new Float64Array(n);
-    for (let iter = 0; iter < 50; iter += 1) {
+    for (let iter = 0; iter < KAPPA_ITERATIONS; iter += 1) {
       for (let i = 0; i < n; i += 1) t[i] = kappaMaxParam(quads[i][0], knots[i + 1], quads[i][2]);
       for (let i = 0; i < n - 1; i += 1)
         ld[i] = kappaLambda(quads[i][0], quads[i][1], quads[i + 1][1], quads[i + 1][2]);
@@ -895,11 +899,16 @@
         if (!Number.isFinite(bx[i]) || !Number.isFinite(by[i])) return [];
         quads[i][1] = { x: bx[i], y: by[i] };
       }
+      let maxError = 0;
       for (let i = 0; i < n - 1; i += 1) {
         const join = lerpPoint(quads[i][1], quads[i + 1][1], ld[i]);
+        const dx = quads[i][2].x - join.x;
+        const dy = quads[i][2].y - join.y;
+        maxError = Math.max(maxError, dx * dx + dy * dy);
         quads[i][2] = join;
         quads[i + 1][0] = join;
       }
+      if (iter > 0 && maxError <= KAPPA_TOLERANCE) break;
     }
     return quads;
   }
@@ -1779,7 +1788,7 @@
       family: "Raster avec chemins",
       topology: "Chemins ordonnés utilisés comme objets auxiliaires ou masques",
       nodes: "Comportement de Plume proche d’Illustrator ; modes Shape, Path et Pixels",
-      finish: "Fermer sur le premier point ; Ctrl+Entrée / Cmd+Retour pour laisser ouvert",
+      finish: "Fermer sur le premier point ; Ctrl/Cmd+clic hors du tracé pour laisser ouvert",
       model: "Work path temporaire, path sauvegardé ou masque vectoriel lié à un calque",
       strength: "Détourage, masques précis et conversion vers sélections dans un workflow raster",
       caveat: "Le chemin n’est pas toujours l’objet final : son rôle dépend du mode de dessin choisi.",
@@ -2630,6 +2639,8 @@
       }
       state.animationFrame = requestAnimationFrame(frame);
     }
+    const playButton = elements.controls.querySelector(".course-play-button");
+    if (playButton) playButton.textContent = "Pause";
     state.animationFrame = requestAnimationFrame(frame);
   }
 
@@ -2888,7 +2899,7 @@
     elements.stage.innerHTML = `<div class="course-svg-demo"><svg class="course-svg-command-canvas" role="application" aria-label="Commande SVG manipulable" viewBox="0 0 ${VIEWBOX.width} 440">${gridDefs("course-svg-grid")} ${controlPath ? `<path d="${controlPath}" class="course-control-polygon"></path>` : ""}<path d="${data}" class="course-main-curve course-svg-path" fill-rule="${fillRule}"></path>${visiblePointIndices.map((pointIndex) => pointMarkup(item.points[pointIndex], pointIndex, { className: pointIndex === 0 || pointIndex === 3 ? "course-anchor-point" : "course-handle-point" })).join("")}</svg><div class="course-svg-code"><span>Attribut <code>d</code></span><code>${escapeHtml(data)}</code></div></div>`;
     setStageToolbar(
       badge(item.command === "compound" ? "2 sous-chemins" : `M + ${item.command}`, "accent"),
-      badge(item.relative ? "Coordonnées relatives" : "Coordonnées absolues"),
+      badge(item.relative && item.command !== "compound" ? "Coordonnées relatives" : "Coordonnées absolues"),
       badge(
         item.command === "compound" ? "evenodd" : item.closed ? "Fermé par Z" : "Ouvert",
         item.closed || item.command === "compound" ? "success" : "neutral",
@@ -3094,7 +3105,26 @@
         (index) => item[pointKeys[index]],
       );
     }
-    if (!controls) return;
+    const combNote = item.showComb
+      ? junction.g2
+        ? `Le peigne est continu au nœud : G2. ${split ? "La subdivision De Casteljau ne change pas la courbe." : ""}`
+        : junction.c1
+          ? `C1 local : les dérivées s’équilibrent, mais le peigne saute encore (écart κ ${junction.kappaGap.toExponential(1)}). C1 ne prétend pas G2.`
+          : junction.g1
+            ? `G1 : la tangente est continue, les dents n’ont pas la même hauteur. Ce n’est pas G2.`
+            : `G0 : la tangente casse, le peigne change de direction.`
+      : item.kind === "smart"
+        ? smartAssistCopy()
+        : `Chez ${profile.label}, ce geste s’appelle « ${localName} ».`;
+    const noteTitle = split ? "G2 visible" : native ? localName : `${kindLabel} n’est pas natif ici`;
+    if (!controls) {
+      const note = elements.controls.querySelector("[data-course-comb-note]");
+      if (note) {
+        note.innerHTML = `<strong>${noteTitle}</strong> ${escapeHtml(combNote)}`;
+        note.dataset.courseG2 = String(Boolean(junction.g2));
+      }
+      return;
+    }
     const profileButtons = mirrorProfiles()
       .map(
         (entry) =>
@@ -3111,19 +3141,8 @@
           `<button data-mirror-kind="${id}" class="${item.kind === id ? "is-active" : ""}" aria-checked="${item.kind === id}" role="radio" type="button">${label}</button>`,
       )
       .join("");
-    const combNote = item.showComb
-      ? junction.g2
-        ? `Le peigne est continu au nœud : G2. ${split ? "La subdivision De Casteljau ne change pas la courbe." : ""}`
-        : junction.c1
-          ? `C1 local : les dérivées s’équilibrent, mais le peigne saute encore (écart κ ${junction.kappaGap.toExponential(1)}). C1 ne prétend pas G2.`
-          : junction.g1
-            ? `G1 : la tangente est continue, les dents n’ont pas la même hauteur. Ce n’est pas G2.`
-            : `G0 : la tangente casse, le peigne change de direction.`
-      : item.kind === "smart"
-        ? smartAssistCopy()
-        : `Chez ${profile.label}, ce geste s’appelle « ${localName} ».`;
     setControls(
-      `<div class="course-control-stack"><div class="course-control-row"><div class="course-control-block"><span>Profil</span><div class="course-segmented" role="radiogroup" aria-label="Profil logiciel">${profileButtons}</div></div><div class="course-control-block"><span>Type de nœud</span><div class="course-segmented" role="radiogroup" aria-label="Sharp Smooth Smart">${kindButtons}</div></div></div><div class="course-control-row"><label class="course-check"><input id="course-comb-toggle" type="checkbox" ${item.showComb ? "checked" : ""}/><span>Peigne de courbure</span></label><label class="course-check"><input id="course-g2-split-toggle" type="checkbox" ${item.compareSplit ? "checked" : ""}/><span>Subdivision exacte (G2)</span></label></div><p class="course-control-note" data-mirror-assist="${item.kind === "smart" && !item.showComb && !item.compareSplit ? "true" : "false"}" data-course-comb-note="${item.showComb ? "true" : "false"}" data-course-g2="${junction.g2 ? "true" : "false"}"><strong>${native || split ? (split ? "G2 visible" : localName) : `${kindLabel} n’est pas natif ici`}</strong> ${escapeHtml(combNote)}</p></div>`,
+      `<div class="course-control-stack"><div class="course-control-row"><div class="course-control-block"><span>Profil</span><div class="course-segmented" role="radiogroup" aria-label="Profil logiciel">${profileButtons}</div></div><div class="course-control-block"><span>Type de nœud</span><div class="course-segmented" role="radiogroup" aria-label="Sharp Smooth Smart">${kindButtons}</div></div></div><div class="course-control-row"><label class="course-check"><input id="course-comb-toggle" type="checkbox" ${item.showComb ? "checked" : ""}/><span>Peigne de courbure</span></label><label class="course-check"><input id="course-g2-split-toggle" type="checkbox" ${item.compareSplit ? "checked" : ""}/><span>Subdivision exacte (G2)</span></label></div><p class="course-control-note" data-mirror-assist="${item.kind === "smart" && !item.showComb && !item.compareSplit ? "true" : "false"}" data-course-comb-note="${item.showComb ? "true" : "false"}" data-course-g2="${junction.g2 ? "true" : "false"}"><strong>${noteTitle}</strong> ${escapeHtml(combNote)}</p></div>`,
     );
     elements.controls.querySelectorAll("[data-mirror-profile]").forEach((button) =>
       button.addEventListener("click", () => {

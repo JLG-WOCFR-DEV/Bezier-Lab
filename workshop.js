@@ -740,9 +740,12 @@
           analysis: clone(workshop.analysis),
           starts: clone(workshop.starts),
           ends: clone(workshop.ends),
+          solution: clone(workshop.solution ?? null),
         });
         if (constructive.history.length > 50) constructive.history.shift();
         workshop.analysis = nextAnalysis;
+        // L’ancienne solution experte décrivait l’ancienne cible.
+        workshop.solution = null;
         workshop.starts = [];
         workshop.ends = [];
         workshop.geometrySamples = [];
@@ -911,9 +914,12 @@
           analysis: clone(workshop.analysis),
           starts: clone(workshop.starts),
           ends: clone(workshop.ends),
+          solution: clone(workshop.solution ?? null),
         });
         if (constructive.history.length > 50) constructive.history.shift();
         workshop.analysis = nextAnalysis;
+        // L’ancienne solution experte décrivait l’ancienne cible.
+        workshop.solution = null;
         workshop.starts = [];
         workshop.ends = [];
         workshop.geometrySamples = [];
@@ -943,6 +949,7 @@
       const previous = constructive?.history.pop();
       if (!previous || constructive.busy) return false;
       workshop.analysis = previous.analysis;
+      workshop.solution = previous.solution;
       workshop.starts = previous.starts;
       workshop.ends = previous.ends;
       workshop.geometrySamples = [];
@@ -966,7 +973,7 @@
       return `${label} · ${Math.round(ratio * 100)} %`;
     }
 
-    function syncWorkshopRules() {
+    function syncWorkshopRules(event) {
       if (!state.workshop) return;
       state.workshop.closed = Boolean($.workshopClosed.checked);
       if (state.workshop.closed) {
@@ -988,8 +995,11 @@
         160,
       );
       const maximum = clamp(Math.round(Number($.workshopMax.value) || ideal), ideal, 200);
-      $.workshopIdeal.value = String(ideal);
-      $.workshopMax.value = String(maximum);
+      // Pendant la frappe, « 1 » est le début de « 12 » : on ne corrige qu’à la validation du champ.
+      if (event?.type !== "input" || ![$.workshopIdeal, $.workshopMax].includes(event.target)) {
+        $.workshopIdeal.value = String(ideal);
+        $.workshopMax.value = String(maximum);
+      }
       $.workshopToleranceOutput.textContent = workshopToleranceLabel($.workshopTolerance.value);
       renderWorkshopMarkers();
       updateWorkshopValidity();
@@ -1662,6 +1672,7 @@
       state.validationReport = saved.validationReport ? clone(saved.validationReport) : null;
       state.finishState = saved.finishState ? clone(saved.finishState) : null;
       state.camera = saved.camera ? clone(saved.camera) : state.camera;
+      state.restoredCameraRevision = state.levelLoadRevision;
       state.mode = saved.mode || "pen";
       state.settings.lastLevelId = saved.lastLevelId || saved.levelId;
       saveSettings();
@@ -1824,6 +1835,17 @@
 
     async function handleLevelPackFile(file) {
       if (!file) return;
+      if (state.authoring?.active || state.practice?.active) {
+        $.levelPackFileInput.value = "";
+        showToast(
+          "Import indisponible",
+          state.authoring?.active
+            ? "Enregistrez ou annulez d’abord la solution experte en cours."
+            : "Quittez d’abord l’entraînement en cours.",
+          "warning",
+        );
+        return;
+      }
       if (file.size > 5_000_000) {
         showToast("Pack trop volumineux", "Les packs JSON sont limités à 5 Mo.", "error");
         return;

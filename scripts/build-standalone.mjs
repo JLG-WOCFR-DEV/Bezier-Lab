@@ -107,6 +107,7 @@ async function buildStandalone() {
     "curriculum",
     "tutorial-diagrams",
     "continuation",
+    "reference-layer",
     "retouche",
     "pear",
     "campaign",

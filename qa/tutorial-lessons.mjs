@@ -31,12 +31,9 @@ export async function checkLessonPresentation(page, id) {
   assert.equal(await page.locator(".academy-lesson-preview").count(), 1);
   if (id === "angles-nets") assert.equal(details.constrained, details.idealNodes, "Maj manque sur un côté");
   assert.equal(details.closingDrags, details.unequalClosures, "La fermeture ne respecte pas les poignées du niveau");
-  await page.waitForFunction(() => document.querySelector(".academy-lesson-active-node"));
-  assert.equal(
-    await page.locator(".academy-lesson-active-node").count(),
-    1,
-    "Plusieurs nœuds futurs sont mis en avant",
-  );
+  // Attente et compte dans la même image : la leçon avance entre deux appels.
+  const active = await page.waitForFunction(() => document.querySelectorAll(".academy-lesson-active-node").length);
+  assert.equal(await active.jsonValue(), 1, "Plusieurs nœuds futurs sont mis en avant");
   const pause = page.getByRole("button", { name: "Pause", exact: true });
   if (await pause.isVisible()) {
     await pause.click();

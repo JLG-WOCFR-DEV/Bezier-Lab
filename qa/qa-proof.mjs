@@ -32,16 +32,22 @@ export const QA_COMMAND_SPECS = Object.freeze([
     args: Object.freeze(["qa/performance-budget.mjs"]),
   }),
   Object.freeze({
+    id: "fuzz",
+    label: "Exploration aléatoire rejouable de l’éditeur",
+    executable: "node",
+    args: Object.freeze(["qa/editor-fuzz.mjs"]),
+  }),
+  Object.freeze({
     id: "functional",
     label: "Tests navigateur et smokes fonctionnels",
     executable: "node",
-    args: Object.freeze(["qa/smoke.mjs"]),
+    args: Object.freeze(["qa/smoke.mjs", "--jobs=4"]),
   }),
   Object.freeze({
     id: "visual",
     label: "Régressions visuelles",
     executable: "node",
-    args: Object.freeze(["qa/visual-regression.mjs"]),
+    args: Object.freeze(["qa/visual-regression.mjs", "--jobs=4"]),
   }),
 ]);
 

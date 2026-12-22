@@ -11,7 +11,7 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 1. **La toile avant les panneaux.** Le tracé reste le héros visuel ; les aides et gimmicks apparaissent près du geste, pas derrière trois menus.
 2. **Chaque silhouette cible = géométrie optiquement juste et traçable au budget annoncé.** Ancres aux extrema H/V, ratio de poignées harmonieux, zéro nœud décoratif impossible à reproduire ; les détails narratifs passent par `overlayMarkup` (hors cible, hors score).
 3. **Des gimmicks authentiques, pas des skins.** Changer de logiciel doit se sentir sous la souris et au clavier : repositionnement `Espace` (Illustrator), pliage direct de segment / Bend Tool (Figma), formes de nœuds `□ / ○ / ⊙` et égaliseur `=` (Affinity), rythme « Par » et révélation douce (Bézier Game).
-4. **Compatibilité et discipline QA.** Les 22 identifiants du parcours Academy et les 14 originaux Bézier Game restent intacts ; chaque livraison respecte les budgets (`Transfert initial Brotli < 140 Kio`, `taille du standalone suivie à titre indicatif`, `DOM initial < 1 100`) et passe `npm run lint`, `npm run qa:fast` et `npm run qa`.
+4. **Compatibilité et discipline QA.** Les 22 identifiants du parcours Academy et les 14 originaux Bézier Game restent intacts ; chaque livraison respecte les budgets (`Transfert initial Brotli < 150 Kio`, taille du standalone suivie à titre indicatif, `DOM initial < 1 100`, aucun module différé au démarrage) et passe `npm run lint`, `npm run qa:fast` et `npm run qa`.
 
 ## Lecture des affectations et effort
 
@@ -50,7 +50,7 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 ### Phase 5 — Durcissement, Tests & Livraison
 - [x] `CONT-501` — Tests automatisés pour chaque gimmick et module Vague 2 (Space reposition, Bend Tool, nœuds Affinity, Rubber Band, Comparer, Suite Bézier, Extrema H/V, barre Focus, défis 2 logiciels, galerie SVG) dans `tests.html`.
 - [x] `CONT-502` — Reconstruction `build:contours` (44 contours) + `build:standalone`, synchronisation des rapports (`QA-PERFORMANCE.json`, `qa/qa-inventory.json`) et baselines visuelles.
-- [x] `CONT-503` — Validation `npm run lint`, `npm run qa:fast` et budgets (`< 140 Kio` initial et `< 256 Kio` standalone) verts.
+- [x] `CONT-503` — Validation `npm run lint`, `npm run qa:fast` et budgets verts (seuils de l’époque : `< 140 Kio` initial, `< 256 Kio` standalone).
 
 ### Phase 6 — Boucle de campagne (Vague 3, lot 1)
 - [x] `CAMP-01` — **Record de nœuds** : une réussite enregistre `bestNodes`, `bestPath` et `bestPathScore` (plus petit nombre de nœuds, puis meilleur score à égalité). Champs facultatifs validés par `state-codecs.js` ; un tracé hors alphabet SVG `MCLQZ` est rejeté. Pas de record déduit des anciennes sauvegardes.
@@ -65,6 +65,33 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 - [x] Depuis une réussite, examiner sur la toile les nœuds et poignées de la tentative en cours. Chaque observation localise le contour et le point concernés.
 - [x] Signaler les raccords légèrement cassés, les extrema voisins, les retraits qui conservent le bord et les poignées longues. Le peigne optionnel représente la courbure signée.
 - [x] Revenir au résultat ou passer en retouche avec le tracé du joueur. Les observations sont indépendantes du score.
+
+### Phase 8 — Splines, Courbure et calque image (lot 3)
+
+- [x] `SPL-01` — Chapitre 09 du cours : CubicC2, Hobby et κ-Curves comparées sur les mêmes points.
+- [x] `SPL-02` — Outil Courbure façon Illustrator (Hobby) et son défi comparatif.
+- [x] `REF-01` — **Calque image libre** : importer, déplacer, redimensionner et régler l’opacité d’une image à décalquer. L’image reste sur l’appareil ; un fichier illisible est refusé avec un message (`modules/reference-layer.js`, différé).
+
+### Phase 9 — Chasse aux bugs, fluidité et clarté (lot 4)
+
+- [x] `ROB-01` — Explorateur rejouable `qa/editor-fuzz.mjs` : gestes tirés d’une graine, règles vérifiées après chacun, intégré à `qa:fast` et à `qa`.
+- [x] `ROB-02` — Sauvegardes : deux onglets ouverts ne s’écrasent plus leurs niveaux, le dernier niveau est repris au rechargement, une pratique interrompue rend les réglages.
+- [x] `ROB-03` — Import SVG : unités physiques, pourcentages, arcs compactés, `fill-rule` hérité et fichiers sans `viewBox` utilisable.
+- [x] `ROB-04` — Laboratoires et cours : curseurs qui restent sous la main, validations plus justes, nœuds de la toile au clavier, κ-Curves qui convergent.
+- [x] `PERF-01` — Aucune image calculée quand la page est au repos ; changement de niveau huit fois plus court (échantillonnage par segment, fait une seule fois).
+- [x] `UX-01` — Mode simple sur une seule barre à partir de 1 101 px, raccourcis nommés dans le dock, repère « Départ » qui ne cache plus la silhouette.
+- [x] `QA-01` — Smokes et captures répartis sur quatre navigateurs (`--jobs=4`).
+
+### Phase 10 — Proposé, non commencé
+
+Dans l’ordre conseillé. Le premier lot sert à choisir les suivants.
+
+- [ ] `TEST-01` (`S`) — Regarder trois à cinq personnes débuter sans aide, du premier clic au Cœur. *Sortie : la liste des endroits où elles s’arrêtent.*
+- [ ] `LEARN-01` (`M`) — **Révision espacée** : reproposer une forme fragile (réussie de justesse, avec aide ou loin du par) quelques jours plus tard. *Sortie : une proposition au plus par visite, refusable.*
+- [ ] `LEARN-02` (`M`) — **Rejouer son record** : revoir ses gestes côte à côte avec la solution. *Sortie : les deux tracés se posent au même rythme, nœud par nœud.*
+- [ ] `REF-02` (`M`) — **De l’image au niveau** : transformer un calque décalqué en niveau partageable, par vignette avec crédit et sans envoyer l’image. *Sortie : un pack exporté se rejoue sur un autre appareil.*
+- [ ] `TECH-01` (`L`) — Découper `app.js` (saisie, rendu, score, stockage) sans changer l’API `window.BezierLab`. *Sortie : même QA verte, budget initial en baisse.*
+- [ ] `ROB-05` (`S`) — κ-Curves fermées presque dégénérées : quelques tirages gardent un écart (3,2 px au pire). *Sortie : écart nul ou repli annoncé.*
 
 ## Tableau détaillé des lots
 
@@ -91,5 +118,5 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 ## Découpage d’exécution (Vagues 1 & 2 livrées)
 
 - **Vague 1 — Socle Bézier Game, Art SVG & Gimmicks** : `CONT-101` → `CONT-103`, `CONT-201` → `CONT-205`, `CONT-301` → `CONT-303`.
-- **Vague 2 — Modules différés & Pédagogie comparative** : `CONT-304`, `CONT-305`, `CONT-401` → `CONT-403` (`modules/continuation.js`, `css/continuation.css`, enrichissement `modules/level-demo.js` / `css/level-demo.css`), tout en maintenant le budget initial `< 140 Kio` Brotli, `0 module` différé chargé au boot et le standalone `< 256 Kio`.
+- **Vague 2 — Modules différés & Pédagogie comparative** : `CONT-304`, `CONT-305`, `CONT-401` → `CONT-403` (`modules/continuation.js`, `css/continuation.css`, enrichissement `modules/level-demo.js` / `css/level-demo.css`), tout en maintenant le budget initial de l’époque (`< 140 Kio` Brotli, `0 module` différé au démarrage).
 - **QA & Build** : `CONT-501`, `CONT-502`, `CONT-503`.

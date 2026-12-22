@@ -1291,7 +1291,7 @@
 
   function createOffsetState(phase) {
     return {
-      distance: phase === "master" ? 10 : phase === "practice" ? -10 : 12,
+      distance: phase === "master" ? -4 : phase === "practice" ? -10 : 12,
       pending: false,
       pendingToken: null,
       error: null,
@@ -1727,7 +1727,16 @@
 
   function pathData(points, closed = false) {
     if (!points?.length) return "";
-    return `M ${points.map((point, index) => `${index ? "L " : ""}${round(point.x, 2)} ${round(point.y, 2)}`).join(" ")}${closed ? " Z" : ""}`;
+    // Le Worker reçoit des couples [x, y], les laboratoires manipulent des { x, y }.
+    const pair = (point) => (Array.isArray(point) ? point : [point.x, point.y]);
+    return `M ${points
+      .map(
+        (point, index) =>
+          `${index ? "L " : ""}${pair(point)
+            .map((value) => round(value, 2))
+            .join(" ")}`,
+      )
+      .join(" ")}${closed ? " Z" : ""}`;
   }
 
   function applyMirrorConstraint(movedSide) {
@@ -1987,6 +1996,8 @@
           lab.lastOperation = "fermer";
         } else {
           const joined = joinOpenPaths(firstPath, firstSelection.endpoint, secondPath, secondSelection.endpoint);
+          const endOf = (path, end) => clone(end === "start" ? path.points[0] : path.points.at(-1));
+          lab.lastJoin = [endOf(firstPath, firstSelection.endpoint), endOf(secondPath, secondSelection.endpoint)];
           lab.paths = lab.paths.filter((path) => path.id !== firstPath.id && path.id !== secondPath.id);
           lab.paths.push(joined);
           lab.lastOperation = "joindre";
@@ -2107,18 +2118,22 @@
     const half = (lab.angle * Math.PI) / 360;
     const left = { x: apex.x - Math.sin(half) * armLength, y: apex.y + Math.cos(half) * armLength };
     const right = { x: apex.x + Math.sin(half) * armLength, y: apex.y + Math.cos(half) * armLength };
-    const ratio = miterRatio(lab.angle);
+    // Le contour fermé est un rectangle : ses angles valent 90°, quel que soit le réglage du chemin ouvert.
+    const angle = lab.closed ? 90 : lab.angle;
+    const ratio = miterRatio(angle);
     const effectiveJoin =
       lab.join !== "miter"
         ? lab.join
         : lab.reference === "figma"
-          ? lab.angle <= lab.figmaThreshold
+          ? angle <= lab.figmaThreshold
             ? "bevel"
             : "miter"
           : ratio > lab.limit
             ? "bevel"
             : "miter";
-    return { apex, left, right, ratio, effectiveJoin };
+    // Figma décide par l’angle seul : la limite SVG ne doit pas biseauter une pointe annoncée conservée.
+    const paintLimit = effectiveJoin === "miter" ? Math.max(lab.limit, Math.ceil(ratio) + 1) : lab.limit;
+    return { apex, left, right, angle, ratio, effectiveJoin, paintLimit };
   }
 
   function closedStrokePath() {
@@ -2181,7 +2196,7 @@
     if (lab.closed) {
       const d = closedStrokePath();
       svgElement("path", { d, class: "academy-stroke-fill-hint" });
-      renderAlignedStroke(d, lab.width, align, geometry.effectiveJoin, lab.limit);
+      renderAlignedStroke(d, lab.width, align, geometry.effectiveJoin, geometry.paintLimit);
       if (lab.skeleton) svgElement("path", { d, class: "academy-stroke-skeleton" });
       const alignLabel = align === "inside" ? "intérieur" : align === "outside" ? "extérieur" : "centré";
       svgElement("text", {
@@ -2206,7 +2221,7 @@
         "stroke-width": lab.width + 12,
         "stroke-linejoin": geometry.effectiveJoin,
         "stroke-linecap": lab.cap,
-        "stroke-miterlimit": lab.limit,
+        "stroke-miterlimit": geometry.paintLimit,
       });
       svgElement("path", {
         d,
@@ -2214,7 +2229,7 @@
         "stroke-width": lab.width,
         "stroke-linejoin": geometry.effectiveJoin,
         "stroke-linecap": lab.cap,
-        "stroke-miterlimit": lab.limit,
+        "stroke-miterlimit": geometry.paintLimit,
       });
       if (lab.skeleton) svgElement("path", { d, class: "academy-stroke-skeleton" });
       const miterLength = lab.width * 0.5 * geometry.ratio;
@@ -2279,7 +2294,7 @@
         ["Référence", lab.reference === "figma" ? "Figma" : "SVG / Illustrator"],
         ["Fermeture", lab.closed ? "Contour fermé" : "Chemin ouvert"],
         ["Alignement", alignReadout],
-        ["Angle intérieur", `${lab.angle}°`],
+        ["Angle intérieur", `${geometry.angle}°${lab.closed ? " (rectangle)" : ""}`],
         [
           "Extrémité",
           lab.closed
@@ -2309,7 +2324,7 @@
       <div class="academy-control-group"><span class="academy-control-label">Jointure</span><div class="academy-segmented"><button type="button" data-stroke-join="miter" class="${lab.join === "miter" ? "is-active" : ""}">Onglet</button><button type="button" data-stroke-join="round" class="${lab.join === "round" ? "is-active" : ""}">Arrondie</button><button type="button" data-stroke-join="bevel" class="${lab.join === "bevel" ? "is-active" : ""}">Biseau</button></div></div>
       <div class="academy-control-group"><span class="academy-control-label">Extrémité</span><div class="academy-segmented"><button type="button" data-stroke-cap="butt" class="${lab.cap === "butt" ? "is-active" : ""}" ${lab.closed ? "disabled" : ""}>Franche</button><button type="button" data-stroke-cap="round" class="${lab.cap === "round" ? "is-active" : ""}" ${lab.closed ? "disabled" : ""}>Ronde</button><button type="button" data-stroke-cap="square" class="${lab.cap === "square" ? "is-active" : ""}" ${lab.closed ? "disabled" : ""}>Carrée</button></div></div>
       <div class="academy-control-group"><span class="academy-control-label">Alignement</span><div aria-label="Alignement du contour" class="academy-segmented" role="group"><button type="button" data-stroke-align="center" class="${align === "center" ? "is-active" : ""}" ${alignLocked && align !== "center" ? "disabled" : ""} ${!lab.closed ? "disabled" : ""}>Centré</button><button type="button" data-stroke-align="inside" class="${align === "inside" ? "is-active" : ""}" ${alignLocked ? "disabled" : ""}>Intérieur</button><button type="button" data-stroke-align="outside" class="${align === "outside" ? "is-active" : ""}" ${alignLocked ? "disabled" : ""}>Extérieur</button></div></div>
-      <label class="academy-range-control"><span>Angle <output>${lab.angle}°</output></span><input type="range" min="12" max="150" step="1" value="${lab.angle}" data-stroke-range="angle"></label>
+      <label class="academy-range-control"><span>Angle <output>${lab.closed ? 90 : lab.angle}°</output></span><input type="range" min="12" max="150" step="1" value="${lab.angle}" data-stroke-range="angle" ${lab.closed ? "disabled" : ""}></label>
       <label class="academy-range-control"><span>Épaisseur <output>${lab.width} px</output></span><input type="range" min="8" max="72" step="2" value="${lab.width}" data-stroke-range="width"></label>
       ${
         lab.reference === "figma"
@@ -2352,7 +2367,7 @@
       input.addEventListener("input", () => {
         lab[input.dataset.strokeRange] = Number(input.value);
         state.feedback = null;
-        renderLab();
+        renderLabKeepingControls();
       }),
     );
     elements.controls.querySelector("[data-stroke-closed]")?.addEventListener("change", (event) => {
@@ -2494,7 +2509,7 @@
       lab.preview = false;
       lab.manual = false;
       state.feedback = null;
-      renderLab();
+      renderLabKeepingControls();
     });
     elements.controls
       .querySelectorAll("[data-simplify-action]")
@@ -3183,6 +3198,13 @@
     });
     if (!shapeBuilderMergeChain(unique)) return false;
     const lab = state.lab;
+    // Prolonger une fusion : tout groupe touché rejoint la nouvelle région au lieu d’être scindé.
+    (lab.groups || [])
+      .filter((group) => group.some((id) => unique.includes(id)))
+      .flat()
+      .forEach((id) => {
+        if (!unique.includes(id)) unique.push(id);
+      });
     unique.forEach((id) => {
       if (!lab.kept.includes(id)) lab.kept.push(id);
     });
@@ -3505,6 +3527,43 @@
     );
   }
 
+  /** Reporte textes et attributs de `fresh` dans `live` sans détruire le curseur tenu par l’apprenant. */
+  function patchControls(live, fresh) {
+    if (live.nodeType !== fresh.nodeType || live.nodeName !== fresh.nodeName) {
+      live.replaceWith(fresh.cloneNode(true));
+      return;
+    }
+    if (live.nodeType === Node.TEXT_NODE) {
+      if (live.data !== fresh.data) live.data = fresh.data;
+      return;
+    }
+    if (live.nodeType === Node.ELEMENT_NODE) {
+      for (const { name } of Array.from(live.attributes)) if (!fresh.hasAttribute(name)) live.removeAttribute(name);
+      for (const { name, value } of fresh.attributes)
+        if (live.getAttribute(name) !== value) live.setAttribute(name, value);
+      if (live.matches("input[type=range]") && live !== document.activeElement) live.value = fresh.value;
+    }
+    const next = Array.from(fresh.childNodes);
+    Array.from(live.childNodes).forEach((child, index) => {
+      if (next[index]) patchControls(child, next[index]);
+      else child.remove();
+    });
+    for (const extra of next.slice(live.childNodes.length)) live.append(extra.cloneNode(true));
+  }
+
+  function renderLabKeepingControls() {
+    const live = elements.controls;
+    elements.controls = live.cloneNode(false);
+    let fresh;
+    try {
+      renderLab();
+    } finally {
+      fresh = elements.controls;
+      elements.controls = live;
+    }
+    patchControls(live, fresh);
+  }
+
   function renderLab() {
     if (!state.lab) resetLab();
     elements.canvas.dataset.module = state.moduleId;
@@ -3635,7 +3694,15 @@
     }
     if (state.moduleId === "topology") {
       if (state.phase === "practice") {
-        const valid = lab.paths.length === 1 && lab.paths[0].closed === false && lab.lastOperation === "joindre";
+        const facing = [
+          { x: 315, y: 270 },
+          { x: 445, y: 270 },
+        ];
+        const valid =
+          lab.paths.length === 1 &&
+          lab.paths[0].closed === false &&
+          lab.lastOperation === "joindre" &&
+          facing.every((target) => (lab.lastJoin || []).some((end) => distance(end, target) < 2));
         return valid
           ? {
               success: true,
@@ -3680,13 +3747,18 @@
             };
       }
       const valid =
-        lab.reference === "figma" && lab.join === "miter" && geometry.effectiveJoin === "bevel" && lab.cap === "round";
+        lab.reference === "figma" &&
+        lab.join === "miter" &&
+        !lab.closed &&
+        lab.angle === 48 &&
+        geometry.effectiveJoin === "bevel" &&
+        lab.cap === "round";
       return valid
         ? { success: true, message: "Maîtrisé : le seuil Figma biseaute l’angle de 48° et les extrémités sont rondes." }
         : {
             success: false,
             message:
-              "Utilisez la référence Figma, gardez Onglet, montez le seuil à 48° ou plus et choisissez l’extrémité ronde.",
+              "Gardez l’angle de 48° et Onglet en référence Figma, montez le seuil à 48° ou plus et choisissez l’extrémité ronde.",
           };
     }
     if (state.moduleId === "simplify") {
@@ -3997,27 +4069,11 @@
     return { x: transformed.x, y: transformed.y };
   }
 
-  function handleCanvasPointerDown(event) {
-    if (state.lab?.pending) return;
-    if (state.moduleId === "mirrors") {
-      const handle = event.target.closest?.(".academy-handle-control");
-      if (!handle) return;
-      event.preventDefault();
-      state.drag = { type: "mirror", side: handle.dataset.side, pointerId: event.pointerId };
-      elements.canvas.setPointerCapture?.(event.pointerId);
-      return;
-    }
-    if (state.moduleId === "intersections") {
-      const handle = event.target.closest?.(".academy-intersection-handle");
-      if (!handle) return;
-      event.preventDefault();
-      state.drag = { type: "intersection", pointerId: event.pointerId };
-      elements.canvas.setPointerCapture?.(event.pointerId);
-      return;
-    }
+  /** Sélection d’un nœud des laboratoires Raccords et Simplifier, au pointeur comme au clavier. */
+  function selectCanvasNode(target) {
     if (state.moduleId === "topology") {
-      const endpoint = event.target.closest?.(".academy-topology-endpoint[data-endpoint]");
-      const node = event.target.closest?.(".academy-topology-node, .academy-topology-endpoint");
+      const endpoint = target.closest?.(".academy-topology-endpoint[data-endpoint]");
+      const node = target.closest?.(".academy-topology-node, .academy-topology-endpoint");
       if (endpoint) {
         const selection = { pathId: endpoint.dataset.pathId, endpoint: endpoint.dataset.endpoint };
         const key = topologySelectionKey(selection.pathId, selection.endpoint);
@@ -4041,7 +4097,7 @@
       return;
     }
     if (state.moduleId === "simplify") {
-      const node = event.target.closest?.(".academy-simplify-node");
+      const node = target.closest?.(".academy-simplify-node");
       if (!node) return;
       const index = Number(node.dataset.simplifyIndex);
       if (index <= 0 || index >= state.lab.points.length - 1) {
@@ -4055,6 +4111,30 @@
         state.feedback = null;
       }
       renderLab();
+      return;
+    }
+  }
+
+  function handleCanvasPointerDown(event) {
+    if (state.lab?.pending) return;
+    if (state.moduleId === "mirrors") {
+      const handle = event.target.closest?.(".academy-handle-control");
+      if (!handle) return;
+      event.preventDefault();
+      state.drag = { type: "mirror", side: handle.dataset.side, pointerId: event.pointerId };
+      elements.canvas.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    if (state.moduleId === "intersections") {
+      const handle = event.target.closest?.(".academy-intersection-handle");
+      if (!handle) return;
+      event.preventDefault();
+      state.drag = { type: "intersection", pointerId: event.pointerId };
+      elements.canvas.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    if (state.moduleId === "topology" || state.moduleId === "simplify") {
+      selectCanvasNode(event.target);
       return;
     }
     if (state.moduleId === "regions") {
@@ -4109,6 +4189,12 @@
     renderChallenge();
   }
 
+  function moveMirrorHandle(side, target) {
+    state.lab[side] = { x: clamp(target.x, 70, 690), y: clamp(target.y, 70, 450) };
+    applyMirrorConstraint(side);
+    state.feedback = null;
+  }
+
   function handleCanvasPointerMove(event) {
     if (!state.drag || state.drag.pointerId !== event.pointerId) return;
     const coalesced = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : null;
@@ -4135,10 +4221,7 @@
       return;
     }
     if (state.drag.type !== "mirror") return;
-    const side = state.drag.side;
-    state.lab[side] = { x: clamp(current.x, 70, 690), y: clamp(current.y, 70, 450) };
-    applyMirrorConstraint(side);
-    state.feedback = null;
+    moveMirrorHandle(state.drag.side, current);
     scheduleMirrorInteractionRender();
   }
 
@@ -4195,6 +4278,30 @@
       state.feedback = null;
       renderLab();
       elements.canvas.querySelector(".academy-intersection-handle")?.focus();
+      return;
+    }
+    if (
+      (event.key === "Enter" || event.key === " ") &&
+      event.target?.matches?.(".academy-topology-node, .academy-topology-endpoint, .academy-simplify-node")
+    ) {
+      event.preventDefault();
+      // Même geste que le clic ; le rendu recrée le nœud, on y ramène le focus.
+      const position = Array.from(elements.canvas.querySelectorAll("[tabindex='0']")).indexOf(event.target);
+      selectCanvasNode(event.target);
+      elements.canvas.querySelectorAll("[tabindex='0']")[position]?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target?.matches?.(".academy-handle-control") && event.key.startsWith("Arrow")) {
+      event.preventDefault();
+      const side = event.target.dataset.side;
+      const step = event.shiftKey ? 20 : 5;
+      const handle = state.lab[side];
+      moveMirrorHandle(side, {
+        x: handle.x + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0),
+        y: handle.y + (event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0),
+      });
+      renderLab();
+      elements.canvas.querySelector(`.academy-handle-control[data-side="${side}"]`)?.focus({ preventScroll: true });
       return;
     }
     if (event.target?.dataset?.regionId && (event.key === "Enter" || event.key === " ")) {

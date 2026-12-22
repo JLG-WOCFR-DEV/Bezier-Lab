@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## Non publié — Robustesse, fluidité et calque image
+
+- **calque image libre** dans l’éditeur : importer, déplacer, redimensionner et régler l’opacité d’une image à décalquer, sans rien envoyer en ligne ;
+- changement de niveau environ huit fois plus court, et plus aucune image calculée quand la page est au repos ;
+- mode simple sur une seule barre en grand écran, raccourcis nommés dans le dock et équivalents tactiles sur mobile ;
+- le repère « Départ » s’écarte de la silhouette au lieu de la recouvrir ;
+- deux onglets ouverts ne s’écrasent plus leurs niveaux personnels ; le dernier niveau est repris au rechargement ;
+- import SVG : unités physiques, pourcentages, arcs compactés, `fill-rule` hérité et cadrage des fichiers sans `viewBox` ;
+- Entrée et Vérifier restent actifs après un résultat fermé avec Échap ; un geste interrompu au clavier ne laisse plus de tracé fantôme ;
+- laboratoires : curseurs conservés pendant le glisser, validations plus strictes, nœuds et poignées utilisables au clavier ;
+- défis « même forme, deux logiciels » replacés hors du tracé, y compris sur mobile ;
+- l’export des résultats couvre les trois parcours et les niveaux personnels ;
+- QA : explorateur aléatoire rejouable (`npm run test:fuzz`), smokes et captures répartis sur quatre navigateurs.
+
 ## Non publié — Boucle de campagne
 
 - chaque réussite enregistre son record de nœuds et le tracé correspondant ; les anciennes sauvegardes restent valides, sans record déduit ;

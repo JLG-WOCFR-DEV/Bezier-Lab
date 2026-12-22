@@ -1,6 +1,8 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { traceAcademySolution } from "./academy-curriculum.mjs";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +21,64 @@ const only = process.argv.find((argument) => argument.startsWith("--only="))?.sl
 const selectedNames = new Set(only?.split(",") || []);
 const capturedNames = [];
 const failures = [];
+// `--jobs=4` répartit les captures entre processus ; `--shard=1/4` en exécute une part.
+const jobs = Number(process.argv.find((argument) => argument.startsWith("--jobs="))?.slice(7)) || 1;
+const [shardIndex, shardCount] = (process.argv.find((argument) => argument.startsWith("--shard="))?.slice(8) || "1/1")
+  .split("/")
+  .map(Number);
+const SHARD_MARK = "@@visual-shard@@";
+let captureOrder = 0;
+
+function report() {
+  if (shardCount > 1) {
+    console.log(`${SHARD_MARK}${JSON.stringify({ capturedNames, failures })}`);
+    return;
+  }
+  if (!only) {
+    const actual = [...capturedNames].sort((a, b) => a.localeCompare(b, "en"));
+    const expected = [...qaInventory.visualReferences].sort((a, b) => a.localeCompare(b, "en"));
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      const missing = expected.filter((name) => !actual.includes(name));
+      const unexpected = actual.filter((name) => !expected.includes(name));
+      throw new Error(
+        `Matrice visuelle incomplète (absentes: ${missing.join(", ") || "aucune"}; inattendues: ${unexpected.join(", ") || "aucune"}).`,
+      );
+    }
+  }
+  if (failures.length) throw new Error(failures.join("\n"));
+  console.log(update ? "✓ Références visuelles générées" : "✓ Régressions visuelles absentes");
+}
+
+if (jobs > 1 && shardCount === 1) {
+  const forwarded = process.argv.slice(2).filter((argument) => !argument.startsWith("--jobs="));
+  await Promise.all(
+    Array.from(
+      { length: jobs },
+      (_, index) =>
+        new Promise((resolve, reject) => {
+          const child = spawn(
+            process.execPath,
+            [fileURLToPath(import.meta.url), ...forwarded, `--shard=${index + 1}/${jobs}`],
+            { cwd: root, stdio: ["ignore", "pipe", "inherit"] },
+          );
+          let part = null;
+          createInterface({ input: child.stdout }).on("line", (line) => {
+            if (line.startsWith(SHARD_MARK)) part = JSON.parse(line.slice(SHARD_MARK.length));
+            else console.log(line);
+          });
+          child.once("error", reject);
+          child.once("close", (code) => {
+            if (!part) return reject(new Error(`La part ${index + 1} s’est arrêtée (code ${code}).`));
+            capturedNames.push(...part.capturedNames);
+            failures.push(...part.failures);
+            resolve();
+          });
+        }),
+    ),
+  );
+  report();
+  process.exit();
+}
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -102,6 +162,7 @@ async function installChallengeHud(page) {
 
 async function capture(name, viewport, setup = async () => {}, comparisonLimits = {}) {
   if (only && !selectedNames.has(name)) return;
+  if (captureOrder++ % shardCount !== shardIndex - 1) return;
   capturedNames.push(`${name}.png`);
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: "dark" });
   const page = await context.newPage();
@@ -305,27 +366,33 @@ try {
     await page.getByRole("button", { name: "Afficher les outils" }).click();
     await page.locator("#level-list").waitFor({ state: "visible" });
   });
-  await capture("desktop-node-guidance", { width: 1440, height: 900 }, async (page) => {
-    // Garder le libellé sur une couche explicite pendant stop + clic : Chrome
-    // peut sinon alterner deux rasterisations à boîtes et police identiques.
-    await page.addStyleTag({ content: ".stage-levels-label { transform: translateZ(0); }" });
-    await page.evaluate(async () => {
-      const demo = await window.BezierFeatures.load("level-demo");
-      demo.start({ force: true });
-      demo.stop();
-    });
-    const start = await page.locator("#game-stage").evaluate((stage) => {
-      const point = stage.createSVGPoint();
-      const first = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === window.BezierLab.getState().levelId)
-        .solution[0].points[0];
-      point.x = first.x;
-      point.y = first.y;
-      const screen = point.matrixTransform(stage.getScreenCTM());
-      return { x: screen.x, y: screen.y };
-    });
-    await page.mouse.click(start.x, start.y);
-    await page.locator(".node-remaining-callout.is-visible").waitFor({ state: "visible" });
-  });
+  await capture(
+    "desktop-node-guidance",
+    { width: 1440, height: 900 },
+    async (page) => {
+      // Garder le libellé sur une couche explicite pendant stop + clic : Chrome
+      // peut sinon alterner deux rasterisations à boîtes et police identiques.
+      await page.addStyleTag({ content: ".stage-levels-label { transform: translateZ(0); }" });
+      await page.evaluate(async () => {
+        const demo = await window.BezierFeatures.load("level-demo");
+        demo.start({ force: true });
+        demo.stop();
+      });
+      const start = await page.locator("#game-stage").evaluate((stage) => {
+        const point = stage.createSVGPoint();
+        const first = window.BEZIER_ACADEMY_LEVELS.find((level) => level.id === window.BezierLab.getState().levelId)
+          .solution[0].points[0];
+        point.x = first.x;
+        point.y = first.y;
+        const screen = point.matrixTransform(stage.getScreenCTM());
+        return { x: screen.x, y: screen.y };
+      });
+      await page.mouse.click(start.x, start.y);
+      await page.locator(".node-remaining-callout.is-visible").waitFor({ state: "visible" });
+    },
+    // Seul le mot « Niveaux » (45 × 8 px) alterne entre deux anticrénelages : 107 pixels, un seuil de 100.
+    { maxDiffPixels: 300, maxDiffPixelRatio: 0.0003 },
+  );
   await capture("mobile-tutorial-track", { width: 390, height: 844 }, async (page) => {
     await page.evaluate(async () => {
       const demo = await window.BezierFeatures.load("level-demo");
@@ -400,6 +467,8 @@ try {
       await page.getByRole("button", { name: "Afficher les outils" }).click();
       await page.evaluate((selectedMode) => window.BezierLab.setPerformanceMode(selectedMode), mode);
       await page.locator(".performance-mode-setting").scrollIntoViewIfNeeded();
+      // Mesure en direct (16,7 ou 16,8 ms selon la passe) : sa place compte, pas sa valeur.
+      await page.addStyleTag({ content: "#performance-mode-status { visibility: hidden !important; }" });
       // Le toast change la hauteur réservée sous la cible : ajuster une fois
       // son contenu rendu, au lieu d'hériter du cadrage précédant le message.
       await page.evaluate(() => document.fonts?.ready);
@@ -611,6 +680,7 @@ try {
       window.BezierAcademy.open("offsets");
       window.BezierAcademy.setPhase("master");
     });
+    await page.locator("[data-academy-offset]:not([disabled])").fill("10");
     await page.locator("#academy-canvas-badge").filter({ hasText: "+10 · 1 région" }).waitFor();
   });
   await capture("desktop-academy-strokes", { width: 1440, height: 900 }, async (page) => {
@@ -741,17 +811,4 @@ try {
   await new Promise((resolve) => server.close(resolve));
 }
 
-if (!only) {
-  const actual = [...capturedNames].sort((a, b) => a.localeCompare(b, "en"));
-  const expected = [...qaInventory.visualReferences].sort((a, b) => a.localeCompare(b, "en"));
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    const missing = expected.filter((name) => !actual.includes(name));
-    const unexpected = actual.filter((name) => !expected.includes(name));
-    throw new Error(
-      `Matrice visuelle incomplète (absentes: ${missing.join(", ") || "aucune"}; inattendues: ${unexpected.join(", ") || "aucune"}).`,
-    );
-  }
-}
-
-if (failures.length) throw new Error(failures.join("\n"));
-console.log(update ? "✓ Références visuelles générées" : "✓ Régressions visuelles absentes");
+report();

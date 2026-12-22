@@ -577,6 +577,8 @@
       return;
     }
     if (!next && state.practice?.active) exitPractice({ announce: false });
+    // Un tracé libre n’a suivi ni budget ni repères : il ne devient pas une tentative notée.
+    const freeTrace = !next && freePlay() && state.paths.length > 0;
     state.advancedMode = next;
     state.settings.advancedMode = next;
     state.regionPaintPreview = false;
@@ -598,6 +600,7 @@
     applyFocusMode();
     renderScene();
     saveSettings();
+    if (freeTrace) restartLevel();
     document.dispatchEvent(new CustomEvent("bezier:advanced-mode", { detail: { enabled: next } }));
     requestAnimationFrame(() => refreshCameraLayout({ preserveView: true }));
   }
@@ -967,6 +970,18 @@
     return true;
   }
 
+  // Fermer la page pendant un exercice ne doit pas laisser ses réglages à la prochaine visite.
+  window.addEventListener("pagehide", () => {
+    const saved = state.practice?.saved || state.authoring?.saved;
+    if (!saved) return;
+    writeStorage(STORAGE.settings, {
+      ...state.settings,
+      penProfile: saved.profileId,
+      freePlay: saved.freePlay,
+      lastLevelId: saved.lastLevelId || saved.levelId,
+    });
+  });
+
   function startPractice(profileId = currentPenProfileId(), exercise = null) {
     const safeProfileId = PEN_PROFILE_IDS.has(profileId) ? profileId : currentPenProfileId();
     if (state.practice?.active) exitPractice({ announce: false });
@@ -1044,6 +1059,7 @@
     state.validationReport = saved.validationReport ? clone(saved.validationReport) : null;
     state.finishState = saved.finishState ? clone(saved.finishState) : null;
     state.camera = saved.camera ? clone(saved.camera) : state.camera;
+    state.restoredCameraRevision = state.levelLoadRevision;
     state.mode = saved.mode || "pen";
     state.settings.lastLevelId = saved.lastLevelId || saved.levelId;
     saveSettings();
@@ -1670,6 +1686,8 @@
           : state.paths.length - 1;
     const targetPath = state.paths[idx];
     if (!targetPath || !Array.isArray(targetPath.points) || targetPath.points.length < 3) return false;
+    // Boucle Figma avec une branche : les solveurs supposent un cycle qui repasse par le premier nœud.
+    if (targetPath.closed && targetPath.closeIndex > 0) return false;
     const expected = targetPath.closed ? targetPath.points.length : targetPath.points.length - 1;
     if (!Array.isArray(segments) || segments.length !== expected) return false;
     for (const seg of segments) {
@@ -1810,6 +1828,10 @@
   }
 
   let customLevelsHydrated = false;
+  /** Identifiants présents en base à la dernière synchronisation de cet onglet. */
+  let knownStoredLevelIds = new Set();
+  /** Niveau demandé à l’ouverture mais pas encore chargé (parcours différé ou niveau local). */
+  let resumeLevelId = "";
   let storageHydrationPromise = null;
   let storageHydrationTimer = null;
   let storageHydrationIdleCallback = null;
@@ -1821,6 +1843,20 @@
     return Array.from(merged.values());
   }
 
+  /** Ajoute les niveaux créés par un autre onglet depuis la dernière synchronisation. */
+  async function adoptLevelsFromOtherTabs() {
+    const stored = await PersistentStorage.loadCustomLevels();
+    const mine = new Set(state.customLevels.map((level) => level.id));
+    const foreign = (stored || []).filter((level) => !mine.has(level?.id) && !knownStoredLevelIds.has(level?.id));
+    if (!foreign.length) return;
+    state.customLevels.push(...StateCodecs.decodeCustomLevels(foreign, sanitizeLevelDefinition).levels);
+    state.levels = builtInLevels.concat(state.customLevels);
+  }
+
+  function withLevelStoreLock(action) {
+    return navigator.locks?.request ? navigator.locks.request("bezier-lab-custom-levels", action) : action();
+  }
+
   async function saveCustomLevels() {
     state.persistFailure = { quotaExceeded: false };
     if (!PersistentStorage?.saveCustomLevels) {
@@ -1828,7 +1864,11 @@
     }
     try {
       await ensureCustomLevelsHydrated();
-      const result = await PersistentStorage.saveCustomLevels(state.customLevels);
+      const result = await withLevelStoreLock(async () => {
+        await adoptLevelsFromOtherTabs();
+        return PersistentStorage.saveCustomLevels(state.customLevels);
+      });
+      if (result?.persisted !== false) knownStoredLevelIds = new Set(state.customLevels.map((level) => level.id));
       state.persistFailure = { quotaExceeded: Boolean(result?.quotaExceeded) };
       return result?.persisted !== false && (result?.count || 0) === state.customLevels.length;
     } catch (error) {
@@ -1851,11 +1891,12 @@
     const hydrated = pending.length ? mergeCustomLevelSnapshots(decoded.levels, pending) : decoded.levels;
     for (const error of decoded.errors) console.warn(`Niveau IndexedDB ${error.index} ignoré`, error.message);
     const currentId = currentLevel()?.id || builtInLevels[0].id;
-    const requestedId = state.settings.lastLevelId;
+    const requestedId = resumeLevelId || state.settings.lastLevelId;
     const changed = customLevelsSignature(hydrated) !== customLevelsSignature(state.customLevels);
     state.customLevels = hydrated;
     state.levels = builtInLevels.concat(hydrated);
     customLevelsHydrated = true;
+    knownStoredLevelIds = new Set(decoded.levels.map((level) => level.id));
     const requestedIndex = state.levels.findIndex((level) => level.id === requestedId);
     const currentIndex = state.levels.findIndex((level) => level.id === currentId);
     const nextIndex = requestedIndex >= 0 ? requestedIndex : Math.max(0, currentIndex);
@@ -1864,7 +1905,7 @@
       const currentStillPresent = currentIndex >= 0;
       if (!currentStillPresent) {
         loadLevel(Math.max(0, requestedIndex >= 0 ? requestedIndex : 0));
-      } else if (nextId && nextId !== currentId && countNodes(state.paths) === 0) {
+      } else if (nextId && nextId !== currentId && canResumeLevel()) {
         loadLevel(nextIndex);
       } else {
         state.levelIndex = currentIndex;
@@ -1994,6 +2035,8 @@
 
     reserveTopBelow($.commandIsland, 12);
     reserveTopBelow($.stageStatus.parentNode, 14);
+    // L’étiquette « Départ » se lit au-dessus de son repère : sur écran étroit, la consigne la couvrirait.
+    if (stageRect.width < 760 && currentPenProfileId() === "bezier-game") insets.top += 30;
     reserveTopBelow($.stageResultSheet, 12);
     if ($.stageResultSheet && !$.stageResultSheet.hidden) insets.top = Math.max(insets.top, 118);
     reserveBottomAbove($.bottomCommandDock, 14);
@@ -2003,6 +2046,7 @@
     if (stageRect.width >= 760) {
       if (state.settings.leftPanelOpen) reserveLeftOf($.levelPanel);
       if (state.settings.rightPanelOpen) reserveRightOf($.inspectorPanel);
+      reserveRightOf(document.getElementById("dual-challenge-card"));
     }
 
     const maxHorizontal = Math.max(18, stageRect.width * 0.38);
@@ -2461,7 +2505,7 @@
       const effectiveLabel = effective === "economy" ? "économie" : "précis";
       $.performanceModeStatus.textContent =
         selected === "auto"
-          ? `${selectedLabel} · ${effectiveLabel}${frameP95 ? ` · p95 ${round(frameP95, 1)} ms` : ""}`
+          ? `${selectedLabel} · ${effectiveLabel}${frameP95 ? ` · frame p95 ${round(frameP95, 1)} ms` : ""}`
           : `${selectedLabel} · validation finale toujours complète`;
     }
     saveSettings();
@@ -2613,6 +2657,17 @@
     return index >= 0 ? index : 0;
   }
 
+  /** Garde en mémoire le niveau à rouvrir tant qu’il n’est pas encore disponible. */
+  function expectLevel(id) {
+    resumeLevelId = id;
+    state.settings.lastLevelId = id;
+    saveSettings();
+  }
+
+  function canResumeLevel() {
+    return countNodes(state.paths) === 0 && !state.practice?.active && !state.authoring?.active;
+  }
+
   function registerBuiltInLevels(levels) {
     if (
       !Array.isArray(levels) ||
@@ -2621,21 +2676,21 @@
     )
       return false;
     const currentId = currentLevel()?.id;
-    const jump =
-      builtInLevels.length === 1 && currentId === builtInLevels[0]?.id && state.settings.lastLevelId !== currentId
-        ? state.settings.lastLevelId
-        : "";
+    const resume = resumeLevelId;
     builtInLevels.splice(0, builtInLevels.length, ...levels);
     state.levels = builtInLevels.concat(state.customLevels);
-    if (jump && state.levels.some((level) => level.id === jump)) {
-      loadLevel(getLevelIndexById(jump));
+    if (resume && canResumeLevel() && state.levels.some((level) => level.id === resume)) {
+      loadLevel(getLevelIndexById(resume));
     } else {
       const keep = state.levels.findIndex((level) => level.id === currentId);
       if (keep >= 0) {
         state.levelIndex = keep;
         renderLevelList();
         updateStageLevelLabel();
-      } else loadLevel(0);
+      } else {
+        loadLevel(0);
+        if (resume) expectLevel(resume);
+      }
     }
     document.dispatchEvent(new CustomEvent("bezier:curriculum-loaded", { detail: { count: builtInLevels.length } }));
     return true;
@@ -2692,6 +2747,7 @@
     window.BezierLevelDemo?.stop();
     const loadRevision = (state.levelLoadRevision = (state.levelLoadRevision || 0) + 1);
     state.levelIndex = safeIndex;
+    resumeLevelId = "";
     state.settings.lastLevelId = currentLevel().id;
     saveSettings();
 
@@ -2785,9 +2841,14 @@
     workshop.updateAuthoringUi();
     window.requestAnimationFrame(() => {
       if (state.levelLoadRevision !== loadRevision) return;
-      fitCameraToTarget();
-      state.targetSamples = sampleGeometryElements(getTargetElements(), 1200);
-      state.targetSpatialIndex = createSpatialIndex(state.targetSamples);
+      // Sortie d’entraînement ou d’enregistrement : le cadrage restauré prime sur le recadrage du niveau.
+      if (state.restoredCameraRevision === loadRevision) refreshCameraLayout();
+      else fitCameraToTarget();
+      // Déjà calculés au chargement ; repris ici seulement si la scène n’était pas encore mesurable.
+      if (!state.targetSamples.length) {
+        state.targetSamples = sampleGeometryElements(getTargetElements(), 1200);
+        state.targetSpatialIndex = createSpatialIndex(state.targetSamples);
+      }
       if (state.practice?.active) {
         renderPracticeCoach();
         positionPracticeCoach();
@@ -2935,6 +2996,8 @@
 
   // Les annotations sont en pixels d’écran, pas en unités du dessin :
   // zoomer la courbe ne doit ni miniaturiser le texte ni agrandir sa hitbox.
+  let guidedOffsetCache = new Map();
+
   function appendGuidedLabel(anchor, title, note = "", end = false) {
     const scale = stageUnitsForPixels(1);
     const viewBox = $.stage.viewBox.baseVal;
@@ -2975,7 +3038,64 @@
     const left = screenX + box.x,
       right = left + box.width;
     const shift = left < 12 ? 12 - left : right > width - 12 ? width - 12 - right : 0;
-    if (shift) group.setAttribute("transform", `translate(${anchor.x + shift * scale} ${anchor.y}) scale(${scale})`);
+    // Un départ posé sur la silhouette mettrait le texte dessus : on essaie au-dessus, en face, puis en dessous.
+    let shapes = null;
+    let toShape = null;
+    const coversTarget = ([dx, dy]) => {
+      shapes ||= [...$.targetLayer.querySelectorAll(".target-geometry")].filter((shape) => shape.isPointInStroke);
+      toShape ||= shapes.map((shape) => shape.getCTM().inverse().multiply($.targetStartLayer.getCTM()));
+      for (let column = 0; column <= 12; column += 1)
+        for (let row = 0; row <= 4; row += 1) {
+          const point = $.stage.createSVGPoint();
+          point.x = anchor.x + (dx + box.x + (box.width * column) / 12) * scale;
+          point.y = anchor.y + (dy + box.y + (box.height * row) / 4) * scale;
+          if (shapes.some((shape, index) => shape.isPointInStroke(point.matrixTransform(toShape[index])))) return true;
+        }
+      return false;
+    };
+    const screenY = (anchor.y - viewBox.y) / scale;
+    const height = $.stage.getBoundingClientRect().height;
+    const fits = ([dx, dy]) =>
+      left + dx >= 12 &&
+      right + dx <= width - 12 &&
+      screenY + box.y + dy >= insets.top &&
+      screenY + box.y + box.height + dy <= height - insets.bottom;
+    const opposite = -(2 * box.x + box.width);
+    // Recalculé seulement quand la cible, le cadrage ou le texte changent : ce rendu tourne à chaque image d’un glisser.
+    const key = [
+      currentLevel().id,
+      title,
+      note,
+      anchor.x,
+      anchor.y,
+      scale,
+      screenX,
+      screenY,
+      width,
+      height,
+      shift,
+    ].join("|");
+    if (!guidedOffsetCache.has(key)) {
+      if (guidedOffsetCache.size > 40) guidedOffsetCache = new Map();
+      guidedOffsetCache.set(
+        key,
+        coversTarget([shift, 0])
+          ? [shift, opposite, -(box.x + box.width / 2)]
+              .flatMap((x) => [0, -16, -24, -32, -40, 24, 40, 64, 80].map((y) => [x, y]))
+              .find((offset) => fits(offset) && !coversTarget(offset)) || (note ? null : [shift, 0])
+          : [shift, 0],
+      );
+    }
+    const offset = guidedOffsetCache.get(key);
+    if (!offset) {
+      // Pas de place pour deux lignes : le titre suffit, la consigne du niveau dit déjà quoi faire.
+      group.remove();
+      appendGuidedLabel(anchor, title, "", end);
+      return;
+    }
+    const [dx, dy] = offset;
+    if (dx || dy)
+      group.setAttribute("transform", `translate(${anchor.x + dx * scale} ${anchor.y + dy * scale}) scale(${scale})`);
   }
 
   function renderTargetHelpers() {
@@ -3427,9 +3547,12 @@
     const seenAnchors = new Set();
     const seenHandles = new Set();
     const expected = expectedContourCount();
-    // Sur une forme composée, seuls les points du contour en cours restent visibles.
+    // Pendant la pose d’une forme composée, seuls les points du contour en cours restent visibles.
+    // En sélection ou en mode libre, chaque point doit rester saisissable.
     const isolatedPathIndex =
-      expected > 1 && finishedPaths().length < expected ? (state.activePathIndex ?? state.paths.length) : null;
+      expected > 1 && state.mode === "pen" && !freePlay() && finishedPaths().length < expected
+        ? (state.activePathIndex ?? state.paths.length)
+        : null;
     state.paths.forEach((pathItem, pathIndex) => {
       if (isolatedPathIndex !== null && pathIndex !== isolatedPathIndex) return;
       pathItem.points.forEach((_pathPoint, pointIndex) => {
@@ -4993,9 +5116,15 @@
       if (state.activePathIndex === selected.pathIndex) state.activePathIndex = null;
       else if (state.activePathIndex > selected.pathIndex) state.activePathIndex -= 1;
     } else if (pathItem.points.length < 2) {
-      pathItem.closed = false;
-      pathItem.finished = false;
-      state.activePathIndex = selected.pathIndex;
+      if (state.activePathIndex !== null && state.activePathIndex !== selected.pathIndex) {
+        // Un autre contour est en cours : un point isolé ne pourrait plus être repris ni terminé.
+        state.paths.splice(selected.pathIndex, 1);
+        if (state.activePathIndex > selected.pathIndex) state.activePathIndex -= 1;
+      } else {
+        pathItem.closed = false;
+        pathItem.finished = false;
+        state.activePathIndex = selected.pathIndex;
+      }
     }
     state.selected = null;
     invalidateScore();
@@ -5071,6 +5200,57 @@
     return screenPoint.matrixTransform(elementMatrix.inverse());
   }
 
+  // Les morceaux d’un chemin absolu M L H V C Q A Z, chacun mesurable seul. Null pour toute autre écriture.
+  function pathPieces(data) {
+    const sizes = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, A: 7, Z: 0 };
+    const tokens = data.match(/[a-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [];
+    const pieces = [];
+    let command = "";
+    let x = 0;
+    let y = 0;
+    let home = [0, 0];
+    for (let index = 0; index < tokens.length;) {
+      if (/^[a-z]$/i.test(tokens[index])) command = tokens[index++];
+      else if (command === "M") command = "L";
+      const size = sizes[command];
+      if (size === undefined || (command === "Z" && index < tokens.length && !/^[a-z]$/i.test(tokens[index])))
+        return null;
+      const values = tokens.slice(index, index + size).map(Number);
+      if (values.length < size || values.some((value) => !Number.isFinite(value))) return null;
+      index += size;
+      const from = `M${x} ${y}`;
+      if (command === "Z") [x, y] = home;
+      else if (command === "H") x = values[0];
+      else if (command === "V") y = values[0];
+      else [x, y] = values.slice(-2);
+      if (command === "M") home = [x, y];
+      else pieces.push(`${from}${"HVZ".includes(command) ? `L${x} ${y}` : command + values.join(" ")}`);
+    }
+    return pieces;
+  }
+
+  // getPointAtLength remesure tout le chemin à chaque appel : 1 200 points coûtaient plus de 100 ms.
+  // Mesurer chaque segment à part donne les mêmes points ; sinon, retour au calcul natif.
+  function evenPointsAlong(element, length, count) {
+    const step = length / Math.max(1, count - 1);
+    let start = 0;
+    const pieces = (element.localName === "path" && pathPieces(element.getAttribute("d") || "")) || [];
+    const spans = pieces.map((d) => {
+      const piece = createSvg("path", { d });
+      const span = { piece, start, length: piece.getTotalLength() };
+      start += span.length;
+      return span;
+    });
+    const usable = spans.length > 1 && Math.abs(start - length) <= length * 1e-3;
+    let current = 0;
+    return Array.from({ length: count }, (_unused, index) => {
+      if (!usable) return element.getPointAtLength(index * step);
+      const target = Math.min((index * step * start) / length, start);
+      while (current < spans.length - 1 && target > spans[current].start + spans[current].length) current += 1;
+      return spans[current].piece.getPointAtLength(target - spans[current].start);
+    });
+  }
+
   function sampleGeometryElements(elements, totalSamples = 360) {
     const valid = elements
       .map((element) => {
@@ -5086,12 +5266,15 @@
     if (totalLength <= 0) return [];
     const samples = [];
 
+    const stageMatrix = $.stage.getScreenCTM();
     valid.forEach((entry) => {
       const count = Math.max(8, Math.round((entry.length / totalLength) * totalSamples));
-      for (let index = 0; index < count; index += 1) {
-        const local = entry.element.getPointAtLength((index / Math.max(1, count - 1)) * entry.length);
-        samples.push(localPointToStage(entry.element, local));
-      }
+      const elementMatrix = entry.element.getScreenCTM();
+      const toStage = elementMatrix && stageMatrix ? stageMatrix.inverse().multiply(elementMatrix) : null;
+      evenPointsAlong(entry.element, entry.length, count).forEach((local) => {
+        const { x, y } = toStage ? new DOMPoint(local.x, local.y).matrixTransform(toStage) : local;
+        samples.push(point(x, y));
+      });
     });
     return samples;
   }
@@ -5102,12 +5285,7 @@
     try {
       const length = $.userPath.getTotalLength();
       if (!Number.isFinite(length) || length <= 0) return [];
-      const samples = [];
-      for (let index = 0; index < totalSamples; index += 1) {
-        const local = $.userPath.getPointAtLength((index / Math.max(1, totalSamples - 1)) * length);
-        samples.push(point(local.x, local.y));
-      }
-      return samples;
+      return evenPointsAlong($.userPath, length, totalSamples).map((local) => point(local.x, local.y));
     } catch (_error) {
       return [];
     }
@@ -6894,14 +7072,24 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function exportResults() {
+  async function exportResults() {
+    await Promise.allSettled([window.BezierFeatures?.load?.("curriculum"), ensureCustomLevelsHydrated()]);
+    // Les scores des trois parcours, pas seulement ceux du parcours affiché.
+    const catalog = new Map();
+    for (const track of Object.values(window.BEZIER_LEVEL_TRACKS || {}))
+      for (const level of track.levels) catalog.set(level.id, { level, track: track.id });
+    for (const level of state.levels)
+      if (!catalog.has(level.id)) catalog.set(level.id, { level, track: level.custom ? "custom" : null });
+    for (const id of Object.keys(state.progress.levels))
+      if (!catalog.has(id)) catalog.set(id, { level: { id, title: id }, track: null });
     const payload = {
       format: "bezier-lab-results",
       version: 2,
       exportedAt: new Date().toISOString(),
       vectorShadow: vectorShadowReport(),
-      levels: state.levels.map((level) => ({
+      levels: Array.from(catalog.values(), ({ level, track }) => ({
         id: level.id,
+        track,
         title: level.title,
         custom: Boolean(level.custom),
         idealNodes: level.idealNodes,
@@ -7044,6 +7232,8 @@
       if (!event.repeat) setSpacePanning(true);
       return;
     }
+    // Un geste en cours reste une seule étape : pas de suppression ni de fin de contour avant le relâchement.
+    if (state.drag) return;
     if (!modifier && (event.key === "+" || event.key === "=" || event.code === "NumpadAdd")) {
       event.preventDefault();
       zoomBy(CAMERA_LIMITS.step);
@@ -7143,7 +7333,8 @@
       if ($.stageResultSheet && !$.stageResultSheet.hidden) {
         event.preventDefault();
         hideStageResult();
-        setMode("edit");
+        if (currentPenProfileId() === "bezier-game") renderScene();
+        else setMode("edit");
       } else if (state.activePathIndex !== null) {
         event.preventDefault();
         finishActivePath({ reason: "escape" });
@@ -7310,7 +7501,19 @@
       else if (!$.checkButton.disabled) evaluatePath();
       $.stage.focus({ preventScroll: true });
     });
+    // Le navigateur ferme la fenêtre surgissante dès l’appui : sans ce repère, le clic la rouvrirait.
+    let pickerOpenOnPress = false;
+    document.getElementById("stage-levels-button")?.addEventListener("pointerdown", (event) => {
+      pickerOpenOnPress = event.currentTarget.getAttribute("aria-expanded") === "true";
+    });
     document.getElementById("stage-levels-button")?.addEventListener("click", async (event) => {
+      const wasOpen = pickerOpenOnPress && event.detail > 0;
+      pickerOpenOnPress = false;
+      if (wasOpen) {
+        const picker = document.getElementById("stage-level-picker");
+        if (picker?.matches(":popover-open")) picker.hidePopover();
+        return;
+      }
       if (event.currentTarget.getAttribute("aria-controls") === "stage-level-picker") {
         const button = event.currentTarget;
         button.disabled = true;
@@ -7361,6 +7564,44 @@
         }
       }),
     );
+    document.getElementById("reference-image-button")?.addEventListener("click", async () => {
+      document.getElementById("stage-help-menu")?.hidePopover?.();
+      try {
+        const refLayer = await window.BezierFeatures.load("reference-layer");
+        refLayer.open();
+      } catch {
+        showToast("Calque image indisponible", "Réessayez depuis le menu Aide.", "warning");
+      }
+    });
+    const hasDraggedFiles = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
+    $.stageFrame?.addEventListener("dragover", (event) => {
+      if (!hasDraggedFiles(event)) return;
+      event.preventDefault();
+      $.stageFrame.classList.add("is-drop-reference");
+    });
+    $.stageFrame?.addEventListener("dragleave", (event) => {
+      if (event.relatedTarget && $.stageFrame.contains(event.relatedTarget)) return;
+      $.stageFrame.classList.remove("is-drop-reference");
+    });
+    $.stageFrame?.addEventListener("drop", async (event) => {
+      $.stageFrame.classList.remove("is-drop-reference");
+      if (!hasDraggedFiles(event)) return;
+      const imageFile = Array.from(event.dataTransfer?.files || []).find(
+        (file) => /^image\//i.test(file.type || "") || /\.(?:png|jpe?g|webp|gif|svg)$/i.test(file.name || ""),
+      );
+      // Toujours intercepter : sinon le navigateur quitte l’app pour ouvrir le fichier.
+      event.preventDefault();
+      if (!imageFile) {
+        showToast("Fichier ignoré", "Déposez une image PNG, JPG, WebP, GIF ou SVG pour la décalquer.", "warning");
+        return;
+      }
+      try {
+        const refLayer = await window.BezierFeatures.load("reference-layer");
+        await refLayer.loadFile(imageFile);
+      } catch {
+        showToast("Calque image indisponible", "Le fichier n’a pas pu être chargé.", "warning");
+      }
+    });
     document.querySelectorAll("[data-help-target]").forEach((button) =>
       button.addEventListener("click", () => {
         document.getElementById("stage-help-menu").hidePopover();
@@ -7470,7 +7711,8 @@
     $.anchorsLayer.addEventListener("pointerdown", handleAnchorPointerDown);
     $.anchorsLayer.addEventListener("dblclick", (event) => {
       const hit = event.target.closest?.(".anchor-hit");
-      if (!hit) return;
+      // Bézier Game : un point posé ne se retouche pas, double-clic compris.
+      if (!hit || currentPenProfileId() === "bezier-game") return;
       event.preventDefault();
       event.stopPropagation();
       toggleSelectedPointType(Number(hit.dataset.pathIndex), Number(hit.dataset.pointIndex));
@@ -7553,7 +7795,9 @@
     setModifier("snap", false);
     setModifier("breakHandles", false);
     setMode("pen");
-    loadLevel(getLevelIndexById(state.settings.lastLevelId));
+    const lastLevelId = state.settings.lastLevelId;
+    loadLevel(getLevelIndexById(lastLevelId));
+    if (lastLevelId && currentLevel().id !== lastLevelId) expectLevel(lastLevelId);
     $.stage.focus({ preventScroll: true });
     const storageStatus = PersistentStorage?.deferred === true ? PersistentStorage?.status?.() || "invalid" : "eager";
     const workshopStatus =

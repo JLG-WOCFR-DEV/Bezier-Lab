@@ -834,17 +834,49 @@
       return values;
     }
 
-    const width = Number.parseFloat(svgRoot?.getAttribute?.("width") || "");
-    const height = Number.parseFloat(svgRoot?.getAttribute?.("height") || "");
-    if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
-      return [0, 0, width, height];
-    }
+    // Sans viewBox, une unité utilisateur vaut un pixel CSS ; « 100 % » ne dit rien du dessin.
+    const width = userUnits(svgRoot?.getAttribute?.("width"));
+    const height = userUnits(svgRoot?.getAttribute?.("height"));
+    if (width > 0 && height > 0) return [0, 0, width, height];
 
     return [0, 0, 1000, 700];
   }
 
-  function isSafeNumber(value) {
-    return /^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:px|pt|pc|mm|cm|in|%)?\s*$/i.test(value);
+  const PIXELS_PER_UNIT = Object.freeze({
+    "": 1,
+    px: 1,
+    pt: 96 / 72,
+    pc: 16,
+    mm: 96 / 25.4,
+    cm: 96 / 2.54,
+    in: 96,
+  });
+
+  /** Longueur SVG en unités utilisateur ; `percentOf` est la référence des pourcentages. */
+  function userUnits(value, percentOf = Number.NaN) {
+    const match = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(px|pt|pc|mm|cm|in|%)?\s*$/i.exec(value || "");
+    if (!match) return Number.NaN;
+    const unit = (match[2] || "").toLowerCase();
+    return unit === "%" ? (Number(match[1]) / 100) * percentOf : Number(match[1]) * PIXELS_PER_UNIT[unit];
+  }
+
+  /** Cadre réel du dessin lorsque le fichier n’en déclare pas un qui le contient. */
+  function measureGeometryBounds(root) {
+    if (!document.body) return null;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden");
+    svg.appendChild(root.cloneNode(true));
+    document.body.appendChild(svg);
+    try {
+      const box = svg.firstChild.getBBox();
+      return [box.x, box.y, box.width, box.height].every(Number.isFinite) && (box.width > 0 || box.height > 0)
+        ? box
+        : null;
+    } catch (_error) {
+      return null;
+    } finally {
+      svg.remove();
+    }
   }
 
   function isSafeNumberList(value) {
@@ -899,8 +931,28 @@
     Z: 0,
   });
 
+  /** « a10 10 0 0110 10 » : les deux drapeaux d’arc tiennent sur un caractère et peuvent être collés (SVGO). */
+  function separateArcFlags(data) {
+    const number = "[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?";
+    const gap = "[\\s,]*";
+    const arc = new RegExp(
+      `${gap}(${number})${gap}(${number})${gap}(${number})${gap}([01])${gap}([01])${gap}(${number})${gap}(${number})`,
+      "y",
+    );
+    return data.replace(/([Aa])([^A-DF-Za-df-z]*)/g, (whole, command, values) => {
+      const groups = [];
+      arc.lastIndex = 0;
+      let consumed = 0;
+      for (let match = arc.exec(values); match; match = arc.exec(values)) {
+        groups.push(match.slice(1).join(" "));
+        consumed = arc.lastIndex;
+      }
+      return groups.length && !values.slice(consumed).trim() ? `${command} ${groups.join(" ")} ` : whole;
+    });
+  }
+
   function tokenizePathData(data) {
-    const input = String(data || "");
+    const input = separateArcFlags(String(data || ""));
     const tokens = input.match(/[AaCcHhLlMmQqSsTtVvZz]|[-+]?(?:(?:\d+\.?\d*)|(?:\.\d+))(?:[eE][-+]?\d+)?/g) || [];
     const compactSource = input.replace(/[\s,]+/g, "");
     const compactTokens = tokens.join("").replace(/\+/g, "+");
@@ -1098,7 +1150,36 @@
       throw new Error("Le fichier ne contient pas de racine <svg>.");
     }
 
-    const [minX, minY, width, height] = parseViewBox(sourceRoot);
+    let [minX, minY, width, height] = parseViewBox(sourceRoot);
+    const declaredFrame =
+      (sourceRoot.getAttribute("viewBox") || "").trim().split(/[\s,]+/).length === 4 ||
+      (userUnits(sourceRoot.getAttribute("width")) > 0 && userUnits(sourceRoot.getAttribute("height")) > 0);
+    // Référence des pourcentages selon l’axe de l’attribut (SVG 2, § 8.9).
+    const percentBase = (name) =>
+      ["x", "x1", "x2", "cx", "rx", "width"].includes(name)
+        ? width
+        : name === "r"
+          ? Math.hypot(width, height) / Math.SQRT2
+          : height;
+    const lengthOf = (source, name) => userUnits(source.getAttribute(name), percentBase(name));
+
+    function copyLength(source, target, name, { fallback = null, positive = false } = {}) {
+      const raw = source.getAttribute(name);
+      const value = raw == null || raw === "" ? fallback : lengthOf(source, name);
+      if (value == null || !Number.isFinite(value) || (positive && value <= 0)) return false;
+      target.setAttribute(name, formatNumber(value));
+      return true;
+    }
+
+    /** `fill-rule` s’hérite : Sketch et Illustrator le posent souvent sur le groupe. */
+    function inheritedFillRule(source) {
+      for (let node = source; node?.getAttribute; node = node.parentElement) {
+        const value = node.style?.fillRule || node.getAttribute("fill-rule");
+        if (value === "evenodd" || value === "nonzero") return value;
+      }
+      return null;
+    }
+
     const safeRoot = document.createElementNS(SVG_NS, "g");
     safeRoot.setAttribute("data-import-root", "true");
 
@@ -1118,7 +1199,7 @@
 
     function geometryStart(tag, source) {
       if (source.hasAttribute("transform")) return null;
-      const number = (name, fallback = 0) => Number.parseFloat(source.getAttribute(name) || String(fallback));
+      const number = (name) => lengthOf(source, name) || 0;
       if (tag === "path") {
         const data = source.getAttribute("d") || "";
         const match = data.match(
@@ -1170,8 +1251,8 @@
 
     function copyPathPresentation(source, target) {
       copySafeAttribute(source, target, "transform", isSafeTransform);
-      const fillRule = source.getAttribute("fill-rule");
-      if (fillRule === "evenodd" || fillRule === "nonzero") target.setAttribute("fill-rule", fillRule);
+      const fillRule = inheritedFillRule(source);
+      if (fillRule) target.setAttribute("fill-rule", fillRule);
     }
 
     function cloneSupported(source, parent) {
@@ -1275,25 +1356,24 @@
       let closed = true;
 
       if (tag === "circle") {
-        valid = copySafeAttribute(source, target, "r", isSafeNumber);
-        copySafeAttribute(source, target, "cx", isSafeNumber);
-        copySafeAttribute(source, target, "cy", isSafeNumber);
+        valid = copyLength(source, target, "r", { positive: true });
+        copyLength(source, target, "cx");
+        copyLength(source, target, "cy");
         nodeEstimate = 4;
       } else if (tag === "ellipse") {
         valid =
-          copySafeAttribute(source, target, "rx", isSafeNumber) &&
-          copySafeAttribute(source, target, "ry", isSafeNumber);
-        copySafeAttribute(source, target, "cx", isSafeNumber);
-        copySafeAttribute(source, target, "cy", isSafeNumber);
+          copyLength(source, target, "rx", { positive: true }) && copyLength(source, target, "ry", { positive: true });
+        copyLength(source, target, "cx");
+        copyLength(source, target, "cy");
         nodeEstimate = 4;
       } else if (tag === "rect") {
         valid =
-          copySafeAttribute(source, target, "width", isSafeNumber) &&
-          copySafeAttribute(source, target, "height", isSafeNumber);
-        ["x", "y", "rx", "ry"].forEach((name) => copySafeAttribute(source, target, name, isSafeNumber));
+          copyLength(source, target, "width", { positive: true }) &&
+          copyLength(source, target, "height", { positive: true });
+        ["x", "y", "rx", "ry"].forEach((name) => copyLength(source, target, name));
         nodeEstimate = 4;
       } else if (tag === "line") {
-        valid = ["x1", "y1", "x2", "y2"].every((name) => copySafeAttribute(source, target, name, isSafeNumber));
+        valid = ["x1", "y1", "x2", "y2"].every((name) => copyLength(source, target, name, { fallback: 0 }));
         nodeEstimate = 2;
         closed = false;
       } else if (tag === "polyline" || tag === "polygon") {
@@ -1309,8 +1389,8 @@
 
       const transformed = copySafeAttribute(source, target, "transform", isSafeTransform);
       if (transformed) transformedCount += 1;
-      const fillRule = source.getAttribute("fill-rule");
-      if (fillRule === "evenodd" || fillRule === "nonzero") target.setAttribute("fill-rule", fillRule);
+      const fillRule = inheritedFillRule(source);
+      if (fillRule) target.setAttribute("fill-rule", fillRule);
       registerGeometry(target, parent, {
         tag,
         closed,
@@ -1324,6 +1404,21 @@
 
     if (geometryCount === 0) {
       throw new Error("Aucun chemin ou primitive SVG compatible n’a été trouvé.");
+    }
+
+    if (!(sourceRoot.getAttribute("viewBox") || "").trim()) {
+      const box = measureGeometryBounds(safeRoot);
+      if (box && !declaredFrame) {
+        const margin = Math.max(box.width, box.height) * 0.08;
+        [minX, minY, width, height] = [box.x - margin, box.y - margin, box.width + margin * 2, box.height + margin * 2];
+      } else if (box) {
+        const right = Math.max(minX + width, box.x + box.width);
+        const bottom = Math.max(minY + height, box.y + box.height);
+        minX = Math.min(minX, box.x);
+        minY = Math.min(minY, box.y);
+        width = right - minX;
+        height = bottom - minY;
+      }
     }
 
     const serializer = new XMLSerializer();
@@ -1497,7 +1592,7 @@
     const starts = sanitizePointList(rawLevel.starts, Math.max(1, analysis.geometryCount));
     const ends = sanitizePointList(rawLevel.ends, Math.max(1, analysis.geometryCount));
     const solution = sanitizeSolution(rawLevel.solution);
-    const allowedProfiles = new Set(["figma", "illustrator", "bezier-game"]);
+    const allowedProfiles = new Set(["figma", "illustrator", "affinity", "bezier-game"]);
     const recommendedProfile = allowedProfiles.has(rawLevel.recommendedProfile)
       ? rawLevel.recommendedProfile
       : "bezier-game";
@@ -1557,6 +1652,8 @@
         errors.push({ index, message: error instanceof Error ? error.message : String(error) });
       }
     });
+    for (let index = 100; index < candidates.length; index += 1)
+      errors.push({ index, message: "Un pack est limité à 100 niveaux." });
     if (!levels.length) throw new Error(errors[0]?.message || "Le pack ne contient aucun niveau exploitable.");
     return { levels, errors };
   }

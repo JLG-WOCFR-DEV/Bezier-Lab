@@ -1745,7 +1745,7 @@
     const active = state.assessment.active;
     const assessment = gradeAssessment(state.assessment.bestTheory || 0, snapshot.game);
     assessment.attempts = state.assessment.attempts.length;
-    if (active && !active.submitted) {
+    if (active && !active.submitted && !state.examPaused) {
       const questions = active.questionIds
         .map((id) => EXAM_QUESTIONS.find((question) => question.id === id))
         .filter(Boolean);
@@ -1756,7 +1756,7 @@
           <div class="learning-exam-progress"><span>Question ${active.index + 1} sur ${questions.length}</span><i><b style="width:${Math.round(((active.index + 1) / questions.length) * 100)}%"></b></i><small>${escapeHtml(question.topic)}</small></div>
           <fieldset><legend>${escapeHtml(question.prompt)}</legend>${question.options.map((option, index) => `<label class="learning-answer ${selected === index ? "is-selected" : ""}"><input ${selected === index ? "checked" : ""} name="learning-answer" type="radio" value="${index}"><span>${String.fromCharCode(65 + index)}</span><strong>${escapeHtml(option)}</strong></label>`).join("")}</fieldset>
           <div aria-live="polite" class="learning-exam-message" id="learning-exam-message"></div>
-          <div class="learning-exam-actions"><button class="button button-quiet" data-learning-action="exam-previous" ${active.index === 0 ? "disabled" : ""} type="button">Précédente</button><button class="button button-secondary" data-learning-action="exam-exit" type="button">Quitter</button><button class="button button-primary" data-learning-action="${active.index === questions.length - 1 ? "exam-submit" : "exam-next"}" type="button">${active.index === questions.length - 1 ? "Terminer" : "Suivante"}</button></div>
+          <div class="learning-exam-actions"><button class="button button-quiet" data-learning-action="exam-previous" ${active.index === 0 ? "disabled" : ""} type="button">Précédente</button><button class="button button-secondary" data-learning-action="exam-exit" type="button">Mettre en pause</button><button class="button button-primary" data-learning-action="${active.index === questions.length - 1 ? "exam-submit" : "exam-next"}" type="button">${active.index === questions.length - 1 ? "Terminer" : "Suivante"}</button></div>
         </section>
         <aside class="learning-exam-map"><span class="eyebrow">Navigation</span><div>${questions.map((item, index) => `<button aria-label="Question ${index + 1}" class="${index === active.index ? "is-current" : ""} ${Number.isInteger(active.answers[item.id]) ? "is-answered" : ""}" data-learning-question="${index}" type="button">${index + 1}</button>`).join("")}</div><p>Les réponses ne sont corrigées qu’à la fin.</p></aside>
       </div>`;
@@ -1767,7 +1767,8 @@
       <section class="learning-assessment-intro">
         <span class="eyebrow">Partie théorique · 40 %</span><h3>Douze questions de compréhension</h3><p>Le questionnaire couvre la géométrie, De Casteljau, le paramétrage, le rendu, SVG et les comportements des principaux éditeurs.</p>
         <div class="learning-assessment-stat"><span>Meilleur résultat</span><strong>${state.assessment.bestTheory || 0} %</strong><small>Seuil théorique : 70 %</small></div>
-        <button class="button button-primary" data-learning-action="exam-start" type="button">${state.assessment.attempts.length ? "Nouvelle tentative" : "Commencer le questionnaire"}</button>
+        ${active ? `<button class="button button-primary" data-learning-action="exam-resume" type="button">Reprendre le questionnaire · ${Object.keys(active.answers).length} / ${active.questionIds.length}</button>` : ""}
+        <button class="button ${active ? "button-quiet" : "button-primary"}" data-learning-action="exam-start" type="button">${active ? "Recommencer à zéro" : state.assessment.attempts.length ? "Nouvelle tentative" : "Commencer le questionnaire"}</button>
         ${lastAttempt ? `<button class="button button-quiet" data-learning-action="exam-review" type="button">Revoir la dernière correction</button>` : ""}
       </section>
       <section class="learning-assessment-result ${assessment.passed ? "is-passed" : ""}">
@@ -1962,6 +1963,7 @@
       submitted: false,
       startedAt: new Date().toISOString(),
     };
+    state.examPaused = false;
     state.reviewAttempt = false;
     writeStoredState();
     render();
@@ -2087,8 +2089,12 @@
       }
     } else if (type === "exam-submit") submitExam();
     else if (type === "exam-exit") {
-      state.assessment.active = null;
+      // Les réponses restent enregistrées : on quitte l’écran, pas la tentative.
+      state.examPaused = true;
       writeStoredState();
+      render();
+    } else if (type === "exam-resume") {
+      state.examPaused = false;
       render();
     } else if (type === "exam-review") {
       state.reviewAttempt = true;

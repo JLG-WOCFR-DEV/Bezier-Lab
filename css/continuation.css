@@ -79,7 +79,7 @@ html[data-advanced="true"][data-focus="true"]:not([data-stage-result]):not(:has(
 /* Défis comparatifs 2 logiciels (CONT-402) */
 .dual-challenge-card {
   position: absolute;
-  top: 12px;
+  top: 74px;
   right: 14px;
   z-index: 44;
   display: grid;
@@ -117,8 +117,22 @@ html[data-advanced="true"][data-focus="true"]:not([data-stage-result]):not(:has(
 
 @media (max-width: 720px) {
   .profile-gimmick-bar { display: none !important; }
-  .dual-challenge-card { top: auto; bottom: 84px; right: 8px; left: 8px; width: auto; }
+  html[data-dual-challenge] .profile-gimmick-bar { display: inline-flex !important; }
+  html[data-dual-challenge] .profile-gimmick-bar :is(.gimmick-kicker, .gimmick-tip) { display: none; }
+  html[data-dual-challenge] .profile-gimmick-bar button { min-height: 40px; }
+  .dual-challenge-card { position: static; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); flex: 1 0 100%; min-width: 0; gap: 4px; width: auto; padding: 8px 10px; }
+  .dual-challenge-card .dual-challenge-tabs { display: none; }
+  .dual-challenge-head button { min-width: 40px; min-height: 40px; }
+  .dual-challenge-head strong { min-width: 0; }
+  html[data-dual-challenge] .floating-tool-rail { margin-top: 44px; }
+  .dual-challenge-actions { flex-wrap: nowrap; }
+  .dual-challenge-actions .button-primary { flex: 1 1 auto; min-width: 0; line-height: 1.15; white-space: normal; }
+  .dual-challenge-actions .button-quiet { flex: none; }
+  .dual-challenge-actions button { min-height: 40px; padding-inline: 10px; }
 }
+
+/* La carte porte la consigne : celle du niveau décrit un autre geste. */
+html[data-dual-challenge] .stage-instruction-lane { display: none !important; }
 
 .space-pose-guides { fill: none; stroke: var(--help); }
 .space-pose-guides path, .space-pose-guides circle { stroke-width: 2px; vector-effect: non-scaling-stroke; }

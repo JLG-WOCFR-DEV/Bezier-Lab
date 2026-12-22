@@ -1,6 +1,8 @@
 import { access, mkdir, readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import {
@@ -18,6 +20,13 @@ import { checkLessonPresentation, traceLessonGestures, runGuidedLessonChecks } f
 import { runAcademyIntroductionChecks } from "./academy-introduction.mjs";
 
 import { runLot2Checks } from "./lot2.mjs";
+import {
+  runDualChallengeChecks,
+  runImportChecks,
+  runLearningLabChecks,
+  runPlayFlowChecks,
+  runResumeChecks,
+} from "./bug-hunt.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const artifactDirectory = path.join(root, "qa", "artifacts");
@@ -34,6 +43,13 @@ const FAST_CHECKS = new Set([
   "Retouche : corriger la vague puis retrouver le geste sur la baleine",
   "Suite Bézier : tracer, comparer et retoucher",
   "Campagne : record de nœuds, badge Par et bilan exportable",
+  "Éditeur : geste interrompu au clavier et contours toujours modifiables",
+  "Calque image : déposer, déplacer, décalquer et retirer sans perte",
+  "Reprise : dernier niveau rouvert, onglets concurrents et export complet",
+  "Import : unités, arcs compacts, cadre absent et budget saisi au clavier",
+  "Défis 2 logiciels : cible dégagée, Échap et modes exclusifs",
+  "Jeu : bilan refermable, solutions sur demande et page au repos",
+  "Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause",
   "Planche Academy : 46 contours autonomes en HTTP et file",
   "Jeu : filigranes, cartes et mode avancé explicite",
   "Suite navigateur intégrée",
@@ -56,6 +72,70 @@ const FAST_CHECKS = new Set([
   "Le dump de debug et les raccourcis n’interceptent pas un champ",
   "Version autonome HTTP et file",
 ]);
+// `--jobs=3` répartit les scénarios entre processus indépendants ; `--shard=1/3` en exécute une part.
+const jobs = Number(process.argv.find((arg) => arg.startsWith("--jobs="))?.slice(7)) || 1;
+const [shardIndex, shardCount] = (process.argv.find((arg) => arg.startsWith("--shard="))?.slice(8) || "1/1")
+  .split("/")
+  .map(Number);
+const SHARD_MARK = "@@smoke-shard@@";
+let checkOrder = 0;
+
+function report(results) {
+  const failed = results.filter((result) => !result.passed);
+  const summary = {
+    passed: results.length - failed.length,
+    failed: failed.length,
+    durationMs: results.reduce((sum, result) => sum + result.durationMs, 0),
+  };
+  if (shardCount > 1) console.log(`${SHARD_MARK}${JSON.stringify(results)}`);
+  else console.log(JSON.stringify({ ...summary, results }, null, 2));
+  // Rappel après le JSON : un journal tronqué garde ainsi le nom de l’échec.
+  if (shardCount === 1) failed.forEach((result) => console.error(`✗ ${result.name}: ${result.error}`));
+  if (failed.length) process.exitCode = 1;
+  if (fast || only || shardCount > 1) return;
+  const actualNames = results.map((result) => result.name);
+  if (JSON.stringify(actualNames) !== JSON.stringify(qaInventory.functionalScenarios)) {
+    const missing = qaInventory.functionalScenarios.filter((name) => !actualNames.includes(name));
+    const unexpected = actualNames.filter((name) => !qaInventory.functionalScenarios.includes(name));
+    throw new Error(
+      `Matrice fonctionnelle incomplète (absents: ${missing.join(", ") || "aucun"}; inattendus: ${unexpected.join(", ") || "aucun"}).`,
+    );
+  }
+}
+
+/** Chaque part a son navigateur, son serveur et ses contextes : les scénarios restent isolés. */
+async function runInParallel() {
+  const forwarded = process.argv.slice(2).filter((arg) => !arg.startsWith("--jobs="));
+  const parts = await Promise.all(
+    Array.from(
+      { length: jobs },
+      (_, index) =>
+        new Promise((resolve, reject) => {
+          const child = spawn(
+            process.execPath,
+            [fileURLToPath(import.meta.url), ...forwarded, `--shard=${index + 1}/${jobs}`],
+            { cwd: root, stdio: ["ignore", "pipe", "inherit"] },
+          );
+          let results = null;
+          createInterface({ input: child.stdout }).on("line", (line) => {
+            if (line.startsWith(SHARD_MARK)) results = JSON.parse(line.slice(SHARD_MARK.length));
+            else console.log(line);
+          });
+          child.once("error", reject);
+          child.once("close", (code) =>
+            results ? resolve(results) : reject(new Error(`La part ${index + 1} s’est arrêtée (code ${code}).`)),
+          );
+        }),
+    ),
+  );
+  // Les parts sont servies à tour de rôle : on les réentrelace pour retrouver l’ordre de déclaration.
+  const longest = Math.max(...parts.map((part) => part.length));
+  report(
+    Array.from({ length: longest }, (_, row) => parts.map((part) => part[row]))
+      .flat()
+      .filter(Boolean),
+  );
+}
 const results = [];
 let currentCheckName = "";
 
@@ -66,6 +146,8 @@ function assert(condition, message) {
 async function check(name, callback) {
   if (only && !name.includes(only)) return;
   if (fast && !FAST_CHECKS.has(name)) return;
+  const order = checkOrder++;
+  if (order % shardCount !== shardIndex - 1) return;
   currentCheckName = name;
   const startedAt = performance.now();
   try {
@@ -82,6 +164,11 @@ async function check(name, callback) {
     console.error(`✗ ${name}: ${error instanceof Error ? error.message : String(error)}`);
     console.error(error.stack);
   }
+}
+
+if (jobs > 1 && shardCount === 1) {
+  await runInParallel();
+  process.exit();
 }
 
 const mimeTypes = {
@@ -1176,6 +1263,139 @@ await check("Campagne : record de nœuds, badge Par et bilan exportable", async 
   }),
 );
 
+await check("Éditeur : geste interrompu au clavier et contours toujours modifiables", async () =>
+  withContext({ viewport: { width: 1280, height: 860 } }, async (context) => {
+    const page = await context.newPage();
+    const errors = collectRuntimeErrors(page);
+    await page.goto(`${origin}/index.html?testState=clean`, { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await window.BezierFeatures.load("curriculum");
+      window.BezierLab.setLevelTrack("suite");
+      window.BezierLab.setAdvancedMode(true);
+      window.BezierLab.setProfile("illustrator");
+      window.BezierLab.loadLevel("suite-tasse");
+    });
+    await page.waitForTimeout(350);
+    const click = async (x, y) => {
+      const p = await page.evaluate(
+        ([x, y]) => {
+          const q = new DOMPoint(x, y).matrixTransform(document.getElementById("game-stage").getScreenCTM());
+          return [q.x, q.y];
+        },
+        [x, y],
+      );
+      await page.mouse.move(...p);
+      await page.mouse.down();
+      return p;
+    };
+    const paths = () => page.evaluate(() => window.BezierLab.getState().paths);
+    const pose = async (x, y) => {
+      await click(x, y);
+      await page.mouse.up();
+    };
+    await pose(300, 250);
+    await pose(560, 250);
+    const before = JSON.stringify(await paths());
+    for (const key of ["Delete", "Escape", "Enter", "Control+x"]) {
+      const [x, y] = await click(560, 460);
+      await page.mouse.move(x + 60, y + 20, { steps: 3 });
+      await page.keyboard.press(key);
+      await page.mouse.move(x + 90, y + 40, { steps: 2 });
+      await page.mouse.up();
+      assert((await paths())[0].points.length === 3, `${key} agit pendant la pose d’un nœud`);
+      await page.keyboard.press("Control+z");
+      assert(JSON.stringify(await paths()) === before, `${key} : la pose interrompue demande plus d’une annulation`);
+    }
+    // Contour fini d’une forme composée : invisible pendant la pose, saisissable en sélection.
+    await page.keyboard.press("Escape");
+    const anchors = page.locator("#anchors-layer .anchor-hit");
+    assert((await anchors.count()) === 0, "Le contour fini encombre la pose du suivant");
+    await pose(700, 420);
+    await page.keyboard.press("v");
+    assert((await anchors.count()) === 3, "Un point posé reste insaisissable en sélection");
+    // Réduire le contour fini à un point ne doit pas laisser un reste impossible à terminer.
+    await pose(300, 250);
+    await page.keyboard.press("Delete");
+    const state = await page.evaluate(() => window.BezierLab.getState());
+    assert(
+      state.paths.length === 1 && state.activePathIndex === 0 && !state.paths[0].finished,
+      `Contour orphelin : ${JSON.stringify([state.activePathIndex, state.paths.map((p) => p.points.length)])}`,
+    );
+    assert(!errors.length, errors.join("\n"));
+  }),
+);
+
+await check("Calque image : déposer, déplacer, décalquer et retirer sans perte", async () =>
+  withContext({ viewport: { width: 1280, height: 860 } }, async (context) => {
+    const page = await context.newPage();
+    const errors = collectRuntimeErrors(page);
+    await page.goto(`${origin}/index.html`, { waitUntil: "networkidle" });
+    await page.locator("#intro-game").click();
+    await page.locator("#intro-game").waitFor({ state: "hidden" });
+    const drop = (name, type, body) =>
+      page.locator("#game-stage").evaluate(
+        (stage, [name, type, body]) => {
+          const data = new DataTransfer();
+          data.items.add(new File([body], name, { type }));
+          const over = new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: data });
+          stage.dispatchEvent(over);
+          const cue = getComputedStyle(document.getElementById("stage-frame"), "::after").content;
+          const event = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data });
+          stage.dispatchEvent(event);
+          return { cue, kept: event.defaultPrevented };
+        },
+        [name, type, body],
+      );
+    const layer = () => page.evaluate(() => window.BezierReferenceLayer?.getState() || null);
+    const other = await drop("notes.txt", "text/plain", "x");
+    assert(other.kept && other.cue.includes("Déposez"), `Dépôt étranger : ${JSON.stringify(other)}`);
+    await drop("abime.png", "image/png", "pas une image");
+    await page.waitForFunction(() => window.BezierReferenceLayer);
+    await page.waitForTimeout(150);
+    assert(!(await layer()).hasImage, "Un fichier illisible remplace la cible");
+    const drawing =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="280"><circle cx="200" cy="140" r="90" fill="tomato"/></svg>';
+    await drop("croquis.svg", "image/svg+xml", drawing);
+    await page.waitForFunction(() => window.BezierReferenceLayer.getState().hasImage);
+    await page.locator("#reference-move").click();
+    const image = page.locator("#reference-image-node");
+    const x0 = Number(await image.getAttribute("x"));
+    const box = await page.locator("#game-stage").boundingBox();
+    const [cx, cy] = [box.x + box.width / 2 - 120, box.y + box.height / 2];
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 80, cy, { steps: 4 });
+    await page.mouse.up();
+    assert(Number(await image.getAttribute("x")) > x0 + 40, "L’image ne suit pas le pointeur");
+    assert(
+      (await page.evaluate(() => window.BezierLab.getState().paths.length)) === 0,
+      "Déplacer l’image pose un nœud",
+    );
+    await page.keyboard.press("Escape");
+    for (const [dx, dy] of [
+      [-60, -60],
+      [60, -60],
+      [60, 60],
+    ])
+      await page.mouse.click(cx + dx, cy + dy);
+    const trace = await page.evaluate(() => JSON.stringify(window.BezierLab.getState().paths));
+    assert(JSON.parse(trace)[0]?.points.length === 3, "Le décalque ne pose pas librement ses nœuds");
+    await page.locator("#reference-clear-button").click();
+    assert(
+      (await page.evaluate(() => JSON.stringify(window.BezierLab.getState().paths))) === trace,
+      "Retirer l’image efface le décalque",
+    );
+    assert((await page.locator("#target-layer.is-reference-hidden").count()) === 0, "La cible reste masquée");
+    await page.reload({ waitUntil: "networkidle" });
+    const settings = await page.evaluate(() => window.BezierLab.getState().settings);
+    assert(
+      !settings.freePlay && !(await page.evaluate(() => window.BezierLab.isAdvancedMode())),
+      "Le mode emprunté pour décalquer survit au rechargement",
+    );
+    assert(!errors.length, errors.join("\n"));
+  }),
+);
+
 await check("Planche Academy : 46 contours autonomes en HTTP et file", async () =>
   withContext({ viewport: { width: 1600, height: 1000 } }, async (context) => {
     const page = await context.newPage();
@@ -1233,6 +1453,26 @@ await check("Planche Academy : 46 contours autonomes en HTTP et file", async () 
     assert(errors.length === 0, errors.join("\n"));
     return { levels: 46, sizes: ["large", "64px"], offline: true, blindReview: true };
   }),
+);
+
+await check("Reprise : dernier niveau rouvert, onglets concurrents et export complet", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runResumeChecks(context, origin)),
+);
+
+await check("Import : unités, arcs compacts, cadre absent et budget saisi au clavier", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runImportChecks(context, origin)),
+);
+
+await check("Défis 2 logiciels : cible dégagée, Échap et modes exclusifs", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runDualChallengeChecks(context, origin)),
+);
+
+await check("Jeu : bilan refermable, solutions sur demande et page au repos", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runPlayFlowChecks(context, origin)),
+);
+
+await check("Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runLearningLabChecks(context, origin)),
 );
 
 await check("Jeu : filigranes, cartes et mode avancé explicite", async () =>
@@ -2039,6 +2279,14 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });
     await page.mouse.click(demoStart.x, demoStart.y);
+    // Ce message s’efface seul après 2,1 s : il se contrôle avant tout le reste.
+    await page.locator("#stage-feedback.is-success").waitFor({ state: "visible" });
+    const successFeedback = await inspectStageFeedback(page);
+    assert(!successFeedback.clipped, `Le message de réussite est coupé : ${JSON.stringify(successFeedback)}`);
+    assert(
+      successFeedback.fixedLane && !successFeedback.overlapsHandle,
+      `Le message de réussite quitte sa ligne fixe ou recouvre une poignée : ${JSON.stringify(successFeedback)}`,
+    );
     assert(
       await page.locator("#level-demo-layer").evaluate((layer) => layer.childElementCount === 0),
       "Le premier geste ne masque pas la démo Marque-page",
@@ -2140,13 +2388,6 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     assert(
       previewDistance(releasedPreview, freePreview) < 0.1,
       `Relâcher Maj ne restaure pas l’aperçu libre : ${JSON.stringify({ freePreview, releasedPreview })}`,
-    );
-    await page.locator("#stage-feedback.is-success").waitFor({ state: "visible" });
-    const successFeedback = await inspectStageFeedback(page);
-    assert(!successFeedback.clipped, `Le message de réussite est coupé : ${JSON.stringify(successFeedback)}`);
-    assert(
-      successFeedback.fixedLane && !successFeedback.overlapsHandle,
-      `Le message de réussite quitte sa ligne fixe ou recouvre une poignée : ${JSON.stringify(successFeedback)}`,
     );
     await page.mouse.click(demoStart.x, demoStart.y);
     const duplicateToast = page.locator("#stage-message-lane > .toast").filter({ hasText: "Point déjà posé" });
@@ -3171,6 +3412,12 @@ await check("Académie vectorielle : intersections, booléens, offsets et recomm
       "Le laboratoire d’offset ne reconnaît pas la disparition",
     );
     await page.evaluate(() => window.BezierAcademy.setPhase("master"));
+    await page.locator("#academy-canvas-badge").filter({ hasText: "-4 · 1 région" }).waitFor();
+    assert(
+      !(await page.evaluate(() => window.BezierAcademy.validate())).success,
+      "La maîtrise de l’offset est acquise sans déplacer le curseur",
+    );
+    await page.locator("[data-academy-offset]").fill("10");
     await page.locator("#academy-canvas-badge").filter({ hasText: "+10 · 1 région" }).waitFor();
     const offsetReadout = await page.locator("#academy-live-readout").textContent();
     assert(
@@ -3978,8 +4225,8 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () =>
           { label: "Terminer", shortcut: "Échap" },
           { label: "Angles à 45°", shortcut: "Maj" },
           { label: "Poignées dissociées", shortcut: "Alt" },
-          { label: "", shortcut: "Espace" },
-          { label: "", shortcut: "Entrée" },
+          { label: "Déplacer la vue", shortcut: "Espace" },
+          { label: "Vérifier", shortcut: "Entrée" },
         ]),
       `Ordre inattendu des raccourcis clavier : ${JSON.stringify(keyboardShortcutOrder)}`,
     );
@@ -4102,8 +4349,8 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () =>
       visible: hint.getBoundingClientRect().width > 0,
     }));
     assert(
-      panShortcut.label === "" && panShortcut.shortcut === "Espace" && panShortcut.visible,
-      "La barre clavier doit expliquer Espace sans dupliquer l’outil Main",
+      panShortcut.label === "Déplacer la vue" && panShortcut.shortcut === "Espace" && panShortcut.visible,
+      "La barre clavier doit nommer l’effet d’Espace",
     );
     const enterShortcut = await page
       .locator(".desktop-key-hint")
@@ -5517,13 +5764,15 @@ await check("Mode sidecar complet à 280 px", async () =>
             visibility: style.visibility,
             opacity: style.opacity,
             width: bounds.width,
+            inside: bounds.left >= 0 && bounds.right <= innerWidth,
           };
         }),
       );
+      // Au doigt, les deux bascules disent leur effet ; les rappels de touches disparaissent.
       assert(
         compactLabels.every((label) => {
-          if (["snap-button", "break-button"].includes(label.parentId) && ["Maj", "Alt"].includes(label.text))
-            return label.width <= 28;
+          if (["snap-button", "break-button"].includes(label.parentId) && !["Maj", "Alt"].includes(label.text))
+            return label.width > 30 && label.inside;
           return (
             label.display === "none" || label.visibility === "hidden" || Number(label.opacity) === 0 || label.width <= 1
           );
@@ -6739,28 +6988,4 @@ await check("Version autonome HTTP et file", async () => {
 await browser.close();
 await new Promise((resolve) => server.close(resolve));
 
-if (!fast && !only) {
-  const actualNames = results.map((result) => result.name);
-  if (JSON.stringify(actualNames) !== JSON.stringify(qaInventory.functionalScenarios)) {
-    const missing = qaInventory.functionalScenarios.filter((name) => !actualNames.includes(name));
-    const unexpected = actualNames.filter((name) => !qaInventory.functionalScenarios.includes(name));
-    throw new Error(
-      `Matrice fonctionnelle incomplète (absents: ${missing.join(", ") || "aucun"}; inattendus: ${unexpected.join(", ") || "aucun"}).`,
-    );
-  }
-}
-
-const failed = results.filter((result) => !result.passed);
-console.log(
-  JSON.stringify(
-    {
-      passed: results.length - failed.length,
-      failed: failed.length,
-      durationMs: results.reduce((sum, result) => sum + result.durationMs, 0),
-      results,
-    },
-    null,
-    2,
-  ),
-);
-if (failed.length) process.exitCode = 1;
+report(results);

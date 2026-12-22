@@ -2,14 +2,14 @@
   "format": "bezier-lab-qa-run",
   "version": "2.3.22",
   "status": "passed",
-  "startedAt": "2026-11-30T21:52:52.039Z",
-  "generatedAt": "2026-11-30T22:02:58.451Z",
+  "startedAt": "2026-12-22T13:01:53.304Z",
+  "generatedAt": "2026-12-22T13:04:45.849Z",
   "source": {
     "algorithm": "SHA-256",
-    "digest": "f4bfc21ee060cce739d0ba17091407bcb433c7f0ff3247f4bd1db52ca3ad4a77",
-    "files": 267
+    "digest": "e2af857c91eb9faf772bd3164ab3b5dd0babf61dd5a70cb6e1899b9ce69c1e58",
+    "files": 275
   },
-  "inventoryDigest": "041395f9cb2f6719c9ab6c5e31c5f68ac5e47f4ee8ea34a02ab38c17052d012f",
+  "inventoryDigest": "4cd446aa4f22e258b57e74305fe9563ce7915fdb177a831f13386a5d0e7e3575",
   "commands": [
     {
       "id": "lint",
@@ -56,10 +56,19 @@
       "passed": true
     },
     {
+      "id": "fuzz",
+      "executable": "node",
+      "args": [
+        "qa/editor-fuzz.mjs"
+      ],
+      "passed": true
+    },
+    {
       "id": "functional",
       "executable": "node",
       "args": [
-        "qa/smoke.mjs"
+        "qa/smoke.mjs",
+        "--jobs=4"
       ],
       "passed": true
     },
@@ -67,7 +76,8 @@
       "id": "visual",
       "executable": "node",
       "args": [
-        "qa/visual-regression.mjs"
+        "qa/visual-regression.mjs",
+        "--jobs=4"
       ],
       "passed": true
     }
@@ -78,15 +88,15 @@
   },
   "results": {
     "browserTests": {
-      "expected": 228,
-      "passed": 228,
+      "expected": 230,
+      "passed": 230,
       "failed": 0,
       "commandId": "functional",
       "proof": "Suite navigateur intégrée"
     },
     "functionalScenarios": {
-      "expected": 44,
-      "passed": 44,
+      "expected": 51,
+      "passed": 51,
       "failed": 0,
       "commandId": "functional",
       "proof": "qa/smoke.mjs (run complet)"
@@ -126,5 +136,5 @@
     ],
     "standaloneCheck": true
   },
-  "publishedAt": "2026-11-30T22:02:59.504Z"
+  "publishedAt": "2026-12-22T13:04:46.548Z"
 }

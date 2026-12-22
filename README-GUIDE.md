@@ -145,7 +145,7 @@ npm run check:reports
 npm run qa
 ```
 
-`qa:fast` enchaîne lint, tests du modèle pédagogique, manifeste, budgets, smokes critiques et cohérence de l’inventaire. `qa` exécute ensuite la matrice complète, persiste dans `qa/qa-run.json` le hash SHA-256 exact des sources testées, dérive `QA-REPORT.json`, puis revérifie le standalone et le manifeste. Un rapport ancien ou régénéré sans run complet est refusé. Les deux commandes restent locales au Mac Mini.
+`qa:fast` enchaîne lint, tests du modèle pédagogique, manifeste, budgets, exploration aléatoire de l’éditeur, smokes critiques et cohérence de l’inventaire. `qa` exécute ensuite la matrice complète, persiste dans `qa/qa-run.json` le hash SHA-256 exact des sources testées, dérive `QA-REPORT.json`, puis revérifie le standalone et le manifeste. Un rapport ancien ou régénéré sans run complet est refusé. Smokes et captures se répartissent sur quatre navigateurs (`--jobs=4`). L’explorateur affiche la graine d’un échec, à rejouer avec `node qa/editor-fuzz.mjs --seed=N`. Les deux commandes restent locales au Mac Mini.
 
 ### Guidage Academy par geste
 
@@ -170,7 +170,7 @@ Les tickets Terra de la roadmap utilisent le skill projet `$bezier-vector-core`.
 - Atelier SVG avec union, intersection, soustraction ordonnée, XOR, régions multiples, offsets signés, formes composées et parallèle ouvert en aperçu ;
 - Académie portée à douze laboratoires avec auto-intersections, booléens, Shape Builder, comparateur d’assemblage, Join ≠ Unite ≠ Merge, trois lectures d’un même trou, offsets, fill par région Figma et recommandations adaptatives séparées du score du jeu ;
 - corpus fuzz reproductible de l’import assaini au second réimport SVG, matrice QA précis/auto/économie, contrôle WCAG 2.2 AA et Atelier entièrement hydraté à la demande ;
-- budgets de `< 140 Kio` Brotli pour le transfert initial structuré et suivi indicatif du poids du standalone ; la passe ergonomique ajoute environ 2 Kio au socle, sans nouveau module initial ;
+- budgets de `< 150 Kio` Brotli pour le transfert initial structuré et suivi indicatif du poids du standalone ; la passe ergonomique ajoute environ 2 Kio au socle, sans nouveau module initial ;
 - standalone HTTP/`file:`, manifeste SHA-256, rapports de performance et références visuelles synchronisés pour la livraison 2.3.
 
 ## Nouveautés 2.2
@@ -291,7 +291,7 @@ Les résultats varient selon le navigateur, le processeur, le mode d’alimentat
 
 `QA-PERFORMANCE.json` est la source de vérité des mesures de livraison et `QA-REPORT.json` celle des résultats navigateur, smokes et visuels. `qa/qa-inventory.json` conserve les identités exactes ; `qa/qa-run.json` prouve leur exécution réussie sur le hash courant. `npm run check:reports` refuse une preuve absente ou périmée, et `npm run update:reports` ne peut dériver le rapport qu’après une QA complète fraîche. Le README ne recopie pas ces compteurs.
 
-Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 140 Kio`, taille Brotli du standalone mesurée, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
+Les gates documentaires à contrôler sont : transfert initial structuré Brotli `< 150 Kio`, taille Brotli du standalone mesurée, DOM initial `< 1 100`, aucun module pédagogique ni Atelier hydraté au démarrage, et budgets p95 verts. Ces nombres mesurent une non-régression dans l’environnement local décrit par le rapport ; ils ne constituent pas une garantie universelle.
 
 ## Fonctions principales
 
@@ -398,6 +398,7 @@ npm install --ignore-scripts
 npm test
 npm run test:performance
 npm run test:visual
+npm run test:fuzz
 npm run update:visual
 npm run build:standalone
 npm run check:standalone

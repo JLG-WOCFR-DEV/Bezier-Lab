@@ -122,6 +122,12 @@
       api: "BezierContinuation",
       openButtons: [],
     }),
+    "reference-layer": Object.freeze({
+      css: "css/reference-layer.css",
+      script: "modules/reference-layer.js",
+      api: "BezierReferenceLayer",
+      openButtons: [],
+    }),
   });
 
   const promises = new Map();

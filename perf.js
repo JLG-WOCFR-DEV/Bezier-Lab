@@ -25,6 +25,9 @@
   let lastQualityCheck = 0;
   let slowVotes = 0;
   let fastVotes = 0;
+  // Le mode Auto n’a rien à mesurer sur une page immobile : la boucle s’endort après ce délai.
+  const IDLE_AFTER_MS = 4000;
+  let lastActivity = performance.now();
 
   function percentile(values, ratio) {
     if (!values.length) return 0;
@@ -247,7 +250,12 @@
   }
 
   function loopNeeded() {
-    return hudVisible || mode === "auto" || listeners.size > 0;
+    return hudVisible || listeners.size > 0 || (mode === "auto" && performance.now() - lastActivity < IDLE_AFTER_MS);
+  }
+
+  function noteActivity() {
+    lastActivity = performance.now();
+    if (!frameHandle) ensureFrameLoop();
   }
 
   function stopFrameLoop() {
@@ -295,6 +303,7 @@
     document.documentElement.dataset.performanceEffective = quality();
     updateHud(0);
     emitSnapshot(0);
+    noteActivity();
     syncFrameLoop();
     return mode;
   }
@@ -388,6 +397,9 @@
       observer.observe({ type, buffered: true });
     }
   } catch (_error) {}
+
+  for (const type of ["pointerdown", "pointermove", "wheel", "keydown"])
+    document.addEventListener(type, noteActivity, { capture: true, passive: true });
 
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey && event.altKey && event.key.toLowerCase() === "p") {

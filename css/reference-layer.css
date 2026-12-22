@@ -1,0 +1,170 @@
+/* Calque image libre (décalque PNG / JPG / WebP / SVG). */
+
+.is-reference-hidden {
+  opacity: 0 !important;
+}
+
+.game-stage.is-moving-reference,
+.game-stage.is-moving-reference * {
+  cursor: move !important;
+}
+
+.reference-move-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font: 400 12px/1.4 var(--font-sans);
+}
+
+.reference-export-row button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.reference-layer-card {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 43;
+  display: grid;
+  gap: 8px;
+  width: min(312px, calc(100vw - 28px));
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-strong) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink);
+  box-shadow: var(--studio-shadow-soft);
+  pointer-events: auto;
+}
+
+.reference-layer-card[hidden] {
+  display: none !important;
+}
+
+.reference-layer-card.is-collapsed {
+  width: auto;
+  padding: 8px 10px;
+}
+
+.reference-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.reference-card-head strong {
+  font: 680 13px/1.3 var(--font-sans);
+}
+
+.reference-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reference-head-actions button {
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.reference-head-actions button:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.reference-card-body {
+  display: grid;
+  gap: 10px;
+}
+
+.reference-card-body[hidden] {
+  display: none !important;
+}
+
+.reference-card-status {
+  margin: 0;
+  color: var(--ink-soft);
+  font: 400 12px/1.45 var(--font-sans);
+}
+
+.reference-card-actions,
+.reference-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reference-card-actions button,
+.reference-export-row button {
+  min-height: 34px;
+  font-size: 12px;
+}
+
+.reference-controls {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.reference-controls[hidden] {
+  display: none !important;
+}
+
+.reference-slider {
+  display: grid;
+  gap: 4px;
+  font: 600 12px/1.2 var(--font-sans);
+  color: var(--ink-soft);
+}
+
+.reference-slider span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.reference-slider output {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.reference-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.reference-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font: 500 12px/1.2 var(--font-sans);
+  color: var(--ink-soft);
+}
+
+.reference-toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .reference-layer-card {
+    top: auto;
+    bottom: 84px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+}

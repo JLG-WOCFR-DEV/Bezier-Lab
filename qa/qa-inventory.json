@@ -230,7 +230,8 @@
     "L’API de debug expose un dump sans alourdir le DOM initial",
     "Le parcours Suite Bézier expose 10 silhouettes avec filigranes et solutions exactes",
     "Gimmicks logiciels : Rubber Band Illustrator, formes de nœuds Affinity et Comparer sans aide",
-    "Vague 2 : Extrema H/V, barre Focus par logiciel, défis 2 logiciels et galerie SVG de niveaux"
+    "Vague 2 : Extrema H/V, barre Focus par logiciel, défis 2 logiciels et galerie SVG de niveaux",
+    "Calque image libre : chargement différé, opacité/échelle, masquage cible, export SVG et nettoyage"
   ],
   "functionalScenarios": [
     "Illustrator : replacer une ancre avec Espace en une seule pose",
@@ -242,7 +243,14 @@
     "Suite Bézier : tracer, comparer et retoucher",
     "Diagnostic : examiner et retoucher les courbes de la tentative",
     "Campagne : record de nœuds, badge Par et bilan exportable",
+    "Éditeur : geste interrompu au clavier et contours toujours modifiables",
+    "Calque image : déposer, déplacer, décalquer et retirer sans perte",
     "Planche Academy : 46 contours autonomes en HTTP et file",
+    "Reprise : dernier niveau rouvert, onglets concurrents et export complet",
+    "Import : unités, arcs compacts, cadre absent et budget saisi au clavier",
+    "Défis 2 logiciels : cible dégagée, Échap et modes exclusifs",
+    "Jeu : bilan refermable, solutions sur demande et page au repos",
+    "Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause",
     "Jeu : filigranes, cartes et mode avancé explicite",
     "Suite navigateur intégrée",
     "HTML direct : suite complète, Worker différé, laboratoire et benchmark sans réseau",

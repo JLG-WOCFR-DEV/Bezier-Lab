@@ -640,9 +640,28 @@
     return card;
   }
 
+  const narrowStage = global.matchMedia("(max-width: 720px)");
+
+  /** Étroit : la carte prend la place de la consigne, dont la caméra réserve déjà la hauteur. */
+  function placeDualCard(card) {
+    const host = narrowStage.matches
+      ? document.querySelector(".stage-toolbar")
+      : document.getElementById("stage-frame");
+    if (host && card.parentNode !== host) host.append(card);
+  }
+
+  narrowStage.addEventListener("change", () => {
+    const card = document.getElementById("dual-challenge-card");
+    if (!card) return;
+    placeDualCard(card);
+    global.BezierLab?.refreshLayout?.();
+  });
+
   function renderDualCard() {
     const card = ensureDualCard();
     if (!card) return;
+    placeDualCard(card);
+    document.documentElement.toggleAttribute("data-dual-challenge", Boolean(activeChallenge));
     if (!activeChallenge) {
       card.hidden = true;
       return;
@@ -671,6 +690,17 @@
     const found = DUAL_CHALLENGES.find((item) => item.id === id) || DUAL_CHALLENGES[0];
     const lab = global.BezierLab;
     if (!lab) return null;
+    const session = lab.getState();
+    if (session.practice?.active || session.authoring?.active) {
+      lab.notify?.(
+        "Défi indisponible",
+        session.authoring?.active
+          ? "Enregistrez ou annulez d’abord la solution experte."
+          : "Quittez d’abord l’entraînement guidé.",
+        "warning",
+      );
+      return null;
+    }
     const levels = await global.BezierFeatures?.load?.("curriculum");
     if (Array.isArray(levels)) lab.registerBuiltInLevels?.(levels);
     if (!lab.isAdvancedMode()) lab.setAdvancedMode(true);
@@ -684,6 +714,7 @@
     if (first.mode) lab.setMode?.(first.mode);
     renderDualCard();
     syncProfileBar();
+    lab.refreshLayout?.();
     return { id: found.id, step: 0, totalSteps: found.steps.length };
   }
 
@@ -714,8 +745,9 @@
     lab?.setProfile?.(step.profile);
     if (activeChallenge.id === "dual-heart") {
       if (lab.getState().activePathIndex !== null) lab.finishActivePath({ reason: "bend" });
-      lab.invalidateScore();
     }
+    // Un bilan ouvert masquerait les outils de l’étape suivante.
+    lab?.invalidateScore?.();
     if (step.mode) lab?.setMode?.(step.mode);
     renderDualCard();
     syncProfileBar();
@@ -727,6 +759,8 @@
     challengeStep = 0;
     const card = document.getElementById("dual-challenge-card");
     if (card) card.hidden = true;
+    document.documentElement.removeAttribute("data-dual-challenge");
+    global.BezierLab?.refreshLayout?.();
   }
 
   function syncDualChallengeState() {
@@ -742,7 +776,12 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && activeChallenge) stopDualChallenge();
+    // Sur la scène, Échap termine d’abord un tracé ou ferme le bilan : elle ne doit pas annuler le défi.
+    if (event.key !== "Escape" || !activeChallenge) return;
+    if (document.getElementById("dual-challenge-card")?.contains(event.target)) {
+      stopDualChallenge();
+      document.getElementById("game-stage")?.focus({ preventScroll: true });
+    }
   });
 
   async function applyCurvatureSpline(solver = "hobby") {

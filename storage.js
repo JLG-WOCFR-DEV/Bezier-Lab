@@ -515,7 +515,10 @@
       const transaction = database.transaction(LEVEL_STORE, "readonly");
       const levels = await requestResult(transaction.objectStore(LEVEL_STORE).getAll());
       fallbackReason = null;
-      return Array.isArray(levels) ? levels : [];
+      // IndexedDB rend les clés triées : on restitue l’ordre de création.
+      return Array.isArray(levels)
+        ? levels.sort((a, b) => String(a?.createdAt || "").localeCompare(String(b?.createdAt || "")))
+        : [];
     } catch (error) {
       fallbackReason = error instanceof Error ? error.message : String(error);
       const journal = readFallbackJournal();
