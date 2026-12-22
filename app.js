@@ -37,6 +37,7 @@
     clamp,
     compareSampleSets,
     createSpatialIndex,
+    nearestDistances,
     clone,
     constrainPoint,
     countNodes,
@@ -126,6 +127,8 @@
     comparisonReplaySolution: document.getElementById("comparison-replay-solution"),
     comparisonReplayUser: document.getElementById("comparison-replay-user"),
     userPath: document.getElementById("user-path"),
+    traceLayer: document.getElementById("trace-layer"),
+    overflowLayer: document.getElementById("overflow-layer"),
     resultQualityLayer: document.getElementById("result-quality-layer"),
     previewPath: document.getElementById("preview-path"),
     validationProbePath: document.getElementById("validation-probe-path"),
@@ -495,6 +498,8 @@
     cameraFrame: 0,
     pendingDragPoint: null,
     renderedPathData: "",
+    tracePieces: [],
+    overflow: { index: null, pieces: new Map() },
     healthPathData: null,
     healthExpectedClosed: null,
     healthReport: null,
@@ -635,6 +640,21 @@
       (currentPenProfileId() === "bezier-game" &&
         window.BezierAcademyLesson?.autoFinishOnArrival(currentLevel().id) === true)
     );
+  }
+
+  // Le dernier nœud est posé sur le repère Fin : il ne reste rien à tracer, seulement à terminer.
+  function arrivedAtGuidedEnd() {
+    if (freePlay() || state.authoring?.active || state.practice?.active) return false;
+    if (currentPenProfileId() !== "bezier-game" || state.activePathIndex === null || currentLevel().closed)
+      return false;
+    const points = state.paths[state.activePathIndex]?.points || [];
+    const contourIndex = contourIndexForNextPath();
+    const end = guidedEndPoint(contourIndex);
+    return Boolean(end && points.length >= expectedNodesForContour(contourIndex) && distance(points.at(-1), end) < 0.5);
+  }
+
+  function nodeBudgetSpent() {
+    return !freePlay() && !state.authoring?.active && countNodes(state.paths) >= currentLevel().maxNodes;
   }
 
   function freePlay() {
@@ -1173,6 +1193,8 @@
       };
     }
 
+    if (arrivedAtGuidedEnd()) return { icon: "✓", label: "Cliquer pour terminer", tone: "success" };
+
     if (profileId === "bezier-game" && state.hoverPoint && !freePlay()) {
       const contourIndex = contourIndexForNextPath();
       const activePath = state.activePathIndex === null ? null : state.paths[state.activePathIndex];
@@ -1198,6 +1220,8 @@
         };
       }
     }
+
+    if (nodeBudgetSpent()) return { icon: "!", label: "Plus de nœud disponible", tone: "warning" };
 
     return state.activePathIndex === null
       ? { icon: "●", label: "Commencer un tracé", tone: "default" }
@@ -1443,6 +1467,7 @@
     });
     $.stage.classList.toggle("is-pen-mode", state.mode === "pen");
     $.stage.classList.toggle("is-edit-mode", state.mode === "edit");
+    applyPathStyle();
     $.penProfileButtons.forEach((button) => {
       const active = button.dataset.penProfile === profileId;
       button.classList.toggle("is-active", active);
@@ -2058,6 +2083,21 @@
     return insets;
   }
 
+  // Un tutoriel qui montre ses poignées doit les montrer entières : elles entrent dans le cadrage.
+  function shownHandleBounds() {
+    const level = currentLevel();
+    if (freePlay() || level?.demo !== "handles" || level.pedagogy) return null;
+    if (!level.tutorial && $.stageFrame?.dataset.levelDemo !== level.id) return null;
+    // Les niveaux d’origine décrivent leur geste en lignes [x, y, entrée x, y, sortie x, y].
+    const handles = level.solution?.length
+      ? level.solution.flatMap(({ points }) => points.flatMap((node) => [node.in, node.out])).filter(Boolean)
+      : (level.demoPoints || []).flatMap(([x, y, ix = x, iy = y, ox = x, oy = y]) => [point(ix, iy), point(ox, oy)]);
+    const xs = handles.map((handle) => handle.x);
+    const ys = handles.map((handle) => handle.y);
+    if (!xs.length) return null;
+    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+  }
+
   function homeViewBoxForBounds(bounds) {
     const levelPadding = clamp(Number(currentLevel()?.cameraPadding) || 1, 1, 1.6);
     const stageRect = $.stage.getBoundingClientRect();
@@ -2079,8 +2119,21 @@
     const safeHeight = Math.max(120, stageRect.height - insets.top - insets.bottom);
     const padX = Math.max(22, bounds.width * 0.085) * levelPadding;
     const padY = Math.max(22, bounds.height * 0.105) * levelPadding;
-    const contentWidth = bounds.width + padX * 2;
-    const contentHeight = bounds.height + padY * 2;
+    const content = {
+      left: bounds.x - padX,
+      top: bounds.y - padY,
+      right: bounds.x + bounds.width + padX,
+      bottom: bounds.y + bounds.height + padY,
+    };
+    const handles = shownHandleBounds();
+    if (handles) {
+      content.left = Math.min(content.left, handles.left - 12);
+      content.top = Math.min(content.top, handles.top - 12);
+      content.right = Math.max(content.right, handles.right + 12);
+      content.bottom = Math.max(content.bottom, handles.bottom + 12);
+    }
+    const contentWidth = content.right - content.left;
+    const contentHeight = content.bottom - content.top;
     const lesson = window.BezierAcademyLesson?.getFramingBounds(currentLevel().id);
     const scale = Math.max(
       0.0001,
@@ -2090,8 +2143,8 @@
     const height = stageRect.height / scale;
     const safeCenterX = insets.left + safeWidth / 2;
     const safeCenterY = insets.top + safeHeight / 2;
-    const targetCenterX = bounds.x + bounds.width / 2;
-    const targetCenterY = bounds.y + bounds.height / 2;
+    const targetCenterX = (content.left + content.right) / 2;
+    const targetCenterY = (content.top + content.bottom) / 2;
     const x = targetCenterX - safeCenterX / scale;
     const y = targetCenterY - safeCenterY / scale;
     return [x, y, width, height];
@@ -2409,8 +2462,9 @@
   }
 
   function applyPathStyle() {
-    const pathStyle = state.settings.pathStyle === "gradient" ? "gradient" : "solid";
-    state.settings.pathStyle = pathStyle;
+    // Par défaut, seule la planche Bézier Game est colorée : Illustrator, Figma et Affinity gardent leur trait uni.
+    const colored = state.settings.pathStyleChosen || currentPenProfileId() === "bezier-game";
+    const pathStyle = state.settings.pathStyle === "gradient" && colored ? "gradient" : "solid";
     // L’attribut HTML permet au CSS de changer la peinture du chemin sans
     // toucher aux coordonnées SVG : l’apparence change, pas le dessin.
     $.root.dataset.pathStyle = pathStyle;
@@ -2419,13 +2473,16 @@
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
-    saveSettings();
+    renderTrace();
+    renderPreview();
   }
 
   function setPathStyle(pathStyle) {
     if (pathStyle !== "solid" && pathStyle !== "gradient") return;
     state.settings.pathStyle = pathStyle;
+    state.settings.pathStyleChosen = true;
     applyPathStyle();
+    saveSettings();
   }
 
   function applyLayout() {
@@ -2696,6 +2753,17 @@
     return true;
   }
 
+  // À partir de quatre nœuds, trouver où les poser devient un exercice en soi.
+  function hasManyWaypoints(level) {
+    return (level.solution || []).reduce((sum, { points }) => sum + points.length, 0) >= 4;
+  }
+
+  function toggleWaypoints() {
+    state.settings.waypoints = state.hintLevel === 0;
+    setHintLevel(state.settings.waypoints ? 1 : 0);
+    saveSettings();
+  }
+
   function updateSolutionButton() {
     const level = currentLevel();
     const available = Array.isArray(level.solution) && level.solution.length > 0;
@@ -2705,6 +2773,9 @@
     state.showSolution = hintLevel > 0;
     $.showSolutionButton.disabled = Boolean(state.authoring?.active) || !available;
     $.showSolutionButton.value = String(hintLevel);
+    const waypoints = document.getElementById("stage-waypoints-button");
+    waypoints.hidden = !hasManyWaypoints(level) || $.showSolutionButton.disabled;
+    waypoints.setAttribute("aria-pressed", String(hintLevel > 0));
     const compactHints = document.getElementById("stage-hints-select");
     if (compactHints) {
       compactHints.value = String(hintLevel);
@@ -2741,7 +2812,7 @@
     }
   }
 
-  function loadLevel(index) {
+  function loadLevel(index, { unaided = false } = {}) {
     if (typeof index === "string") index = (window.ensureBezierLevel?.(index), getLevelIndexById(index));
     const safeIndex = clamp(Number(index) || 0, 0, state.levels.length - 1);
     window.BezierLevelDemo?.stop();
@@ -2759,9 +2830,11 @@
     state.hoverTarget = null;
     hidePenCursorHud();
     editorHistory.clear();
-    state.showSolution = false;
-    state.hintLevel = 0;
-    state.maxHintLevelUsed = 0;
+    // Le choix « Points de passage » suit l’élève d’un niveau complexe à l’autre ; « sans aide » l’écarte.
+    const waypoints = state.settings.waypoints && !unaided && hasManyWaypoints(currentLevel());
+    state.showSolution = waypoints;
+    state.hintLevel = Number(waypoints);
+    state.maxHintLevelUsed = Number(waypoints);
     state.correctionPlan = [];
     state.lastScore = null;
     state.lastDiagnostic = null;
@@ -2770,7 +2843,7 @@
     renderRuntime.healthReport = null;
     $.diagnosticLayer.replaceChildren();
     $.healthLayer?.replaceChildren();
-    state.hintUsed = false;
+    state.hintUsed = waypoints;
     state.targetSamples = [];
     state.targetSpatialIndex = null;
     state.targetFillRaster = null;
@@ -2848,6 +2921,7 @@
       if (!state.targetSamples.length) {
         state.targetSamples = sampleGeometryElements(getTargetElements(), 1200);
         state.targetSpatialIndex = createSpatialIndex(state.targetSamples);
+        renderOverflow();
       }
       if (state.practice?.active) {
         renderPracticeCoach();
@@ -2858,10 +2932,10 @@
     });
   }
 
-  function restartLevel() {
+  function restartLevel({ unaided = false } = {}) {
     const levelIndex = state.levelIndex;
     $.stageFrame.dataset.replayDemo = currentLevel().pedagogy ? "skip" : "1";
-    loadLevel(levelIndex);
+    loadLevel(levelIndex, { unaided });
   }
 
   function markDemoUsed() {
@@ -3136,15 +3210,29 @@
           : completedContours > 0
             ? "Nouveau contour séparé"
             : "Cliquez dans ce cercle";
-        if (!activePath?.points?.length || closingTarget) $.targetStartLayer.append(halo);
-        $.targetStartLayer.append(marker);
+        if (!activePath?.points?.length || closingTarget) {
+          // Le contour gris enfle en bulle au départ : il se repère sans lire l’étiquette.
+          const bubble = createSvg("circle", {
+            cx: start.x,
+            cy: start.y,
+            r: stageUnitsForPixels(VISUAL_GUIDES.startBubbleRadius),
+            class: "guided-start-bubble",
+          });
+          const dot = createSvg("circle", {
+            cx: start.x,
+            cy: start.y,
+            r: stageUnitsForPixels(VISUAL_GUIDES.startDotRadius),
+            class: "guided-start-dot",
+          });
+          $.targetStartLayer.append(bubble, marker, halo, dot);
+        } else $.targetStartLayer.append(marker);
         appendGuidedLabel(start, title, instruction);
       }
 
       if (!level.closed) {
         const end = guidedEndPoint(contourIndex);
         if (end && (!start || distance(end, start) >= 0.5)) {
-          const endReady = Boolean(canFinish);
+          const endReady = arrivedAtGuidedEnd();
           const halo = createSvg("circle", {
             cx: end.x,
             cy: end.y,
@@ -3198,16 +3286,20 @@
 
       const directionLength = stageUnitsForPixels(24);
       for (const pathItem of level.solution) {
-        for (const solutionPoint of pathItem.points) {
+        for (const [index, solutionPoint] of pathItem.points.entries()) {
           if (hintLevel === 1) {
-            $.targetStartLayer.appendChild(
-              createSvg("circle", {
-                cx: solutionPoint.x,
-                cy: solutionPoint.y,
-                r: stageUnitsForPixels(VISUAL_GUIDES.haloRadius),
-                class: "solution-node-halo hint-level-1",
-              }),
-            );
+            // Le départ garde son repère clignotant ; les autres points portent leur ordre et leur couleur.
+            if (index === 0 && $.targetStartLayer.querySelector(".guided-start-dot")) continue;
+            const waypoint = createSvg("g", {
+              class: "solution-node hint-level-1",
+              style: `--node-color:var(--trace-${index % 5})`,
+              transform: `translate(${solutionPoint.x} ${solutionPoint.y}) scale(${stageUnitsForPixels(1)})`,
+            });
+            const number = createSvg("text", { y: 0.5 });
+            number.textContent = String(index + 1);
+            waypoint.append(createSvg("circle", { r: VISUAL_GUIDES.nodeRadius }), number);
+            $.targetStartLayer.append(waypoint);
+            continue;
           }
 
           if (hintLevel >= 2) {
@@ -3275,16 +3367,24 @@
         : `${remaining} disponible${remaining > 1 ? "s" : ""}`;
     if ($.stageNodeCounter) {
       $.stageNodeCounter.dataset.remaining = String(remaining);
+      $.stageNodeCounter.dataset.arrived = String(arrivedAtGuidedEnd());
       $.stageNodeCounter.textContent = authoring
         ? `${used} nœud${used > 1 ? "s" : ""} dans la solution`
-        : remaining === 0
-          ? "Budget de nœuds atteint"
-          : used === 0 && level.idealNodes < level.maxNodes
-            ? `${level.idealNodes} conseillés`
-            : level.pedagogy
-              ? `${used} / ${level.idealNodes} nœuds`
-              : `${remaining} nœud${remaining > 1 ? "s" : ""} restant${remaining > 1 ? "s" : ""}`;
-      if (!authoring && remaining > 0 && (level.pedagogy || (used === 0 && level.idealNodes < level.maxNodes))) {
+        : arrivedAtGuidedEnd()
+          ? `${used} nœuds posés`
+          : remaining === 0
+            ? "Budget de nœuds atteint"
+            : used === 0 && level.idealNodes < level.maxNodes
+              ? `${level.idealNodes} conseillés`
+              : level.pedagogy
+                ? `${used} / ${level.idealNodes} nœuds`
+                : `${remaining} nœud${remaining > 1 ? "s" : ""} restant${remaining > 1 ? "s" : ""}`;
+      if (
+        !authoring &&
+        !arrivedAtGuidedEnd() &&
+        remaining > 0 &&
+        (level.pedagogy || (used === 0 && level.idealNodes < level.maxNodes))
+      ) {
         const maximum = document.createElement("small");
         maximum.textContent = ` · ${level.maxNodes} max.`;
         $.stageNodeCounter.append(maximum);
@@ -3333,12 +3433,10 @@
       } else if (currentLevel().closed) {
         message = "Revenez dans le repère de départ pour fermer et valider";
       } else {
-        const end = guidedEndPoint(contourIndexForNextPath());
-        const last = activePath.points.at(-1);
         message = guidedArrivalAutoFinishEnabled()
           ? "Atteignez le repère d’arrivée : le tracé se termine automatiquement"
-          : end && isNearStagePoint(last, end, GUIDED.magnetRadiusPx)
-            ? "Fin atteinte — choisissez Terminer (ou Échap)"
+          : arrivedAtGuidedEnd()
+            ? "Tracé complet — cliquez n’importe où ou choisissez Terminer"
             : "Atteignez le repère Fin, puis choisissez Terminer";
       }
     } else if (used > 0) {
@@ -3425,8 +3523,124 @@
     if (pathData !== renderRuntime.renderedPathData) {
       $.userPath.setAttribute("d", pathData);
       renderRuntime.renderedPathData = pathData;
+      renderTrace();
     }
     applyUserPathRegionClass();
+  }
+
+  const traceColor = (pointIndex) => `var(--trace-${pointIndex % 5})`;
+
+  function setTraceGradient(gradient, from, to, fromColor, toColor) {
+    setSvgAttributes(gradient, { x1: from.x, y1: from.y, x2: to.x, y2: to.y });
+    gradient.children[0].style.stopColor = fromColor;
+    gradient.children[1].style.stopColor = toColor;
+  }
+
+  function createTraceGradient(id) {
+    const gradient = createSvg("linearGradient", { id, gradientUnits: "userSpaceOnUse" });
+    gradient.append(createSvg("stop", { offset: 0 }), createSvg("stop", { offset: 1 }));
+    return gradient;
+  }
+
+  // Portions d’un segment plus éloignées de la cible que la tolérance de validation, coupées au passage exact.
+  function overflowOf(data, limit) {
+    const numbers = (data.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) || []).map(Number);
+    if (numbers.length < 4) return "";
+    const [ax, ay] = numbers;
+    const [bx, by, cx, cy, dx, dy] =
+      numbers.length < 8 ? [ax, ay, ...numbers.slice(2, 4), ...numbers.slice(2, 4)] : numbers.slice(2);
+    const samples = Array.from({ length: 49 }, (_, step) => {
+      const t = step / 48;
+      const u = 1 - t;
+      const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      return point(a * ax + b * bx + c * cx + d * dx, a * ay + b * by + c * cy + d * dy);
+    });
+    const gaps = nearestDistances(samples, state.targetSpatialIndex).map((gap) => gap - limit);
+    const at = ({ x, y }) => `${round(x, 2)} ${round(y, 2)}`;
+    const crossing = (step) => {
+      const [from, to] = [samples[step - 1], samples[step]];
+      const ratio = gaps[step - 1] / (gaps[step - 1] - gaps[step]);
+      return at(point(from.x + (to.x - from.x) * ratio, from.y + (to.y - from.y) * ratio));
+    };
+    let result = "";
+    gaps.forEach((gap, step) => {
+      const wasOut = step > 0 && gaps[step - 1] > 0;
+      if (gap > 0)
+        result += wasOut
+          ? `L${at(samples[step])}`
+          : step
+            ? `M${crossing(step)}L${at(samples[step])}`
+            : `M${at(samples[0])}`;
+      else if (wasOut) result += `L${crossing(step)}`;
+    });
+    return result;
+  }
+
+  // Ce qui sort de la zone autorisée passe en rouge pointillé, pendant le geste même ; le reste ne change pas.
+  function renderOverflow() {
+    const judged = state.targetSpatialIndex?.samples.length && !freePlay() && !state.authoring?.active;
+    const cache = renderRuntime.overflow;
+    if (cache.index !== state.targetSpatialIndex || cache.pieces.size > 400)
+      Object.assign(cache, { index: state.targetSpatialIndex, pieces: new Map() });
+    let data = "";
+    if (judged) {
+      const limit = validationTolerance();
+      for (const pathItem of state.paths) {
+        const segments = pathItem.points.slice(1).map((_, index) => segmentPathData(pathItem, index + 1));
+        for (const segment of [...segments, closingSegmentPathData(pathItem)]) {
+          if (!segment) continue;
+          if (!cache.pieces.has(segment)) cache.pieces.set(segment, overflowOf(segment, limit));
+          data += cache.pieces.get(segment);
+        }
+      }
+    }
+    for (const path of $.overflowLayer.children) setSvgAttributes(path, { d: data });
+  }
+
+  // Un morceau par segment, réutilisé d’un rendu à l’autre : un glisser ne modifie que les morceaux touchés.
+  function renderTrace() {
+    renderOverflow();
+    if ($.root.dataset.pathStyle !== "gradient") return;
+    if (!renderRuntime.traceCasing) {
+      renderRuntime.traceCasing = createSvg("path", { class: "trace-casing" });
+      renderRuntime.tracePreview = createTraceGradient("trace-preview");
+      $.traceLayer.append(renderRuntime.traceCasing, renderRuntime.tracePreview);
+    }
+    setSvgAttributes(renderRuntime.traceCasing, { d: $.userPath.getAttribute("d") || "" });
+    const pieces = renderRuntime.tracePieces;
+    let used = 0;
+    const add = (pathItem, startIndex, endIndex, data) => {
+      let piece = pieces[used];
+      if (!piece) {
+        const gradient = createTraceGradient(`trace-${used}-paint`);
+        piece = { gradient, path: createSvg("path", { style: `stroke:url(#${gradient.id})` }), data: "" };
+        $.traceLayer.append(gradient, piece.path);
+        pieces.push(piece);
+      }
+      used += 1;
+      const key = `${data}|${startIndex}|${endIndex}`;
+      if (piece.data === key) return;
+      piece.data = key;
+      piece.path.setAttribute("d", data);
+      const points = pathItem.points;
+      setTraceGradient(
+        piece.gradient,
+        points[startIndex],
+        points[endIndex],
+        traceColor(startIndex),
+        traceColor(endIndex),
+      );
+    };
+    for (const pathItem of state.paths) {
+      const last = pathItem.points.length - 1;
+      for (let index = 1; index <= last; index += 1) add(pathItem, index - 1, index, segmentPathData(pathItem, index));
+      const closing = closingSegmentPathData(pathItem);
+      if (closing) add(pathItem, last, clamp(pathItem.closeIndex || 0, 0, Math.max(0, last - 1)), closing);
+    }
+    pieces.splice(used).forEach((piece) => {
+      piece.gradient.remove();
+      piece.path.remove();
+    });
   }
 
   function ensureAnchorGroup(key) {
@@ -3485,6 +3699,7 @@
     const anchorKey = `a:${pathIndex}:${pointIndex}`;
     seenAnchors?.add(anchorKey);
     const anchorEntry = ensureAnchorGroup(anchorKey);
+    anchorEntry.group.style.setProperty("--node-color", traceColor(pointIndex));
     setSvgAttributes(anchorEntry.hit, {
       cx: pathPoint.x,
       cy: pathPoint.y,
@@ -3529,6 +3744,7 @@
       }
       seenHandles?.add(handleKey);
       const entry = ensureHandleGroup(handleKey);
+      entry.group.style.setProperty("--node-color", traceColor(pointIndex));
       setSvgAttributes(entry.line, { x1: pathPoint.x, y1: pathPoint.y, x2: handle.x, y2: handle.y });
       setSvgAttributes(entry.hit, {
         cx: handle.x,
@@ -4017,7 +4233,7 @@
     $.previewPath.classList.remove("is-magnetic", "is-closing", "is-network-closing", "is-guided-finishing");
     if (state.mode !== "pen" || state.drag || !state.hoverPoint || state.activePathIndex === null) return;
     const activePath = state.paths[state.activePathIndex];
-    if (!activePath || activePath.points.length === 0 || activePath.finished) return;
+    if (!activePath || activePath.points.length === 0 || activePath.finished || arrivedAtGuidedEnd()) return;
 
     const profileId = currentPenProfileId();
     if (profileId === "illustrator" && state.settings.rubberBand === false) return;
@@ -4064,6 +4280,9 @@
       }
     }
 
+    // Sans nœud disponible, seule la fermeture reste possible : ne pas promettre un segment refusé au clic.
+    if (!previewClass && nodeBudgetSpent()) return;
+
     // Maj contraint le segment fantôme avant le clic, comme dans un éditeur.
     if (!previewClass && modifierSnap()) endpointIn = endpoint = constrainPoint(last, endpoint, 45);
 
@@ -4077,6 +4296,12 @@
     $.previewPath.setAttribute("d", data);
     if (previewClass) $.previewPath.classList.add(previewClass);
     $.previewPath.classList.toggle("is-magnetic", magnetic);
+    if (renderRuntime.tracePreview) {
+      const lastIndex = activePath.points.length - 1;
+      const closing = previewClass && currentLevel().closed;
+      const target = closing ? 0 : lastIndex + 1;
+      setTraceGradient(renderRuntime.tracePreview, last, endpoint, traceColor(lastIndex), traceColor(target));
+    }
   }
 
   function eventToStagePoint(event) {
@@ -4171,6 +4396,10 @@
   function createAnchor(event) {
     if (event.button !== 0 || state.mode !== "pen" || state.drag) return;
     event.preventDefault();
+    if (arrivedAtGuidedEnd()) {
+      finishActivePath({ reason: "guided-end" });
+      return;
+    }
     const level = currentLevel();
     const profileId = currentPenProfileId();
     const nodeLimit = state.authoring?.active || freePlay() ? 200 : level.maxNodes;
@@ -4871,9 +5100,6 @@
       if (drag.pointIndex === 0) validateAnchorPoint(drag.pathIndex, drag.pointIndex);
       else validateSegment(drag.pathIndex, drag.pointIndex);
       if (drag.autoFinish) window.requestAnimationFrame(() => handleFinishedPath(drag.pathIndex));
-      else if (drag.guidedMagnet === "end") {
-        showToast("Repère Fin atteint", "Choisissez Terminer, ou appuyez sur Échap, pour valider le tracé.", "info");
-      }
     } else if (drag.kind === "handle") {
       const adjustedPoint = state.paths[drag.pathIndex]?.points?.[drag.pointIndex];
       if (adjustedPoint) {
@@ -6957,7 +7183,11 @@
     $.stageResultScore.textContent = score.final;
     $.stageResultNodes.textContent = String(score.nodes);
     $.stageResultNodesUnit.textContent = nodeWord;
-    $.stageResultNodesMax.textContent = `sur ${maxNodes} disponible${maxNodes > 1 ? "s" : ""}`;
+    $.stageResultNodesMax.textContent = `/${maxNodes}`;
+    $.stageResultSheet.style.setProperty(
+      "--ring",
+      Math.min(100, level.pedagogy ? score.final : (score.nodes / maxNodes) * 100),
+    );
     $.stageResultKicker.textContent = score.mastered
       ? "Maîtrise confirmée"
       : passed && score.hintUsed
@@ -7400,7 +7630,7 @@
         focusCorrectionItem(first, { announce: false });
         return;
       }
-      restartLevel();
+      restartLevel({ unaided: Boolean(state.lastScore?.passed && currentLevel().pedagogy) });
     });
     $.stageResultNext?.addEventListener("click", () => {
       if ($.stageResultNext.className.includes("danger"))
@@ -7492,7 +7722,8 @@
       refreshCameraLayout({ preserveView: true });
     });
     $.redoButton.addEventListener("click", redo);
-    $.restartLevelButton.addEventListener("click", restartLevel);
+    $.restartLevelButton.addEventListener("click", () => restartLevel());
+    document.getElementById("stage-waypoints-button").addEventListener("click", toggleWaypoints);
     $.resetProgressButton.addEventListener("click", resetProgress);
     $.checkButton.addEventListener("click", evaluatePath);
     $.stageFinishButton?.addEventListener("click", () => {
@@ -7757,12 +7988,25 @@
     });
   }
 
+  // La réfraction attend le premier mouvement : elle ne pèse jamais sur l’ouverture de la page.
+  function refractGlass() {
+    const plain = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
+    window.BezierFeatures.load("liquid-glass")
+      .then((glass) => {
+        if ($.root.dataset.performanceEffective !== "economy" && !window.matchMedia(plain).matches) glass.start();
+      })
+      .catch(() => {});
+  }
+
   function initialize() {
     $.root.dataset.authoring = "false";
+    if (!isolatedTestState) {
+      for (const type of ["pointermove", "pointerdown", "keydown"])
+        window.addEventListener(type, refractGlass, { once: true });
+    }
     applyAdvancedMode();
     applyTheme();
     applyLayout();
-    applyPathStyle();
     applyUiDensity();
     applyPerformanceMode();
     applyFocusMode({ refit: false });

@@ -1,0 +1,40 @@
+/* Menu Aide : une icône par ligne, alignée sur la même colonne. Chargé au premier geste. */
+.stage-help-menu:popover-open { gap: 2px; min-width: 272px; padding: 8px; }
+.stage-help-menu > :is(button, .advanced-mode-toggle, label[for]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font: 600 14px/1.3 var(--font-sans);
+}
+.stage-help-menu > :is(button, .advanced-mode-toggle):hover { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.stage-help-menu > :is(button, .advanced-mode-toggle, label[for])::before {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--ink-soft);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  content: "";
+}
+.stage-help-menu .advanced-mode-toggle input { order: 1; margin-left: auto; }
+.stage-help-menu > .advanced-mode-toggle { margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 10px 10px 0 0; }
+.stage-help-menu > label[for] { margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 0 0 10px 10px; }
+.stage-help-menu > select { margin: 0 12px; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.stage-help-menu > select option { background: var(--panel-strong); color: var(--ink); }
+.stage-help-menu > small { max-width: 248px; padding: 4px 12px 6px; color: var(--ink-soft); font-size: 13px; }
+.stage-help-menu > [data-advanced-only]:is(html[data-advanced="false"] *) { display: none; }
+.stage-help-menu [data-help-target="theme-button"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 3.5v17M12 8l6-2M12 13l8-2.5M12 18l6-2'/%3E%3C/svg%3E"); }
+.stage-help-menu [data-help-target="tutorial-button"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 20 1-4.5L16 4.5l3.5 3.5L8.5 19Z'/%3E%3C/svg%3E"); }
+.stage-help-menu #dual-challenge-button { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='8' height='14' rx='2'/%3E%3Crect x='13' y='5' width='8' height='14' rx='2'/%3E%3C/svg%3E"); }
+.stage-help-menu #space-exercise-button { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10v5h16v-5'/%3E%3C/svg%3E"); }
+.stage-help-menu #reference-image-button { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.5'/%3E%3Cpath d='m4 18 5.5-5 3.5 3 3-2.5 4.5 4'/%3E%3C/svg%3E"); }
+.stage-help-menu [data-help-target="brief-button"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h11l3 3v13H5zM9 10h6M9 14h6'/%3E%3C/svg%3E"); }
+.stage-help-menu :is([data-help-target="shortcuts-button"], #academy-shortcuts-toggle) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='6' width='19' height='12' rx='2'/%3E%3Cpath d='M7 10h.01M12 10h.01M17 10h.01M8 14h8'/%3E%3C/svg%3E"); }
+.stage-help-menu label[for="stage-hints-select"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0'/%3E%3C/svg%3E"); }
+.stage-help-menu .advanced-mode-toggle { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9'/%3E%3Ccircle cx='15' cy='7' r='2'/%3E%3Ccircle cx='9' cy='17' r='2'/%3E%3C/svg%3E"); }

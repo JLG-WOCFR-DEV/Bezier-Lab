@@ -59,7 +59,10 @@
       healthVisible: booleanValue(source.healthVisible, false),
       uiDensity: enumValue("uiDensity", source.uiDensity, "auto"),
       performanceMode: enumValue("performanceMode", source.performanceMode, "auto"),
-      pathStyle: enumValue("pathStyle", source.pathStyle, "solid"),
+      // « Uni » était l’ancien réglage par défaut, enregistré sans choix : seul un choix explicite le conserve.
+      pathStyle: source.pathStyleChosen === true ? enumValue("pathStyle", source.pathStyle, "gradient") : "gradient",
+      pathStyleChosen: booleanValue(source.pathStyleChosen, false),
+      waypoints: booleanValue(source.waypoints, false),
       lastLevelId: SAFE_LEVEL_ID.test(source.lastLevelId || "") ? source.lastLevelId : defaultLevelId,
     };
   }

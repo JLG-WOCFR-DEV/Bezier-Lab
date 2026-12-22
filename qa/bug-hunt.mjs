@@ -296,6 +296,41 @@ export async function runPlayFlowChecks(context, origin) {
   await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
   assert.equal(await page.getByText("Sélection indisponible dans ce mode").count(), 0);
 
+  // Fin atteinte : plus aucun segment ni nœud proposé, et le clic suivant termine.
+  await page.evaluate(() => {
+    window.BezierLab.setLevelTrack("bezier-game");
+    window.BezierLab.loadLevel("bg-angle");
+    window.BezierLevelDemo.stop();
+  });
+  await page.waitForTimeout(150);
+  const angle = [
+    [0, 0],
+    [200, 0],
+    [200, 200],
+  ];
+  const offer = () =>
+    page.evaluate(() => ({
+      preview: document.getElementById("preview-path").getAttribute("d"),
+      action: document.getElementById("game-stage").dataset.penAction,
+      callout: Boolean(document.querySelector(".node-remaining-callout")?.checkVisibility()),
+      nodes: window.BezierLab.getState().paths[0].points.length,
+      open: window.BezierLab.getState().activePathIndex !== null,
+    }));
+  const aside = await stagePoint(page, 100, 150);
+  for (const [x, y] of angle.slice(0, 2)) await page.mouse.click(...(await stagePoint(page, x, y)));
+  await page.mouse.move(...aside, { steps: 3 });
+  await page.waitForTimeout(50);
+  const drawing = await offer();
+  assert.ok(drawing.preview && drawing.action === "Ajouter un nœud", "L’aperçu du segment suivant a disparu");
+  await page.mouse.click(...(await stagePoint(page, ...angle[2])));
+  await page.mouse.move(...aside, { steps: 3 });
+  await page.waitForTimeout(50);
+  const arrived = { preview: "", action: "Cliquer pour terminer", callout: false, nodes: 3, open: true };
+  assert.deepEqual(await offer(), arrived, "Un tracé complet propose encore de tracer");
+  await page.mouse.click(...aside);
+  await page.locator("#stage-result-sheet.is-success").waitFor({ state: "visible" });
+  assert.equal((await offer()).nodes, 3, "Terminer au clic a ajouté un nœud");
+
   // Un entraînement rend le cadrage et, même interrompu par un rechargement, les réglages.
   const zoom = () => page.evaluate(() => window.BezierLab.getState().camera.zoom);
   await page.evaluate(() => (window.BezierLab.loadLevel("angle-droit"), window.BezierLab.setAdvancedMode(true)));

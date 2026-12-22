@@ -112,6 +112,7 @@ async function buildStandalone() {
     "pear",
     "campaign",
     "trace-review",
+    "liquid-glass",
   ]) {
     if (!["curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "pear"].includes(feature)) {
       featureStyles.push(

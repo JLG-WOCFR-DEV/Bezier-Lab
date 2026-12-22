@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html data-advanced="false" data-authoring="false" data-focus="true" data-intro="on" data-layout="bezier-game" data-left-panel="open" data-path-style="solid" data-pen-profile="bezier-game" data-right-panel="open" data-theme="dark" data-ui-density="auto" data-ui-density-effective="standard" data-performance-mode="auto" data-performance-effective="precise" lang="fr">
+<html data-advanced="false" data-authoring="false" data-focus="true" data-intro="on" data-layout="bezier-game" data-left-panel="open" data-path-style="gradient" data-pen-profile="bezier-game" data-right-panel="open" data-theme="dark" data-ui-density="auto" data-ui-density-effective="standard" data-performance-mode="auto" data-performance-effective="precise" lang="fr">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
@@ -51,8 +51,8 @@
 <div aria-labelledby="appearance-title" class="appearance-popover profile-behavior-card" id="appearance-popover" popover="auto">
 <strong id="appearance-title">Apparence du tracé</strong>
 <div aria-label="Couleur du tracé" class="path-style-switcher mirror-mode-switcher" role="group">
-<button aria-pressed="true" data-path-style-choice="solid" type="button">Uni</button>
-<button aria-pressed="false" data-path-style-choice="gradient" type="button">Dégradé</button>
+<button aria-pressed="false" data-path-style-choice="solid" type="button">Uni</button>
+<button aria-pressed="true" data-path-style-choice="gradient" type="button">Dégradé</button>
 </div>
 <label class="switch-row rubber-band-row" id="rubber-band-row"><span><strong>Aperçu élastique</strong><small>Trait fantôme Illustrator</small></span><input checked="" id="rubber-band-toggle" type="checkbox"/><span aria-hidden="true" class="switch"></span></label>
 </div>
@@ -127,24 +127,26 @@
 </div>
 </header>
 <section aria-labelledby="stage-result-title" class="stage-result-sheet" hidden="" id="stage-result-sheet">
-<div aria-label="Nœuds utilisés" class="stage-result-score"><strong id="stage-result-nodes">0</strong><span id="stage-result-nodes-unit">nœuds</span><span id="stage-result-nodes-max">sur 0</span><span hidden=""><strong id="stage-result-score">0</strong><span>/100</span></span></div>
+<div aria-label="Nœuds utilisés" class="stage-result-score"><strong id="stage-result-nodes">0</strong><span id="stage-result-nodes-unit">nœuds</span><span id="stage-result-nodes-max">/0</span><span hidden=""><strong id="stage-result-score">0</strong><span>/100</span></span></div>
 <div aria-live="polite" class="stage-result-copy">
 <span class="stage-result-kicker" id="stage-result-kicker">Niveau validé</span>
 <strong id="stage-result-title">Tracé validé</strong>
 <span id="stage-result-summary"></span>
-<span aria-label="Précision locale : vert précis, orange à la limite, rouge hors cible" class="stage-result-quality-legend"><span><i aria-hidden="true" class="is-precise"></i>Précis</span><span><i aria-hidden="true" class="is-limit"></i>Limite</span><span><i aria-hidden="true" class="is-outside"></i>Hors cible</span></span>
 <span class="stage-result-coach" hidden="" id="stage-result-coach"></span>
-<span class="stage-result-support">
+</div>
+<div class="stage-result-actions">
+<button class="button button-quiet" id="stage-result-correct" type="button">Corriger</button>
+<button class="button button-primary" aria-keyshortcuts="Enter" title="Touche Entrée" id="stage-result-next" type="button">Niveau suivant</button>
+</div>
+<div class="stage-result-more">
+<span aria-label="Précision locale : vert précis, orange à la limite, rouge hors cible" class="stage-result-quality-legend"><span><i aria-hidden="true" class="is-precise"></i>Précis</span><span><i aria-hidden="true" class="is-limit"></i>Limite</span><span><i aria-hidden="true" class="is-outside"></i>Hors cible</span></span>
+<div class="stage-result-support">
 <button class="stage-result-link" hidden="" id="stage-result-review" type="button">Examiner mon tracé</button>
 <button class="stage-result-link" hidden="" id="stage-result-compare" type="button">Comparer (maintenir)</button>
 <button class="stage-result-link" hidden="" id="stage-result-replay" type="button">Revoir le tracé</button>
 <button class="stage-result-link" hidden="" id="stage-result-practice" type="button">Exercice conseillé</button>
 <button class="stage-result-link" hidden="" id="stage-result-campaign" type="button">Bilan du parcours</button>
-</span>
 </div>
-<div class="stage-result-actions">
-<button class="button button-quiet" id="stage-result-correct" type="button">Corriger</button>
-<button class="button button-primary" id="stage-result-next" type="button">Niveau suivant</button>
 </div>
 </section>
 <main class="workspace">
@@ -222,6 +224,7 @@
 </div><div class="stage-status" id="stage-status"><button id="stage-levels-button" type="button" aria-label="Choisir un niveau" title="Choisir un niveau"><span class="stage-levels-label">Niveaux</span><span class="status-label" id="stage-profile-label">Tutoriel 1/3 · Angles nets</span></button></div><span class="stage-tutorial-slot" id="stage-tutorial-slot"></span>
 <button class="stage-nav-button" id="stage-learning-button" type="button">Apprendre</button>
 <button class="stage-nav-button" id="stage-help-button" type="button" popovertarget="stage-help-menu">Aide</button>
+<button aria-pressed="false" class="stage-nav-button" hidden id="stage-waypoints-button" title="Afficher où poser chaque nœud (compte comme une aide)" type="button"><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M6 18C6 8 18 16 18 6"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="6" r="3"></circle></svg>Points de passage</button>
 <div id="stage-help-menu" class="stage-help-menu" popover="auto" aria-label="Aide au dessin"><label class="advanced-mode-toggle"><input id="advanced-mode-toggle" type="checkbox" role="switch"/>Mode avancé</label><button type="button" data-help-target="theme-button">Changer de thème</button><button type="button" data-advanced-only data-help-target="tutorial-button">Tutoriel Plume</button><button type="button" data-advanced-only id="dual-challenge-button">Défis 2 logiciels</button><button type="button" data-advanced-only id="space-exercise-button">Illustrator · Exercice Espace</button><button type="button" id="reference-image-button">Calque image libre</button><button type="button" data-help-target="brief-button">Résumé Bézier</button><button type="button" data-help-target="shortcuts-button">Raccourcis clavier</button><label for="stage-hints-select">Repères de solution</label><select id="stage-hints-select" aria-describedby="stage-hints-note"><option value="0">Aucun repère</option><option value="1">Points</option><option value="2">Directions</option><option value="3">Solution complète</option></select><label class="context-frame-toggle" hidden><input id="context-frame-toggle" type="checkbox"/>Cadrer l’animal entier</label><small id="stage-hints-note">Afficher des repères compte comme une aide.</small></div>
 <div class="stage-status stage-instruction-lane" role="status"><span aria-hidden="true" class="status-dot"></span><span hidden="" id="stage-progress-message"></span><button id="stage-progress-toggle" type="button" aria-label="Détails de la consigne" aria-expanded="false" aria-controls="stage-progress-detail" hidden>Détails</button><span id="stage-progress-detail" hidden></span></div></div>
 <div class="stage-frame" id="stage-frame">
@@ -233,9 +236,6 @@
 <filter height="140%" id="target-softness" width="140%" x="-20%" y="-20%">
 <fegaussianblur stddeviation="0.4"></fegaussianblur>
 </filter>
-<lineargradient gradientunits="userSpaceOnUse" id="result-rainbow-stroke" x1="120" x2="880" y1="0" y2="0">
-<stop offset="0" stop-color="#f4ca45"></stop><stop offset=".18" stop-color="#ff8a34"></stop><stop offset=".36" stop-color="#ff4f91"></stop><stop offset=".54" stop-color="#b96cff"></stop><stop offset=".72" stop-color="#35c9e8"></stop><stop offset=".88" stop-color="#54d58c"></stop><stop offset="1" stop-color="#f4ca45"></stop>
-</lineargradient>
 <marker id="correction-arrowhead" markerheight="8" markerunits="strokeWidth" markerwidth="8" orient="auto" refx="7" refy="4" viewbox="0 0 8 8">
 <path class="correction-arrowhead" d="M 0 0 L 8 4 L 0 8 Z"></path>
 </marker>
@@ -253,6 +253,8 @@
 <path class="comparison-replay-path is-user" id="comparison-replay-user"></path>
 </g>
 <path class="user-path" d="" fill-rule="evenodd" id="user-path"></path>
+<g aria-hidden="true" class="trace-layer" id="trace-layer" pointer-events="none"></g>
+<g aria-hidden="true" class="overflow-layer" id="overflow-layer" pointer-events="none"><path></path><path></path></g>
 <!-- La couche de résultat colore l’écart mesuré sans remplacer le tracé éditable. -->
 <g aria-hidden="true" class="result-quality-layer" id="result-quality-layer"></g>
 <path class="preview-path" d="" id="preview-path"></path>

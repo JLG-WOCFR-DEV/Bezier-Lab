@@ -160,6 +160,13 @@ async function installChallengeHud(page) {
   });
 }
 
+/** Le réglage reste « Auto », mais le moniteur ne peut plus basculer en économie. */
+async function pinAutomaticQuality(page) {
+  await page.evaluate(() => {
+    if (document.documentElement.dataset.performanceMode === "auto") window.BezierPerf.setMode("precise");
+  });
+}
+
 async function capture(name, viewport, setup = async () => {}, comparisonLimits = {}) {
   if (only && !selectedNames.has(name)) return;
   if (captureOrder++ % shardCount !== shardIndex - 1) return;
@@ -168,7 +175,16 @@ async function capture(name, viewport, setup = async () => {}, comparisonLimits 
   const page = await context.newPage();
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // Un message s'efface après 3,6 s : sur un Mac chargé, la capture le
+    // montrait ou non. Il reste affiché jusqu'à la fin de la capture.
+    await page.addInitScript(() => {
+      const nativeTimeout = window.setTimeout;
+      window.setTimeout = (callback, delay, ...rest) => (delay === 3600 ? 0 : nativeTimeout(callback, delay, ...rest));
+    });
     await page.goto(`${origin}/index.html?advanced=1&testState=clean`, { waitUntil: "networkidle" });
+    // Le mode automatique allège le rendu quand le Mac est chargé : verre
+    // opaque et moins de repères. Une capture ne doit pas dépendre de la charge.
+    await pinAutomaticQuality(page);
     // Les captures historiques utilisent la Maison ; les nouvelles captures
     // du parcours choisissent explicitement leur exercice dans setup.
     await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
@@ -183,6 +199,9 @@ async function capture(name, viewport, setup = async () => {}, comparisonLimits 
     `,
     });
     await setup(page);
+    await pinAutomaticQuality(page);
+    // La confirmation d'une réussite dure 1,4 s : capturer l'état qui reste.
+    await page.locator("#stage-frame.is-academy-success").waitFor({ state: "detached" });
     await page.evaluate(() => document.fonts?.ready);
     // Les panneaux et messages peuvent déclencher le recadrage debouncé
     // à 120 ms. Comparer seulement la caméra restée stable au-delà de ce délai.
@@ -199,9 +218,17 @@ async function capture(name, viewport, setup = async () => {}, comparisonLimits 
       null,
       { polling: "raf" },
     );
-    // Deux frames laissent Chrome finaliser les glyphes et les viewBox avant
-    // la capture ; sans cela, un même petit texte pouvait varier d'un pixel.
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // Chrome conserve le calage des glyphes d'un calque selon l'ordre dans lequel
+    // il l'a peint : un texte pouvait glisser d'un demi-pixel d'une passe à
+    // l'autre. Un passage à l'opacité nulle repart de calques neufs, sans
+    // toucher au focus, au défilement ni à la mise en page.
+    const twoFrames = () =>
+      page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const veil = await page.addStyleTag({ content: "body { opacity: 0 !important; }" });
+    await twoFrames();
+    await veil.evaluate((style) => style.remove());
+    await twoFrames();
+    await twoFrames();
     const image = await page.screenshot({ animations: "disabled" });
     const baselinePath = path.join(baselineDirectory, `${name}.png`);
     if (update) {

@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## Non publié — Clarté du geste et verre liquide
+
+- trait coloré de nœud à nœud dans le jeu ; ce qui sort de la zone autorisée passe en **rouge pointillé** pendant le geste même ;
+- un tracé arrivé à sa fin ne propose plus de segment supplémentaire : le clic suivant termine ;
+- départ en bulle avec un point clignotant ; points de passage colorés dans les démonstrations ;
+- option **Points de passage** sur les niveaux de quatre nœuds et plus, conservée d’un niveau à l’autre et comptée comme une aide ;
+- démonstrations : le modèle n’apparaît qu’après la plume, les poignées tiennent entières à l’écran, et « À vous » montre exactement les poignées de la démonstration ;
+- bilan, carte de leçon et menu Aide redessinés : une icône par action, une seule action mise en avant ;
+- interface en **verre liquide** avec réfraction des bords sous Chrome et Edge ; opaque en mode économie ou si le système demande moins de transparence ;
+- QA : `qa/learner-view.mjs` mesure sur la page rendue ce que l’élève voit (démos, bilan, hors zone, contraste d’au moins 4,5:1 sur fond blanc, noir et coloré dans les trois thèmes) ;
+- `npm run build:artifact` produit une page unique pour un hébergement isolé.
+
 ## Non publié — Robustesse, fluidité et calque image
 
 - **calque image libre** dans l’éditeur : importer, déplacer, redimensionner et régler l’opacité d’une image à décalquer, sans rien envoyer en ligne ;

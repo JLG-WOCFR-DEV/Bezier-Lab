@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:artifact": "node scripts/build-artifact.mjs",
     "build:contours": "node scripts/build-academy-contours.mjs",
     "build:geometry": "node scripts/build-cavalier.mjs",
     "check:geometry": "node scripts/build-cavalier.mjs --check",

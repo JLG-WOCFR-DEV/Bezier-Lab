@@ -6,6 +6,12 @@ import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import {
+  runDemoViewChecks,
+  runDrawingFeedbackChecks,
+  runGlassContrastChecks,
+  runResultViewChecks,
+} from "./learner-view.mjs";
+import {
   traceAcademySolution,
   runAcademyDrawingChecks,
   runAcademyGuidanceChecks,
@@ -277,9 +283,11 @@ async function withContext(options, callback) {
 function collectRuntimeErrors(page) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("requestfailed", (request) =>
-    errors.push(`${request.url()}: ${request.failure()?.errorText || "requête échouée"}`),
-  );
+  page.on("requestfailed", (request) => {
+    const reason = request.failure()?.errorText || "requête échouée";
+    // Annulée par la page elle-même (rechargement pendant un module différé) : ce n’est pas une panne.
+    if (reason !== "net::ERR_ABORTED") errors.push(`${request.url()}: ${reason}`);
+  });
   return errors;
 }
 
@@ -1471,6 +1479,22 @@ await check("Jeu : bilan refermable, solutions sur demande et page au repos", as
   withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runPlayFlowChecks(context, origin)),
 );
 
+await check("Vue élève : démos entières, jamais en avance, départ et passages visibles", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runDemoViewChecks(context, origin)),
+);
+
+await check("Vue élève : hors zone en rouge et points de passage en option", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runDrawingFeedbackChecks(context, origin)),
+);
+
+await check("Vue élève : bilan aligné, icônes et téléphone", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runResultViewChecks(context, origin)),
+);
+
+await check("Vue élève : verre lisible sur tout fond, dans les trois thèmes", async () =>
+  withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runGlassContrastChecks(context, origin)),
+);
+
 await check("Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause", async () =>
   withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runLearningLabChecks(context, origin)),
 );
@@ -2256,7 +2280,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       .locator("#target-start-layer .target-start-marker.is-guided")
       .evaluate((marker) => {
         const markerStyle = getComputedStyle(marker);
-        const haloStyle = getComputedStyle(marker.previousElementSibling);
+        const haloStyle = getComputedStyle(marker.parentNode.querySelector(".guided-marker-halo"));
         return {
           marker: markerStyle.animationName,
           halo: haloStyle.animationName,
@@ -4520,13 +4544,13 @@ await check("Navigation clavier, noms accessibles et reflow 400 %", async () =>
       dataset: document.documentElement.dataset.pathStyle,
       setting: window.BezierLab.getState().settings.pathStyle,
       stored: JSON.parse(localStorage.getItem("bezier-lab-settings-v1") || "null")?.pathStyle,
-      userStroke: getComputedStyle(document.querySelector("#user-path")).stroke,
+      traceVisible: getComputedStyle(document.querySelector("#trace-layer")).display !== "none",
     }));
     assert(
       gradientAppearance.dataset === "gradient" &&
         gradientAppearance.setting === "gradient" &&
         gradientAppearance.stored === "gradient" &&
-        gradientAppearance.userStroke.includes("result-rainbow-stroke"),
+        gradientAppearance.traceVisible,
       `Le mode dégradé n’est pas appliqué et persisté : ${JSON.stringify(gradientAppearance)}`,
     );
     await appearanceButton.focus();
@@ -6483,11 +6507,11 @@ await check("Lisibilité des libellés critiques dans les deux thèmes", async (
             .map((selector) => {
               const element = document.querySelector(selector);
               const style = getComputedStyle(element);
-              const background = selector === "#stage-profile-label" ? style.backgroundColor : panel;
+              // L’étiquette de niveau repose sur le verre : `runGlassContrastChecks` mesure ses pixels réels.
               return {
                 selector,
                 fontSize: Number.parseFloat(style.fontSize),
-                contrast: contrast(style.color, background),
+                contrast: contrast(style.color, panel),
               };
             })
             .concat(checkSample);

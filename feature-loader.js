@@ -128,6 +128,12 @@
       api: "BezierReferenceLayer",
       openButtons: [],
     }),
+    "liquid-glass": Object.freeze({
+      css: "css/liquid-glass.css",
+      script: "modules/liquid-glass.js",
+      api: "BezierLiquidGlass",
+      openButtons: [],
+    }),
   });
 
   const promises = new Map();

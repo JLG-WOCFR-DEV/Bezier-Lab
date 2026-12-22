@@ -80,6 +80,10 @@ Cette roadmap prolonge les trois roadmaps déjà livrées (`ROADMAP-VECTORIEL.md
 - [x] `ROB-04` — Laboratoires et cours : curseurs qui restent sous la main, validations plus justes, nœuds de la toile au clavier, κ-Curves qui convergent.
 - [x] `PERF-01` — Aucune image calculée quand la page est au repos ; changement de niveau huit fois plus court (échantillonnage par segment, fait une seule fois).
 - [x] `UX-01` — Mode simple sur une seule barre à partir de 1 101 px, raccourcis nommés dans le dock, repère « Départ » qui ne cache plus la silhouette.
+- [x] `UX-02` — Trait nœud à nœud, hors zone en rouge pointillé, fin de tracé sans segment fantôme, départ en bulle, option Points de passage.
+- [x] `UX-03` — Démonstrations fidèles : rien d’avance sur la plume, poignées entières, repère « À vous » identique à la démonstration.
+- [x] `UX-04` — Verre liquide au contraste mesuré ; bilan, carte de leçon et menu Aide avec icônes.
+- [x] `QA-02` — `qa/learner-view.mjs` : contrôles sur la page rendue, à la place de l’élève.
 - [x] `QA-01` — Smokes et captures répartis sur quatre navigateurs (`--jobs=4`).
 
 ### Phase 10 — Proposé, non commencé

@@ -418,11 +418,8 @@
       exercise.type = "button";
       exercise.className = "stage-result-link";
     }
-    if (level?.id === "vague-s" && document.querySelector(".stage-result-sheet.is-academy-intro")) {
-      document.getElementById("stage-result-next").after(exercise);
-    } else {
-      edit.after(exercise);
-    }
+    edit.after(exercise);
+    exercise.classList.toggle("is-invited", level?.id === "vague-s");
     const exerciseLevel = level?.id === "vague-s" || level?.id === "suite-baleine";
     exercise.hidden = edit.hidden || (!exerciseLevel && !score?.passed);
     exercise.textContent = level?.id === "suite-baleine" ? "Un lobe à corriger" : "Essayer sur la Vague en S";

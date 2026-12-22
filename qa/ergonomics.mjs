@@ -337,7 +337,10 @@ export async function runErgonomicsChecks(context, url) {
       window.BezierLab.loadLevel("cadenas-double-ajour");
     });
     await page.locator("#academy-demo-button").click();
-    assert.ok(await page.locator("#academy-demo-dismiss").isVisible(), "Aucun bouton À moi pour terminer la lecture");
+    assert.ok(
+      await page.locator("#academy-demo-dismiss").isVisible(),
+      "Aucun bouton Dessiner pour terminer la lecture",
+    );
     await page.waitForTimeout(7200);
     assert.ok(
       await page.locator("#level-demo-layer .academy-lesson-drawing").count(),

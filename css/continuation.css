@@ -71,10 +71,7 @@ html[data-advanced="true"][data-focus="true"]:not([data-stage-result]):not(:has(
 .extrema-marker.is-missing .extrema-tangent { stroke: var(--help); stroke-dasharray: 3 3; }
 .extrema-marker.is-missing .extrema-dot { fill: var(--stage); stroke: var(--help); }
 
-#stage-result-extrema[aria-pressed="true"] {
-  border-color: var(--success);
-  color: var(--success);
-}
+#stage-result-extrema[aria-pressed="true"] { color: var(--success); }
 
 /* Défis comparatifs 2 logiciels (CONT-402) */
 .dual-challenge-card {

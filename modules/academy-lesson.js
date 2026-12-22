@@ -12,10 +12,12 @@
     for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, String(value));
     return element;
   };
-  const button = (text, action, id) => {
+  // L’icône est posée par la feuille de style d’après data-icon : le libellé change sans l’effacer.
+  const button = (text, icon, action, id) => {
     const element = document.createElement("button");
     element.type = "button";
     element.textContent = text;
+    element.dataset.icon = icon;
     if (id) element.id = id;
     element.addEventListener("click", action);
     return element;
@@ -46,6 +48,10 @@
     session.controls.dataset.lessonStep = String(session.step);
     if (session.status.textContent !== title) session.status.textContent = title;
     if (session.note.textContent !== detail) session.note.textContent = detail;
+    const done = session.mode === "complete" || session.finished;
+    session.marks.forEach((mark, index) => {
+      mark.className = done || index < session.step ? "is-done" : index === session.step ? "is-current" : "";
+    });
   }
 
   function stepInstruction(step) {
@@ -89,14 +95,13 @@
     const contourIndex = hint ? step.contourIndex : frame.contourIndex;
     const pointIndex = hint ? step.pointIndex : frame.pointIndex;
     const contour = level.solution[contourIndex];
-    const points = hint ? contour.points : frame.paths[contourIndex]?.points || [];
+    // Le repère « À vous » est la dernière image de la démonstration : mêmes poignées, mêmes longueurs.
+    const points = frame.paths[contourIndex]?.points || [];
     const anchor = points[pointIndex];
     handles.replaceChildren();
     anchors.replaceChildren();
     if (anchor) {
-      const showLength = !hint || current.step < 2 || step.independent || step.kind === "close";
       for (const side of ["in", "out"]) {
-        if (hint && step.kind === "node" && pointIndex === 0 && side === "in") continue;
         if (
           !contour.closed &&
           ((pointIndex === 0 && side === "in") || (pointIndex === contour.points.length - 1 && side === "out"))
@@ -104,17 +109,22 @@
           continue;
         const handle = anchor[side];
         if (Math.hypot(handle.x - anchor.x, handle.y - anchor.y) < 1) continue;
-        const end = showLength
-          ? handle
-          : { x: anchor.x + (handle.x - anchor.x) * 0.55, y: anchor.y + (handle.y - anchor.y) * 0.55 };
-        handles.append(svg("line", { x1: anchor.x, y1: anchor.y, x2: end.x, y2: end.y }));
-        if (showLength) handles.append(svg("circle", { cx: handle.x, cy: handle.y, r: guides.handleRadius / scale }));
+        handles.append(
+          svg("line", { x1: anchor.x, y1: anchor.y, x2: handle.x, y2: handle.y }),
+          svg("circle", { cx: handle.x, cy: handle.y, r: guides.handleRadius / scale }),
+        );
       }
       if (!hint)
         frame.paths.forEach((path) =>
-          path.points.forEach((point) => {
+          path.points.forEach((point, index) => {
             anchors.append(
-              svg("circle", { cx: point.x, cy: point.y, r: 3 / scale, class: "academy-lesson-past-node" }),
+              svg("circle", {
+                cx: point.x,
+                cy: point.y,
+                r: guides.waypointRadius / scale,
+                class: "academy-lesson-past-node",
+                style: `--node-color:var(--trace-${index % 5})`,
+              }),
             );
           }),
         );
@@ -173,9 +183,9 @@
     if (current.guided) return awaitPractice();
     current.mode = "paused";
     current.pause.hidden = true;
-    current.retry.hidden = false;
+    current.finished = true;
     if (document.activeElement === current.pause) current.replay.focus({ preventScroll: true });
-    setCopy("À vous de tracer", "Vous pouvez revoir un geste, puis choisir À moi pour dessiner librement.");
+    setCopy("À vous de tracer", "Dessinez directement sur la planche, ou revoyez d’abord un geste.");
   }
 
   function pausePlayback() {
@@ -184,6 +194,7 @@
     frameId = 0;
     session.mode = "paused";
     session.pause.textContent = "Reprendre";
+    session.pause.dataset.icon = "play";
     setCopy(`En pause · geste ${session.step + 1}/${session.timeline.steps.length}`, session.note.textContent);
   }
 
@@ -197,7 +208,9 @@
     current.frame.classList.add("is-level-demo");
     current.pause.hidden = current.reduced;
     current.retry.hidden = true;
+    current.finished = false;
     current.pause.textContent = "Pause";
+    current.pause.dataset.icon = "pause";
     current.replay.textContent = "Revoir ce geste";
     current.seek.value = String(current.step);
     current.elapsed = current.timeline.steps[current.step].start;
@@ -315,19 +328,20 @@
     status.setAttribute("role", "status");
     note.id = "academy-lesson-instruction";
     key.hidden = true;
-    copy.append(status, note, key);
+    copy.append(status, key, note);
     const actions = document.createElement("div");
     actions.className = "academy-lesson-actions";
-    const pause = button("Pause", () => {
+    const pause = button("Pause", "pause", () => {
       if (session.mode === "playing") pausePlayback();
       else {
         session.mode = "playing";
         session.clock = performance.now() - session.elapsed;
         pause.textContent = "Pause";
+        pause.dataset.icon = "pause";
         tick(performance.now());
       }
     });
-    const replay = button("Revoir ce geste", () => playStep());
+    const replay = button("Revoir ce geste", "replay", () => playStep());
     const seek = document.createElement("select");
     seek.setAttribute("aria-label", "Geste à revoir");
     const profile = global.BezierLab.getState().settings.penProfile || "bezier-game";
@@ -348,16 +362,17 @@
     const guided = Array.isArray(level.pedagogy.guidedSteps);
     seek.hidden = guided;
     const dismiss = button(
-      guided ? "Sans guidage" : "À moi",
+      guided ? "Sans guidage" : "Dessiner",
+      guided ? "unguided" : "pen",
       () => {
         stop();
         stage.focus({ preventScroll: true });
       },
       "academy-demo-dismiss",
     );
-    const retry = button("Recommencer sans aide", () => {
+    const retry = button("Recommencer sans aide", "retry", () => {
       stop();
-      global.BezierLab.restartLevel();
+      global.BezierLab.restartLevel({ unaided: true });
     });
     actions.append(pause, replay, seek, dismiss, retry);
     if (referenceLevel.solution.length > 1) {
@@ -378,7 +393,13 @@
       });
       actions.prepend(select);
     }
-    controls.append(copy, actions);
+    // Une barre par geste : la position se lit d’un coup d’œil, le texte la dit aux lecteurs d’écran.
+    const progress = document.createElement("div");
+    progress.className = "academy-lesson-progress";
+    progress.setAttribute("aria-hidden", "true");
+    const marks = timeline.steps.map(() => document.createElement("i"));
+    progress.append(...marks);
+    controls.append(progress, copy, actions);
     frame.classList.add("is-academy-lesson");
     frame.dataset.levelDemo = level.id;
     document.documentElement.dataset.academyLesson = "true";
@@ -424,6 +445,8 @@
       status,
       note,
       key,
+      marks,
+      finished: false,
       pause,
       replay,
       seek,
@@ -455,8 +478,8 @@
       note.textContent = instruction;
       copy.style.minHeight = `${Math.max(copy.offsetHeight, Number.parseFloat(copy.style.minHeight) || 0)}px`;
     }
-    const actionsHeight = actions.offsetHeight;
-    actions.style.minHeight = `${actionsHeight}px`;
+    actions.style.minHeight = `${actions.offsetHeight}px`;
+    actions.style.minWidth = `${actions.offsetWidth}px`;
     playStep(0, false);
     // Fit after the real instruction and visible actions have their height,
     // otherwise the initial target can slip underneath the mobile lesson.
@@ -495,7 +518,7 @@
     }
     if (
       event.target.closest?.(
-        "#stage-levels-button,#stage-level-picker,#stage-help-button,#stage-help-menu,#zoom-in-button,#zoom-out-button,#zoom-fit-button,#stage-result-details,#stage-result-replay",
+        "#stage-levels-button,#stage-level-picker,#stage-waypoints-button,#stage-help-button,#stage-help-menu,#zoom-in-button,#zoom-out-button,#zoom-fit-button,#stage-result-details,#stage-result-replay",
       )
     )
       return;

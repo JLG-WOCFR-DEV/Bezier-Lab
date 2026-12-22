@@ -4,3 +4,4 @@ test-results/
 qa/visual-failures/
 qa/artifacts/
 .DS_Store
+artifacts/

@@ -121,6 +121,9 @@
   const VISUAL_GUIDES = Object.freeze({
     markerRadius: 6,
     haloRadius: 10,
+    startBubbleRadius: 13,
+    startDotRadius: 4,
+    waypointRadius: 5,
     nodeRadius: 8,
     handleRadius: 3,
     pressRadius: 6,

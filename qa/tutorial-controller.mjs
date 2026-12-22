@@ -44,7 +44,7 @@ function fixture({ id = "pont-courbe", reduced = false } = {}) {
       this.parentNode = null;
       this.attrs = new Map();
       this.dataset = {};
-      this.style = {};
+      this.style = { setProperty: () => {} };
       this.hidden = false;
       this.className = "";
       this.textContent = "";
@@ -357,7 +357,7 @@ test("Anciennes démos : cercles, plume et touche gardent leurs pixels après zo
   f.layer.replaceChildren(blueprint);
   scale = 3;
   helpers.refreshViewport();
-  assert.equal(Number(blueprint.querySelector(".level-demo-blueprint-node").getAttribute("r")), 4 / 3);
+  assert.equal(Number(blueprint.querySelector(".level-demo-blueprint-node").getAttribute("r")), 5 / 3);
 });
 
 test("Anciennes démos : l’accent suit un seul nœud à la fois", () => {
@@ -414,6 +414,7 @@ test("Repères Départ/Fin : 12 px, un seul halo de 20 px et hitboxes inchangée
     finishedPaths: () => [],
     guidedStartPoint: () => guidePoints[0],
     guidedEndPoint: () => guidePoints[1],
+    arrivedAtGuidedEnd: () => state.paths[0]?.points.length === 2,
     expectedNodesForContour: () => 2,
     appendGuidedLabel: () => {},
     stageUnitsForPixels: (pixels) => pixels / scale,
@@ -429,7 +430,13 @@ test("Repères Départ/Fin : 12 px, un seul halo de 20 px et hitboxes inchangée
     f.context.renderTargetHelpers();
     assert.equal(target.querySelectorAll(".guided-marker-halo").length, 1);
     for (const circle of target.querySelectorAll("circle")) {
-      const expected = circle.classList.contains("guided-marker-halo") ? 20 : 12;
+      const expected = circle.classList.contains("guided-marker-halo")
+        ? 20
+        : circle.classList.contains("guided-start-dot")
+          ? 8
+          : circle.classList.contains("guided-start-bubble")
+            ? 26
+            : 12;
       assert.ok(Math.abs(Number(circle.getAttribute("r")) * 2 * scale - expected) < 1e-9);
     }
   }
@@ -444,12 +451,13 @@ test("Repères Départ/Fin : 12 px, un seul halo de 20 px et hitboxes inchangée
   assert.deepEqual(clone(f.window.BezierPenCatalog.GUIDED), { startRadiusPx: 8, endRadiusPx: 8, magnetRadiusPx: 10 });
 });
 
-test("Aides sobres : pas de pulsation continue et commandes tactiles conservées", () => {
+test("Aides sobres : seul le point de départ clignote, sauf mouvement réduit, et commandes tactiles conservées", () => {
   assert.doesNotMatch(
     cursorStyles + mainStyles,
     /animation:\s*(guided-start-marker-breathe|guided-start-halo-breathe|guided-halo-pulse|solution-node-breathe|level-demo-pulse)/,
   );
   assert.match(mainStyles, /animation: guided-marker-cue 900ms ease-out both/);
+  assert.match(mainStyles, /prefers-reduced-motion: reduce\)[^}]*\.guided-start-dot \{\s*animation: none/);
   assert.match(
     mainStyles,
     /\.keyboard-dock-menu \.modifier-button \{ min-height: 44px !important; min-width: 44px !important;/,
@@ -587,6 +595,37 @@ test("Recommencer sans aide utilise le redémarrage de l’éditeur sans relance
   assert.equal(f.api.isActive(), false);
 });
 
+test("« À vous » reprend la dernière image de la démonstration, sur chaque geste d’Academy", () => {
+  const levels = fixture().window.BEZIER_ACADEMY_LEVELS.filter((level) => level.pedagogy?.guidedSteps);
+  assert.ok(levels.length >= 4);
+  let compared = 0;
+  for (const { id } of levels) {
+    const f = fixture({ id });
+    const shown = () =>
+      f
+        .query(".academy-lesson-handles")
+        .querySelectorAll("line")
+        .map((line) => ["x1", "y1", "x2", "y2"].map((name) => Math.round(Number(line.getAttribute(name)))).join());
+    f.start();
+    for (const [index, step] of f.timeline.steps.entries()) {
+      if (index) {
+        f.state.paths = clone(f.model.sample(f.timeline, step.start - 0.001).paths);
+        f.changed();
+      }
+      if (f.controls().dataset.lessonMode === "complete") break;
+      assert.equal(f.controls().dataset.lessonStep, String(index), `${id} : geste ${index + 1}`);
+      if (f.controls().dataset.lessonMode !== "playing") f.action("Revoir ce geste").fire("click");
+      f.advance(step.end - step.start - 2);
+      const demo = shown();
+      f.advance(10);
+      assert.equal(f.controls().dataset.lessonMode, "practice", `${id} : geste ${index + 1}`);
+      assert.deepEqual(shown(), demo, `${id}, geste ${index + 1} : le repère ne montre pas les poignées de la démo`);
+      compared += 1;
+    }
+  }
+  assert.ok(compared > levels.length);
+});
+
 test("Mouvement réduit : repère unique et aucun minuteur d’animation", () => {
   const f = fixture({ id: "cercle-equilibre", reduced: true });
   f.start();
@@ -594,8 +633,8 @@ test("Mouvement réduit : repère unique et aucun minuteur d’animation", () =>
   assert.equal(f.controls().dataset.lessonMode, "practice");
   assert.equal(
     f.query(".academy-lesson-handles").children.length,
-    2,
-    "Seule la poignée de sortie est montrée au premier geste",
+    4,
+    "Le premier geste crée deux poignées : le repère doit montrer les deux",
   );
   assert.equal(f.query(".academy-lesson-cursor").style.display, "none");
   const message = f.query("#academy-lesson-instruction").textContent;
@@ -615,7 +654,7 @@ test("La lecture complète reste disponible jusqu’à une sortie explicite", ()
   f.advance(60_000);
   f.resize();
   assert.equal(f.query("#academy-lesson-instruction").textContent, message);
-  f.action("À moi").fire("click");
+  f.action("Dessiner").fire("click");
   assert.equal(f.api.isActive(), false);
 });
 

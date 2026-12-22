@@ -2683,7 +2683,15 @@
         });
         test("L’apparence du tracé accepte le mode dégradé sans valeur arbitraire", () => {
           equal(window.BezierStateCodecs.decodeSettings({ pathStyle: "gradient" }).pathStyle, "gradient");
-          equal(window.BezierStateCodecs.decodeSettings({ pathStyle: "arc-en-ciel-inconnu" }).pathStyle, "solid");
+          equal(window.BezierStateCodecs.decodeSettings({ pathStyle: "solid" }).pathStyle, "gradient");
+          equal(
+            window.BezierStateCodecs.decodeSettings({ pathStyle: "solid", pathStyleChosen: true }).pathStyle,
+            "solid",
+          );
+          equal(
+            window.BezierStateCodecs.decodeSettings({ pathStyle: "arc-en-ciel", pathStyleChosen: true }).pathStyle,
+            "gradient",
+          );
         });
         test("La progression corrompue est bornée et dépolluée", () => {
           const progress = window.BezierStateCodecs.decodeProgress({
