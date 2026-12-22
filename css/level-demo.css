@@ -335,12 +335,12 @@ html[data-academy-lesson="true"] .header-help-button,
 html[data-academy-lesson="true"] .stage-instruction-lane,
 html[data-academy-lesson="true"] #stage-tutorial-slot,
 html[data-academy-lesson="true"] .node-remaining-callout,
-html[data-academy-lesson="true"] .guided-start-label,
-html[data-academy-lesson="true"] .guided-screen-label,
-html[data-academy-lesson="true"] .guided-start-instruction,
 html[data-academy-lesson="true"] .guided-marker-halo,
 html[data-academy-lesson="true"] :is(.guided-start-dot, .guided-start-bubble),
 html[data-academy-lesson="true"] .empty-state { display: none !important; }
+
+/* Invisible mais mesurable : l’étiquette trouve sa place avant la fin de la leçon. */
+html[data-academy-lesson="true"] .guided-screen-label { visibility: hidden; }
 
 html[data-academy-lesson="true"] .target-geometry {
   stroke: color-mix(in srgb, var(--target) 85%, var(--stage)) !important;
@@ -576,3 +576,22 @@ html[data-academy-journey="true"] .stage-drawing-actions { width: 100%; }
 }
 
 html[data-academy-shortcuts="hidden"] .bottom-command-row, html[data-academy-shortcuts="hidden"] .bottom-command-row * { visibility: hidden !important; pointer-events: none !important; }
+
+/* Le compteur du bas donne déjà ce nombre : sur un téléphone, l’annonce couvrirait le dessin et ses repères. */
+@media (max-width: 480px), (max-height: 500px) and (max-width: 1000px) { .node-remaining-callout { display: none !important; } }
+/* Écran court : pendant la leçon, une seule rangée de commandes pour que le dessin reste visible. */
+@media (max-height: 600px) and (max-width: 480px) {
+  html[data-academy-lesson="true"] :is(#stage-learning-button, #stage-waypoints-button, #stage-help-button), .academy-lesson-actions select { display: none !important; }
+  .academy-lesson-actions { flex-wrap: nowrap; }
+  .academy-lesson-actions :is([data-icon="pause"], [data-icon="play"], [data-icon="replay"]) { flex: none !important; width: 44px; gap: 0; padding: 0 !important; font-size: 0; }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 1000px) {
+  html[data-advanced="false"] .academy-lesson-controls { grid-area: note; width: 100%; padding: 16px 10px 8px; gap: 6px; }
+  html[data-academy-lesson="true"] :is(#stage-learning-button, #stage-waypoints-button, #stage-help-button) { display: none !important; }
+  html[data-advanced="false"] .is-success #stage-feedback-message { display: none; }
+  html[data-advanced="false"] :is(.academy-lesson-copy, .academy-lesson-actions) { flex: 1 0 100%; min-width: 0 !important; }
+  html[data-advanced="false"] .academy-lesson-copy { gap: 2px 8px; }
+  html[data-advanced="false"] .academy-lesson-copy > span { font-size: 14px; line-height: 1.3; }
+  html[data-advanced="false"] .academy-lesson-actions { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
+  html[data-advanced="false"] .academy-lesson-actions :is(button, select) { margin: 0; padding: 0 6px; gap: 6px; border-radius: 12px; font-size: 13px; }
+}

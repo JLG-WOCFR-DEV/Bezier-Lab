@@ -18,8 +18,8 @@ async function openLab(context, origin, query) {
   return page;
 }
 
-const openLevel = (page, track, id) =>
-  page.evaluate(
+async function openLevel(page, track, id) {
+  await page.evaluate(
     async ([trackId, levelId]) => {
       window.BezierLab.setLevelTrack(trackId);
       window.BezierLab.loadLevel(levelId);
@@ -28,6 +28,9 @@ const openLevel = (page, track, id) =>
     },
     [track, id],
   );
+  // Le cadrage bouge encore 120 ms après l’ouverture : un clic trop tôt tomberait à côté.
+  await stableCamera(page);
+}
 
 const stagePoints = (page, points) =>
   page.evaluate((list) => {
@@ -387,4 +390,159 @@ export async function runGlassContrastChecks(context, origin) {
   assert.ok(texts > 100, `Trop peu de textes mesurés (${texts})`);
   assert.deepEqual(page.runtimeErrors, []);
   return { texts, weakest };
+}
+
+/** Téléphone, debout et couché : ni le dessin, ni le départ, ni leurs étiquettes ne passent sous quoi que ce soit. */
+export async function runPhoneLayoutChecks(context, origin) {
+  const viewports = [
+    { width: 390, height: 844 },
+    { width: 360, height: 640 },
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+  ];
+  const runs = await Promise.allSettled(
+    viewports.map(async (viewport) => {
+      const size = `${viewport.width}×${viewport.height}`;
+      const page = await openLab(context, origin, "testState=clean");
+      await page.setViewportSize(viewport);
+      const found = [];
+      let levels = 0;
+      for (const track of ["academy", "bezier-game", "suite"]) {
+        await page.evaluate((id) => window.BezierLab.setLevelTrack(id), track);
+        const total = await page.locator("#level-list [data-level-index]").count();
+        for (let index = 0; index < total; index += 1) {
+          await page.evaluate((position) => window.BezierLab.loadLevel(position), index);
+          await stableCamera(page);
+          const { id, problems } = await page.evaluate(measurePhoneLayout);
+          if (problems.length) found.push(`${id} : ${problems.join(", ")}`);
+          levels += 1;
+        }
+      }
+      assert.deepEqual(found, [], size);
+      // La carte de démonstration est la plus haute : elle ne doit ni être rognée, ni couvrir le dessin.
+      await page.evaluate(async () => {
+        window.BezierLab.setLevelTrack("academy");
+        window.BezierLab.loadLevel("coeur-debutant");
+        (await window.BezierFeatures.load("level-demo")).start({ force: true });
+      });
+      await page.locator("#academy-demo-dismiss").waitFor();
+      await stableCamera(page);
+      const demo = await page.evaluate(measurePhoneLayout);
+      assert.deepEqual(demo.problems, [], `${size}, démonstration`);
+      const dismiss = await page.locator("#academy-demo-dismiss").boundingBox();
+      assert.ok(dismiss.y + dismiss.height <= viewport.height, `${size} : le bouton Dessiner sort de l’écran`);
+
+      // Fermer la démonstration recadre la vue : les étiquettes suivent leur repère.
+      await page.evaluate(() => window.BezierLevelDemo.stop());
+      await stableCamera(page);
+      const closed = await page.evaluate(measurePhoneLayout);
+      assert.deepEqual(closed.problems, [], `${size}, démonstration fermée`);
+
+      // Le bilan : l’action principale se lit en entier et le tracé reste visible.
+      const points = await page.evaluate(() => {
+        window.BezierLab.loadLevel("angles-nets");
+        const level = window.BEZIER_ACADEMY_LEVELS.find((item) => item.id === "angles-nets");
+        const [contour] = level.solution;
+        return [...contour.points, contour.points[0]].map((point) => [point.x, point.y]);
+      });
+      await stableCamera(page);
+      for (const point of points) {
+        const [[x, y]] = await stagePoints(page, [point]);
+        await page.mouse.click(x, y);
+      }
+      await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
+      await stableCamera(page);
+      const result = await page.evaluate(() => {
+        const next = document.getElementById("stage-result-next");
+        const sheet = document.getElementById("stage-result-sheet").getBoundingClientRect();
+        const drawing = document.getElementById("target-layer").getBoundingClientRect();
+        return {
+          nextFits: next.scrollWidth <= next.clientWidth + 1,
+          onScreen: sheet.left >= 0 && sheet.right <= innerWidth && sheet.bottom <= innerHeight,
+          covers: sheet.right > drawing.left + 1 && sheet.bottom > drawing.top + 1,
+        };
+      });
+      assert.deepEqual(result, { nextFits: true, onScreen: true, covers: false }, `${size}, bilan`);
+      assert.deepEqual(page.runtimeErrors, []);
+      await page.close();
+      return levels;
+    }),
+  );
+  const failures = runs.filter((run) => run.status === "rejected").map((run) => run.reason.message);
+  assert.equal(failures.length, 0, failures.join("\n"));
+  const counts = runs.map((run) => run.value);
+  assert.ok(
+    counts.every((count) => count >= 46),
+    `Trop peu de niveaux mesurés : ${counts}`,
+  );
+}
+
+/** Le cadrage est retardé de 120 ms après un changement de panneau : attendre qu’il ne bouge plus. */
+const stableCamera = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        const stage = document.getElementById("game-stage");
+        let last = "";
+        let since = performance.now();
+        const look = () => {
+          const current = stage.getAttribute("viewBox");
+          if (current !== last) {
+            last = current;
+            since = performance.now();
+          }
+          if (performance.now() - since > 170) done();
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+
+function measurePhoneLayout() {
+  const box = (element) => element.getBoundingClientRect();
+  const overlap = (a, b) =>
+    b.width > 0 &&
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const panels = [
+    ...document.querySelectorAll(
+      ".topbar,.stage-instruction-lane,#stage-status,.stage-level-step,.stage-nav-button,#academy-demo-button,.stage-node-counter,.keyboard-dock-menu,.academy-lesson-controls",
+    ),
+  ]
+    .filter((panel) => panel.checkVisibility({ visibilityProperty: true }))
+    .map((panel) => [panel.id || panel.classList[0], box(panel)]);
+  const problems = [];
+  panels.forEach(([name, bounds], index) => {
+    for (const [other, otherBounds] of panels.slice(index + 1))
+      if (overlap(bounds, otherBounds)) problems.push(`${name} touche ${other}`);
+  });
+  const ink = [];
+  for (const shape of document.querySelectorAll("#target-layer .target-geometry")) {
+    if (!shape.getTotalLength) continue;
+    const length = shape.getTotalLength();
+    const matrix = shape.getScreenCTM();
+    for (let index = 0; index <= 600; index += 1)
+      ink.push(shape.getPointAtLength((length * index) / 600).matrixTransform(matrix));
+  }
+  const inside = ({ x, y }, bounds, margin = 0) =>
+    x > bounds.left - margin && x < bounds.right + margin && y > bounds.top - margin && y < bounds.bottom + margin;
+  for (const [name, bounds] of panels)
+    if (ink.some((point) => inside(point, bounds))) problems.push(`dessin sous ${name}`);
+  const start = document.querySelector("#target-start-layer .guided-start-bubble");
+  if (start?.checkVisibility())
+    for (const [name, bounds] of panels) if (overlap(box(start), bounds)) problems.push(`départ sous ${name}`);
+  const labels = [...document.querySelectorAll("#target-start-layer .guided-screen-label text")]
+    .filter((label) => label.checkVisibility({ visibilityProperty: true }))
+    .map((label) => ({ text: label.textContent, group: label.parentNode, bounds: box(label) }));
+  for (const { text, group, bounds } of labels) {
+    // Le trait gris fait 12 px : à moins de 6 px de son axe, le texte est posé dessus.
+    if (ink.some((point) => inside(point, bounds, 5))) problems.push(`« ${text} » sur le dessin`);
+    for (const [name, panel] of panels) if (overlap(bounds, panel)) problems.push(`« ${text} » sous ${name}`);
+    if (labels.some((other) => other.group !== group && overlap(bounds, other.bounds)))
+      problems.push(`« ${text} » sur une autre étiquette`);
+    if (bounds.left < 0 || bounds.right > innerWidth || bounds.top < 0 || bounds.bottom > innerHeight)
+      problems.push(`« ${text} » hors de l’écran`);
+  }
+  return { id: window.BezierLab.getState().levelId, problems };
 }

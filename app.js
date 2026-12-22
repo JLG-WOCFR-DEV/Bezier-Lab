@@ -99,6 +99,7 @@
     contours: Object.freeze({ label: "contours multiples", levelIds: Object.freeze(["anneau-double"]) }),
   });
   const UI_DENSITIES = new Set(["compact", "auto", "comfortable"]);
+  const LANDSCAPE_PHONE = "(max-height: 500px) and (min-width: 560px) and (max-width: 1000px)";
   const PERFORMANCE_MODES = new Set(["precise", "auto", "economy"]);
   const THEME_SEQUENCE = Object.freeze(["dark", "light", "bezier"]);
   const THEME_LABELS = Object.freeze({ dark: "Sombre", light: "Clair", bezier: "Bleu Bézier Game" });
@@ -2058,15 +2059,25 @@
       insets.right = Math.max(insets.right, stageRect.right - rect.left + gap);
     };
 
+    const toolbar = $.stageStatus.parentNode;
+    if (!state.advancedMode && window.matchMedia(LANDSCAPE_PHONE).matches) {
+      reserveTopBelow(document.querySelector(".topbar"));
+      reserveLeftOf(toolbar);
+      reserveLeftOf($.stageResultSheet);
+      reserveBottomAbove($.bottomCommandDock);
+      return insets;
+    }
     reserveTopBelow($.commandIsland, 12);
-    reserveTopBelow($.stageStatus.parentNode, 14);
+    reserveTopBelow(toolbar, 14);
     // L’étiquette « Départ » se lit au-dessus de son repère : sur écran étroit, la consigne la couvrirait.
-    if (stageRect.width < 760 && currentPenProfileId() === "bezier-game") insets.top += 30;
+    const short = stageRect.height < 700;
+    if (stageRect.width < 760 && !short && currentPenProfileId() === "bezier-game") insets.top += 30;
     reserveTopBelow($.stageResultSheet, 12);
     if ($.stageResultSheet && !$.stageResultSheet.hidden) insets.top = Math.max(insets.top, 118);
     reserveBottomAbove($.bottomCommandDock, 14);
     // Réserver la ligne fixe des messages au-dessus des commandes.
-    reserveBottomAbove($.stageMessageLane, 14);
+    // Écran court : un message passager peut recouvrir le bas du dessin.
+    if (!short) reserveBottomAbove($.stageMessageLane, 14);
 
     if (stageRect.width >= 760) {
       if (state.settings.leftPanelOpen) reserveLeftOf($.levelPanel);
@@ -2079,7 +2090,7 @@
     insets.left = Math.min(insets.left, maxHorizontal);
     insets.right = Math.min(insets.right, maxHorizontal);
     insets.bottom = Math.min(insets.bottom, maxVertical);
-    insets.top = Math.min(insets.top, Math.max(18, stageRect.height - insets.bottom - 120));
+    insets.top = Math.min(insets.top, Math.max(18, stageRect.height - insets.bottom - (short ? 96 : 120)));
     return insets;
   }
 
@@ -2116,7 +2127,7 @@
 
     const insets = stageSafeInsets();
     const safeWidth = Math.max(120, stageRect.width - insets.left - insets.right);
-    const safeHeight = Math.max(120, stageRect.height - insets.top - insets.bottom);
+    const safeHeight = Math.max(96, stageRect.height - insets.top - insets.bottom);
     const padX = Math.max(22, bounds.width * 0.085) * levelPadding;
     const padY = Math.max(22, bounds.height * 0.105) * levelPadding;
     const content = {
@@ -3071,6 +3082,45 @@
   // Les annotations sont en pixels d’écran, pas en unités du dessin :
   // zoomer la courbe ne doit ni miniaturiser le texte ni agrandir sa hitbox.
   let guidedOffsetCache = new Map();
+  let guidedLabelBoxes = [];
+
+  // Ce qu’une étiquette ne doit pas toucher, en pixels de la scène.
+  function guidedLabelObstacles(stageRect, viewBox, scale) {
+    const level = currentLevel();
+    const controls = [
+      document.querySelector(".topbar"),
+      $.commandIsland,
+      ...($.stageStatus?.parentNode?.children || []),
+      ...($.bottomCommandDock?.children || []),
+    ]
+      .map((element) => element?.getBoundingClientRect())
+      .filter((rect) => rect?.width && rect.height)
+      .map((rect) => ({
+        left: rect.left - stageRect.left - 4,
+        right: rect.right - stageRect.left + 4,
+        top: rect.top - stageRect.top - 4,
+        bottom: rect.bottom - stageRect.top + 4,
+      }));
+    const radius = VISUAL_GUIDES.startBubbleRadius + 2;
+    const markers = [...(level.starts || []), ...((!level.closed && level.ends) || [])].map((point) => {
+      const x = (point.x - viewBox.x) / scale;
+      const y = (point.y - viewBox.y) / scale;
+      return { left: x - radius, right: x + radius, top: y - radius, bottom: y + radius };
+    });
+    return [...controls, ...markers];
+  }
+
+  // Du plus près au plus loin du repère ; au-delà de 60 px, le texte ne s’y rattache plus.
+  function guidedOffsetsByDistance(box) {
+    const offsets = [];
+    for (let x = -box.width - 72; x <= 72; x += 8)
+      for (let y = -box.height - 60; y <= 60; y += 8) {
+        const gap = Math.hypot(Math.max(x, 0, -x - box.width), Math.max(y, 0, -y - box.height));
+        const centering = Math.min(Math.abs(x + box.width / 2), Math.abs(y + box.height / 2));
+        if (gap <= 60) offsets.push([x - box.x, y - box.y, gap + centering * 0.1]);
+      }
+    return offsets.sort((a, b) => a[2] - b[2]);
+  }
 
   function appendGuidedLabel(anchor, title, note = "", end = false) {
     const scale = stageUnitsForPixels(1);
@@ -3112,68 +3162,81 @@
     const left = screenX + box.x,
       right = left + box.width;
     const shift = left < 12 ? 12 - left : right > width - 12 ? width - 12 - right : 0;
-    // Un départ posé sur la silhouette mettrait le texte dessus : on essaie au-dessus, en face, puis en dessous.
-    let shapes = null;
-    let toShape = null;
-    const coversTarget = ([dx, dy]) => {
-      shapes ||= [...$.targetLayer.querySelectorAll(".target-geometry")].filter((shape) => shape.isPointInStroke);
-      toShape ||= shapes.map((shape) => shape.getCTM().inverse().multiply($.targetStartLayer.getCTM()));
-      for (let column = 0; column <= 12; column += 1)
-        for (let row = 0; row <= 4; row += 1) {
-          const point = $.stage.createSVGPoint();
-          point.x = anchor.x + (dx + box.x + (box.width * column) / 12) * scale;
-          point.y = anchor.y + (dy + box.y + (box.height * row) / 4) * scale;
-          if (shapes.some((shape, index) => shape.isPointInStroke(point.matrixTransform(toShape[index])))) return true;
-        }
-      return false;
+    // Le trait gris fait 12 px : 10 px autour du texte laissent 4 px d’air.
+    const coversTarget = (dx, dy) => {
+      const l = anchor.x + (dx + box.x - 10) * scale;
+      const r = l + (box.width + 20) * scale;
+      const t = anchor.y + (dy + box.y - 10) * scale;
+      const b = t + (box.height + 20) * scale;
+      return state.targetSamples.some(({ x, y }) => x > l && x < r && y > t && y < b);
     };
     const screenY = (anchor.y - viewBox.y) / scale;
-    const height = $.stage.getBoundingClientRect().height;
-    const fits = ([dx, dy]) =>
-      left + dx >= 12 &&
-      right + dx <= width - 12 &&
-      screenY + box.y + dy >= insets.top &&
-      screenY + box.y + box.height + dy <= height - insets.bottom;
-    const opposite = -(2 * box.x + box.width);
-    // Recalculé seulement quand la cible, le cadrage ou le texte changent : ce rendu tourne à chaque image d’un glisser.
+    const stageRect = $.stage.getBoundingClientRect();
+    const blocked = [...guidedLabelBoxes, ...guidedLabelObstacles(stageRect, viewBox, scale)];
+    // Recalculé seulement si la cible, le cadrage ou un voisin changent.
     const key = [
       currentLevel().id,
+      state.targetSamples.length,
       title,
       note,
+      box.x,
+      box.y,
       anchor.x,
       anchor.y,
       scale,
       screenX,
       screenY,
       width,
-      height,
-      shift,
+      stageRect.height,
+      blocked.map((item) => `${Math.round(item.left)},${Math.round(item.top)},${Math.round(item.bottom)}`).join(";"),
     ].join("|");
     if (!guidedOffsetCache.has(key)) {
       if (guidedOffsetCache.size > 40) guidedOffsetCache = new Map();
-      guidedOffsetCache.set(
-        key,
-        coversTarget([shift, 0])
-          ? [shift, opposite, -(box.x + box.width / 2)]
-              .flatMap((x) => [0, -16, -24, -32, -40, 24, 40, 64, 80].map((y) => [x, y]))
-              .find((offset) => fits(offset) && !coversTarget(offset)) || (note ? null : [shift, 0])
-          : [shift, 0],
-      );
+      const isFree = ([dx, dy]) => {
+        const l = left + dx - 2;
+        const r = right + dx + 2;
+        const t = screenY + box.y + dy;
+        const b = t + box.height;
+        return (
+          l >= 6 &&
+          r <= width - 6 &&
+          t >= 4 &&
+          b <= stageRect.height - 4 &&
+          !blocked.some((item) => l < item.right && r > item.left && t < item.bottom && b > item.top) &&
+          !coversTarget(dx, dy)
+        );
+      };
+      guidedOffsetCache.set(key, [[shift, 0]].find(isFree) || guidedOffsetsByDistance(box).find(isFree) || null);
     }
     const offset = guidedOffsetCache.get(key);
     if (!offset) {
       // Pas de place pour deux lignes : le titre suffit, la consigne du niveau dit déjà quoi faire.
+      // Pas de place du tout : la bulle suffit.
       group.remove();
-      appendGuidedLabel(anchor, title, "", end);
+      if (note) appendGuidedLabel(anchor, title, "", end);
       return;
     }
     const [dx, dy] = offset;
+    // Le texte s’aligne du côté de son repère, où qu’il ait trouvé sa place.
+    const middle = box.x + box.width / 2 + dx;
+    const side = Math.abs(middle) < 16 ? 0.5 : middle > 0 ? 0 : 1;
+    group.querySelectorAll("text").forEach((line) => {
+      line.setAttribute("x", box.x + box.width * side);
+      line.setAttribute("text-anchor", ["start", "middle", "end"][side * 2]);
+    });
+    guidedLabelBoxes.push({
+      left: left + dx,
+      right: right + dx,
+      top: screenY + box.y + dy,
+      bottom: screenY + box.y + box.height + dy,
+    });
     if (dx || dy)
       group.setAttribute("transform", `translate(${anchor.x + dx * scale} ${anchor.y + dy * scale}) scale(${scale})`);
   }
 
   function renderTargetHelpers() {
     $.targetStartLayer.replaceChildren();
+    guidedLabelBoxes = [];
     if (state.practice?.exercise && !state.practice.completed) state.practice.exercise.draw($.targetStartLayer);
     const level = currentLevel();
     const guided = currentPenProfileId() === "bezier-game" && !freePlay();
@@ -3226,7 +3289,8 @@
           });
           $.targetStartLayer.append(bubble, marker, halo, dot);
         } else $.targetStartLayer.append(marker);
-        appendGuidedLabel(start, title, instruction);
+        // Premier point posé : « Cliquez dans ce cercle » mentirait.
+        appendGuidedLabel(start, title, !activePath?.points?.length || closingTarget ? instruction : "");
       }
 
       if (!level.closed) {

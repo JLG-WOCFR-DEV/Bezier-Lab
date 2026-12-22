@@ -8,8 +8,11 @@
 - option **Points de passage** sur les niveaux de quatre nœuds et plus, conservée d’un niveau à l’autre et comptée comme une aide ;
 - démonstrations : le modèle n’apparaît qu’après la plume, les poignées tiennent entières à l’écran, et « À vous » montre exactement les poignées de la démonstration ;
 - bilan, carte de leçon et menu Aide redessinés : une icône par action, une seule action mise en avant ;
+- téléphone couché : consigne, démonstration et bilan passent dans une colonne à gauche, le dessin occupe toute la hauteur à droite ;
+- petits écrans : le dessin, le départ et leurs étiquettes ne passent plus sous la consigne ni sous les commandes ; chaque étiquette cherche la place libre la plus proche de son repère ;
 - interface en **verre liquide** avec réfraction des bords sous Chrome et Edge ; opaque en mode économie ou si le système demande moins de transparence ;
 - QA : `qa/learner-view.mjs` mesure sur la page rendue ce que l’élève voit (démos, bilan, hors zone, contraste d’au moins 4,5:1 sur fond blanc, noir et coloré dans les trois thèmes) ;
+- QA : les 46 niveaux sont mesurés sur cinq tailles de téléphone, debout et couché ; les captures ne dépendent plus de la charge de la machine ;
 - `npm run build:artifact` produit une page unique pour un hébergement isolé.
 
 ## Non publié — Robustesse, fluidité et calque image

@@ -9,6 +9,7 @@ import {
   runDemoViewChecks,
   runDrawingFeedbackChecks,
   runGlassContrastChecks,
+  runPhoneLayoutChecks,
   runResultViewChecks,
 } from "./learner-view.mjs";
 import {
@@ -1493,6 +1494,10 @@ await check("Vue élève : bilan aligné, icônes et téléphone", async () =>
 
 await check("Vue élève : verre lisible sur tout fond, dans les trois thèmes", async () =>
   withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runGlassContrastChecks(context, origin)),
+);
+
+await check("Vue élève : téléphone debout et couché, rien ne se recouvre", async () =>
+  withContext({ viewport: { width: 390, height: 844 } }, async (context) => runPhoneLayoutChecks(context, origin)),
 );
 
 await check("Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause", async () =>

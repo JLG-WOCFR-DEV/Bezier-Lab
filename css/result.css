@@ -526,3 +526,22 @@ html[data-stage-result] .stage-toolbar, html[data-stage-result] .stage-toolbar *
 .correction-plan-measure { color: var(--muted); font: 700 8px/1 var(--font-mono); white-space: nowrap; }
 .correction-plan-button svg { width: 14px; height: 14px; fill: none; stroke: var(--faint); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .correction-plan-empty { margin: 0; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--success) 28%, var(--border)); border-radius: 8px; background: var(--success-soft); color: color-mix(in srgb, var(--success) 76%, var(--ink)); font-size: 13px; line-height: 1.45; }
+
+@media (max-width: 360px), (max-height: 500px) and (max-width: 1000px) {
+  /* L’action principale garde toute la largeur ; les autres se partagent la rangée du dessous. */
+  html[data-advanced="false"] .stage-result-actions { flex-wrap: wrap; }
+  html[data-advanced="false"] .stage-result-actions > button { flex: 1 1 auto; }
+  html[data-advanced="false"] .stage-result-actions #stage-result-next { flex: 1 0 100%; order: -1; }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 1000px) {
+  html[data-advanced="false"] .stage-result-sheet:not([hidden]) {
+    top: 72px; left: 12px; width: var(--rail); max-height: calc(100dvh - 80px); overflow: hidden auto; transform: none; animation: none;
+    grid-template: "score copy" auto "actions actions" auto "more more" auto / auto minmax(0, 1fr); gap: 10px 12px; padding: 12px;
+  }
+}
+@media (max-height: 600px) and (max-width: 480px) {
+  html[data-advanced="false"] .stage-result-actions { flex-wrap: nowrap; }
+  html[data-advanced="false"] .stage-result-actions > button { flex: none; }
+  html[data-advanced="false"] .stage-result-actions #stage-result-next { flex: 1; order: 0; }
+  .stage-result-sheet.is-success #stage-result-correct { gap: 0; font-size: 0; }
+}

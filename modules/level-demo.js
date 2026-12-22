@@ -416,7 +416,12 @@
     const callout = installNodeCallout(frame);
     const localX = Math.max(80, Math.min(bounds.width - 80, screen.x - bounds.left));
     const above = screen.y - bounds.top - 38;
-    const localY = above < 24 ? screen.y - bounds.top + 42 : above;
+    // L’en-tête et la consigne recouvrent le haut de la scène : l’annonce passe alors sous le nœud.
+    const covered = [document.querySelector(".topbar"), document.querySelector(".stage-toolbar")]
+      .map((bar) => bar?.getBoundingClientRect())
+      .filter((bar) => bar && bar.left < bounds.left + localX + 60 && bar.right > bounds.left + localX - 60)
+      .map((bar) => bar.bottom - bounds.top + 20);
+    const localY = above < Math.max(24, ...covered) ? screen.y - bounds.top + 42 : above;
     callout.style.left = `${localX}px`;
     callout.style.top = `${Math.max(24, Math.min(bounds.height - 24, localY))}px`;
     // À zéro, l'objectif est atteint : « 0 nœuds restants » se lisait comme un manque.
