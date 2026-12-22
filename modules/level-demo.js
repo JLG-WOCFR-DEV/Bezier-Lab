@@ -1155,8 +1155,12 @@
     const referenceLevel = Array.from(global.BEZIER_BUILTIN_LEVELS || []).find(
       (candidate) => candidate.id === state?.levelId,
     );
-    if (!Number.isInteger(contourIndex))
-      contourIndex = global.innerWidth <= 760 && referenceLevel?.solution?.length > 1 ? 0 : -1;
+    // Un téléphone isole le premier contour. Sur un écran trop court pour la liste des contours,
+    // la barre des gestes les parcourt tous.
+    if (!Number.isInteger(contourIndex)) {
+      const listFits = global.innerHeight > 600 || global.innerWidth > 480;
+      contourIndex = global.innerWidth <= 760 && listFits && referenceLevel?.solution?.length > 1 ? 0 : -1;
+    }
     const selectedContour =
       referenceLevel?.pedagogy && Number.isInteger(contourIndex) ? referenceLevel.solution?.[contourIndex] : null;
     const level = selectedContour ? { ...referenceLevel, solution: [selectedContour] } : referenceLevel;

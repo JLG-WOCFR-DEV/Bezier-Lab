@@ -432,6 +432,7 @@ export async function runPhoneLayoutChecks(context, origin) {
       assert.deepEqual(demo.problems, [], `${size}, démonstration`);
       const dismiss = await page.locator("#academy-demo-dismiss").boundingBox();
       assert.ok(dismiss.y + dismiss.height <= viewport.height, `${size} : le bouton Dessiner sort de l’écran`);
+      await checkGestureScrub(page, size);
 
       // Fermer la démonstration recadre la vue : les étiquettes suivent leur repère.
       await page.evaluate(() => window.BezierLevelDemo.stop());
@@ -476,6 +477,54 @@ export async function runPhoneLayoutChecks(context, origin) {
     counts.every((count) => count >= 46),
     `Trop peu de niveaux mesurés : ${counts}`,
   );
+}
+
+/** Au doigt, la barre mène à chaque geste, y compris ceux du second contour, sans texte coupé. */
+async function checkGestureScrub(page, size) {
+  const scrub = page.locator(".academy-lesson-scrub");
+  const step = () => page.evaluate(() => Number(document.getElementById("academy-demo-controls").dataset.lessonStep));
+  const reachAll = async (total) => {
+    const bar = await scrub.boundingBox();
+    assert.ok(bar.height >= 44, `${size} : barre des gestes trop fine pour un doigt`);
+    const reached = [];
+    for (let index = total - 1; index >= 0; index -= 1) {
+      await page.mouse.click(bar.x + (bar.width * (index + 0.5)) / total, bar.y + 14);
+      reached.unshift(await step());
+    }
+    assert.deepEqual(reached, [...Array(total).keys()], `${size} : gestes atteints par la barre`);
+    await page.mouse.move(bar.x + bar.width * (0.5 / total), bar.y + 14);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width * (1 - 0.5 / total), bar.y + 14, { steps: 6 });
+    await page.mouse.up();
+    assert.equal(await step(), total - 1, `${size} : glisser la barre`);
+  };
+  const cut = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("#academy-demo-controls :is(button, select)")]
+        .filter((item) => item.checkVisibility() && item.scrollWidth > item.clientWidth + 1)
+        .map((item) => item.textContent),
+    );
+  await reachAll(5);
+  assert.deepEqual(await cut(), [], `${size} : commande coupée`);
+
+  await page.evaluate(() => {
+    window.BezierLab.loadLevel("anneau-double");
+    window.BezierLevelDemo.start({ force: true });
+  });
+  const contours = page.getByRole("combobox", { name: "Contour de démonstration" });
+  if (await contours.isVisible()) await contours.selectOption("-1");
+  await stableCamera(page);
+  await reachAll(10);
+  assert.deepEqual(await cut(), [], `${size} : commande coupée, deux contours`);
+  assert.deepEqual((await page.evaluate(measurePhoneLayout)).problems, [], `${size}, démonstration à deux contours`);
+
+  await page.evaluate(() => {
+    window.BezierLab.loadLevel("segment-ouvert");
+    window.BezierLevelDemo.start({ force: true });
+  });
+  await stableCamera(page);
+  assert.ok(await scrub.isHidden(), `${size} : une leçon guidée ne se saute pas`);
+  assert.deepEqual(await cut(), [], `${size} : commande coupée, leçon guidée`);
 }
 
 /** Le cadrage est retardé de 120 ms après un changement de panneau : attendre qu’il ne bouge plus. */

@@ -10,9 +10,13 @@
 - bilan, carte de leçon et menu Aide redessinés : une icône par action, une seule action mise en avant ;
 - téléphone couché : consigne, démonstration et bilan passent dans une colonne à gauche, le dessin occupe toute la hauteur à droite ;
 - petits écrans : le dessin, le départ et leurs étiquettes ne passent plus sous la consigne ni sous les commandes ; chaque étiquette cherche la place libre la plus proche de son repère ;
+- démonstrations sur téléphone : la barre de progression devient un curseur, on touche ou on glisse jusqu’au geste voulu ; « Pause », « Revoir » et « Dessiner » tiennent sur une rangée ;
+- petits téléphones debout : tous les contours sont accessibles dans la démonstration, et le dessin récupère la rangée vide de l’en-tête ;
+- choisir un geste n’affiche plus brièvement la fin du précédent ;
 - interface en **verre liquide** avec réfraction des bords sous Chrome et Edge ; opaque en mode économie ou si le système demande moins de transparence ;
 - QA : `qa/learner-view.mjs` mesure sur la page rendue ce que l’élève voit (démos, bilan, hors zone, contraste d’au moins 4,5:1 sur fond blanc, noir et coloré dans les trois thèmes) ;
 - QA : les 46 niveaux sont mesurés sur cinq tailles de téléphone, debout et couché ; les captures ne dépendent plus de la charge de la machine ;
+- QA : la suite HTML directe attend la fin des scripts différés avant de fermer une page de test ; elle n’échoue plus au hasard ;
 - `npm run build:artifact` produit une page unique pour un hébergement isolé.
 
 ## Non publié — Robustesse, fluidité et calque image

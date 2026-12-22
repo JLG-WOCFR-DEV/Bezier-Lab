@@ -189,6 +189,7 @@ export async function runAcademyGuidanceChecks(page) {
   assert.equal(segmentTimeline.steps.filter((step) => step.kind === "finish").length, 0);
   assert.equal(await page.locator('[aria-label="Geste à revoir"]').count(), 1);
   assert.ok(await page.locator('[aria-label="Geste à revoir"]').isHidden(), "La leçon permet de sauter un geste");
+  assert.ok(await page.locator(".academy-lesson-scrub").isHidden(), "La barre permet de sauter un geste");
   const segment = await page.evaluate(() => window.BEZIER_ACADEMY_LEVELS[0]);
   await traceAcademySolution(page, segment);
   assert.equal(await page.evaluate(() => window.BezierLab.getState().activePathIndex), null);

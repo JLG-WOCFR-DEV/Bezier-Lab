@@ -48,6 +48,8 @@
     session.controls.dataset.lessonStep = String(session.step);
     if (session.status.textContent !== title) session.status.textContent = title;
     if (session.note.textContent !== detail) session.note.textContent = detail;
+    if (session.scrub.value !== String(session.step)) session.scrub.value = String(session.step);
+    session.scrub.setAttribute("aria-valuetext", session.seek.children[session.step]?.textContent || "");
     const done = session.mode === "complete" || session.finished;
     session.marks.forEach((mark, index) => {
       mark.className = done || index < session.step ? "is-done" : index === session.step ? "is-current" : "";
@@ -213,7 +215,7 @@
     current.pause.dataset.icon = "pause";
     current.replay.textContent = "Revoir ce geste";
     current.seek.value = String(current.step);
-    current.elapsed = current.timeline.steps[current.step].start;
+    current.elapsed = current.playStart = current.timeline.steps[current.step].start;
     current.playEnd = current.guided || single ? current.timeline.steps[current.step].end : current.timeline.duration;
     if (current.reduced) {
       render(model().sample(current.timeline, current.timeline.steps[current.step].end - 0.001));
@@ -240,7 +242,8 @@
       return;
     }
     const end = current.playEnd;
-    current.elapsed = Math.min(end, now - current.clock);
+    // L’horodatage de l’image précède parfois l’appel : sans plancher, on reverrait la fin du geste d’avant.
+    current.elapsed = Math.max(current.playStart, Math.min(end, now - current.clock));
     const frame = model().sample(
       current.timeline,
       current.elapsed === end && end < current.timeline.duration ? end - 0.001 : current.elapsed,
@@ -361,6 +364,17 @@
     // instruction must never masquerade as a successfully completed gesture.
     const guided = Array.isArray(level.pedagogy.guidedSteps);
     seek.hidden = guided;
+    // Au doigt, la barre de progression remplace la liste : on y touche ou glisse jusqu’au geste voulu.
+    const scrub = document.createElement("input");
+    scrub.type = "range";
+    scrub.className = "academy-lesson-scrub";
+    scrub.min = "0";
+    scrub.max = String(timeline.steps.length - 1);
+    scrub.value = "0";
+    scrub.setAttribute("aria-label", "Avancer jusqu’au geste");
+    scrub.setAttribute("style", `--steps:${timeline.steps.length}`);
+    scrub.hidden = guided || timeline.steps.length < 2;
+    scrub.addEventListener("input", () => playStep(Number(scrub.value)));
     const dismiss = button(
       guided ? "Sans guidage" : "Dessiner",
       guided ? "unguided" : "pen",
@@ -398,8 +412,12 @@
     progress.className = "academy-lesson-progress";
     progress.setAttribute("aria-hidden", "true");
     const marks = timeline.steps.map(() => document.createElement("i"));
+    // Un espace plus large sépare les contours.
+    timeline.steps.forEach((step, index) => {
+      if (index && step.contourIndex !== timeline.steps[index - 1].contourIndex) marks[index].dataset.contour = "";
+    });
     progress.append(...marks);
-    controls.append(progress, copy, actions);
+    controls.append(progress, copy, scrub, actions);
     frame.classList.add("is-academy-lesson");
     frame.dataset.levelDemo = level.id;
     document.documentElement.dataset.academyLesson = "true";
@@ -450,6 +468,7 @@
       pause,
       replay,
       seek,
+      scrub,
       retry,
       framingBounds,
       timeline,

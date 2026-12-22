@@ -3363,7 +3363,7 @@
               win.BezierFeatures.loadStyle("advanced", "css/advanced.css"),
             ]);
           } finally {
-            frame.remove();
+            await window.BezierBrowserHarness.unmount(frame);
           }
         });
 

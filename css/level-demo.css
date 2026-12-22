@@ -365,6 +365,8 @@ html[data-academy-lesson="true"] .target-geometry {
 .academy-lesson-controls[hidden], .academy-lesson-controls [hidden] { display: none !important; }
 .academy-lesson-progress { position: absolute; inset: 8px 18px auto; display: flex; gap: 4px; }
 .academy-lesson-progress i { flex: 1; height: 3px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.academy-lesson-progress [data-contour] { margin-left: 6px; }
+.academy-lesson-scrub { display: none; }
 .academy-lesson-progress .is-done { background: var(--success); }
 .academy-lesson-progress .is-current { background: var(--help); }
 .academy-lesson-copy {
@@ -454,14 +456,40 @@ html[data-academy-lesson="true"] .target-geometry {
 .academy-lesson-cursor.is-pressed circle { opacity: 1; }
 html[data-stage-result] .academy-lesson-controls { display: none !important; }
 
-@media (max-width: 760px) {
+/* Téléphone : la barre devient un curseur à glisser, et les commandes tiennent sur une rangée. */
+@media (max-width: 760px), (max-height: 500px) and (max-width: 1000px) {
   .academy-lesson-controls { gap: 10px; padding: 18px 12px 12px; }
+  .academy-lesson-controls:has(.academy-lesson-scrub:not([hidden])) { padding-top: 26px; }
+  .academy-lesson-controls:has(.academy-lesson-scrub:not([hidden])) .academy-lesson-progress { top: 12px; right: 12px; left: 12px; }
   .academy-lesson-copy { flex-basis: 100%; }
   .academy-lesson-actions { flex: 1 0 100%; min-width: 0 !important; }
   .academy-lesson-actions :is(button, select) { flex: 1 1 auto; padding: 0 10px; }
   .academy-lesson-actions select { font-size: 16px; }
+  .academy-lesson-actions [aria-label="Geste à revoir"] { display: none; }
+  .academy-lesson-actions [aria-label="Contour de démonstration"] { flex-basis: 100%; }
+  .academy-lesson-actions :is([data-icon="pause"], [data-icon="play"], [data-icon="replay"]) { gap: 0; font-size: 0; }
+  .academy-lesson-actions :is([data-icon="pause"], [data-icon="play"]) { flex: none; width: 44px; padding: 0; }
+  .academy-lesson-actions [data-icon="replay"]::after { margin-left: 8px; font-size: 14px; content: "Revoir" / ""; }
   .academy-lesson-actions [data-icon="replay"]:has(+ select:not([hidden])) { margin-right: 0; border-radius: 12px; }
-  .academy-lesson-actions [data-icon="replay"] + select { border-radius: 12px; }
+
+  /* Zone tactile de 44 px, au-dessus du titre qui n’est pas interactif. La poignée couvre exactement un geste. */
+  .academy-lesson-scrub {
+    position: absolute; z-index: 1; inset: 0 12px auto;
+    display: block; box-sizing: border-box; width: auto; min-width: calc(100% - 24px); height: 44px; margin: 0; padding: 0;
+    border: 0; border-radius: 12px; background: none; cursor: grab; touch-action: pan-y;
+    -webkit-appearance: none; appearance: none;
+  }
+  .academy-lesson-scrub::-webkit-slider-runnable-track { height: 44px; background: none; }
+  .academy-lesson-scrub::-webkit-slider-thumb {
+    -webkit-appearance: none; width: calc(100% / var(--steps)); height: 44px; border: 0;
+    background: radial-gradient(circle at 50% 13.5px, var(--ink) 4px, var(--help) 5px 8px, transparent 9px);
+  }
+  .academy-lesson-scrub::-moz-range-track { height: 44px; background: none; }
+  .academy-lesson-scrub::-moz-range-thumb {
+    width: calc(100% / var(--steps)); height: 44px; border: 0; border-radius: 0;
+    background: radial-gradient(circle at 50% 13.5px, var(--ink) 4px, var(--help) 5px 8px, transparent 9px);
+  }
+  .academy-lesson-scrub:focus-visible { outline: 2px solid var(--help); outline-offset: -2px; }
 }
 
 .stage-level-picker {
@@ -579,19 +607,27 @@ html[data-academy-shortcuts="hidden"] .bottom-command-row, html[data-academy-sho
 
 /* Le compteur du bas donne déjà ce nombre : sur un téléphone, l’annonce couvrirait le dessin et ses repères. */
 @media (max-width: 480px), (max-height: 500px) and (max-width: 1000px) { .node-remaining-callout { display: none !important; } }
+/* Le choix du parcours s’efface pendant la leçon : sa rangée vide revient au dessin. */
+@media (max-height: 700px) and (max-width: 480px) {
+  html[data-academy-lesson="true"][data-advanced="false"] { --app-header-height: 60px; }
+  html[data-academy-lesson="true"][data-advanced="false"] .topbar { min-height: 60px; }
+  html[data-academy-lesson="true"][data-advanced="false"] .brand-cluster { display: none; }
+  html[data-academy-lesson="true"][data-advanced="false"] .header-view-controls { inset-block-start: 8px; }
+  html[data-academy-lesson="true"][data-advanced="false"] .stage-toolbar { top: 68px !important; }
+}
 /* Écran court : pendant la leçon, une seule rangée de commandes pour que le dessin reste visible. */
 @media (max-height: 600px) and (max-width: 480px) {
   html[data-academy-lesson="true"] :is(#stage-learning-button, #stage-waypoints-button, #stage-help-button), .academy-lesson-actions select { display: none !important; }
-  .academy-lesson-actions { flex-wrap: nowrap; }
-  .academy-lesson-actions :is([data-icon="pause"], [data-icon="play"], [data-icon="replay"]) { flex: none !important; width: 44px; gap: 0; padding: 0 !important; font-size: 0; }
+  .academy-lesson-actions:has([data-icon="unguided"]) :is([data-icon="pause"], [data-icon="play"]):not([hidden]) + [data-icon="replay"] { flex: none; }
+  .academy-lesson-actions:has([data-icon="unguided"]) :is([data-icon="pause"], [data-icon="play"]):not([hidden]) + [data-icon="replay"]::after { content: none; }
 }
 @media (max-height: 500px) and (min-width: 560px) and (max-width: 1000px) {
   html[data-advanced="false"] .academy-lesson-controls { grid-area: note; width: 100%; padding: 16px 10px 8px; gap: 6px; }
+  html[data-advanced="false"] .academy-lesson-controls:has(.academy-lesson-scrub:not([hidden])) { padding-top: 24px; }
   html[data-academy-lesson="true"] :is(#stage-learning-button, #stage-waypoints-button, #stage-help-button) { display: none !important; }
   html[data-advanced="false"] .is-success #stage-feedback-message { display: none; }
   html[data-advanced="false"] :is(.academy-lesson-copy, .academy-lesson-actions) { flex: 1 0 100%; min-width: 0 !important; }
   html[data-advanced="false"] .academy-lesson-copy { gap: 2px 8px; }
   html[data-advanced="false"] .academy-lesson-copy > span { font-size: 14px; line-height: 1.3; }
-  html[data-advanced="false"] .academy-lesson-actions { display: grid; grid-template-columns: 2fr 3fr; gap: 6px; }
-  html[data-advanced="false"] .academy-lesson-actions :is(button, select) { margin: 0; padding: 0 6px; gap: 6px; border-radius: 12px; font-size: 13px; }
+  html[data-advanced="false"] .academy-lesson-actions { gap: 6px; }
 }
