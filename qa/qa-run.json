@@ -2,14 +2,14 @@
   "format": "bezier-lab-qa-run",
   "version": "2.3.22",
   "status": "passed",
-  "startedAt": "2026-12-22T18:12:50.953Z",
-  "generatedAt": "2026-12-22T18:15:34.060Z",
+  "startedAt": "2026-12-23T11:01:22.635Z",
+  "generatedAt": "2026-12-23T11:06:24.176Z",
   "source": {
     "algorithm": "SHA-256",
-    "digest": "a50137c889f47767d63eed3c0c0d0b36e6afbf641761c269d0c8cae502a11bc3",
+    "digest": "7dced9cc6ca312f49d0cb59a4b634fd2d0404c84ada985392092c7ddd04b7c22",
     "files": 280
   },
-  "inventoryDigest": "f15057a046ddb19fd571e97aa6d34c6ee72dcc6f257a17104454cc248f598fc1",
+  "inventoryDigest": "7cbc8b61e4b62e60f8a838b537f1a577f40619664d253b6b0a55265a574aae62",
   "commands": [
     {
       "id": "lint",
@@ -95,8 +95,8 @@
       "proof": "Suite navigateur intégrée"
     },
     "functionalScenarios": {
-      "expected": 56,
-      "passed": 56,
+      "expected": 57,
+      "passed": 57,
       "failed": 0,
       "commandId": "functional",
       "proof": "qa/smoke.mjs (run complet)"
@@ -136,5 +136,5 @@
     ],
     "standaloneCheck": true
   },
-  "publishedAt": "2026-12-22T18:15:34.592Z"
+  "publishedAt": "2026-12-23T11:06:27.138Z"
 }

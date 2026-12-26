@@ -4,7 +4,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import {
   runDemoViewChecks,
   runDrawingFeedbackChecks,
@@ -257,8 +257,8 @@ async function captureFailureArtifacts(context) {
   }
 }
 
-async function withContext(options, callback) {
-  const context = await browser.newContext(options);
+async function withContext(options, callback, engine = browser) {
+  const context = await engine.newContext(options);
   context.setDefaultTimeout(15000);
   let tracingActive = false;
   try {
@@ -1499,6 +1499,20 @@ await check("Vue élève : verre lisible sur tout fond, dans les trois thèmes",
 await check("Vue élève : téléphone debout et couché, rien ne se recouvre", async () =>
   withContext({ viewport: { width: 390, height: 844 } }, async (context) => runPhoneLayoutChecks(context, origin)),
 );
+
+// Même contrôle avec le moteur de Safari : il mesure et place le texte SVG autrement que Chrome.
+await check("Vue élève : téléphone sous WebKit, au doigt", async () => {
+  const safari = await webkit.launch({ headless: true });
+  try {
+    await withContext(
+      { viewport: { width: 390, height: 844 }, hasTouch: true },
+      async (context) => runPhoneLayoutChecks(context, origin),
+      safari,
+    );
+  } finally {
+    await safari.close();
+  }
+});
 
 await check("Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause", async () =>
   withContext({ viewport: { width: 1280, height: 800 } }, async (context) => runLearningLabChecks(context, origin)),

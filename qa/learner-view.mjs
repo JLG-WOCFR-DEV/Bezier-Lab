@@ -439,6 +439,15 @@ export async function runPhoneLayoutChecks(context, origin) {
       await stableCamera(page);
       const closed = await page.evaluate(measurePhoneLayout);
       assert.deepEqual(closed.problems, [], `${size}, démonstration fermée`);
+      await page.evaluate(() => {
+        window.BezierLab.loadLevel("coeur-debutant");
+        window.BezierLevelDemo.start({ force: true });
+      });
+      await stableCamera(page);
+      await page.evaluate(() => window.BezierLevelDemo.stop());
+      await stableCamera(page);
+      const closedHeart = await page.evaluate(measurePhoneLayout);
+      assert.deepEqual(closedHeart.problems, [], `${size}, démonstration du croissant fermée`);
 
       // Le bilan : l’action principale se lit en entier et le tracé reste visible.
       const points = await page.evaluate(() => {
@@ -482,13 +491,15 @@ export async function runPhoneLayoutChecks(context, origin) {
 /** Au doigt, la barre mène à chaque geste, y compris ceux du second contour, sans texte coupé. */
 async function checkGestureScrub(page, size) {
   const scrub = page.locator(".academy-lesson-scrub");
+  const touch = await page.evaluate(() => "ontouchstart" in window);
+  const press = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   const step = () => page.evaluate(() => Number(document.getElementById("academy-demo-controls").dataset.lessonStep));
   const reachAll = async (total) => {
     const bar = await scrub.boundingBox();
     assert.ok(bar.height >= 44, `${size} : barre des gestes trop fine pour un doigt`);
     const reached = [];
     for (let index = total - 1; index >= 0; index -= 1) {
-      await page.mouse.click(bar.x + (bar.width * (index + 0.5)) / total, bar.y + 14);
+      await press(bar.x + (bar.width * (index + 0.5)) / total, bar.y + 14);
       reached.unshift(await step());
     }
     assert.deepEqual(reached, [...Array(total).keys()], `${size} : gestes atteints par la barre`);

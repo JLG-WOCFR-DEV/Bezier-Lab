@@ -244,7 +244,6 @@ html[data-stage-result] .node-remaining-callout { display: none !important; }
 .level-demo-key-value { font-size: 11px; font-weight: 600; dominant-baseline: middle; }
 
 .level-demo[data-academy="true"].is-static .level-demo-key { display: none; }
-.is-level-demo .guided-screen-label { display: none; }
 .level-demo-node text { font-size: 12px; }
 @media (max-width: 760px) { .academy-demo-controls { grid-column: 1 / -1; grid-row: 4; } }
 
@@ -339,8 +338,9 @@ html[data-academy-lesson="true"] .guided-marker-halo,
 html[data-academy-lesson="true"] :is(.guided-start-dot, .guided-start-bubble),
 html[data-academy-lesson="true"] .empty-state { display: none !important; }
 
-/* Invisible mais mesurable : l’étiquette trouve sa place avant la fin de la leçon. */
-html[data-academy-lesson="true"] .guided-screen-label { visibility: hidden; }
+/* Invisible mais mesurable : l’étiquette trouve sa place avant la fin de la leçon.
+   Sous display: none, Safari lui donne une taille nulle et elle finit hors de l’écran. */
+:is(html[data-academy-lesson="true"], .is-level-demo) .guided-screen-label { visibility: hidden; }
 
 html[data-academy-lesson="true"] .target-geometry {
   stroke: color-mix(in srgb, var(--target) 85%, var(--stage)) !important;
