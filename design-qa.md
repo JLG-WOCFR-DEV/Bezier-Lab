@@ -2,9 +2,9 @@
 
 **Source visuelle de référence**
 
-- `/Users/legoussejerome/Desktop/Capture d’écran 2026-08-15 à 19.01.42.png` — dock et message annotés, 1477 × 929 px.
-- `/Users/legoussejerome/Desktop/Capture d’écran 2026-08-15 à 19.04.25.png` — disposition de l’en-tête ultralarge, 2553 × 119 px.
-- `/Users/legoussejerome/Desktop/Capture d’écran 2026-08-15 à 19.09.54.png` — repères de cercle et largeur des poignées, 526 × 409 px.
+- `~/Desktop/Capture d’écran 2026-08-15 à 19.01.42.png` — dock et message annotés, 1477 × 929 px.
+- `~/Desktop/Capture d’écran 2026-08-15 à 19.04.25.png` — disposition de l’en-tête ultralarge, 2553 × 119 px.
+- `~/Desktop/Capture d’écran 2026-08-15 à 19.09.54.png` — repères de cercle et largeur des poignées, 526 × 409 px.
 
 **Implémentation capturée**
 
@@ -58,7 +58,7 @@ La première paire est comparée à taille quasi identique ; l’écart de 1 px 
 
 **Vérité visuelle et état comparé**
 
-- Source : `/Users/legoussejerome/Desktop/Capture d’écran 2026-08-15 à 19.13.28.png`, 2499 × 1168 px.
+- Source : `~/Desktop/Capture d’écran 2026-08-15 à 19.13.28.png`, 2499 × 1168 px.
 - Implémentation : `qa/design-qa/profile-mode-sync-2499x1168.png`, viewport CSS 2499 × 1168, densité 1, capture 2499 × 1168 px.
 - État : exercice « Goutte souple », thème sombre, panneau Niveaux fermé, panneau Propriétés ouvert, mode Figma actif.
 - Comparaison côte à côte : `qa/design-qa/profile-mode-comparison-2499x1168.png`.
@@ -92,7 +92,7 @@ final result: passed
 
 **Vérité visuelle et captures**
 
-- Source : `/Users/legoussejerome/Desktop/Capture d’écran 2026-08-15 à 19.18.47.png`, 2479 × 1027 px, densité 1. Le nœud courbe sélectionné y est affiché comme Smooth.
+- Source : `~/Desktop/Capture d’écran 2026-08-15 à 19.18.47.png`, 2479 × 1027 px, densité 1. Le nœud courbe sélectionné y est affiché comme Smooth.
 - Implémentation : `qa/design-qa/affinity-node-convert-1280x720.png`, viewport CSS 1280 × 720, capture 1280 × 720 px, densité 1. L’état capturé est volontairement celui qui précède la première sélection : les conversions sont visibles et désactivées.
 - Comparaison complète : `qa/design-qa/affinity-node-comparison-1280x720.png`.
 - Comparaison ciblée des panneaux : `qa/design-qa/affinity-node-panel-comparison-1280x720.png`. Les panneaux source 480 × 1027 et implémentation 320 × 720 sont affichés à hauteur commune pour juger la hiérarchie et l’accès aux commandes malgré les viewports différents.
