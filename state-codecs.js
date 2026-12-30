@@ -128,6 +128,10 @@
       const bestPathScore = finite(source.bestPathScore, null, { min: 0, max: 100, integer: true });
       if (bestPathScore != null) result.bestPathScore = bestPathScore;
     }
+    if (source.bestRevision != null) {
+      const bestRevision = finite(source.bestRevision, null, { min: 1, max: 1000, integer: true });
+      if (bestRevision != null) result.bestRevision = bestRevision;
+    }
     if (source.demoSeen === true) result.demoSeen = true;
     if (typeof source.lastPlayedAt === "string" && Number.isFinite(Date.parse(source.lastPlayedAt))) {
       result.lastPlayedAt = source.lastPlayedAt;

@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## Non publié — Silhouettes redessinées et révélation
+
+- Academy : les 22 silhouettes revues, 16 redessinées avec plus de caractère (Goutte, Flamme, Hippocampe, Champignon, Bottine, Fusée, Vague…) et le même nombre de nœuds ; les formes déjà exactes ne bougent pas ;
+- six nouveaux défis facultatifs : **Mouette en vol**, **Poire**, **Fantôme**, **Raie manta**, **Cygne sur le lac** et **Chat assis** ;
+- **révélation finale** : à la réussite, le tracé de l’élève se remplit, un détail apparaît (l’œil du cygne, les lacets de la bottine) et les poignées s’effacent, puis tout disparaît en 2,4 s ; fixe si le système demande moins d’animations ;
+- records : un tracé enregistré sur un ancien dessin garde ses nœuds et son badge, mais ne se superpose plus à la nouvelle forme ; une nouvelle réussite à égalité le remplace ;
+- téléphone : les commandes ne couvrent plus le prochain point d’un tracé ouvert, et la progression des défis tient dans le bilan ;
+- QA : les 28 silhouettes sont tracées à la souris avec contrôle de leur révélation ; aucun point à poser n’est couvert pendant le dessin.
+
 ## Non publié — Clarté du geste et verre liquide
 
 - trait coloré de nœud à nœud dans le jeu ; ce qui sort de la zone autorisée passe en **rouge pointillé** pendant le geste même ;

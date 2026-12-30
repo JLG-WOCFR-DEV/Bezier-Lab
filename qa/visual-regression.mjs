@@ -200,7 +200,7 @@ async function capture(name, viewport, setup = async () => {}, comparisonLimits 
     });
     await setup(page);
     await pinAutomaticQuality(page);
-    // La confirmation d'une réussite dure 1,4 s : capturer l'état qui reste.
+    // La révélation d’une réussite dure 2,4 s : capturer l'état qui reste.
     await page.locator("#stage-frame.is-academy-success").waitFor({ state: "detached" });
     await page.evaluate(() => document.fonts?.ready);
     // Les panneaux et messages peuvent déclencher le recadrage debouncé
@@ -531,7 +531,8 @@ try {
     await traceLevel(page, distortedHouse);
     await page.locator("#stage-result-sheet").waitFor({ state: "visible" });
     await page.locator("#stage-result-correct").click();
-    await page.locator(".correction-vector-line").waitFor({ state: "visible" });
+    // Une flèche horizontale a une boîte de hauteur nulle, que Playwright juge invisible.
+    await page.waitForFunction(() => document.querySelector(".correction-vector-line")?.checkVisibility());
   });
   await capture("desktop-path-health", { width: 1440, height: 900 }, async (page) => {
     await page.getByRole("button", { name: "Afficher les outils" }).click();

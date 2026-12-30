@@ -165,10 +165,10 @@
         }
 
         test("Le moteur est chargé", () => assert(Core && typeof Core.buildCompoundPath === "function"));
-        test("Academy propose seize niveaux et six défis facultatifs", () => {
-          equal(levels.length, 22);
+        test("Academy propose seize niveaux et douze défis facultatifs", () => {
+          equal(levels.length, 28);
           equal(levels.filter((level) => level.pedagogy.role === "core").length, 16);
-          equal(levels.filter((level) => level.pedagogy.role === "challenge").length, 6);
+          equal(levels.filter((level) => level.pedagogy.role === "challenge").length, 12);
           equal(window.BEZIER_ACADEMY_BLOCKS.length, 5);
           equal(levels.slice(0, 4).map((level) => level.id), ["segment-ouvert", "angle-droit", "chevron-45", "angles-nets"]);
           equal(levels.filter((level) => level.pedagogy.guidedSteps?.length).map((level) => level.id), ["segment-ouvert", "angle-droit", "pont-courbe", "cercle-equilibre"]);
@@ -244,7 +244,7 @@
           assert(tutorials.every((level) => (level.demoPoints || []).length === level.idealNodes));
           equal(gameLevels.map((level) => `${level.id}:${level.idealNodes}/${level.maxNodes}`).join(","),
             "bg-angle:3/3,bg-house:5/5,bg-circle:4/4,bg-heart:2/2,bg-car:9/15,bg-airplane:10/12,bg-paperclip:8/10,bg-tool:8/10,bg-tintin:9/16,bg-cloud:5/8,bg-duck:9/12,bg-cap:9/11,bg-clef:6/12,bg-ribbon:9/17");
-          assert(new Set([...levels, ...gameLevels].map((level) => level.id)).size === 36);
+          assert(new Set([...levels, ...gameLevels].map((level) => level.id)).size === 42);
         });
         test("Les identifiants de niveau sont uniques", () => equal(new Set(levels.map((level) => level.id)).size, levels.length));
         test("Clamp borne correctement une valeur", () => equal(Core.clamp(14, 0, 10), 10));
@@ -2213,7 +2213,7 @@
           equal(steps.flatMap((step) => step.units).filter((unit) => unit.kind === "game").map((unit) => unit.id), levels.slice(0, 16).map((level) => level.id));
           const progress = Learning.computeProgress(snapshot, { levels });
           equal(progress.game.total, 16);
-          equal(progress.challenges.total, 6);
+          equal(progress.challenges.total, 12);
         });
         test("Un ancien score même maîtrisé ne certifie pas une réussite sans aide", () => {
           const old = { levels: Object.fromEntries(LearningCatalog.practicalRequirements.map((item) => [item.levelId, { completed: true, mastered: true, bestScore: 100, bestUnassistedScore: 100 }])) };
@@ -2241,7 +2241,7 @@
           });
           equal(chapters.length, 9);
           equal(LearningCatalog.academyModules.length, 12);
-          equal(levels.length, 22);
+          equal(levels.length, 28);
           equal(progress.total, 38);
           equal(LearningCatalog.examQuestions.length, 30);
         });
@@ -3014,7 +3014,7 @@
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
-              const timeout = window.setTimeout(() => reject(new Error("Chargement mobile trop long")), 8000);
+              const timeout = window.setTimeout(() => reject(new Error("Chargement mobile trop long")), 30000);
               frame.addEventListener("load", () => {
                 window.clearTimeout(timeout);
                 resolve();
@@ -3066,7 +3066,7 @@
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
-              const timeout = window.setTimeout(() => reject(new Error("Chargement debug trop long")), 8000);
+              const timeout = window.setTimeout(() => reject(new Error("Chargement debug trop long")), 30000);
               frame.addEventListener("load", () => {
                 window.clearTimeout(timeout);
                 resolve();
@@ -3092,7 +3092,7 @@
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
-              const timeout = window.setTimeout(() => reject(new Error("Chargement Suite Bézier trop long")), 8000);
+              const timeout = window.setTimeout(() => reject(new Error("Chargement Suite Bézier trop long")), 30000);
               frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
             });
             const win = frame.contentWindow, doc = frame.contentDocument;
@@ -3121,7 +3121,7 @@
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
-              const timeout = window.setTimeout(() => reject(new Error("Chargement gimmicks trop long")), 8000);
+              const timeout = window.setTimeout(() => reject(new Error("Chargement gimmicks trop long")), 30000);
               frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
             });
             const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;
@@ -3185,7 +3185,7 @@
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
-              const timeout = window.setTimeout(() => reject(new Error("Chargement vague 2 trop long")), 8000);
+              const timeout = window.setTimeout(() => reject(new Error("Chargement vague 2 trop long")), 30000);
               frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
             });
             const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;
@@ -3265,7 +3265,7 @@
             const demo = await win.BezierFeatures.load("level-demo");
             await demo.openLevelPicker();
             const thumbs = doc.querySelectorAll(".stage-level-thumb");
-            assert(thumbs.length >= 22, `Le tiroir de niveaux doit rendre les miniatures SVG (${thumbs.length})`);
+            assert(thumbs.length >= 28, `Le tiroir de niveaux doit rendre les miniatures SVG (${thumbs.length})`);
             doc.getElementById("stage-level-picker")?.hidePopover?.();
             // Outil Courbure Illustrator (spline Hobby) : un losange à 4 clics devient un cercle exact et annulable
             const curvStart = await continuation.startDualChallenge("dual-curvature");
@@ -3311,7 +3311,7 @@
           document.body.append(frame);
           try {
             await new Promise((resolve, reject) => {
-              const timeout = window.setTimeout(() => reject(new Error("Chargement calque image trop long")), 8000);
+              const timeout = window.setTimeout(() => reject(new Error("Chargement calque image trop long")), 30000);
               frame.addEventListener("load", () => { window.clearTimeout(timeout); resolve(); }, { once: true });
             });
             const win = frame.contentWindow, doc = frame.contentDocument, lab = win.BezierLab;

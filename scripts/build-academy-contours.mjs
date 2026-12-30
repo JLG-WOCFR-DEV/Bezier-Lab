@@ -32,8 +32,8 @@ const destination = new URL("../docs/academy-contours.html", import.meta.url);
 if (process.argv.includes("--check")) {
   if ((await readFile(destination, "utf8")) !== html)
     throw new Error("Régénérez docs/academy-contours.html avec npm run build:contours.");
-  console.log("Planche autonome conforme aux 46 contours du catalogue.");
+  console.log("Planche autonome conforme aux 52 contours du catalogue.");
 } else {
   await writeFile(destination, html);
-  console.log("docs/academy-contours.html : 22 Academy + 14 originaux + 10 Suite Bézier, grand format et 64 px.");
+  console.log("docs/academy-contours.html : 28 Academy + 14 originaux + 10 Suite Bézier, grand format et 64 px.");
 }

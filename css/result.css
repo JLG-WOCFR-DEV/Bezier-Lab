@@ -294,10 +294,10 @@
 
 .academy-block-progress { display: flex; align-items: center; gap: 4px; margin: 3px 0 0; padding: 0; list-style: none; }
 .academy-block-progress[hidden] { display: none; }
-.academy-block-progress li { width: 20px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.academy-block-progress li { flex: 0 1 20px; min-width: 4px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 20%, transparent); }
 .academy-block-progress .is-complete { background: var(--success); }
 .academy-block-progress [aria-current="step"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--success) 38%, transparent); }
-.academy-block-progress::after { margin-left: 4px; color: var(--ink-soft); font: 600 12px/1 var(--font-sans); content: attr(data-count); }
+.academy-block-progress::after { flex: none; margin-left: 4px; color: var(--ink-soft); font: 600 12px/1 var(--font-sans); content: attr(data-count); }
 
 /* Une icône par action, dessinée par masque : le libellé peut changer sans la perdre. */
 .stage-result-sheet :is(.stage-result-link, .stage-result-actions .button) {
@@ -493,11 +493,34 @@ html .stage-frame.has-stage-result .user-path {
   .stage-result-actions #stage-result-details { font-size: 0; gap: 0; }
 }
 
+#academy-reveal {
+  color: var(--accent);
+  animation: academy-ink 2400ms ease both;
+}
+#academy-reveal .reveal-fill { fill: currentColor; fill-opacity: .22; stroke: none; }
+#academy-reveal .reveal-detail {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: academy-detail 520ms 180ms ease-out backwards;
+}
+.stage-frame:is(.is-comparing-solution, .is-comparison-replay) #academy-reveal,
+.stage-frame:has(#trace-review-layer:not(:empty)) #academy-reveal { display: none; }
+/* Le dessin seul, le temps de la révélation : les poignées reviennent ensuite. */
+.stage-frame:has(#academy-reveal):not(.is-comparing-solution, .is-comparison-replay, :has(#trace-review-layer:not(:empty)))
+  :is(.handles-layer, .anchors-layer) { opacity: 0; }
+@keyframes academy-ink {
+  0%, 100% { opacity: 0; }
+  18%, 78% { opacity: 1; }
+}
+@keyframes academy-detail { from { opacity: 0; } to { opacity: 1; } }
 .stage-frame.has-stage-result.is-academy-success .target-layer { opacity: .75; animation: academy-target-confirmation 1400ms ease-out both; }
 .stage-frame.has-stage-result.is-academy-success .result-quality-layer { animation: academy-path-confirmation 1400ms ease-out both; }
 @keyframes academy-target-confirmation { 0%, 50% { opacity: .75; } 100% { opacity: .2; } }
 @keyframes academy-path-confirmation { 0% { opacity: .5; } 30%, 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
+  #academy-reveal, #academy-reveal .reveal-detail,
   .stage-result-sheet:not([hidden]),
   .stage-frame.has-stage-result.is-academy-success .target-layer,
   .stage-frame.has-stage-result.is-academy-success .result-quality-layer { animation: none; }

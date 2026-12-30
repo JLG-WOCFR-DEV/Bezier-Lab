@@ -58,7 +58,8 @@
     // targetMarkup provient des niveaux intégrés : jamais d’une saisie.
     target.innerHTML = level.targetMarkup || "";
     svg.append(target);
-    if (entry.bestPath) {
+    // Un tracé réalisé sur l’ancien dessin d’un niveau ne se compare plus au nouveau.
+    if (entry.bestPath && entry.bestRevision === level.revision) {
       const path = document.createElementNS(SVG_NS, "path");
       path.setAttribute("class", "campaign-user");
       path.setAttribute("d", entry.bestPath);

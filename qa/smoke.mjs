@@ -57,14 +57,14 @@ const FAST_CHECKS = new Set([
   "Défis 2 logiciels : cible dégagée, Échap et modes exclusifs",
   "Jeu : bilan refermable, solutions sur demande et page au repos",
   "Laboratoires : curseurs tenus, clavier, κ-Curve et questionnaire en pause",
-  "Planche Academy : 46 contours autonomes en HTTP et file",
+  "Planche Academy : 52 contours autonomes en HTTP et file",
   "Jeu : filigranes, cartes et mode avancé explicite",
   "Suite navigateur intégrée",
   "HTML direct : suite complète, Worker différé, laboratoire et benchmark sans réseau",
   "Ergonomie : cadrage, navigation mobile et fin sans clavier en HTML direct",
   "Academy : interface stable, gestes cadrés et progression continue",
   "Plume précise : hitboxes, repères transparents et curseurs par profil",
-  "Academy : vingt-deux silhouettes tracées à la plume et aides honnêtes",
+  "Academy : vingt-huit silhouettes tracées à la plume et aides honnêtes",
   "Couverture Bezier Academy puis entrée dans l’atelier",
   "Flux éditeur, historique, score et modules différés",
   "Coaching après répétition d’un même écart",
@@ -992,7 +992,7 @@ await check("Suite Bézier : tracer, comparer et retoucher", async () =>
     for (const id of ["suite-croissant-lune", "suite-baleine"]) {
       await page.locator("#stage-levels-button").click();
       await page.locator("#stage-track-select").selectOption("academy");
-      assert((await page.locator("#stage-level-select option").count()) === 22, "Le tiroir doit afficher Academy");
+      assert((await page.locator("#stage-level-select option").count()) === 28, "Le tiroir doit afficher Academy");
       await page.locator("#stage-track-select").selectOption("suite");
       await page.locator(`button[data-level-id="${id}"].stage-level-thumb`).click();
       await page.waitForFunction((id) => window.BezierLab.getState().levelId === id, id);
@@ -1174,14 +1174,23 @@ await check("Campagne : record de nœuds, badge Par et bilan exportable", async 
       const decoded = window.BezierStateCodecs.decodeProgress({
         version: window.BezierStateCodecs.PROGRESS_VERSION,
         levels: {
-          "suite-baleine": { completed: true, bestNodes: 6, bestPath: "M 1 2 C 3 4 5 6 7 8 Z", bestPathScore: 91 },
+          "suite-baleine": {
+            completed: true,
+            bestNodes: 6,
+            bestPath: "M 1 2 C 3 4 5 6 7 8 Z",
+            bestPathScore: 91,
+            bestRevision: 2,
+          },
           "suite-feuille": { completed: true, bestNodes: "x", bestPath: 'M 0 0"/><script>alert(1)</script>' },
         },
       });
       return { kept: decoded.levels["suite-baleine"], dropped: decoded.levels["suite-feuille"] };
     });
     assert(
-      codec.kept.bestNodes === 6 && codec.kept.bestPath.startsWith("M 1 2") && codec.kept.bestPathScore === 91,
+      codec.kept.bestNodes === 6 &&
+        codec.kept.bestPath.startsWith("M 1 2") &&
+        codec.kept.bestPathScore === 91 &&
+        codec.kept.bestRevision === 2,
       `Record valide perdu : ${JSON.stringify(codec)}`,
     );
     assert(
@@ -1405,14 +1414,14 @@ await check("Calque image : déposer, déplacer, décalquer et retirer sans pert
   }),
 );
 
-await check("Planche Academy : 46 contours autonomes en HTTP et file", async () =>
+await check("Planche Academy : 52 contours autonomes en HTTP et file", async () =>
   withContext({ viewport: { width: 1600, height: 1000 } }, async (context) => {
     const page = await context.newPage();
     const errors = collectRuntimeErrors(page);
     const inspect = async () => {
-      assert((await page.locator("article").count()) === 46, "La planche perd un niveau");
+      assert((await page.locator("article").count()) === 52, "La planche perd un niveau");
       assert(
-        (await page.locator(".large").count()) === 46 && (await page.locator(".small").count()) === 46,
+        (await page.locator(".large").count()) === 52 && (await page.locator(".small").count()) === 52,
         "Les deux tailles ne couvrent pas tous les niveaux",
       );
       const contours = await page.locator(".contour").evaluateAll((items) =>
@@ -1460,7 +1469,7 @@ await check("Planche Academy : 46 contours autonomes en HTTP et file", async () 
     await page.goto(pathToFileURL(path.join(root, "docs/academy-contours.html")).href, { waitUntil: "load" });
     await inspect();
     assert(errors.length === 0, errors.join("\n"));
-    return { levels: 46, sizes: ["large", "64px"], offline: true, blindReview: true };
+    return { levels: 52, sizes: ["large", "64px"], offline: true, blindReview: true };
   }),
 );
 
@@ -1567,7 +1576,7 @@ await check("Plume précise : hitboxes, repères transparents et curseurs par pr
   }),
 );
 
-await check("Academy : vingt-deux silhouettes tracées à la plume et aides honnêtes", async () =>
+await check("Academy : vingt-huit silhouettes tracées à la plume et aides honnêtes", async () =>
   withContext({ viewport: { width: 1440, height: 1000 } }, async (context) => {
     const page = await context.newPage();
     const errors = collectRuntimeErrors(page);
@@ -1932,8 +1941,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
     await page.evaluate(() => window.BezierLab.setLevelTrack("academy"));
     await page.waitForFunction(() => window.BezierLab.getState().levelId === "segment-ouvert");
     assert(
-      (await page.locator("#level-list [data-level-index]").count()) === 22,
-      `Le retour vers Bézier Académie perd les 22 épreuves : ${await page.locator("#level-position").textContent()}`,
+      (await page.locator("#level-list [data-level-index]").count()) === 28,
+      `Le retour vers Bézier Académie perd les 28 épreuves : ${await page.locator("#level-position").textContent()}`,
     );
     await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -2265,7 +2274,7 @@ await check("Flux éditeur, historique, score et modules différés", async () =
         tutorialTrack.stage.startsWith("4/16") &&
         tutorialTrack.groups.length === 5 &&
         tutorialTrack.tutorials === 0 &&
-        tutorialTrack.challenges === 6,
+        tutorialTrack.challenges === 12,
       `Les quatre étapes et les défis ne sont pas séparés : ${JSON.stringify(tutorialTrack)}`,
     );
     await page.evaluate(() => window.BezierLab.loadLevel("coeur-cuspide"));
@@ -2277,8 +2286,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       "Espace au démarrage change de niveau au lieu de servir à la main",
     );
     assert(
-      (await page.locator("#level-position").textContent()) === "Défi facultatif 1 sur 6" &&
-        (await page.locator("#stage-profile-label").textContent()).startsWith("Défi 1/6"),
+      (await page.locator("#level-position").textContent()) === "Défi facultatif 1 sur 12" &&
+        (await page.locator("#stage-profile-label").textContent()).startsWith("Défi 1/12"),
       "Le premier exercice n’est pas présenté comme un défi",
     );
     await page.evaluate(() => window.BezierLab.loadLevel("angles-nets"));
@@ -2578,6 +2587,8 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       await page.locator("#stage-result-summary").isVisible(),
       "Les détails du résultat d’introduction ne s’ouvrent pas",
     );
+    // Les poignées s’effacent pendant la révélation, puis reviennent.
+    await page.locator("#academy-reveal").waitFor({ state: "detached" });
     const completionPresentation = await page.evaluate(() => {
       const style = (selector) => getComputedStyle(document.querySelector(selector));
       return {
@@ -4141,7 +4152,7 @@ await check("Coaching après répétition d’un même écart", async () =>
     );
     await page.locator("#stage-result-correct").click();
     assert(
-      await page.locator(".correction-vector-line").isVisible(),
+      await page.locator(".correction-vector-line").evaluate((line) => line.checkVisibility()),
       "La flèche de correction directionnelle n’est pas affichée",
     );
     assert(await page.locator(".correction-vector-label").isVisible(), "L’amplitude de correction n’est pas affichée");
@@ -5444,6 +5455,12 @@ await check("Retry réel après indisponibilité CSS", async () =>
 await check("Récupération IndexedDB après sauvegarde de secours", async () =>
   withContext({ viewport: { width: 1280, height: 720 } }, async (context) => {
     const page = await context.newPage();
+    // L’hydratation part 750 ms après le chargement : sur un Mac chargé, elle devançait les actions
+    // immédiates que ce scénario vérifie. Le minuteur existe toujours, il laisse seulement le temps d’agir.
+    await page.addInitScript(() => {
+      const nativeTimeout = window.setTimeout;
+      window.setTimeout = (callback, delay, ...rest) => nativeTimeout(callback, delay === 750 ? 10000 : delay, ...rest);
+    });
     await page.goto(`${origin}/index.html?advanced=1&test=1&testState=clean`, { waitUntil: "networkidle" });
     const seeded = await page.evaluate(async () => {
       const level = {

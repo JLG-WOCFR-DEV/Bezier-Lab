@@ -2,7 +2,7 @@
   "format": "bezier-lab-qa-report",
   "version": "2.3.22",
   "runStatus": "passed",
-  "generatedAt": "2026-12-23T11:06:24.176Z",
+  "generatedAt": "2026-12-30T01:29:30.581Z",
   "environment": {
     "browser": "Chromium headless",
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
@@ -15,7 +15,7 @@
   },
   "sourceProof": {
     "algorithm": "SHA-256",
-    "digest": "7dced9cc6ca312f49d0cb59a4b634fd2d0404c84ada985392092c7ddd04b7c22",
+    "digest": "e1896b16312be406a8932e3fd9f185d916da3c6cab8b9db9212fd71ced1a22be",
     "files": 280
   },
   "summary": {
@@ -1052,20 +1052,20 @@
     "storageStatus": "idle",
     "storageInitiallyLoaded": false,
     "geometryInitialStatus": "idle",
-    "renderP95Ms": 0.7000000476837158,
-    "compareP95Ms": 0.8049999594688416,
-    "booleanP95Ms": 0.0666666825612386,
-    "offsetP95Ms": 0.4833333492279053,
-    "vectorScoreP95Ms": 0.25499999523162814,
+    "renderP95Ms": 1.699999988079071,
+    "compareP95Ms": 1.600000023841858,
+    "booleanP95Ms": 0.18333332786957424,
+    "offsetP95Ms": 1.267500004172325,
+    "vectorScoreP95Ms": 0.5,
     "initialBrotliKiB": 149.6,
     "workerAndEngineBrotliKiB": 20.7,
     "workshopBrotliKiB": 22.5,
-    "standaloneBrotliKiB": 283.7,
+    "standaloneBrotliKiB": 286,
     "allocationsApprox": {
       "method": "input vertex estimate; actual byteLength of x/y/bulge Float64Array output buffers; optional Chromium heap delta",
       "estimatedInputBytes": 19008,
       "estimatedOutputBytes": 18624,
-      "heapDeltaBytes": 8678976
+      "heapDeltaBytes": 0
     },
     "scoreFallbacks": {
       "attempts": 60,

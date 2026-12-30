@@ -8,8 +8,57 @@
   let academyShortcutsVisible = null;
   let successTimer = 0;
 
+  // Petits traits de finition dans le repère du niveau. Ils ne font partie
+  // ni de la cible ni de la solution, y compris pour les chemins ouverts.
+  const finishes = {
+    "segment-ouvert": "M442 350a58 58 0 0 1 116 0 M466 372h68 M486 393h28",
+    "angle-droit": "M651 230v69h69",
+    "chevron-45": "M394 448l106-106 106 106",
+    "angles-nets": "M391 148v354l109-109 109 109V148",
+    "pont-courbe": "M284 448v-94 M393 448V274 M500 448V253 M607 448V274 M716 448v-94",
+    "cercle-equilibre": "M539 221a135 135 0 0 1 92 94 M634 355v7",
+    "vague-s": "M204 456c63-122 150-120 210-67 M586 311c60 53 147 55 210-67",
+    "coeur-debutant": "M612 272v90 M567 317h90 M698 383v42 M677 404h42",
+    arche: "M357 536V339a143 143 0 0 1 286 0v197 M574 419h8",
+    capsule: "M500 218v264 M246 305q24-40 77-40",
+    "bulle-initiation": "M384 326h1 M500 326h1 M616 326h1",
+    "goutte-asymetrique": "M369 406q-21 75 37 113 M438 539l8 3",
+    "ruban-mouvement": "M395 457Q502 209 645 207 M492 471q18-53 40-77",
+    "nuage-trois-lobes":
+      "M341 289a30 30 0 1 0 60 0a30 30 0 1 0-60 0 M518 219a21 21 0 1 0 42 0a21 21 0 1 0-42 0 M617 319a33 33 0 1 0 66 0a33 33 0 1 0-66 0",
+    "anneau-double": "M356 294a155 155 0 0 1 91-90 M554 496a155 155 0 0 0 90-90",
+    "coupe-retro": "M348 202l155-15 M306 483c199-66 315 47 514 18 M450 257l53-12 M466 311l53-15 M493 368l50-24",
+    "coeur-cuspide": "M516 554c-102 0-96-93-53-126q-4 42 28 46 72-66 65-147c104 123 61 227-40 227Z",
+    "trombone-academy": "M415 306h99 M415 344h99 M415 382h99",
+    fusee: "M461 616v35 M500 616v67 M539 616v35 M305 183v70 M270 218h70 M722 115v44 M700 137h44",
+    "cygne-col-de-cygne": "M575 155h1 M556 360l46-22 M565 403l57-14 M561 448l54 5",
+    "trefle-contour": "M450 350a50 50 0 1 0 100 0a50 50 0 1 0-100 0",
+    "cadenas-double-ajour": "M336 382v167h48 M625 549h39V382",
+    "mouette-vol": "M610 356q54-50 104 13 43-80 114-65 M229 443q40-36 81 14 31-59 83-46",
+    "poire-verger": "M545 105q-3-47 32-76 M546 90q-27-76-125-51 49 69 125 51 M334 425q-21 54 16 93",
+    fantome: "M424 285v37 M576 285v37 M463 379q37 44 74 0",
+    "raie-manta": "M414 234q-34 62-112 88 M586 234q34 62 112 88 M451 224h1 M549 224h1",
+    "cygne-lac": "M735 145h1 M285 458q183 141 306 23 M400 626h349 M256 626h85",
+    "chat-assis": "M366 237q23 28 46 0 M492 237q23 28 46 0 M441 279l11 9 11-9 M392 441v129 M485 569c-8-56 14-99 66-110",
+  };
+
+  function revealDrawing(level) {
+    const drawing = document.getElementById("user-path");
+    const detail = finishes[level.id];
+    if (!drawing || !detail) return;
+    const group = svg("g", { id: "academy-reveal", "aria-hidden": true, "pointer-events": "none" });
+    if (level.closed) {
+      group.append(svg("path", { d: drawing.getAttribute("d"), "fill-rule": "evenodd", class: "reveal-fill" }));
+    }
+    group.append(
+      svg("path", { d: detail, class: "reveal-detail", "stroke-width": level.id === "bulle-initiation" ? 36 : 12 }),
+    );
+    drawing.before(group);
+  }
+
   function clearSuccess() {
     global.clearTimeout(successTimer);
+    document.getElementById("academy-reveal")?.remove();
     document.getElementById("stage-frame")?.classList.remove("is-academy-success");
   }
   let timer = 0;
@@ -168,7 +217,8 @@
     clearSuccess();
     if (score.passed && level.pedagogy) {
       document.getElementById("stage-frame").classList.add("is-academy-success");
-      successTimer = global.setTimeout(clearSuccess, 1400);
+      revealDrawing(level);
+      successTimer = global.setTimeout(clearSuccess, 2400);
     }
     const details = document.getElementById("stage-result-details");
     const summary = document.getElementById("stage-result-intro-summary");

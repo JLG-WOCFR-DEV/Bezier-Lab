@@ -57,6 +57,12 @@ check("Identifiants, rangs, blocs, compétences et démos Academy restent stable
     ["cygne-col-de-cygne", "defis", "Contre-courbes et espace négatif"],
     ["trefle-contour", "defis", "Répétition radiale"],
     ["cadenas-double-ajour", "defis", "Trois contours et deux ouvertures"],
+    ["mouette-vol", "defis", "Deux ailes, une cassure"],
+    ["poire-verger", "defis", "Épaules et ventre"],
+    ["fantome", "defis", "Feston et voûte"],
+    ["raie-manta", "defis", "Envergure et symétrie"],
+    ["cygne-lac", "defis", "Col en S"],
+    ["chat-assis", "defis", "Profil et queue enroulée"],
   ];
   assert.deepEqual(local(levels.map((level) => [level.id, level.pedagogy.block, level.skill])), expected);
   assert.deepEqual(
@@ -177,7 +183,7 @@ check("Hybrides : raccords alignés de longueurs inégales et budget de synthès
     }),
   );
   assert.equal(get("coupe-retro").solution[0].points.length, get("coupe-retro").idealNodes);
-  assert.equal(levels.length, 22);
+  assert.equal(levels.length, 28);
   assert.equal(levels.filter((level) => level.pedagogy.role === "core").at(-1).id, "coupe-retro");
   assert.ok(levels.indexOf(get("anneau-double")) < levels.indexOf(get("coupe-retro")));
 });

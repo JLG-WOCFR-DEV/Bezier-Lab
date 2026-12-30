@@ -197,6 +197,7 @@ export async function runResultViewChecks(context, origin) {
   for (const viewport of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },
+    { width: 320, height: 568 },
   ]) {
     await page.setViewportSize(viewport);
     for (const [track, id, points] of [
@@ -212,6 +213,7 @@ export async function runResultViewChecks(context, origin) {
       ],
       ["academy", "angle-droit"],
       ["academy", "vague-s"],
+      ["academy", "mouette-vol"],
     ]) {
       await openLevel(page, track, id);
       const clicks =
@@ -242,7 +244,12 @@ export async function runResultViewChecks(context, origin) {
           noIcon: shown("button")
             .filter((button) => !icon(button, "::before") && !icon(button, "::after"))
             .map((button) => button.textContent),
-          outside: [...actions, ...shown(".stage-result-score, .stage-result-copy, .stage-result-quality-legend")]
+          outside: [
+            ...actions,
+            ...shown(
+              ".stage-result-score, .stage-result-copy, .stage-result-quality-legend, .academy-block-progress, .academy-block-progress li",
+            ),
+          ]
             .filter((item) => box(item).left < frame.left || box(item).right > frame.right + 0.5)
             .map((item) => item.className),
           offset: Math.abs(
@@ -449,6 +456,27 @@ export async function runPhoneLayoutChecks(context, origin) {
       const closedHeart = await page.evaluate(measurePhoneLayout);
       assert.deepEqual(closedHeart.problems, [], `${size}, démonstration du croissant fermée`);
 
+      // Pendant le dessin, aucune commande ne vient couvrir le point suivant.
+      for (const id of ["vague-s", "mouette-vol", "ruban-mouvement"]) {
+        await openLevel(page, "academy", id);
+        const nodes = await page.evaluate(() =>
+          window.BezierLab.getCurrentLevel().solution[0].points.map(({ x, y }) => [x, y]),
+        );
+        for (const [index, node] of nodes.entries()) {
+          const [[x, y]] = await stagePoints(page, [node]);
+          const cover = await page.evaluate(
+            ([left, top]) => {
+              const hit = document.elementFromPoint(left, top);
+              return hit?.closest("#game-stage") ? null : hit?.id || hit?.className || "hors écran";
+            },
+            [x, y],
+          );
+          assert.equal(cover, null, `${size}, ${id} : le point ${index + 1} est couvert par ${cover}`);
+          await page.mouse.click(x, y);
+          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        }
+      }
+
       // Le bilan : l’action principale se lit en entier et le tracé reste visible.
       const points = await page.evaluate(() => {
         window.BezierLab.loadLevel("angles-nets");
@@ -483,7 +511,7 @@ export async function runPhoneLayoutChecks(context, origin) {
   assert.equal(failures.length, 0, failures.join("\n"));
   const counts = runs.map((run) => run.value);
   assert.ok(
-    counts.every((count) => count >= 46),
+    counts.every((count) => count >= 52),
     `Trop peu de niveaux mesurés : ${counts}`,
   );
 }

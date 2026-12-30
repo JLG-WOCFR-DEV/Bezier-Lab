@@ -111,7 +111,7 @@ export async function runAcademyIntroductionChecks(context, url) {
       await page.locator("#stage-level-picker:popover-open").waitFor();
       await settle(page); // The native popover dispatches its toggle event asynchronously.
       assert.equal(await page.locator("#stage-levels-button").getAttribute("aria-expanded"), "true");
-      assert.equal(await page.locator("#stage-level-select option").count(), 22);
+      assert.equal(await page.locator("#stage-level-select option").count(), 28);
       assert.ok(
         (await page.locator("#level-panel").isHidden()) && (await page.locator("#inspector-panel").isHidden()),
         "Niveaux ouvre l’atelier complet",

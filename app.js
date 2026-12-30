@@ -6998,11 +6998,12 @@
       score.passed &&
       (!Number.isFinite(previous.bestNodes) ||
         score.nodes < previous.bestNodes ||
-        (score.nodes === previous.bestNodes && score.final >= (previous.bestPathScore || 0)));
+        (score.nodes === previous.bestNodes &&
+          (previous.bestRevision !== level.revision || score.final >= (previous.bestPathScore || 0))));
     const recordPath = record ? Core.buildCompoundPath(state.paths) : "";
     state.progress.levels[level.id] = {
       ...previous,
-      ...(record ? { bestNodes: score.nodes, bestPathScore: score.final } : {}),
+      ...(record ? { bestNodes: score.nodes, bestPathScore: score.final, bestRevision: level.revision } : {}),
       ...(record && recordPath.length <= 12000 ? { bestPath: recordPath } : {}),
       bestScore: score.passed ? Math.max(previous.bestScore || 0, score.final) : previous.bestScore,
       lastScore: score.final,

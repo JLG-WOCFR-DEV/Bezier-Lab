@@ -144,19 +144,55 @@ export async function traceAcademySolution(page, level, { contours = level.solut
   }
 }
 
+// Détails volontairement posés autour de la silhouette : étoiles, feuille, flammes, eau.
+const OUTSIDE_FINISHES = new Set(["coeur-debutant", "fusee", "poire-verger", "cygne-lac"]);
+
+/** La révélation habille le tracé de l’élève, sans déborder, et n’entre jamais dans le dessin évalué. */
+async function checkReveal(page, level) {
+  const reveal = await page.evaluate(() => {
+    const group = document.getElementById("academy-reveal");
+    const detail = group?.querySelector(".reveal-detail");
+    if (!detail) return null;
+    const fill = group.querySelector(".reveal-fill");
+    const box = detail.getBBox();
+    const length = detail.getTotalLength();
+    const outside = Array.from({ length: 80 }, (_, i) => detail.getPointAtLength((length * i) / 79)).filter(
+      (point) => fill && !fill.isPointInFill(point),
+    ).length;
+    return {
+      outside,
+      filled: Boolean(fill),
+      sameDrawing: !fill || fill.getAttribute("d") === document.getElementById("user-path").getAttribute("d"),
+      framed: box.x >= 0 && box.y >= 0 && box.x + box.width <= 1000 && box.y + box.height <= 700,
+      clicks: getComputedStyle(group).pointerEvents,
+    };
+  });
+  assert.ok(reveal, `${level.id} : réussite sans révélation`);
+  assert.equal(reveal.filled, level.closed, `${level.id} : un tracé ouvert ne se remplit pas`);
+  assert.ok(reveal.sameDrawing && reveal.framed && reveal.clicks === "none", `${level.id} : ${JSON.stringify(reveal)}`);
+  if (!OUTSIDE_FINISHES.has(level.id))
+    assert.equal(reveal.outside, 0, `${level.id} : le détail de la révélation déborde de la silhouette`);
+}
+
 export async function runAcademyDrawingChecks(page) {
   await page.evaluate(async () => {
     await window.BezierFeatures.load("curriculum");
     window.BezierLab.setLevelTrack("academy");
     window.BezierLab.setProfile("bezier-game");
     window.BezierLab.setGuidedAutoFinish(false);
+    // La révélation s’efface après 2,4 s : sur un Mac chargé, la mesure arriverait trop tard.
+    // Sa disparition est vérifiée à part, avec le vrai délai.
+    const nativeTimeout = window.setTimeout;
+    window.setTimeout = (callback, delay, ...rest) => (delay === 2400 ? 0 : nativeTimeout(callback, delay, ...rest));
+    window.restoreTimeout = () => (window.setTimeout = nativeTimeout);
   });
   const levels = await page.evaluate(() => window.BEZIER_ACADEMY_LEVELS);
-  assert.equal(levels.length, 22);
+  assert.equal(levels.length, 28);
   const scores = [];
   for (const level of levels) {
     await page.evaluate((id) => window.BezierLab.loadLevel(id), level.id);
     await settle(page);
+    assert.equal(await page.locator("#academy-reveal").count(), 0, `${level.id} : la révélation précédente reste`);
     await traceAcademySolution(page, level);
     await page.evaluate(() => window.BezierLab.evaluate());
     await settle(page);
@@ -169,9 +205,19 @@ export async function runAcademyDrawingChecks(page) {
     assert.equal(state.lastScore.nodes, level.idealNodes, level.id);
     assert.equal(state.paths.length, level.solution.length, level.id);
     assert.ok(state.progress.levels[level.id].bestUnassistedPassedScore >= 85, level.id);
+    await checkReveal(page, level);
     scores.push({ id: level.id, score: state.lastScore.final, nodes: state.lastScore.nodes });
     console.log(`  · ${level.title} : ${state.lastScore.final}/100, ${state.lastScore.nodes} points`);
   }
+  await page.evaluate((id) => {
+    window.restoreTimeout();
+    window.BezierLab.loadLevel(id);
+  }, levels[0].id);
+  await settle(page);
+  await traceAcademySolution(page, levels[0]);
+  await page.evaluate(() => window.BezierLab.evaluate());
+  await page.locator("#stage-frame.has-stage-result").waitFor();
+  await page.locator("#academy-reveal").waitFor({ state: "detached", timeout: 15000 });
   return scores;
 }
 
@@ -295,10 +341,43 @@ export async function runAcademyFailureChecks(page) {
   };
 }
 
+/** Un record obtenu sur l’ancien dessin garde ses nœuds, pas son tracé ; à égalité, une réussite le remplace. */
+async function checkRedrawnRecords(page) {
+  const old = "M 10 10 L 20 20";
+  await page.evaluate((bestPath) => {
+    const entry = { completed: true, bestScore: 100, bestPathScore: 100, bestPath, demoSeen: true };
+    localStorage.setItem(
+      "bezier-lab-progress-v1",
+      JSON.stringify({
+        version: 4,
+        levels: { "coeur-debutant": { ...entry, bestNodes: 4 }, "cercle-equilibre": { ...entry, bestNodes: 4 } },
+      }),
+    );
+  }, old);
+  await page.reload({ waitUntil: "networkidle" });
+  const drawn = () =>
+    page.evaluate(async () => {
+      await window.BezierFeatures.load("curriculum");
+      await window.BezierFeatures.load("campaign");
+      return window.BezierCampaign.posterMarkup("academy").split("M 10 10 L 20 20").length - 1;
+    });
+  assert.equal(await drawn(), 1, "Seul le record du cercle, inchangé, garde son tracé");
+  await page.evaluate(() => {
+    window.BezierLab.setLevelTrack("academy");
+    window.BezierLab.loadLevel("coeur-debutant");
+  });
+  await settle(page);
+  await traceAcademySolution(page, await page.evaluate(() => window.BezierLab.getCurrentLevel()));
+  await page.evaluate(() => window.BezierLab.evaluate());
+  await settle(page);
+  const entry = await page.evaluate(() => window.BezierLab.getState().progress.levels["coeur-debutant"]);
+  assert.ok(entry.bestPath !== old && entry.bestRevision === 2 && entry.bestNodes === 4, JSON.stringify(entry));
+}
+
 export async function runAcademyPersistenceChecks(page) {
   const url = new URL(page.url());
   url.search = "?skipIntro=1&advanced=1";
-  // Les 22 réussites réelles de drawingChecks doivent survivre au rechargement.
+  // Les 28 réussites réelles de drawingChecks doivent survivre au rechargement.
   await page.goto(url.href, { waitUntil: "networkidle" });
   await page.evaluate(async () => {
     await window.BezierFeatures.load("learning");
@@ -306,13 +385,13 @@ export async function runAcademyPersistenceChecks(page) {
   let report = await page.evaluate(() => window.BezierLearning.buildReport());
   assert.equal(report.progress.game.completed, 16);
   assert.equal(report.progress.game.total, 16);
-  assert.equal(report.progress.challenges.total, 6);
+  assert.equal(report.progress.challenges.total, 12);
   assert.ok(report.assessment.practical.every((item) => item.met));
   await page.evaluate(() => {
     window.BezierLearning.open();
     window.BezierLearning.setView("game");
   });
-  assert.equal(await page.locator(".learning-level-card").count(), 22);
+  assert.equal(await page.locator(".learning-level-card").count(), 28);
   assert.ok(await page.getByRole("button", { name: "Découvrir les défis facultatifs", exact: true }).isVisible());
 
   // Une sauvegarde v3 conserve ses résultats, mais ne fabrique aucune preuve.
@@ -408,5 +487,6 @@ export async function runAcademyPersistenceChecks(page) {
     "Le rechargement oublie la démo déjà vue",
   );
   assert.ok(await page.evaluate(() => window.BezierLab.getState().progress.levels["angle-droit"].demoSeen));
+  await checkRedrawnRecords(page);
   return { fullCoreResumed: true, optionalChallenges: true, legacyPreserved: true, firstVisitOnly: true };
 }
