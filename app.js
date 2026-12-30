@@ -2549,6 +2549,61 @@
     applyUiDensity({ announce: true, refit: true });
   }
 
+  const AUTO_PERF_INTERVAL_MS = 2000;
+  const AUTO_PERF_IDLE_MS = 5000;
+  let autoPerfTimer = 0;
+  let lastAutoPerfActivity = performance.now();
+
+  function stopAutoPerformanceTimer() {
+    if (!autoPerfTimer) return;
+    window.clearInterval(autoPerfTimer);
+    autoPerfTimer = 0;
+  }
+
+  function isAutoPerformanceActive(now = performance.now()) {
+    return (
+      Boolean(Perf) &&
+      state.settings.performanceMode === "auto" &&
+      !document.hidden &&
+      now - lastAutoPerfActivity < AUTO_PERF_IDLE_MS
+    );
+  }
+
+  function tickAutomaticPerformance() {
+    if (!isAutoPerformanceActive()) {
+      stopAutoPerformanceTimer();
+      return;
+    }
+    updateAutomaticPerformance();
+  }
+
+  function syncAutoPerformanceTimer() {
+    if (!isAutoPerformanceActive()) {
+      stopAutoPerformanceTimer();
+      return;
+    }
+    if (!autoPerfTimer) {
+      autoPerfTimer = window.setInterval(tickAutomaticPerformance, AUTO_PERF_INTERVAL_MS);
+    }
+  }
+
+  function noteAutoPerformanceActivity() {
+    if (state.settings.performanceMode !== "auto" || document.hidden) return;
+    lastAutoPerfActivity = performance.now();
+    if (!autoPerfTimer) syncAutoPerformanceTimer();
+  }
+
+  function handleAutoPerformanceVisibilityChange() {
+    if (document.hidden) {
+      stopAutoPerformanceTimer();
+      return;
+    }
+    if (state.settings.performanceMode === "auto") {
+      lastAutoPerfActivity = performance.now();
+      syncAutoPerformanceTimer();
+    }
+  }
+
   function effectivePerformanceMode(mode = state.settings.performanceMode) {
     if (mode === "precise" || mode === "economy") return mode;
     return Perf?.quality?.() || state.autoPerformance.effective || "precise";
@@ -2567,7 +2622,7 @@
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-checked", String(active));
     });
-    const frameP95 = Perf?.getSnapshot?.().frames?.p95 || 0;
+    const frameP95 = selected === "auto" && !document.hidden ? Perf?.getSnapshot?.().frames?.p95 || 0 : 0;
     if ($.performanceModeStatus) {
       const selectedLabel = { precise: "Précis", auto: "Auto", economy: "Économie" }[selected];
       const effectiveLabel = effective === "economy" ? "économie" : "précis";
@@ -2576,6 +2631,8 @@
           ? `${selectedLabel} · ${effectiveLabel}${frameP95 ? ` · frame p95 ${round(frameP95, 1)} ms` : ""}`
           : `${selectedLabel} · validation finale toujours complète`;
     }
+    if (selected === "auto") lastAutoPerfActivity = performance.now();
+    syncAutoPerformanceTimer();
     saveSettings();
     if (announce) {
       const message =
@@ -2595,16 +2652,18 @@
     applyPerformanceMode({ announce: true });
   }
 
-  function updateAutomaticPerformance(snapshot = Perf?.getSnapshot?.()) {
-    if (state.settings.performanceMode !== "auto" || !snapshot?.frames?.count) return;
-    const next = snapshot.effective === "economy" ? "economy" : "precise";
+  function updateAutomaticPerformance(snapshot = null) {
+    if (state.settings.performanceMode !== "auto" || document.hidden) return;
+    const current = snapshot || Perf?.getSnapshot?.();
+    if (!current?.frames?.count) return;
+    const next = current.effective === "economy" ? "economy" : "precise";
     state.autoPerformance.effective = next;
     $.root.dataset.performanceEffective = next;
     if ($.performanceModeStatus) {
-      const dragP95 = snapshot.measures?.["render.drag"]?.p95 || 0;
+      const dragP95 = current.measures?.["render.drag"]?.p95 || 0;
       const detail = dragP95
         ? ` · glisser p95 ${round(dragP95, 1)} ms`
-        : ` · frame p95 ${round(snapshot.frames.p95, 1)} ms`;
+        : ` · frame p95 ${round(current.frames.p95, 1)} ms`;
       $.performanceModeStatus.textContent = `Auto · ${next === "economy" ? "économie" : "précis"}${detail}`;
     }
   }
@@ -8060,10 +8119,9 @@
 
   // La réfraction attend le premier mouvement : elle ne pèse jamais sur l’ouverture de la page.
   function refractGlass() {
-    const plain = "(prefers-reduced-transparency: reduce), (prefers-contrast: more)";
     window.BezierFeatures.load("liquid-glass")
       .then((glass) => {
-        if ($.root.dataset.performanceEffective !== "economy" && !window.matchMedia(plain).matches) glass.start();
+        glass.start();
       })
       .catch(() => {});
   }
@@ -8105,7 +8163,12 @@
         levelId: currentLevel()?.id || null,
       };
     });
-    if (Perf) window.setInterval(() => updateAutomaticPerformance(Perf.getSnapshot()), 2000);
+    if (Perf) {
+      document.addEventListener("visibilitychange", handleAutoPerformanceVisibilityChange);
+      for (const type of ["pointerdown", "pointermove", "wheel", "keydown"])
+        document.addEventListener(type, noteAutoPerformanceActivity, { capture: true, passive: true });
+      syncAutoPerformanceTimer();
+    }
     setModifier("snap", false);
     setModifier("breakHandles", false);
     setMode("pen");
