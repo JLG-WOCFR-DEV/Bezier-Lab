@@ -392,6 +392,7 @@
   }
 
   function syncResultUi(score) {
+    global.BezierOneLess?.syncResult(score);
     const button = ensureResultExtremaButton();
     if (!button) return;
     const level = global.BezierLab?.getCurrentLevel?.();

@@ -12,6 +12,7 @@ import {
   runPhoneLayoutChecks,
   runResultViewChecks,
 } from "./learner-view.mjs";
+import { runOneLessChecks } from "./one-less.mjs";
 import {
   traceAcademySolution,
   runAcademyDrawingChecks,
@@ -1590,6 +1591,10 @@ await check("Academy : vingt-huit silhouettes tracées à la plume et aides honn
   }),
 );
 
+await check("Un point de moins : solutions courtes tracées, défi proposé à bon escient", async () =>
+  withContext({ viewport: { width: 1440, height: 1000 } }, async (context) => runOneLessChecks(context, origin)),
+);
+
 await check("Couverture Bezier Academy puis entrée dans l’atelier", async () =>
   withContext({ viewport: { width: 1440, height: 900 } }, async (context) => {
     const page = await context.newPage();
@@ -2330,6 +2335,28 @@ await check("Flux éditeur, historique, score et modules différés", async () =
       const r = marker.getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });
+    // La bulle des nœuds restants s’efface après 1,45 s : la page la mesure dès qu’elle s’affiche.
+    await page.evaluate((point) => {
+      const frame = document.getElementById("stage-frame");
+      window.__firstNodeCallout = null;
+      const observer = new MutationObserver(() => {
+        const callout = frame.querySelector(".node-remaining-callout.is-visible");
+        if (!callout?.checkVisibility()) return;
+        observer.disconnect();
+        const bounds = callout.getBoundingClientRect();
+        const area = frame.getBoundingClientRect();
+        window.__firstNodeCallout = {
+          text: callout.textContent.replace(/\s+/g, " ").trim(),
+          clipped:
+            bounds.left < area.left ||
+            bounds.right > area.right ||
+            bounds.top < area.top ||
+            bounds.bottom > area.bottom,
+          distance: Math.hypot(bounds.left + bounds.width / 2 - point.x, bounds.top + bounds.height / 2 - point.y),
+        };
+      });
+      observer.observe(frame, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+    }, demoStart);
     await page.mouse.click(demoStart.x, demoStart.y);
     // Ce message s’efface seul après 2,1 s : il se contrôle avant tout le reste.
     await page.locator("#stage-feedback.is-success").waitFor({ state: "visible" });
@@ -2371,20 +2398,9 @@ await check("Flux éditeur, historique, score et modules différés", async () =
         !secondPointInstruction.clipped,
       `La consigne du second point ne reste pas dans sa ligne réservée : ${JSON.stringify(secondPointInstruction)}`,
     );
-    await page.locator(".node-remaining-callout.is-visible").waitFor({ state: "visible" });
-    const firstNodeCallout = await page.locator(".node-remaining-callout").evaluate((callout, point) => {
-      const bounds = callout.getBoundingClientRect();
-      const frame = document.getElementById("stage-frame").getBoundingClientRect();
-      return {
-        text: callout.textContent.replace(/\s+/g, " ").trim(),
-        clipped:
-          bounds.left < frame.left ||
-          bounds.right > frame.right ||
-          bounds.top < frame.top ||
-          bounds.bottom > frame.bottom,
-        distance: Math.hypot(bounds.left + bounds.width / 2 - point.x, bounds.top + bounds.height / 2 - point.y),
-      };
-    }, demoStart);
+    const firstNodeCallout = await (
+      await page.waitForFunction(() => window.__firstNodeCallout, null, { timeout: 15_000 })
+    ).jsonValue();
     assert(
       firstNodeCallout.text === `${houseDemo.points - 1}nœuds restants` &&
         !firstNodeCallout.clipped &&

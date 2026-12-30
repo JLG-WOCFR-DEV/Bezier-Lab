@@ -602,7 +602,8 @@
         return;
       const frame = document.getElementById("stage-frame");
       if (frame) frame.dataset.replayDemo = "1";
-      global.BezierLab.loadLevel(state.levelId);
+      const level = global.BezierLab.getCurrentLevel();
+      global.BezierLab.loadLevel(state.levelId, { variant: level.par ? level : null });
     });
     slot.appendChild(button);
     return button;
@@ -1202,9 +1203,11 @@
     installFinishChallengeObserver();
     decorateLevelLists();
     updateTutorialTrack(state);
-    const referenceLevel = Array.from(global.BEZIER_BUILTIN_LEVELS || []).find(
-      (candidate) => candidate.id === state?.levelId,
-    );
+    const current = global.BezierLab?.getCurrentLevel?.();
+    // « Un point de moins » : la démonstration montre la solution courte.
+    const referenceLevel = current?.par
+      ? current
+      : Array.from(global.BEZIER_BUILTIN_LEVELS || []).find((candidate) => candidate.id === state?.levelId);
     // Un téléphone isole le premier contour. Sur un écran trop court pour la liste des contours,
     // la barre des gestes les parcourt tous.
     if (!Number.isInteger(contourIndex)) {

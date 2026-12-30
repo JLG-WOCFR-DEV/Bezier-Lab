@@ -511,7 +511,7 @@
   }
 
   function currentLevel() {
-    return state.levels[state.levelIndex];
+    return state.levelVariant || state.levels[state.levelIndex];
   }
 
   function progressFor(levelId) {
@@ -2823,12 +2823,13 @@
     }
   }
 
-  function loadLevel(index, { unaided = false } = {}) {
+  function loadLevel(index, { unaided = false, variant = null } = {}) {
     if (typeof index === "string") index = (window.ensureBezierLevel?.(index), getLevelIndexById(index));
     const safeIndex = clamp(Number(index) || 0, 0, state.levels.length - 1);
     window.BezierLevelDemo?.stop();
     const loadRevision = (state.levelLoadRevision = (state.levelLoadRevision || 0) + 1);
     state.levelIndex = safeIndex;
+    state.levelVariant = variant;
     resumeLevelId = "";
     state.settings.lastLevelId = currentLevel().id;
     saveSettings();
@@ -2946,7 +2947,7 @@
   function restartLevel({ unaided = false } = {}) {
     const levelIndex = state.levelIndex;
     $.stageFrame.dataset.replayDemo = currentLevel().pedagogy ? "skip" : "1";
-    loadLevel(levelIndex, { unaided });
+    loadLevel(levelIndex, { unaided, variant: state.levelVariant });
   }
 
   function markDemoUsed() {
@@ -3065,7 +3066,7 @@
     const peers = level.pedagogy
       ? state.levels.filter((item) => item.pedagogy?.role === level.pedagogy.role)
       : state.levels;
-    const position = peers.indexOf(level) + 1;
+    const position = peers.indexOf(state.levels[state.levelIndex]) + 1;
     const kind = level.pedagogy?.role === "challenge" ? "Défi facultatif" : "Niveau";
     if (state.authoring?.active) {
       $.stageProfileLabel.textContent = "Atelier · Solution";
@@ -7235,7 +7236,7 @@
     const descriptor = scoreDescriptor(score.final);
     const firstCorrection = score.correctionPlan?.[0];
     const level = currentLevel();
-    const idealNodes = level.idealNodes;
+    const idealNodes = level.par || level.idealNodes;
     const maxNodes = level.maxNodes;
     const nodeWord = score.nodes > 1 ? "nœuds" : "nœud";
     const nodeSummary =
@@ -7271,7 +7272,7 @@
     } else {
       $.stageResultSummary.textContent = `${nodeSummary}. Le contour reste dans la zone de tolérance.`;
     }
-    if (!passed)
+    if (!passed && !level.par)
       $.stageResultSummary.textContent += " Passer ne compte pas comme une réussite : ce niveau restera à corriger.";
     $.stageResultCoach.hidden = !score.coachingMessage;
     $.stageResultCoach.textContent = score.coachingMessage ? `Conseil · ${score.coachingMessage}` : "";
@@ -7304,7 +7305,11 @@
     const canAdvance = state.levelIndex < state.levels.length - 1;
     const campaignButton = document.getElementById("stage-result-campaign");
     if (campaignButton) campaignButton.hidden = canAdvance || Boolean(level.custom);
-    $.stageResultNext.textContent = canAdvance ? (passed ? "Niveau suivant" : "Passer sans valider") : "Recommencer";
+    $.stageResultNext.textContent = canAdvance
+      ? passed || level.par
+        ? "Niveau suivant"
+        : "Passer sans valider"
+      : "Recommencer";
     if (
       passed &&
       level.pedagogy?.role === "core" &&
@@ -7313,7 +7318,7 @@
       $.stageResultNext.textContent = "Découvrir les défis facultatifs";
       $.stageResultSummary.textContent += " Fin du socle : les défis sont facultatifs.";
     }
-    $.stageResultNext.className = `button ${!passed && canAdvance ? "button-danger" : "button-primary"}`;
+    $.stageResultNext.className = `button ${!passed && canAdvance && !level.par ? "button-danger" : "button-primary"}`;
     $.stageResultNext.removeAttribute("aria-label");
     const introResult =
       window.BezierLevelDemo?.configureIntroductionResult(score, level, state.levels[state.levelIndex + 1]?.title) ||

@@ -155,6 +155,7 @@ const forbiddenInitialAssets = new Set([
   "modules/tutorial-diagrams.js",
   "modules/continuation.js",
   "css/continuation.css",
+  "modules/one-less.js",
   "modules/reference-layer.js",
   "css/reference-layer.css",
   "modules/pear.js",
@@ -207,6 +208,7 @@ const payloadGroups = {
   campaign: ["modules/campaign.js", "css/campaign.css"],
   retouche: ["modules/retouche.js", "css/retouche.css"],
   continuation: ["modules/continuation.js", "css/continuation.css"],
+  oneLess: ["modules/one-less.js"],
   referenceLayer: ["modules/reference-layer.js", "css/reference-layer.css"],
   standalone: ["bezier-lab-standalone.html"],
 };

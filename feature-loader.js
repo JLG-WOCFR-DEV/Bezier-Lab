@@ -120,6 +120,12 @@
       css: "css/continuation.css",
       script: "modules/continuation.js",
       api: "BezierContinuation",
+      dependencies: ["one-less"],
+      openButtons: [],
+    }),
+    "one-less": Object.freeze({
+      script: "modules/one-less.js",
+      api: "BezierOneLess",
       openButtons: [],
     }),
     "reference-layer": Object.freeze({

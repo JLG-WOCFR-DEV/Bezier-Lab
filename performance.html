@@ -526,7 +526,7 @@
       setBudget(budgets, "Rendu conservé", "p95 à 200 nœuds ≤ 8 ms", ms(last.retainedRender.p95), last.retainedRender.p95 <= 8);
       setBudget(budgets, "Comparaison géométrique", "p95 ≤ 60 ms", ms(spatialP95), spatialP95 <= 60);
       setBudget(budgets, "DOM initial", "moins de 1 100 éléments", String(initialDom), initialDom < 1100);
-      const expectedDeferredFeatures = ["academy", "course", "learning", "level-demo", "feedback-position", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "continuation", "reference-layer", "retouche", "pear", "campaign", "trace-review", "liquid-glass"];
+      const expectedDeferredFeatures = ["academy", "course", "learning", "level-demo", "feedback-position", "one-less", "stack", "brief", "scene-reset", "curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "continuation", "reference-layer", "retouche", "pear", "campaign", "trace-review", "liquid-glass"];
       const featuresIdle = Object.keys(featureStatuses).length === expectedDeferredFeatures.length
         && expectedDeferredFeatures.every((feature) => featureStatuses[feature] === "idle");
       setBudget(budgets, "Chargement différé", "tous les chargeurs de fonctions sont idle au démarrage", initiallyLoaded.length ? initiallyLoaded.join(", ") : "0 module", featuresIdle && initiallyLoaded.length === 0);

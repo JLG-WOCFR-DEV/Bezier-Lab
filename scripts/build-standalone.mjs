@@ -107,6 +107,7 @@ async function buildStandalone() {
     "curriculum",
     "tutorial-diagrams",
     "continuation",
+    "one-less",
     "reference-layer",
     "retouche",
     "pear",
@@ -114,7 +115,9 @@ async function buildStandalone() {
     "trace-review",
     "liquid-glass",
   ]) {
-    if (!["curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "pear"].includes(feature)) {
+    if (
+      !["curriculum", "tutorial-diagrams", "pen-demo-model", "academy-lesson", "pear", "one-less"].includes(feature)
+    ) {
       featureStyles.push(
         `<template id="${feature}-style-template"><style>${await compactSource(`css/${feature}.css`, "css")}</style></template>`,
       );
